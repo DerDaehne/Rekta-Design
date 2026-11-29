@@ -95,6 +95,17 @@ dots' fade in.
   than the grid. The showcase's desktop offers a plain ground, the
   picture "sky" (CC0, see NOTICE) and a picture of your own. rekta-core
   has no workspace ground yet (platforms.md).
+- **A picture's accents** (colour.md, shell.md): the accents that come
+  with the picture sky, `rose` (muted, the default) and `himmel`, are
+  the showcase's own, not named accents: the named set stays closed. A
+  product may set several accents under names of its own
+  (`[data-accent="NAME"]` on the element showing the picture), and
+  `build.mjs --check-product` now measures each name as a set of its
+  own in every theme its pairs show in (a set on an element carries its
+  own pair into a theme it leaves alone), dusk and black included, and
+  says a fault with the name; a set's name says nothing of the theme. A
+  named accent the person picked wins over the picture's. The showcase's desktop gives sky its
+  accent, with the other one as a choice beside it.
 - **Dusk, a third theme** (colour.md, platforms.md, behaviour.md,
   shell.md): made from the picture sky and picked by the person beside
   light and dark, never from a system setting; the system's light or

@@ -3068,6 +3068,85 @@ await sy.close();
     ok(l.picture && l.opaque && l.noteOnGlass, `${pref === 'contrast' ? 'more contrast' : 'less transparency'} over sky: the glass is opaque, so nothing of the picture shows through it, and the picture stays`, JSON.stringify(l));
     await g.evaluate((p) => Rekta.prefs.set(p, 'system', { remember: false }), pref);
   }
+  // Sky brings its accent (colour.md, A picture's accents): rose, muted, by default, himmel as the other one; plain and
+  // a picture of yours bring none. In every theme, contrast set and ground the desk shows the pair of the theme below, the
+  // focus ring follows it, and the pair holds the accent rules as measured live against that theme's own colours.
+  const PAIRS = {
+    rose: { light: ['#714d4b', '#faf8f4'], dark: ['#bb9390', '#1b1916'], 'light-contrast': ['#6f4c4a', '#faf8f4'], 'dark-contrast': ['#efc5c2', '#1b1916'] },
+    himmel: { light: ['#7b8892', '#1f1a14'], dark: ['#97a5af', '#1b1916'], 'light-contrast': ['#49565f', '#faf8f4'], 'dark-contrast': ['#99a7b1', '#1b1916'] },
+  };
+  const hexOf = (rgb) => `#${(rgb.match(/\d+/g) || []).slice(0, 3).map((n) => (+n).toString(16).padStart(2, '0')).join('')}`;
+  const deskColours = () => g.evaluate(() => {
+    const desk = document.querySelector('#screen'), probe = document.createElement('i'), out = {};
+    desk.append(probe);
+    for (const n of ['accent', 'on-accent', 'focus', 'bg', 'surface', ...['info', 'success', 'warning', 'error'].flatMap((s) => [`status-${s}-full`, `status-${s}-tile`])]) { probe.style.color = `var(--rk-${n})`; out[n] = getComputedStyle(probe).color; }
+    probe.remove();
+    return { ...out, set: desk.getAttribute('data-accent') };
+  });
+  await g.evaluate(() => { Rekta.prefs.set('theme', 'light', { remember: false }); Rekta.prefs.set('ground', 'normal', { remember: false }); Rekta.prefs.set('contrast', 'system', { remember: false }); }); await g.waitForTimeout(400);
+  await pick('plain');
+  ok((await g.evaluate(() => document.querySelector('#sky-accent').hidden)) && (await deskColours()).set === null, 'plain: no accent comes with the ground, and its choice stays out of sight');
+  await pick('sky');
+  ok(!(await g.evaluate(() => document.querySelector('#sky-accent').hidden)) && (await g.evaluate(() => document.querySelector('input[name=sky-accent]:checked').value)) === 'rose' && (await deskColours()).set === 'rose', 'sky brings its accent, the muted rose first, and offers himmel beside it');
+  for (const more of [false, true]) for (const [theme, black, scheme] of [['light', false, 'light'], ['dark', false, 'light'], ['dark', true, 'light'], ['dusk', false, 'light'], ['dusk', false, 'dark'], ['dusk', true, 'dark']]) {
+    await g.emulateMedia({ colorScheme: scheme });
+    await g.evaluate(([t, b, m]) => { Rekta.prefs.set('theme', t, { remember: false }); Rekta.prefs.set('ground', b ? 'black' : 'normal', { remember: false }); Rekta.prefs.set('contrast', m ? 'more' : 'system', { remember: false }); }, [theme, black, more]); await g.waitForTimeout(400);
+    const dark = theme === 'dark' || (theme === 'dusk' && scheme === 'dark'), set = `${dark ? 'dark' : 'light'}${more ? '-contrast' : ''}`;
+    const name = `${theme === 'dusk' ? (black ? 'dusk-black' : `dusk-${scheme}`) : (black ? 'black' : theme)}${more ? ', more contrast' : ''}`;
+    for (const accent of ['rose', 'himmel']) {
+      await g.click(`label:has(> input[name=sky-accent][value=${accent}])`); await g.waitForTimeout(150);
+      const c = await deskColours(), want = PAIRS[accent][set];
+      const theme_ = Object.fromEntries(Object.entries(c).filter(([k]) => k !== 'set').map(([k, v]) => [k, hexOf(v)]));
+      const rules = await g.evaluate(([a, o, t, x]) => RektaColor.accentCheck(a, o, t, x).problems, [theme_.accent, theme_['on-accent'], theme_, more ? 7 : 4.5]);
+      ok(c.set === accent && theme_.accent === want[0] && theme_['on-accent'] === want[1] && theme_.focus === theme_.accent, `${name}, sky: the desk shows ${accent} ${want[0]} on ${want[1]}, and the focus ring follows it`, `${c.set} ${theme_.accent} ${theme_['on-accent']} ${theme_.focus}`);
+      ok(!rules.length, `${name}, sky: ${accent} holds 3:1 on the ground, its text at ${more ? 7 : 4.5}:1 and apart from every status, as measured live`, rules.join('; '));
+    }
+    await g.click('label:has(> input[name=sky-accent][value=rose])');
+  }
+  // The system's own contrast setting (prefers-contrast: more, no pref set) shows the same pairs as the pref does.
+  await g.evaluate(() => { Rekta.prefs.set('theme', 'system', { remember: false }); Rekta.prefs.set('contrast', 'system', { remember: false }); });
+  for (const scheme of ['light', 'dark']) {
+    await g.emulateMedia({ colorScheme: scheme, contrast: 'more' }); await g.waitForTimeout(400);
+    for (const accent of ['rose', 'himmel']) {
+      await g.click(`label:has(> input[name=sky-accent][value=${accent}])`); await g.waitForTimeout(150);
+      const c = await deskColours(), want = PAIRS[accent][`${scheme}-contrast`];
+      ok(hexOf(c.accent) === want[0] && hexOf(c['on-accent']) === want[1] && hexOf(c.focus) === want[0], `system contrast, ${scheme}, sky: the desk shows ${accent} ${want[0]} on ${want[1]}, and the focus ring follows it`, `${hexOf(c.accent)} ${hexOf(c['on-accent'])} ${hexOf(c.focus)}`);
+    }
+  }
+  await g.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' }); await g.waitForTimeout(400);
+  await g.click('label:has(> input[name=sky-accent][value=rose])');
+  // A named accent the person picked wins over the picture's: the desk's save button turns teal, and the focus ring with it.
+  await g.evaluate(() => Rekta.prefs.set('accent', 'teal', { remember: false })); await g.waitForTimeout(400);
+  const teal = await g.evaluate(() => {
+    const probe = document.createElement('i'); document.body.append(probe); probe.style.color = 'var(--rk-accent)';
+    const page = getComputedStyle(probe).color; probe.remove();
+    return { page, save: getComputedStyle(document.querySelector('#win-save')).backgroundColor, desk: getComputedStyle(document.querySelector('#screen')).getPropertyValue('--rk-accent').trim() };
+  });
+  ok(teal.save === teal.page && hexOf(teal.page) !== PAIRS.rose.light[0], 'a named accent the person picked (teal) wins over the picture\'s rose: the desk\'s save button turns teal', JSON.stringify(teal));
+  await g.evaluate(() => Rekta.prefs.set('accent', 'product', { remember: false })); await g.waitForTimeout(400);
+  ok(hexOf((await deskColours()).accent) === PAIRS.rose.light[0], 'with no named accent picked, the picture\'s rose shows again');
+  // A named accent the person picked wins over the picture's on every path a set is written for: each theme, the black
+  // ground, dusk, and more contrast from the pref and from the system, for both of sky's accents.
+  await g.evaluate(() => Rekta.prefs.set('accent', 'teal', { remember: false }));
+  for (const [scheme, contrast] of [['light', 'no-preference'], ['dark', 'no-preference'], ['light', 'more'], ['dark', 'more']]) {
+    await g.emulateMedia({ colorScheme: scheme, contrast });
+    for (const [theme, black, more] of [['system', false, false], ['dark', false, false], ['dark', true, false], ['dusk', false, false], ['dusk', true, true], ['dark', false, true]]) {
+      await g.evaluate(([t, b, m]) => { Rekta.prefs.set('theme', t, { remember: false }); Rekta.prefs.set('ground', b ? 'black' : 'normal', { remember: false }); Rekta.prefs.set('contrast', m ? 'more' : 'system', { remember: false }); }, [theme, black, more]); await g.waitForTimeout(150);
+      for (const accent of ['rose', 'himmel']) {
+        await g.click(`label:has(> input[name=sky-accent][value=${accent}])`); await g.waitForTimeout(100);
+        const c = await g.evaluate(() => { const v = (el, n) => getComputedStyle(el).getPropertyValue(n).trim(); const d = document.querySelector('#screen'), r = document.documentElement; return { desk: v(d, '--rk-accent'), on: v(d, '--rk-on-accent'), focus: v(d, '--rk-focus'), root: v(r, '--rk-accent'), rootOn: v(r, '--rk-on-accent') }; });
+        ok(c.desk === c.root && c.on === c.rootOn && c.focus === c.root, `teal picked, system ${scheme}${contrast === 'more' ? ' with more contrast' : ''}, theme ${theme}${black ? ' on black' : ''}${more ? ', more contrast' : ''}: sky's ${accent} gives way on the desk, focus ring included`, JSON.stringify(c));
+      }
+    }
+  }
+  await g.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
+  await g.evaluate(() => { Rekta.prefs.set('accent', 'product', { remember: false }); Rekta.prefs.set('theme', 'light', { remember: false }); Rekta.prefs.set('ground', 'normal', { remember: false }); Rekta.prefs.set('contrast', 'system', { remember: false }); }); await g.waitForTimeout(400);
+  await g.click('label:has(> input[name=sky-accent][value=rose])');
+  await g.emulateMedia({ colorScheme: 'light' });
+  await g.evaluate(() => { Rekta.prefs.set('theme', 'light', { remember: false }); Rekta.prefs.set('ground', 'normal', { remember: false }); Rekta.prefs.set('contrast', 'system', { remember: false }); }); await g.waitForTimeout(400);
+  await g.click('label:has(> input[name=sky-accent][value=himmel])');
+  await pick('plain'); await pick('sky');
+  ok((await deskColours()).set === 'himmel', 'sky chosen again after plain keeps the accent the person picked');
   // A picture of yours: measured as seen in the theme on screen; busy or tinting the glass, a hint, said politely too,
   // and the choice stands.
   const svg = (body, w = 320, h = 180) => ({ name: 'ground.svg', mimeType: 'image/svg+xml', buffer: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${body}</svg>`) });
@@ -3081,6 +3160,7 @@ await sy.close();
     await g.setInputFiles('#ground-file', file);
     ok(await until(g, async () => (await hint()) === want) && await yours() && await said() === want, `a ${file.name === 'notes.txt' ? 'file that is no picture' : file === stripes ? 'busy picture' : 'saturated picture'} of yours: "${want}", said in the live region too, and the choice stands`, `${await hint()} | ${await said()} | ${await yours()}`);
   }
+  ok((await deskColours()).set === null && (await g.evaluate(() => document.querySelector('#sky-accent').hidden)), 'a picture of yours brings no accent: the desk keeps the page\'s');
   await (await g.$('.fields:has(#ground-hint)')).screenshot({ path: join(shots, 'ground-hint.png') });
   // The busy picture is measured again and plain chosen before it is done: plain stays, without its hint.
   await g.evaluate(() => { for (const v of ['plain', 'yours', 'plain']) document.querySelector(`input[name=desk-ground][value=${v}]`).click(); }); await g.waitForTimeout(600);

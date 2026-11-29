@@ -167,6 +167,29 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
    does. Forced colours: the system's ground. */
 .screen { position: relative; isolation: isolate; height: 27rem; overflow: hidden; border: 1px solid var(--rk-text-contrast-low); border-radius: var(--rk-radius-s); background: var(--rk-bg) var(--screen-ground, none) center / cover no-repeat; container: screen / inline-size; }
 @media (forced-colors: active) { .screen { background-image: none; } }
+/* The accents that come with the picture sky (docs/colour.md, A picture's accents): the product's own, named here and
+   not in Rekta's set. rose, muted, is the default; himmel the alternative. A pair per theme and contrast set; dusk
+   and the black ground take the pair of the theme below, and a named accent the person picked wins. --check-product holds each to the accent rules. */
+:root .screen[data-accent] { --rk-focus: var(--rk-accent); }
+:root:not([data-accent]) .screen[data-accent="rose"] { --rk-accent: #714d4b; --rk-on-accent: #faf8f4; }
+@media (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-theme="light"]) .screen[data-accent="rose"] { --rk-accent: #bb9390; --rk-on-accent: #1b1916; } }
+:root:not([data-accent])[data-theme="dark"] .screen[data-accent="rose"] { --rk-accent: #bb9390; --rk-on-accent: #1b1916; }
+@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"]) .screen[data-accent="rose"] { --rk-accent: #6f4c4a; --rk-on-accent: #faf8f4; } }
+:root:not([data-accent])[data-contrast="more"] .screen[data-accent="rose"] { --rk-accent: #6f4c4a; --rk-on-accent: #faf8f4; }
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-contrast="normal"]):not([data-theme="light"]) .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; } }
+@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"])[data-theme="dark"] .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; } }
+@media (prefers-color-scheme: dark) { :root:not([data-accent])[data-contrast="more"]:not([data-theme="light"]) .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; } }
+:root:not([data-accent])[data-contrast="more"][data-theme="dark"] .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; }
+
+:root:not([data-accent]) .screen[data-accent="himmel"] { --rk-accent: #7b8892; --rk-on-accent: #1f1a14; }
+@media (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-theme="light"]) .screen[data-accent="himmel"] { --rk-accent: #97a5af; --rk-on-accent: #1b1916; } }
+:root:not([data-accent])[data-theme="dark"] .screen[data-accent="himmel"] { --rk-accent: #97a5af; --rk-on-accent: #1b1916; }
+@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"]) .screen[data-accent="himmel"] { --rk-accent: #49565f; --rk-on-accent: #faf8f4; } }
+:root:not([data-accent])[data-contrast="more"] .screen[data-accent="himmel"] { --rk-accent: #49565f; --rk-on-accent: #faf8f4; }
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-contrast="normal"]):not([data-theme="light"]) .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; } }
+@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"])[data-theme="dark"] .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; } }
+@media (prefers-color-scheme: dark) { :root:not([data-accent])[data-contrast="more"]:not([data-theme="light"]) .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; } }
+:root:not([data-accent])[data-contrast="more"][data-theme="dark"] .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; }
 .screen-desk { position: absolute; inset: 0 0 var(--rk-appbar-height); }
 .screen-empty { position: absolute; inset: auto var(--rk-space-m) var(--rk-space-m); margin: 0; padding: var(--rk-space-xs) var(--rk-space-s); color: var(--rk-text-contrast-high); background: var(--rk-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .screen-win { position: absolute; top: var(--rk-space-m); left: var(--rk-space-m); width: min(24rem, calc(100% - 2 * var(--rk-space-m))); border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s); background: var(--rk-bg); overflow: hidden; }
