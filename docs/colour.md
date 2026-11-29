@@ -301,6 +301,32 @@ status colours change or the rules soften: five hues and two greys are
 fewer than Metro's twenty, and Metro itself advised using loud colours
 sparingly.
 
+### A picture's accents
+
+The named set is closed, and a picture does not open it. An accent that
+comes with a picture is the product's own, set in its slot with the
+picture ([shell.md](shell.md#the-ground-of-a-workspace)): the product
+names it, applies its pair for each theme and contrast set when the
+picture is chosen, and it is held to every rule above. On the web it is
+a set of `--rk-accent` and `--rk-on-accent` under a selector of the
+product's own naming, `[data-accent="NAME"]` on the element that shows
+the picture; `build.mjs --check-product` takes each name as a set of its
+own and measures it in every theme its pairs show in, dusk and the black
+ground included. A picture may bring more than one, with one as the
+default; the person can still pick another.
+
+The showcase's picture, sky, brings two:
+
+| Accent | Light | Dark | Light, more contrast | Dark, more contrast | Text on it |
+|---|---|---|---|---|---|
+| `rose`, the default | `#714d4b` | `#bb9390` | `#6f4c4a` | `#efc5c2` | `bg` |
+| `himmel` | `#7b8892` | `#97a5af` | `#49565f` | `#99a7b1` | `text-primary` in light, `bg` in dark and in more contrast |
+
+Rose is muted: its chroma is 0.049, so it holds only by the grey clause
+of [Apart from status](#apart-from-status), though its hue lies 3° from
+error's: a grey has no hue to mistake. Himmel is the sky's own cool
+blue-grey.
+
 ### Deriving an accent
 
 A product that has one colour (its brand, or a colour a user typed) can

@@ -771,7 +771,7 @@ function check(tokens) {
 //   node scripts/build.mjs --check-product product.css
 export function checkProduct(css, file = 'product CSS') {
   const problems = [], notes = [], warnings = [], t = buildTokensJson(loadTokens(), 'check'), codes = { light: {}, dark: {} };
-  const accents = Object.fromEntries(Object.keys(TEXT).map((k) => [k, {}]));
+  const sets = new Map();   // accent sets by name: '' is the product's own, any other a set of its own ([data-accent="NAME"] on an element)
   const wides = new Set(), queries = new Set();
   // A value shows in every theme over its own too (the black ground, dusk's variant): a fault it has in several is said
   // once, with the first theme's numbers and the others named; a warning names no theme and is said once.
@@ -803,8 +803,9 @@ export function checkProduct(css, file = 'product CSS') {
     if (a) {
       const ctx = stack.join(' '), last = stack[stack.length - 1] || '';
       const theme = /dark/.test(ctx) && !/data-theme=["']?light["']?\]\s*$/.test(last) ? 'dark' : 'light';
-      const more = /prefers-contrast:\s*more|data-contrast=["']?more/.test(ctx);
-      accents[more ? CONTRAST[theme] : theme][a[1]] = a[2];
+      const more = /prefers-contrast:\s*more|data-contrast=["']?more/.test(ctx), name = (/\[data-accent=["']?([\w-]+)/.exec(last) || [])[1] || '';
+      if (!sets.has(name)) sets.set(name, Object.fromEntries(Object.keys(TEXT).map((k) => [k, {}])));
+      sets.get(name)[more ? CONTRAST[theme] : theme][a[1]] = a[2];
     }
     if (/^\s*(color|-webkit-text-fill-color)\s*:.*var\(--rk-series-/.test(decl)) problems.push(`${file}: text drawn in a series colour (${decl.trim()}); codes are for small marks only`);
     const w = /^\s*--rk-pivot-wide\s*:\s*(.+?)\s*$/.exec(decl);
@@ -833,24 +834,28 @@ export function checkProduct(css, file = 'product CSS') {
       const d = distance(a, b, 'tritan'); if (d < 0.09) notes.push(`${file}: ${theme} --rk-series-${ns[i]} and -${ns[j]} are ${d.toFixed(3)} apart under tritan`);
     }
   }
-  // The accent: a theme the product leaves alone keeps ink, which holds every rule.
+  // The accents: a theme a set leaves alone keeps ink, which holds every rule; each named set is held to them on its own.
   let accentCount = 0;
-  for (const theme of ['light', 'dark']) {
-    const own = accents[theme], more = accents[CONTRAST[theme]];
-    if (!own.accent && !own['on-accent'] && !more.accent && !more['on-accent']) continue;
-    const read = (v, fallback) => { if (v === undefined) return fallback; try { return toHex8(parse(v)); } catch { problems.push(`${file}: ${theme} accent value ${v} is not a colour the check reads (hex or rgb)`); return null; } };
-    const pair = [read(own.accent, t.themes[theme].accent), read(own['on-accent'], t.themes[theme]['on-accent'])];
-    accentCount += Object.keys(own).length + Object.keys(more).length;
-    if (pair.includes(null)) continue;
-    for (const shown of shownIn(theme)) for (const p of accentCheck(pair[0], pair[1], t.themes[shown], TEXT[theme]).problems) fault(problems, shown, `--rk-accent ${pair[0]}: ${p}`);
-    const set = !!(more.accent || more['on-accent']);
-    const hi = [read(more.accent, pair[0]), read(more['on-accent'], pair[1])];
-    if (hi.includes(null)) continue;
-    for (const shown of shownIn(CONTRAST[theme])) for (const p of accentCheck(hi[0], hi[1], t.themes[shown], TEXT[CONTRAST[theme]]).problems) {
-      if (set) fault(problems, shown, `--rk-accent ${hi[0]}: ${p}`);
-      else fault(warnings, null, `under more contrast the ${theme} accent ${hi[0]} keeps its value: ${p}; set it in the contrast selectors (docs/platforms.md), or derive one with node scripts/build.mjs --accent`);
+  function checkAccentSet(name, accents) {
+    const label = name ? `accent "${name}"` : '--rk-accent';
+    for (const theme of ['light', 'dark']) {
+      const own = accents[theme], more = accents[CONTRAST[theme]];
+      if (!own.accent && !own['on-accent'] && !more.accent && !more['on-accent']) continue;
+      const read = (v, fallback) => { if (v === undefined) return fallback; try { return toHex8(parse(v)); } catch { problems.push(`${file}: ${theme} ${label} value ${v} is not a colour the check reads (hex or rgb)`); return null; } };
+      const pair = [read(own.accent, t.themes[theme].accent), read(own['on-accent'], t.themes[theme]['on-accent'])];
+      accentCount += Object.keys(own).length + Object.keys(more).length;
+      if (pair.includes(null)) continue;
+      for (const shown of shownIn(theme)) for (const p of accentCheck(pair[0], pair[1], t.themes[shown], TEXT[theme]).problems) fault(problems, shown, `${label} ${pair[0]}: ${p}`);
+      const set = !!(more.accent || more['on-accent']);
+      const hi = [read(more.accent, pair[0]), read(more['on-accent'], pair[1])];
+      if (hi.includes(null)) continue;
+      for (const shown of shownIn(CONTRAST[theme])) for (const p of accentCheck(hi[0], hi[1], t.themes[shown], TEXT[CONTRAST[theme]]).problems) {
+        if (set) fault(problems, shown, `${label} ${hi[0]}: ${p}`);
+        else fault(warnings, null, `under more contrast the ${theme} ${label} ${hi[0]} keeps its value: ${p}; set it in the contrast selectors (docs/platforms.md), or derive one with node scripts/build.mjs --accent`);
+      }
     }
   }
+  for (const [name, accents] of sets) checkAccentSet(name, accents);
   for (const { into, theme, text, also } of faults.values()) into.push(`${file}: ${theme ? `${theme} ` : ''}${text}${theme && also.length ? ` (also in ${also.join(', ')})` : ''}`);
   for (const w of wides) if (!/^0(px)?$/.test(w) && !queries.has(w)) warnings.push(`${file}: --rk-pivot-wide is ${w}, but no @container (min-width: ${w}) repeats it, so the wide facets' first paint keeps size.pivot-wide (docs/behaviour.md, pivot(): the first paint)`);
   return { problems, notes, warnings, count: Object.keys(codes.light).length + Object.keys(codes.dark).length, accents: accentCount };
@@ -954,6 +959,10 @@ export function checkAll() {
   // contrast), in light and dark as on black and in dusk.
   const once = checkProduct(':root { --rk-accent: #637586; --rk-on-accent: #ffffff; --rk-series-1: #b0b8c0; } :root[data-theme="dark"] { --rk-accent: #6c7e8f; --rk-on-accent: #555555; --rk-series-1: #6c7e8f; }', 'a product');
   if (once.problems.length !== 3 || once.warnings.length !== 2 || !once.problems.some((x) => x.endsWith('(also in black, dusk-dark, dusk-black)'))) problems.push(`--check-product does not say each fault once, naming its themes (3 faults, 2 warnings): ${[...once.problems, ...once.warnings].join(' | ')}`);
+  // An accent set of its own (a picture's, [data-accent="NAME"] on an element) is held to the rules on its own: a faulty
+  // "b" is said by its name and never taken for the good "a" or the product's own.
+  const named = checkProduct(':root { --rk-accent: #714d4b; --rk-on-accent: #faf8f4; } :root .screen[data-accent="a"] { --rk-accent: #714d4b; --rk-on-accent: #faf8f4; } :root .screen[data-accent="b"] { --rk-accent: #8a4d4b; --rk-on-accent: #faf8f4; }', 'a product');
+  if (!named.problems.length || named.problems.some((x) => !x.includes('accent "b"'))) problems.push(`--check-product does not hold each named accent set to the rules on its own (only "b" is faulty): ${named.problems.join(' | ') || 'no fault said'}`);
   return problems;
 }
 

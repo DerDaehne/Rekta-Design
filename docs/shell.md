@@ -153,7 +153,8 @@ so Rekta holds what lies on it, not the ground:
   or bordered, on a portrait screen as on an ultra-wide one.
 - **An accent may come with it.** A product that ships a picture may
   set its accent with it, in its slot
-  ([colour.md](colour.md#product-slots)) and checked as every accent.
+  ([colour.md](colour.md#product-slots)) and checked as every accent;
+  it does not join the named accents ([colour.md](colour.md#a-pictures-accents)).
   A theme made from the picture may come with it too, as
   [dusk](colour.md#dusk) comes from sky; the person can still pick
   another theme.

@@ -903,6 +903,7 @@
     if (!b) return;
     if (b.getAttribute('aria-current') === 'true') $('#win-min').click(); else toFront(b.dataset.app);
   });
+  $('#win-save').addEventListener('click', () => toasts.show(`${$('#win-name').textContent}: saved.`, { key: 'win-save' }));
   $('#win-min').addEventListener('click', () => { desk.min.push(desk.front); desk.front = nextFront(); desk.active = !!desk.front; paintDesk(); });
   // Maximising and restoring re-arrange: the window grows or shrinks and its content fades back in (resize, re-flow).
   $('#win-max').addEventListener('click', () => Rekta.reflow($('#desk'), () => { desk.max = !desk.max; desk.active = true; paintDesk(); }, { items: [win] }));
@@ -959,7 +960,7 @@
   $('#vol-down').addEventListener('click', () => setVolume(volume - 0.1));
   $('#vol-up').addEventListener('click', () => setVolume(volume + 0.1));
   $$('input[name=level-in]').forEach((r) => r.addEventListener('change', () => { levelIn = r.value; }));
-  // The desktop's ground (docs/shell.md): plain, the picture "sky", or one of yours. A picture is measured as Rekta
+  // The desktop's ground (docs/shell.md): plain, the picture "sky" (it brings its accent, rose or himmel: site.css), or one of yours. A picture is measured as Rekta
   // advises, as seen in the theme on screen (laid over its ground); one the advice speaks against gets a hint, said
   // politely too, and stays. Every choice counts, and a read or a measure that a later choice overtook gives up.
   let yourGround = null, choice = 0, measured = Promise.resolve();
@@ -975,6 +976,9 @@
   async function setGround(kind) {
     const mine = ++choice, url = { sky: 'sky.webp', yours: yourGround }[kind];
     $('#screen').style.setProperty('--screen-ground', url ? `url("${url}")` : 'none'); say('');
+    const desk = $('#screen');
+    $('#sky-accent').hidden = kind !== 'sky';
+    if (kind === 'sky') desk.dataset.accent = $('input[name=sky-accent]:checked').value; else desk.removeAttribute('data-accent');
     if (!url) return;
     const theme = Object.fromEntries(['bg', 'glass', 'text-primary', 'text-contrast-high'].map((n) => [n, onScreen(n)]));
     let r = null;
@@ -983,6 +987,7 @@
     if (!r) say('This file is not a picture this page can show.');
     else if (!r.ok) say(!r.calm && !r.grey ? 'This picture is busy and tints the glass; glass and text stay readable.' : !r.calm ? 'This picture is busy; glass and text stay readable.' : 'This picture tints the glass; text stays readable.');
   }
+  $$('input[name=sky-accent]').forEach((r) => r.addEventListener('change', () => { $('#screen').dataset.accent = r.value; }));
   $$('input[name=desk-ground]').forEach((r) => r.addEventListener('change', () => { measured = setGround(r.value); }));
   $('#ground-choose').addEventListener('click', () => $('#ground-file').click());
   // Read as a data URL: the page's policy takes pictures from itself and data: only.
@@ -1155,7 +1160,7 @@
     job = { run: 0, state: 'running' }; paintJob();
     $('#apps-fills').checked = true; $('#apps-grid').dataset.rkFills = 'content';
     if (!$('#lock').hidden) { $('#lock').hidden = true; behind().forEach((el) => { el.inert = false; }); }
-    yourGround = null; $('#ground-yours').disabled = true; $('input[name=desk-ground][value=plain]').checked = true; measured = setGround('plain');
+    yourGround = null; $('#ground-yours').disabled = true; $('input[name=desk-ground][value=plain]').checked = true; $('input[name=sky-accent][value=rose]').checked = true; measured = setGround('plain');
   }
 
   /* ---------- sheet and reset ---------- */
