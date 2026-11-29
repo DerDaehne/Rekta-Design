@@ -782,7 +782,7 @@ export function checkProduct(css, file = 'product CSS') {
   };
   // Walk the rules: a declaration is dark when a selector or @media around it says dark.
   const stack = [];
-  const themeOf = (ctx, last) => /dark/.test(ctx.replace(/\[data-accent[^\]]*\]/g, '')) && !/data-theme=["']?light["']?\]\s*$/.test(last) ? 'dark' : 'light';   // a set's own name says nothing of the theme
+  const themeOf = (ctx) => /prefers-color-scheme:\s*dark|(?<!:not\()\[data-theme=["']?dark["']?\]/.test(ctx) && !/(?<!:not\()\[data-theme=["']?light["']?\]/.test(ctx) ? 'dark' : 'light';   // from the theme selectors only: a class or a set's name says nothing of the theme
   let buf = '';
   for (const ch of css.replace(/\/\*[\s\S]*?\*\//g, '')) {
     if (ch === '{') {
@@ -797,13 +797,13 @@ export function checkProduct(css, file = 'product CSS') {
   function scan(decl) {
     const m = /^\s*--rk-series-(\d+)\s*:\s*(.+?)\s*$/.exec(decl);
     if (m) {
-      const theme = themeOf(stack.join(' '), stack[stack.length - 1] || '');
+      const theme = themeOf(stack.join(' '));
       codes[theme][+m[1]] = m[2];
     }
     const a = /^\s*--rk-(accent|on-accent)\s*:\s*(.+?)\s*$/.exec(decl);
     if (a) {
       const ctx = stack.join(' '), last = stack[stack.length - 1] || '';
-      const theme = themeOf(ctx, last);
+      const theme = themeOf(ctx);
       const more = /prefers-contrast:\s*more|data-contrast=["']?more/.test(ctx), name = (/\[data-accent=["']?([\w-]+)/.exec(last) || [])[1] || '';
       if (!sets.has(name)) sets.set(name, Object.fromEntries(Object.keys(TEXT).map((k) => [k, {}])));
       sets.get(name)[more ? CONTRAST[theme] : theme][a[1]] = a[2];
@@ -845,14 +845,14 @@ export function checkProduct(css, file = 'product CSS') {
       const own = accents[theme], more = accents[CONTRAST[theme]];
       if (!own.accent && !own['on-accent'] && !more.accent && !more['on-accent'] && !carry) continue;
       const read = (v, fallback) => { if (v === undefined) return fallback; try { return toHex8(parse(v)); } catch { problems.push(`${file}: ${theme} ${label} value ${v} is not a colour the check reads (hex or rgb)`); return null; } };
-      const base = carry ? carry.pair : [t.themes[theme].accent, t.themes[theme]['on-accent']], pair = [read(own.accent, base[0]), read(own['on-accent'], base[1])];
+      const base = carry && carry.pair ? carry.pair : [t.themes[theme].accent, t.themes[theme]['on-accent']], pair = [read(own.accent, base[0]), read(own['on-accent'], base[1])];
       accentCount += Object.keys(own).length + Object.keys(more).length;
       if (pair.includes(null)) continue;
       for (const shown of shownIn(theme)) for (const p of accentCheck(pair[0], pair[1], t.themes[shown], TEXT[theme]).problems) fault(problems, shown, `${label} ${pair[0]}: ${p}`);
-      const set = !!(more.accent || more['on-accent']);
+      const set = !!(more.accent || more['on-accent'] || (carry && carry.hi));
       const hiBase = carry && carry.hi ? carry.hi : pair, hi = [read(more.accent, hiBase[0]), read(more['on-accent'], hiBase[1])];
       if (hi.includes(null)) continue;
-      if (theme === 'light') carried = { pair, hi: set ? hi : null };
+      if (theme === 'light') carried = { pair: own.accent || own['on-accent'] ? pair : null, hi: set ? hi : null };
       for (const shown of shownIn(CONTRAST[theme])) for (const p of accentCheck(hi[0], hi[1], t.themes[shown], TEXT[CONTRAST[theme]]).problems) {
         if (set) fault(problems, shown, `${label} ${hi[0]}: ${p}`);
         else fault(warnings, null, `under more contrast the ${theme} ${label} ${hi[0]} keeps its value: ${p}; set it in the contrast selectors (docs/platforms.md), or derive one with node scripts/build.mjs --accent`);
@@ -969,6 +969,10 @@ export function checkAll() {
   if (!named.problems.length || named.problems.some((x) => !x.includes('accent "b"'))) problems.push(`--check-product does not hold each named accent set to the rules on its own (only "b" is faulty): ${named.problems.join(' | ') || 'no fault said'}`);
   // A set on an element carries its own pair into the theme it leaves alone, and its name says nothing of the theme.
   const carry = (name) => checkProduct(`:root .screen[data-accent="${name}"] { --rk-accent: #714d4b; --rk-on-accent: #faf8f4; }`, 'a product').problems;
+  const classed = checkProduct(':root .screen.darkroom[data-accent="x"] { --rk-accent: #c8928e; --rk-on-accent: #faf8f4; } :root[data-theme="dark"] .screen.darkroom[data-accent="x"] { --rk-accent: #bb9390; --rk-on-accent: #1b1916; }', 'a product').problems;
+  if (!classed.some((p) => p.startsWith('a product: light ')) || classed.some((p) => p.startsWith('a product: dark '))) problems.push(`--check-product reads the theme from a class (.darkroom) of the selector, not from the theme selectors alone: ${classed.join(' | ') || 'no fault said'}`);
+  const onlyHi = checkProduct(':root[data-contrast="more"] .screen[data-accent="x"] { --rk-accent: #6f4c4a; --rk-on-accent: #faf8f4; }', 'a product');
+  if (!onlyHi.problems.some((p) => p.startsWith('a product: dark-contrast ')) || onlyHi.problems.some((p) => p.startsWith('a product: dark ')) || onlyHi.warnings.length) problems.push(`--check-product does not say a fault of a set that writes only a contrast pair where it shows (dark with more contrast), as a fault: ${[...onlyHi.problems, ...onlyHi.warnings].join(' | ') || 'no fault said'}`);
   if (!carry('x').some((p) => p.startsWith('a product: dark ')) || carry('x').length !== carry('dark-x').length) problems.push(`--check-product does not measure a named set's light pair in the dark theme it carries into, or reads the theme from the set's name: ${carry('x').join(' | ') || 'no fault said'} / ${carry('dark-x').join(' | ') || 'no fault said'}`);
   return problems;
 }
