@@ -101,8 +101,10 @@ dots' fade in.
   product may set several accents under names of its own
   (`[data-accent="NAME"]` on the element showing the picture), and
   `build.mjs --check-product` now measures each name as a set of its
-  own in every theme its pairs show in, dusk and black included, and
-  says a fault with the name. The showcase's desktop gives sky its
+  own in every theme its pairs show in (a set on an element carries its
+  own pair into a theme it leaves alone), dusk and black included, and
+  says a fault with the name; a set's name says nothing of the theme. A
+  named accent the person picked wins over the picture's. The showcase's desktop gives sky its
   accent, with the other one as a choice beside it.
 - **Dusk, a third theme** (colour.md, platforms.md, behaviour.md,
   shell.md): made from the picture sky and picked by the person beside

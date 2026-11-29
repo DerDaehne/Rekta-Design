@@ -313,16 +313,20 @@ product's own naming, `[data-accent="NAME"]` on the element that shows
 the picture; `build.mjs --check-product` takes each name as a set of its
 own and measures it in every theme its pairs show in, dusk and the black
 ground included. A picture may bring more than one, with one as the
-default; the person can still pick another.
+default; the person can still pick another. Dusk and the black ground take
+the pair of the theme below, as the named accents do. A named accent the
+person picked wins over the picture's, as over any product's own
+`--rk-accent`: the product writes its sets so that they give way (on the
+web, `:root:not([data-accent]) …`).
 
 The showcase's picture, sky, brings two:
 
 | Accent | Light | Dark | Light, more contrast | Dark, more contrast | Text on it |
 |---|---|---|---|---|---|
-| `rose`, the default | `#714d4b` | `#bb9390` | `#6f4c4a` | `#efc5c2` | `bg` |
-| `himmel` | `#7b8892` | `#97a5af` | `#49565f` | `#99a7b1` | `text-primary` in light, `bg` in dark and in more contrast |
+| `rose`, the default | `#714d4b` | `#bb9390` | `#6f4c4a` | `#efc5c2` | `#faf8f4` in both light sets, `#1b1916` in both dark ones |
+| `himmel` | `#7b8892` | `#97a5af` | `#49565f` | `#99a7b1` | `#1f1a14` in light, `#faf8f4` in light with more contrast, `#1b1916` in both dark sets |
 
-Rose is muted: its chroma is 0.049, so it holds only by the grey clause
+Rose is muted: its chroma is at most 0.049, so it holds only by the grey clause
 of [Apart from status](#apart-from-status), though its hue lies 3° from
 error's: a grey has no hue to mistake. Himmel is the sky's own cool
 blue-grey.
