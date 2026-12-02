@@ -27,7 +27,7 @@ const version = buildDist();
 const tokens = loadTokens();
 
 // Every token as data: name, group, value (light, or comfortable), alt (dark, or compact), description, path.
-const GROUP = { color: 'colour', typography: 'type', spacing: 'space', radius: 'radius', size: 'size', density: 'density', motion: 'motion', timing: 'timing', layer: 'layer', breakpoint: 'breakpoint' };
+const GROUP = { color: 'colour', typography: 'type', spacing: 'space', radius: 'radius', size: 'size', density: 'density', motion: 'motion', timing: 'timing', layer: 'layer', window: 'window', breakpoint: 'breakpoint' };
 function tokenData() {
   const out = new Map();
   const add = (path, token, base, alt) => {
@@ -40,7 +40,7 @@ function tokenData() {
   walk(tokens.color.dark, ['color', 'dark'], (p, t) => add(p, t, `color.*.${p.slice(2).join('.')}`, 'dark'));
   walk(tokens.density.comfortable, ['density', 'comfortable'], (p, t) => add(p, t, `density.*.${p.slice(2).join('.')}`));
   walk(tokens.density.compact, ['density', 'compact'], (p, t) => add(p, t, `density.*.${p.slice(2).join('.')}`, 'compact'));
-  for (const g of ['typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'breakpoint']) walk(tokens[g], [g], (p, t) => add(p, t, p.join('.')));
+  for (const g of ['typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'window', 'breakpoint']) walk(tokens[g], [g], (p, t) => add(p, t, p.join('.')));
   return [...out.values()];
 }
 const data = tokenData();

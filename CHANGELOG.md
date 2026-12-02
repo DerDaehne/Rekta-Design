@@ -75,6 +75,24 @@ dots' fade in.
 
 ### Added
 
+- **See-through windows** (shell.md, colour.md, motion.md,
+  accessibility.md, principles.md): a surface that shows other programs'
+  windows draws them opaque, and may let the person see through them:
+  none (the default), the inactive ones, or all but full screen, at
+  one of two steps named in words, slight or strong. A window and its
+  own dialogs and popups count as one; a window in full screen, one
+  kept above all others and the active window's dialogs and popups stay
+  opaque. What lies behind blurs, as behind glass; every window is
+  opaque wherever glass is (more contrast, less transparency, the black
+  ground). Turning them on brings a hint once: other apps' text can be
+  harder to read, since its contrast is no longer measured. Becoming
+  active or inactive is a state change. A new token group, `window`:
+  `window-translucent-slight` (0.9), at which `text-primary` and
+  `text-contrast-high` keep 4.5:1 on `bg` and `surface` over any colour
+  behind, blended as stored sRGB values, and `window-translucent-strong`
+  (0.82), as much as glass lets through; `--check` holds both. The words
+  come in English and German. Neither rekta.css nor rekta-core draws
+  other programs' windows (platforms.md).
 - **Any ground for a workspace** (shell.md, colour.md, platforms.md):
   the ground behind a desktop's windows may be a picture, a pattern (an
   imprint of tiles, say) or a gradient, the product's choice or the

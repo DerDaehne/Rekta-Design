@@ -194,6 +194,57 @@ choice stands: "This picture is busy; glass and text stay readable.",
 picture is measured, after the choice, so it is also said in a polite
 live region.
 
+## See-through windows
+
+A surface that shows other programs' windows (a desktop shell, a window
+manager) draws them opaque. It may let the person see through them, to
+keep an eye on what lies behind: a choice of the person's, never the
+default, and no system setting asks for it. The windows are other
+programs': Rekta does not know their colours, so their text keeps no
+measured contrast once it shows through
+([colour.md](colour.md#text-in-see-through-windows)). As on a ground,
+Rekta says what that costs and leaves the choice standing.
+
+- **Which windows**, one of three: none (the default); the inactive
+  ones, every window but the one with the keyboard; or all but full
+  screen. A window and its own dialogs and popups count as one: while
+  one of them has the keyboard, all of them are the active window.
+- **How much**, one of two steps in words, never a number: slight
+  (`window-translucent-slight`, 90%) or strong
+  (`window-translucent-strong`, 82%, as much as glass lets through).
+  The whole window takes it, its text too.
+- **Always opaque:** a window in full screen, a window kept above all
+  others (a picture in picture, a window pinned on top), and the active
+  window's own dialogs and popups.
+- **Blurred behind, as glass is.** What lies behind a see-through window
+  blurs, so its words stand on an average, never on a picture's detail
+  or another window's text.
+- **Opaque wherever glass is:** under more contrast, under less
+  transparency and on the black ground every window is opaque, whatever
+  the person chose; the choice comes back when the setting ends.
+- **Moving:** becoming active or inactive is a state change, as is every
+  change between see-through and opaque; stepping back shrinks and
+  darkens see-through windows as it does opaque ones
+  ([motion.md](motion.md#other-programs-windows)).
+
+**A hint, once.** When the person turns see-through windows on, a hint
+beneath the choice says what it costs, and the choice stands; it is also
+said in a polite live region, as the hint on a ground is.
+
+The words, in the languages Rekta ships its own words in
+([behaviour.md](behaviour.md#words-and-numbers)):
+
+| Part | English | German |
+|---|---|---|
+| The choice | see-through windows | durchscheinende fenster |
+| None | none | keine |
+| The inactive ones | inactive | inaktive |
+| All but full screen | all but full screen | alle außer vollbild |
+| The steps | how much | wie stark |
+| Slight | slight | leicht |
+| Strong | strong | stark |
+| The hint | Text in other apps can be harder to read now; its contrast depends on what lies behind. | Text in anderen Apps kann jetzt schwerer lesbar sein; sein Kontrast hängt davon ab, was dahinter liegt. |
+
 ## The session
 
 Actions that concern the whole session (lock, switch user, sign out,

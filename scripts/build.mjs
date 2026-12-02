@@ -73,6 +73,7 @@ export function tokenName(path) {
     }
     case 'timing': return `duration-${rest.join('-')}`;
     case 'layer': return `layer-${rest.join('-')}`;
+    case 'window': return `window-${rest.join('-')}`;
     case 'breakpoint': return `bp-${rest.join('-')}`;
     default: throw new Error(`no naming rule for ${path.join('.')}`);
   }
@@ -125,7 +126,7 @@ export function buildTokensCss(tokens) {
   const dark = collect(tokens, tokens.color.dark, ['color', 'dark']);
   const comfortable = collect(tokens, tokens.density.comfortable, ['density', 'comfortable']);
   const compact = collect(tokens, tokens.density.compact, ['density', 'compact']);
-  const rest = ['typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'breakpoint']
+  const rest = ['typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'window', 'breakpoint']
     .flatMap((g) => collect(tokens, tokens[g], [g]));
   const durations = collect(tokens, tokens.motion.duration, ['motion', 'duration']);
   const zero = durations.map(({ name }) => `  --${PREFIX}-${name}: 0s;`).join('\n');
@@ -404,7 +405,7 @@ export function buildTokensJson(tokens, version) {
   };
   // A colour's description is its light and dark one; the contrast sets describe only why their value differs.
   const all = describe({ light: tokens.color.light, dark: tokens.color.dark }, ['color']);
-  for (const g of ['typography', 'spacing', 'radius', 'size', 'density', 'motion', 'timing', 'layer', 'breakpoint']) Object.assign(all, describe(tokens[g], [g]));
+  for (const g of ['typography', 'spacing', 'radius', 'size', 'density', 'motion', 'timing', 'layer', 'window', 'breakpoint']) Object.assign(all, describe(tokens[g], [g]));
   return {
     name: 'Rekta Design',
     version,
@@ -421,6 +422,7 @@ export function buildTokensJson(tokens, version) {
     motion: group(tokens.motion, ['motion']),
     timing: group(tokens.timing, ['timing']),
     layer: group(tokens.layer, ['layer']),
+    window: group(tokens.window, ['window']),
     breakpoint: group(tokens.breakpoint, ['breakpoint']),
     descriptions: all,
     hooks: Object.fromEntries(Object.entries(loadHooks()).map(([k, v]) => [`--rk-${k}`, v])),
@@ -463,6 +465,26 @@ const notes = [];
 // (.rk-appbar, .rk-ab, .rk-ab-*), but not its "more" menu, which floats on bg.
 const GLASS_TEXT = ['text-primary', 'text-contrast-high'];
 const GLASS_PARTS = { '.rk-appbar': /\.rk-(?:appbar|ab(?:-(?!menu\b)[\w-]+)?)(?![\w-])/ };
+
+// A see-through window (docs/shell.md) is blended whole, its text too, over a blur of what lies behind, as stored sRGB
+// values. Any colour may lie behind it: every 17th value of each channel, white, black and the greys among them.
+const BEHIND = Array.from({ length: 16 ** 3 }, (_, i) => toHex8({ r: (i >> 8) / 15, g: ((i >> 4) & 15) / 15, b: (i & 15) / 15, a: 1 }));
+function blend(css, behind, opacity) {
+  const top = parse(css), under = parse(behind), mix = (k) => top[k] * opacity + under[k] * (1 - opacity);
+  return toHex8({ r: mix('r'), g: mix('g'), b: mix('b'), a: 1 });
+}
+// The strong step lets as much through as glass; at the slight one text-primary and text-contrast-high keep the text
+// contrast on bg and surface over every colour behind (docs/colour.md).
+function seeThroughProblems(theme, c, windows, text) {
+  const problems = [], strong = windows['window-translucent-strong'], slight = windows['window-translucent-slight'];
+  const glass = +parse(c.glass).a.toFixed(2);
+  if (strong !== glass) problems.push(`${theme}: window-translucent-strong is ${strong}, glass lets ${glass} through`);
+  for (const bg of ['bg', 'surface']) for (const fg of ['text-primary', 'text-contrast-high']) {
+    const r = Math.min(...BEHIND.map((x) => contrast(blend(c[fg], x, slight), blend(c[bg], x, slight))));
+    if (r < text) problems.push(`${theme}: ${fg} on ${bg} in a see-through window at window-translucent-slight is ${r.toFixed(2)}:1 at worst, needs ${text}:1`);
+  }
+  return problems;
+}
 
 function check(tokens) {
   const problems = [];
@@ -535,6 +557,8 @@ function check(tokens) {
       const r = contrast(c[fg], over(c.glass, behind));
       if (r < text) problems.push(`${theme}: ${fg} on glass over ${behind} is ${r.toFixed(2)}:1, needs ${text}:1`);
     }
+    // See-through windows are opaque under more contrast and on the black ground; the other themes are measured.
+    if (['light', 'dark'].includes(THEMES[theme].pair) && !THEMES[theme].over) problems.push(...seeThroughProblems(theme, c, t.window, text));
     // Over a picture, text on glass holds as over white and black, and the showcase's own picture keeps the advice.
     const ground = groundCheck(sky.bands, sky.cells, c);
     if (ground.text < text) problems.push(`${theme}: text on glass over site/sky.webp is ${ground.text.toFixed(2)}:1, needs ${text}:1`);
@@ -606,7 +630,7 @@ function check(tokens) {
   }
   const defined = new Set();
   for (const g of ['color']) walk(tokens.color.light, ['color', 'light'], (p) => defined.add(tokenName(p)));
-  for (const g of ['typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'breakpoint']) walk(tokens[g], [g], (p) => defined.add(tokenName(p)));
+  for (const g of ['typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'window', 'breakpoint']) walk(tokens[g], [g], (p) => defined.add(tokenName(p)));
   walk(tokens.density.comfortable, ['density', 'comfortable'], (p) => defined.add(tokenName(p)));
   const HOOKS = new Set(Object.keys(loadHooks()));
   // The docs' table of public hooks names exactly these (the product's series codes as one row, -1 to -8).
@@ -1018,7 +1042,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (process.argv.includes('--check')) {
     const problems = checkAll();
     if (problems.length) { console.error(problems.map((p) => `✗ ${p}`).join('\n')); process.exit(1); }
-    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every icon on the grid, one version everywhere');
+    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every icon on the grid, one version everywhere');
     // A note that holds in several themes alike (dusk shares its statuses with light and dark) is said once.
     const once = new Map();
     for (const n of notes) { const [, theme, what] = /^([\w-]+): (.*)$/.exec(n) || [, '', n]; once.set(what, [...(once.get(what) || []), theme].filter(Boolean)); }
