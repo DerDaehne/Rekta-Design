@@ -120,6 +120,7 @@ toolkit.
 | A workspace | a place change | A different place, with its own windows. |
 | A program's dialog | a sheet | A short question, from above. |
 | A program's popup (a menu, a list) | a floating surface | Options for that control, right there. |
+| A [see-through window](shell.md#see-through-windows) becoming active or inactive, or turning opaque or see-through for another reason | a state change (`motion.duration.short` · `motion.easing.base`) | The same window where it was; only how much of what lies behind shows through changes. |
 | **The windows step back, a place comes forward** | see below | A full-screen place over the windows. |
 | From signing in to the first place | the loading screen fades to the ground over `motion.duration.moderate` · `motion.easing.in`; fixed bars glide in from their edges with `motion.easing.in`; the place's parts arrive as in a place change | The session is here; the place is the first thing in it. |
 

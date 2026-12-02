@@ -1667,6 +1667,19 @@
       "$description": "Floating surfaces (menus, lists), above the toast region, in an implementation that stacks them by order among the app's layers. Not needed where the platform has a layer of its own for floating surfaces above everything (the web profile's popover top layer)."
     }
   },
+  "window": {
+    "$description": "Other programs' windows, for a surface that shows them (a desktop shell, a window manager); neither rekta.css nor rekta-core draws them (docs/shell.md).",
+    "translucent-slight": {
+      "$type": "number",
+      "$value": 0.9,
+      "$description": "See-through windows, the slight step: the opacity of the whole window, its text included, over a blur of what lies behind. Here text-primary and text-contrast-high keep 4.5:1 on bg and surface over any colour behind, blended as stored sRGB values (docs/colour.md)."
+    },
+    "translucent-strong": {
+      "$type": "number",
+      "$value": 0.82,
+      "$description": "See-through windows, the strong step: as much as glass lets through. Only text-primary keeps 4.5:1 here (docs/colour.md)."
+    }
+  },
   "breakpoint": {
     "$description": "Explicit design targets. The sideways layout needs width >= sideways-scroll-min AND height > short-height (the window-size class \"sideways\"); everything else is \"compact\".",
     "mobile": {

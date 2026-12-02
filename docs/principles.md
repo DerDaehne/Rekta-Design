@@ -16,7 +16,10 @@ itself. A deviation keeps Rekta's promises, which are not patterns but
 rules: text holds its contrast, a colour in a status position means that
 status and nothing else, every control is reached and used by keyboard,
 and motion follows reduced motion. Where a page says what a product may
-decide for itself, that is a choice, not a deviation.
+decide for itself, that is a choice, not a deviation. Only a person may
+loosen a promise, for themselves and where a page says so, and Rekta
+says what it costs: see-through windows trade other programs' contrast
+for a view of what lies behind ([shell.md](shell.md#see-through-windows)).
 
 ## Content over chrome
 

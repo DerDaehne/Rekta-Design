@@ -45,8 +45,9 @@ even on a platform/OS that doesn't expose the system setting.
 
 Someone who asks the system for more contrast gets it without forced
 colours: every text pair at 7:1, a frame in its full colour on every
-status tile (the word stays), opaque glass. Someone who asks for less
-transparency gets a solid app bar and no blur. Both follow the system
+status tile (the word stays), opaque glass and opaque windows of other
+programs. Someone who asks for less transparency gets a solid app bar,
+opaque windows and no blur. Both follow the system
 and an in-app override (`Rekta.prefs`: `contrast`, `transparency`),
 like reduced motion. The values are in [colour.md](colour.md#more-contrast-less-transparency).
 
@@ -85,8 +86,8 @@ reach.
   `node scripts/build.mjs --check`, which fails the build when a text,
   mark, focus or soft pair drops below its minimum (7:1 for text under
   more contrast), when text on glass over white or black does, when
-  two statuses
-  come closer than 0.09 (OKLab) under protanopia or deuteranopia, or
+  text in a see-through window at the slight step does, when two
+  statuses come closer than 0.09 (OKLab) under protanopia or deuteranopia, or
   when a named accent or a content fill comes closer to a status than
   the rule allows ([colour.md](colour.md#apart-from-status)). Under
   tritanopia (blue-yellow, far rarer) light info and success come to

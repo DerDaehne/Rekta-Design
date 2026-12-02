@@ -89,6 +89,33 @@ contrast) and fails when `rekta.css` colours a part of the app bar in
 anything lower. Disabled controls stay in `disabled`: they are not text
 to read.
 
+## Text in see-through windows
+
+Other programs' windows may show what lies behind them, as the person's
+choice ([shell.md](shell.md#see-through-windows)). Unlike glass, the
+whole window shows through, its text too, so the text and its ground
+both take some of the colour behind; the blur averages it, and it may
+be any colour. Rekta's own text pairs, blended as stored sRGB values
+(as a browser blends) over any colour behind:
+
+- At the slight step (`window-translucent-slight`, 90%) `text-primary`
+  and `text-contrast-high` keep 4.5:1 on `bg` and `surface`;
+  `text-contrast-medium` falls to about 4.0:1.
+- At the strong step (`window-translucent-strong`, 82%, glass's) only
+  `text-primary` keeps it; `text-contrast-high` falls to about 4.3:1.
+- A platform that blends in linear light loses more: at the slight step
+  `text-contrast-high` falls to about 3.2:1, at the strong one
+  `text-primary` to about 3.8:1.
+
+A program's own colours are not measured at all: its text at exactly
+4.5:1 falls to about 3.7:1 at the slight step. So see-through windows
+are the person's choice, with a hint, and opaque wherever glass is:
+under more contrast, under less transparency and on the black ground.
+`--check` fails when the slight step no longer keeps `text-primary` and
+`text-contrast-high` at 4.5:1 on `bg` and `surface` in a theme where
+windows may show through, or when the strong step no longer lets
+through as much as glass.
+
 ## Dark theme is not an inverted light theme
 
 `color.dark.*` is an independently chosen token set, not a formula
@@ -117,15 +144,18 @@ the normal case no value changes.
   status tile gains a **2px frame in its full colour**, and its word
   stays: the frame and the word now carry the status, not the calm fill
   alone. A destructive button's words take ink inside its error frame.
-  Glass is opaque (the ground). The accent is the product's: the
-  default (ink with `bg` on it) and every named accent hold 7:1 with
-  their own contrast pair; a product's own accent should too, set in the
-  same contrast selectors where it does not (`--check-product` warns,
-  `--accent` derives one). Content fills go back to the surface: a set
-  of tiles is plain, and only a status keeps a colour.
+  Glass is opaque (the ground), and so are other programs' windows
+  ([see-through windows](#text-in-see-through-windows)). The accent is
+  the product's: the default (ink with `bg` on it) and every named
+  accent hold 7:1 with their own contrast pair; a product's own accent
+  should too, set in the same contrast selectors where it does not
+  (`--check-product` warns, `--accent` derives one). Content fills go
+  back to the surface: a set of tiles is plain, and only a status keeps
+  a colour.
 - **Less transparency** (`prefers-reduced-transparency: reduce`, or
   `transparency: reduce` in the prefs): glass becomes the ground colour,
-  and nothing blurs, neither the app bar nor the shading behind a sheet.
+  other programs' windows are opaque, and nothing blurs, neither the app
+  bar nor the shading behind a sheet.
 
 `node scripts/build.mjs --check` measures both contrast sets like the
 themes, at 7:1 for text and 3:1 for marks, with the same colour-blind
@@ -156,7 +186,8 @@ so on black each part stands off the ground by more than in dark:
   surface and keep their ink at the dark theme's ratios. Named accents
   take their dark pair; ink takes black words.
 - **Glass is the ground**, as under less transparency: a blur over black
-  shows nothing, so the app bar does not blur.
+  shows nothing, so the app bar does not blur. Other programs' windows
+  are opaque, as wherever glass is.
 - **The shading** stays the dark theme's warm grey: over black it veils
   the page, and a sheet (black, with its hairline) stands off the veil
   at 1.20:1, against 1.10:1 in dark.
