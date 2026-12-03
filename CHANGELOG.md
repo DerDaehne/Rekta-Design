@@ -86,6 +86,23 @@ dots' fade in.
 
 ### Added
 
+- **A program at work** (states.md, live.md, navigation.md, colour.md,
+  behaviour.md, platforms.md): a program that acts for the person (an
+  agent, an automation) is shown by its picture icon and its name,
+  never by a colour of its own or a sign for "AI"; what it is doing is
+  one word per state (reading, using, changing, suggesting, waiting for
+  you; active, failed, done), each on a colour of the status
+  vocabulary, in English and German. What it changed says so in a quiet
+  line, "changed 14:02 · Writing aid". Its steps are a log: a head with
+  icon, name, task, status and age, rows "time · what it did · on
+  what", detail in place as a tree item opens, phases and interventions
+  as step rows; a task it runs is a running thing in the app bar that
+  opens its log. Its steps join the one history: Ctrl/Cmd+Z takes back
+  the newest step whoever took it, and the toast names the program.
+  `undoStack().do()` takes `by`, the program's name; `entries()` gives
+  it back, and an undo's toast keeps such a label's first letter.
+  rekta-core keeps no author yet (platforms.md). The showcase's "live
+  & undo" lets a writing aid tidy a note.
 - **See-through windows** (shell.md, colour.md, motion.md,
   accessibility.md, principles.md): a surface that shows other programs'
   windows draws them opaque, and may let the person see through them:

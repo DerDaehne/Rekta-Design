@@ -428,7 +428,8 @@ export declare function virtual(el: HTMLElement, options: {
   readonly count: number;
 };
 
-export interface UndoAction { label: string; run: () => unknown; undo: () => unknown; redo?: () => unknown; }
+/** by: the name of the program that took the step; the person's own steps leave it out. */
+export interface UndoAction { label: string; run: () => unknown; undo: () => unknown; redo?: () => unknown; by?: string; }
 export declare function undoStack(options?: { toaster?: Toaster | null; limit?: number }): Destroyable & {
   do(action: UndoAction): Promise<void>;
   /** Resolves false when there was nothing to undo. */
@@ -436,7 +437,7 @@ export declare function undoStack(options?: { toaster?: Toaster | null; limit?: 
   redo(): Promise<boolean>;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
-  entries(): { label: string; at: number; done: boolean }[];
+  entries(): { label: string; by: string; at: number; done: boolean }[];
   clear(): void;
 };
 

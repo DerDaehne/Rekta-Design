@@ -1248,11 +1248,15 @@ Letters jump by `text(i)`, an item's words; without it, by the text
 
 ### `undoStack({ toaster, limit })`
 
-`do({ label, run, undo, redo })` runs an action and remembers it (up to
-`limit`, 50); with `toaster`, its toast offers undo. `undo()` and `redo()`
+`do({ label, run, undo, redo, by })` runs an action and remembers it (up to
+`limit`, 50); with `toaster`, its toast offers undo. `by` is the name of
+the program that took the step, left out for the person's own; its
+`label` is a sentence with the program as the subject ("Writing aid
+changed the title"), and the undo's toast keeps it as written
+([live.md](live.md#steps-a-program-took)). `undo()` and `redo()`
 step back and forth; an undo's toast offers redo. Ctrl/Cmd+Z and
 Ctrl/Cmd+Shift+Z (Ctrl+Y off Apple) work outside text fields (key layer
-4, below an open toast's own). `entries()` lists `{ label, at, done }`
+4, below an open toast's own). `entries()` lists `{ label, by, at, done }`
 for a history view. `rk:historychange` on `document` after each change.
 Returns `{ do, undo, redo, canUndo, canRedo, entries(), clear(), destroy }`.
 

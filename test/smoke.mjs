@@ -1494,6 +1494,35 @@ ok((await p.evaluate(() => [...document.querySelectorAll('#h-list li')].map((l) 
 await p.click('#h-undo'); await until(p, () => p.evaluate(() => !!document.querySelector('#h-list li[data-undone]')));
 ok((await p.evaluate(() => !!document.querySelector('#h-list li[data-undone]'))) && (await p.getAttribute('#h-redo', 'aria-disabled')) === 'false', 'undo from the history; redo can act');
 
+// A program at work: its steps as a log, the note says who changed it, its step joins the one history, and Ctrl+Z
+// takes back the newest step whoever took it, the toast (as read out) naming the program.
+const agent = () => p.evaluate(() => ({
+  role: document.querySelector('#ag-log').getAttribute('role'),
+  steps: [...document.querySelectorAll('#ag-log > li')].map((l) => `${l.className}|${l.textContent}`),
+  state: `${document.querySelector('#ag-state').dataset.status || ''}|${document.querySelector('#ag-state').textContent}`,
+  age: document.querySelector('#ag-age').textContent,
+  note: document.querySelector('#ag-by').closest('li').textContent,
+  newest: [...document.querySelector('#h-list li').children].map((c) => c.textContent).join('|'),
+}));
+await p.click('#ag-run');
+const task = await p.evaluate(() => { const t = document.querySelector('#bar .rk-ab-run'); return t && `${t.previousElementSibling.className}|${t.textContent}`; });
+ok(task === 'rk-ab-status|Writing aid', 'while it works, its task is a running thing in the app bar, after the live state', task);
+await p.click('#bar .rk-ab-run');
+ok(await until(p, () => p.evaluate(() => document.activeElement.id === 'ag-log')), 'choosing the task opens its steps', await focused(p));
+ok(await until(p, async () => (await agent()).state === 'success|done', 5000), 'the program finishes its task', (await agent()).state);
+ok(!(await p.$('#bar .rk-ab-run')), 'its task leaves the app bar when it ends');
+const ran = await agent();
+ok(ran.role === 'log' && ran.steps.length === 2 && /^\|\d\d:\d\d · read the note · Meeting with the team$/.test(ran.steps[0])
+  && /^\|\d\d:\d\d · changed the title · Team meeting: October figures$/.test(ran.steps[1]), 'its steps are a log, oldest first: time · what it did · on what', ran.steps.join(' / '));
+ok(/^finished at \d\d:\d\d$/.test(ran.age), 'the head says when it finished', ran.age);
+ok(/^Team meeting: October figureschanged \d\d:\d\d · Writing aid$/.test(ran.note), 'the note says who changed it last, in the words read with it', ran.note);
+ok(/^Writing aid changed the title\|\d\d:\d\d:\d\d · Writing aid$/.test(ran.newest), 'the one history names who took the newest step', ran.newest);
+ok(await until(p, async () => (await toast(p)).startsWith('Writing aid changed the title,'), 3000), 'the step\'s toast names the program as its subject', await toast(p));
+await p.click('#live-title'); await p.keyboard.press('Control+z');
+ok(await until(p, async () => (await toast(p)).startsWith('Undone: Writing aid changed the title,')), 'Ctrl+Z takes back the program\'s step, and the toast keeps its name as written', await toast(p));
+const undone = await agent();
+ok(undone.note === 'Meeting with the teamchanged 13:58 · you' && /^rk-kicker\|undone by you · \d\d:\d\d$/.test(undone.steps[2]), 'undo puts the note back with who changed it before; the log says the person stepped in', `${undone.note} / ${undone.steps[2]}`);
+
 // Feedback: toasts with undo, pending, the banner.
 await go(p, 'feedback');
 await p.click('#f-undo'); await p.waitForTimeout(300);

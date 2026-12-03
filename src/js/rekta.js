@@ -3847,16 +3847,17 @@ export function virtual(el, { count = 0, render, text = null, onShow = null, onC
 }
 
 // Undo history -----------------------------------------------------------------------------------------------------
-// undoStack({ toaster, limit }): actions that can be taken back. do({ label, run, undo, redo }) runs and remembers one;
-// its toast offers undo. Ctrl/Cmd+Z undoes the last (outside text fields), Ctrl/Cmd+Shift+Z or Ctrl+Y redoes; an undo's
-// toast offers redo. entries() lists them for a history view. rk:historychange on document after each change.
+// undoStack({ toaster, limit }): actions that can be taken back. do({ label, run, undo, redo, by }) runs and remembers
+// one (by: the program that took it, else the person); its toast offers undo. Ctrl/Cmd+Z undoes the last (outside text
+// fields), Ctrl/Cmd+Shift+Z or Ctrl+Y redoes; an undo's toast offers redo. entries() lists them for a history view.
+// rk:historychange on document after each change.
 export function undoStack({ toaster: toasts = null, limit = 50 } = {}) {
   const done = [], undone = [];
   const fire = () => document.dispatchEvent(new CustomEvent('rk:historychange', { detail: { undo: done.length ? done[done.length - 1].label : null, redo: undone.length ? undone[undone.length - 1].label : null } }));
   const lower = (t) => t.charAt(0).toLowerCase() + t.slice(1);
-  async function doIt({ label, run, undo, redo = run }) {
+  async function doIt({ label, run, undo, redo = run, by = '' }) {
     await run();
-    done.push({ label, undo, redo, at: Date.now() });
+    done.push({ label, undo, redo, by, at: Date.now() });
     if (done.length > limit) done.shift();
     undone.length = 0;
     if (toasts) toasts.show(label, { key: `rk-history-${label}`, undo: () => undoIt() });
@@ -3867,7 +3868,8 @@ export function undoStack({ toaster: toasts = null, limit = 50 } = {}) {
     if (!e) { if (toasts) toasts.show(tx('nothingToUndo'), { key: 'rk-history-none' }); return false; }
     await e.undo();
     undone.push(e);
-    if (toasts) toasts.show(tx('undone', lower(e.label)), { key: `rk-history-undone-${e.label}`, undo: () => redoIt(), action: 'redo' });
+    // A program's step starts with the program's name, which keeps its capital.
+    if (toasts) toasts.show(tx('undone', e.by ? e.label : lower(e.label)), { key: `rk-history-undone-${e.label}`, undo: () => redoIt(), action: 'redo' });
     fire();
     return true;
   }
@@ -3891,7 +3893,7 @@ export function undoStack({ toaster: toasts = null, limit = 50 } = {}) {
     do: doIt, undo: undoIt, redo: redoIt,
     get canUndo() { return done.length > 0; },
     get canRedo() { return undone.length > 0; },
-    entries: () => [...done.map((e) => ({ label: e.label, at: e.at, done: true })), ...undone.slice().reverse().map((e) => ({ label: e.label, at: e.at, done: false }))],
+    entries: () => [...done.map((e) => ({ label: e.label, by: e.by, at: e.at, done: true })), ...undone.slice().reverse().map((e) => ({ label: e.label, by: e.by, at: e.at, done: false }))],
     clear() { done.length = 0; undone.length = 0; fire(); },
     destroy() { off(); },
   };

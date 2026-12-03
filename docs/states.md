@@ -145,6 +145,50 @@ the same layer, place and window, and these differences:
 toasts.show('Are we still on for 3?', { edge: true, title: 'Ana Ruiz', picture: '/avatars/ana.png', open: () => openChat('ana') });
 ```
 
+## A program at work
+
+A program may act in a product for the person: an agent that edits, an
+automation that tidies, an assistant that suggests. The person sees who
+did what and can take it back ([live.md](live.md#steps-a-program-took)).
+
+- **Who is an icon and a name.** A program is shown by its picture icon
+  and its name, always both ([shell.md](shell.md#picture-icons)), the
+  same wherever it appears. It has no colour of its own, neither per
+  program nor for programs as a whole, and no sign for "AI" or
+  "agent": a status colour says what it is doing, its name says who
+  ([colour.md](colour.md#status-vocabulary)).
+- **What it is doing is a word**, one per state, each on a colour of the
+  status vocabulary. With the name it is a tag: "changing · Writing aid".
+- **Who changed something** is a quiet line with the time and who:
+  "changed 14:02 · Writing aid", in a row's meta line (`rk-meta`), under
+  a text or a document in its facts line (`rk-facts`). It names the last
+  change; the history names every step
+  ([live.md](live.md#steps-a-program-took)). Once the person changes it
+  again, the line names them ("changed 14:06 · you", or their name where
+  several people work on it). The line is part of what is read out with
+  the element ("Meeting with the team, changed 14:02, Writing aid").
+- **A toast for a program's step** says it with the program as the
+  subject, "Writing aid changed the title", and nothing else marks it.
+- **Its steps** are a log ([live.md](live.md#a-programs-steps)), and a
+  task it runs is a running thing in the app bar
+  ([navigation.md](navigation.md#running-things-in-the-bar)).
+
+The words, in the languages Rekta ships its own words in
+([behaviour.md](behaviour.md#words-and-numbers)):
+
+| State | English | German | Status |
+|---|---|---|---|
+| Reading an element | reading | liest | none |
+| Using an element (pressing, running) | using | benutzt | `info` |
+| Changing an element | changing | ändert | `info` |
+| Offering a change | suggesting | schlägt vor | `warning` |
+| Waiting for the person | waiting for you | wartet auf dich | `warning` |
+| Acting, as a whole | active | aktiv | `info` |
+| Stopped by a fault | failed | fehlgeschlagen | `error` |
+| Finished | done | fertig | `success` |
+| Who changed it | changed 14:02 · Writing aid | geändert 14:02 · Schreibhilfe | none |
+| The person | you | du | none |
+
 ## Floating surfaces
 
 Menus, the command palette, the places list and a combobox's list float

@@ -311,6 +311,11 @@ and before the product's commands.
   the others in `text-contrast-high` (on glass
   nothing lower). Choosing one brings it to the front; choosing the one
   in front may minimise it.
+- **A program's task** (an agent or an automation working for the
+  person) is a running thing too: the program's picture icon and name
+  ([states.md](states.md#a-program-at-work)). Choosing it opens the
+  task's steps ([live.md](live.md#a-programs-steps)); it leaves the bar
+  when the task ends, and its steps stay where the product keeps them.
 - **No groups per app** in the bar: two windows of one program are two
   controls, each with its own name. A product with many may group them in
   a place of its own (an overview), not in the bar.

@@ -321,6 +321,10 @@ builds it from views or does without:
   rekta-core's labels take no focus and no selection, so a statement
   block cannot be copied yet; its text fields copy what is selected in
   them.
+- **A program's steps and who took a step** ([live.md](live.md#a-programs-steps),
+  [live.md](live.md#steps-a-program-took)): rekta-core has no growing
+  list, and `rk_action` keeps no author; a program's step names the
+  program in its label, which its toasts say.
 - **A family of the product's:** rekta-core draws Barlow, built in.
 - **The inactive title on macOS:** the system draws that title bar's
   buttons; the name does not step back there yet.

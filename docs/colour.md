@@ -477,7 +477,9 @@ product.
 A product may add words for its own states (offline, halted, read-only
 in a banner) but maps each onto one of these colours and never reuses a
 word for two states. A status is never decoration: no status colour for
-emphasis, selection, branding or a chart series.
+emphasis, selection, branding or a chart series, nor for who did
+something: a program or a person is named, not coloured
+([states.md](states.md#a-program-at-work)).
 
 Colours Rekta did not choose follow the same rule: an app's icon, a
 favicon or a logo keeps its own colours, stands only on a neutral ground,

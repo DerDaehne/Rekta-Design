@@ -69,6 +69,46 @@ chat-like timeline) reads in time order and keeps the live contract.
   from the last row or heartbeat; a stopped trace says it has stopped
   ("finished at 14:20") rather than turning stale.
 
+## A program's steps
+
+A program that works for the person (an agent, an automation, a long
+job) keeps a log of what it does: a growing list (above), oldest first,
+following the newest and holding still while the person reads.
+
+- **The head** says who and what: the program's picture icon and name
+  ([states.md](states.md#a-program-at-work)), its task in one line
+  ("tidy the meeting note"), its state as a tag in the program's words
+  ("active" while it works, "waiting for you", "failed", "done") and
+  the age line, which says "finished at 14:20" once it stops.
+- **A row is a step:** the time in tabular figures, a sentence with its
+  verb in the past ("changed the title", "read 3 files"), and what it
+  acted on, cut with an ellipsis: "14:02 · changed the title · Meeting
+  with the team". The head names the program once; a row names who
+  only where someone else stepped in.
+- **Detail in place.** A step with more to show (a tool's input and
+  output, a command and what it printed) opens its detail under its row
+  as a tree item opens its children ([collections.md](collections.md#tree)):
+  the chevron turns, the detail slides in by 4px over `duration-short`,
+  closing is instant. The row is a button that says whether it is open
+  (on the web `aria-expanded`); Enter or Space opens and closes it. Code
+  and output stand in a block to copy
+  ([typography.md](typography.md#a-block-to-copy)).
+- **Phases and interventions are step rows** (above): a phase starting
+  ("planning · 14:02"), waiting for the person ("waiting for you ·
+  14:05", with the waiting square), the person stepping in ("paused by
+  you · 14:06", "undone by you · 14:07").
+- **A failure** is said in the row of the step that failed, cause and
+  remedy, as a failed region says it
+  ([states.md](states.md#data-states)); the head's tag turns `failed`,
+  and the steps before it stay.
+- **One record for every reader.** A row's words are the ones the
+  person sees, in a fixed order (time, sentence, object), so a screen
+  reader (the list is a log) and a program reading the log back get the
+  same record.
+- **Its task in the app bar:** while it runs, the task is a running
+  thing in the bar, and choosing it opens this log
+  ([navigation.md](navigation.md#running-things-in-the-bar)).
+
 ## A notification centre
 
 A product that shows notifications from many senders (a desktop shell, a
@@ -128,3 +168,23 @@ asks for nothing and offers undo instead.
   first, undone steps struck through until something new is done.
 - Undo restores the thing where it was: a row reappears in its place,
   a moved item goes back to its position.
+
+### Steps a program took
+
+- **One history, whoever acted.** What a program does for the person
+  (an agent's edit, an automation's move) goes into the same history
+  as the person's own steps, as it happens. Ctrl/Cmd+Z takes back the
+  newest step, whoever took it; no program keeps a history of its own.
+- **The toast names who.** A program's step is a sentence with the
+  program as its subject: "Writing aid changed the title", and after
+  an undo "Undone: Writing aid changed the title". The person's own
+  steps need no name.
+- **The history names who** for every step: its meta line says when
+  and who ("14:05 · Writing aid"), the person's own steps "you" (or
+  their name where several people share one history).
+- **What cannot be taken back is no step of this history.** It asks
+  first, as anything irreversible does
+  ([forms.md](forms.md#dialog-levels)), whoever asks.
+- **On the web:** `undoStack().do({ label, by })`. `by` names the
+  program, `entries()` gives it back for the history, and the undo
+  toast keeps such a label as written, since it starts with a name.
