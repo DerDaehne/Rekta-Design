@@ -344,7 +344,7 @@ is in the web profile.
 |---|---|---|
 | **Window** | The area an app has to draw in, framed by the platform; a shell's window is the screen. Its size, with the pane's, decides the [window-size class](#window-size-classes), not the device. | The browser window, or the installed app's. |
 | **Viewport** | The window's visible area. | `innerWidth`, `innerHeight`, `dvh`. |
-| **Screen** | One display. Which screen shows what is said per pattern; so far only for the lock and sign-in screen ([shell.md](shell.md#the-lock-and-sign-in-screen)). | `screen`; a page knows only its window. |
+| **Screen** | One display. Which screen shows what is said per pattern; so far for the lock and sign-in screen ([shell.md](shell.md#the-lock-and-sign-in-screen)) and a question of the system, which shades every screen ([motion.md](motion.md#other-programs-windows)). | `screen`; a page knows only its window. |
 | **Pane** | One box that hosts a place; a window shows one, or several in a split. | The element that hosts the place (`.rk-place`, a `main`). |
 | **Place** | Where the user is: one entry in the history, with a name, reached by a press and left by back ([navigation.md](navigation.md#places-history-and-back)). | A route. |
 | **URL, address, route, hash, path** | A place's address: what the app, or the platform, restores the place from, and shares where it can. | The URL, in hash (`#runs`) or path (`/runs`) mode; `history` holds one entry per place; `?facet=` names a facet without an entry. |

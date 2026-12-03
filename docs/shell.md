@@ -136,6 +136,11 @@ so Rekta holds what lies on it, not the ground:
 - **No words on it bare.** Text, icons and marks stand on glass, a
   surface or a sheet, never straight on a picture, a pattern or a
   gradient.
+- **Nothing to show it for.** A shell offers no command that moves every
+  window aside to show the ground ("show the desktop"): no text, icon or
+  mark stands on it bare, so the ground holds nothing to reach. What a
+  person would look for there is on the start screen, and they call that
+  instead.
 - **Glass holds over any ground.** Text on glass is measured over white
   and over black, and a ground's colours lie between the two
   ([colour.md](colour.md#text-on-glass)): what holds there holds over
@@ -299,6 +304,17 @@ build in again. Where switching sessions is a hard cut (a console of
 its own, another display), the session being left draws the first and
 the screen that follows the second; nothing moves in between. Reduced
 motion: both at once.
+
+**Windows closing as it goes.** Once the session is being left and its
+windows have stepped back, a window that closes has no motion of its
+own: the session stays as it stepped back until the next screen comes.
+
+**Coming back.** Once the answer is taken, the lock screen leaves as a
+sheet does (0.8 × `duration-short` · `ease-out`, 16px back up, with a
+fade), on every screen at once, a second screen's time with it. When it
+is `turn-overlap` (75%) out, the windows come forward from stepping back
+over `duration-moderate` · `ease-out`, as they do when a full-screen
+place closes: about 0.55s in all. Reduced motion: at once.
 
 ### The lock and sign-in screen
 

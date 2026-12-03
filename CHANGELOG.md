@@ -11,10 +11,34 @@ Rekta is first the design of a desktop shell and its apps; the web is a
 profile of it, for installable apps (PWAs). That changes no rule; the
 README, principles.md and platforms.md say so, and platforms.md gains a
 glossary. Two motion rules are settled: the end of a scroll, and the
-dots' fade in.
+dots' fade in. Other programs' windows and the desktop gain the
+movements that had no meaning yet (a program starting, minimising,
+full screen, docking, the overview, unlocking, a screen changing,
+attention), all from existing tokens.
 
 ### Changed
 
+- **Other programs' windows, from start to front** (motion.md): a window
+  opened from a tile no longer arrives as a place: it arrives as any
+  window does, a tile arriving, without a turn; where the tile's start
+  screen leaves with the press, it turns out as before and the window
+  starts arriving when the screen's last part is 75% out, with the
+  windows coming forward, or later, when the window comes. A new window
+  beside one already there arrives as a tile too, once the others have
+  re-flowed. Between the press and the first window, the program's
+  running thing arrives in the app bar at once and the loading line runs
+  under it after the busy delay; when the platform counts the start as
+  over without a window (the program ended, or the platform's own wait
+  ran out; Rekta names no time), the line ends and the running thing
+  leaves, and a program that runs on is then among the programs in the
+  background. A
+  minimised window leaves as a tile leaves (0.6 × `duration-short` ·
+  `ease-out`, 90%, a fade), 24px (`slide-distance`) towards its running
+  thing, or towards the edge of the place that holds it; restored, the
+  mirror over `duration-moderate` · `ease-in`. A modal dialog is a sheet
+  over its own window only; a dialog that leaves its window usable is a
+  window; a tooltip is a floating surface; a window brought to the front
+  has no motion of its own. No new token.
 - **See-through windows, two rules settled** (shell.md, colour.md): while
   a surface of the shell itself (a menu, a panel, a sheet, a start
   screen) holds the keyboard, the window that had it stays the active
@@ -326,6 +350,46 @@ dots' fade in.
 
 ### Documented
 
+- Attention and feedback (motion.md, navigation.md): a window asking for
+  attention, or a program not answering, gives its running thing a tag,
+  the `warning` square and "waiting" or "not answering", as a state
+  change, once; nothing blinks or pulses, and a bar without running
+  things says "‹app› waiting" among its state words. An edge or corner
+  shows nothing as the pointer nears it. A picture of the screen shows
+  no flash. A drop between programs that is refused or cancelled glides
+  back. The pointer, the screen magnifier and a visible bell belong to
+  the platform.
+- The session and the screen (shell.md, motion.md, platforms.md): after
+  unlocking, the lock screen leaves as a sheet on every screen at once,
+  and the windows come forward from stepping back when it is 75% out,
+  about 0.55s in all. Windows that close while the session is left, and
+  windows that come back with it at sign-in, have no motion of their
+  own. A question of the system itself is a sheet over every screen. A
+  screen turning off or on, or changing its resolution, scale or
+  rotation, is a whole-look change: a cross-fade, to and from black when
+  it turns off and on; nothing turns.
+- Workspaces, the overview and the recent stack (motion.md,
+  navigation.md, shell.md): a window taken along to another workspace
+  stays where it stood while the place turns. An overview of the windows
+  is a full-screen place: the windows step back and its preview tiles
+  arrive as a place called up; they never travel into their tiles, and
+  a start screen that shows the running windows is such an overview.
+  Any other full-screen place over the windows (an editor of tiling
+  areas, a picker) steps them back too. A shell offers no "show the
+  desktop": no words stand on the ground bare, so it holds nothing to
+  reach; the start screen does. Moving the focus in the recent stack,
+  or pointing at a running thing in the app bar, raises, lights or fades
+  no window.
+- motion.md, other programs' windows and their geometry: full screen
+  entered or left is a resize and re-flow of the window's box, with the
+  app bar gliding out or in at the same time; a window that opens in
+  full screen opens as any window. A window the person moves or resizes
+  follows the hand with no motion of its own; the preview of where a
+  dragged window will dock fades in at its target, glides to a new one
+  and goes at once on let-go. A window sent elsewhere by a key re-flows
+  there, and windows tiled beside a closing one close the gap. While a
+  window's picture is hidden in a re-flow, its box takes the average
+  colour along the edge of its last picture, never the picture scaled.
 - collections.md: a reordered item settles in `duration-moderate`
   after release, as motion.md and `sortable()` have it; `duration-short`
   is only for the others making room while the drag runs.

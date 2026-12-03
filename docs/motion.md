@@ -111,21 +111,55 @@ toolkit.
 
 | Movement | Is | Why |
 |---|---|---|
-| A window opened from a tile | a place arriving (the turnstile in) | The tile opened it, as a tile opens a place. |
-| A window opening otherwise | a tile arriving ("Arriving, leaving") | Something new is here. |
-| A window closing | a tile leaving | That one is gone. |
-| A window minimised | leaving, towards the app bar that holds it | It is gone from sight, not gone: the bar shows where. |
+| A program starting, before its first window | its running thing ([navigation.md](navigation.md#running-things-in-the-bar)) arrives in the app bar at once, as a control in a one-line bar does: its neighbours glide apart, then its icon and name fade in over `motion.duration.short`, in `text-primary`. After `timing.busy-delay` the loading line runs under its name ("Loading, pending") until the platform counts the start as over: when the first window comes, the line ends and the window arrives; when the program ends, or the platform's own wait for a start runs out with no window, the line ends and the running thing leaves as it came ("Arriving, leaving"). Rekta names no time of its own for that wait. A program that runs on without a window is then among the programs in the background ([navigation.md](navigation.md#programs-in-the-background)). A bar that holds no running things but names the window in front in its middle line names the program there, the same way | The press was heard and the program is on its way; the line says it is still coming, the window that it is here. |
+| A window opening | a tile arriving ("Arriving, leaving") | Something new is here. |
+| A window opened from a tile | a window opening, without a turn. Where the tile's place leaves with the press (a start screen), that place turns out as it always does, the pressed tile last, and the window starts arriving when the last part is `turn-overlap` (75%) out, with the windows coming forward; a window that comes later arrives when it comes | The turn of the place said where you went; the window is something new, like any other. |
+| A window closing | a tile leaving; windows tiled beside it then close the gap ("Resize and re-flow") | That one is gone. |
+| A window minimised | leaving as a tile leaves, towards what holds it: over 0.6 × `motion.duration.short` · `motion.easing.out` it shrinks about its centre to 90% and fades, travelling `motion.slide-distance` (24px) towards its running thing in the app bar; where the bar holds none, towards the edge that the place holding it comes from (a start screen called up from the bottom edge: down) | It is gone from sight, not gone: its way says where to find it. |
+| A window restored | the mirror, as a tile arrives: over `motion.duration.moderate` · `motion.easing.in` from 90% and 24px away on the same side, fading in | Back from where it was kept. |
+| A window brought to the front (by a choice, a click, a key) | no motion of its own: it is there at once; what changes with it (its title bar turning active, a see-through window turning opaque) changes as a state change | Nothing new arrived; the one you wanted is in front. |
 | Re-arranging: tiling, maximising, restoring | "Resize and re-flow" | It grew or shrank, and the rest made room. |
-| A new window beside one already there | the window there first glides to its new size ("Resize and re-flow"), then the new one arrives as a place | Both at once would be restless, a fade alone too weak. |
-| A workspace | a place change | A different place, with its own windows. |
-| A program's dialog | a sheet | A short question, from above. |
-| A program's popup (a menu, a list) | a floating surface | Options for that control, right there. |
+| A new window beside one already there | the windows there first glide to their new places and sizes ("Resize and re-flow"), then the new one arrives as a tile, as any window opens | Room first, then the new one: both at once would be restless. |
+| Full screen, entered or left | "Resize and re-flow", with the app bar: the window's box grows from its frame to the whole screen over `motion.duration.moderate` · `motion.easing.base`, its picture hidden and fading in over the last 45%, while the bar glides out over its edge (`motion.duration.short` · `motion.easing.out`, [navigation.md](navigation.md#giving-way-to-full-screen)); leaving, the mirror, the bar gliding back in with `motion.easing.in` | It grew to the whole screen, and the bar made room. |
+| A window that opens in full screen (a game, a presentation) | a window opening; only a change to or from full screen is the movement above | Something new is here, already at its size. |
+| A window the person moves or resizes | no motion of its own: it follows the pointer or finger directly and keeps its look (no wobble, nothing see-through beyond the person's choice); let go, it stays where it was let go, unless it docks | The hand moves it; anything added would lag behind the hand. |
+| Docking: the preview of where a dragged window will go | when the pointer reaches an edge where the window would dock, the preview fades in at its target as a state change (`motion.duration.short` · `motion.easing.base`); a new target (an edge, then a corner) glides it there over `motion.duration.moderate` · `motion.easing.base`; let go, the preview goes at once and the window re-flows into its place ("Resize and re-flow"); leaving the edge, the preview fades out over `motion.duration.short` | Where it will go, shown where it will be. |
+| A window sent elsewhere by a key (a tile, the centre, another screen) | "Resize and re-flow": its box glides to the new place; on a screen with another scale it takes its size there | It moved, and the rest made room. |
+| A workspace | a place change; a window taken along stays where it stood while the rest of the place turns, as a carried title stays, and does not turn | A different place, with its own windows; the one you took is still the same. |
+| An overview of the windows | a full-screen place over them (below): the windows step back and its preview tiles arrive as a place called up, at half the pace; choosing one, its tile turns out last and the windows come forward, the chosen one in front. The windows never travel into their tiles. A start screen that shows the running windows as preview tiles is such an overview | All of them as a place of their own, then back to the one you chose. |
+| Showing the ground (every window aside for a moment) | not offered ([shell.md](shell.md#the-ground-of-a-workspace)) | The ground holds nothing to reach; the start screen does. |
+| A program's dialog that holds its window (modal) | a sheet over that window: from its top edge, its shading and blur over that window alone; the rest of the screen stays as it is | A short question about that window, from above; nothing else is asked. |
+| A dialog that leaves its window usable (find, a tool window) | a window: it opens and closes as one does | One more window to work in, not a question. |
+| A program's popup (a menu, a list, a tooltip) | a floating surface | For that control, right there. |
 | A [see-through window](shell.md#see-through-windows) becoming active or inactive, or turning opaque or see-through for another reason | a state change (`motion.duration.short` · `motion.easing.base`) | The same window where it was; only how much of what lies behind shows through changes. |
 | **The windows step back, a place comes forward** | see below | A full-screen place over the windows. |
-| From signing in to the first place | the loading screen fades to the ground over `motion.duration.moderate` · `motion.easing.in`; fixed bars glide in from their edges with `motion.easing.in`; the place's parts arrive as in a place change | The session is here; the place is the first thing in it. |
+| From signing in to the first place | the loading screen fades to the ground over `motion.duration.moderate` · `motion.easing.in`; fixed bars glide in from their edges with `motion.easing.in`; the place's parts arrive as in a place change. Windows that come back with the session stand under the loading screen as it fades, with no opening motion of their own | The session is here; the place is the first thing in it. |
+| Locking or leaving the session, and coming back to it | the windows step back and the lock or sign-in screen comes as a sheet; back, the mirror ([shell.md](shell.md#the-session)) | You leave it as it was, and find it so. |
+| A question of the system itself (a permission, the system's password) | a sheet over every screen: its shading and blur fade in over all of them with it | The system asks, so everything waits for the answer. |
+| A screen turning off or on, or changing its resolution, scale or rotation | a whole-look change: the old picture cross-fades into the new over `motion.duration.short` · `motion.easing.base`; turning off fades to black over the same time, waking fades from black. Nothing turns or moves, a rotation neither | The same desktop, shown anew. |
+| A window asking for attention, or a program not answering | a state change on its running thing (`motion.duration.short` · `motion.easing.base`): the `warning` square and "waiting" or "not answering" ([navigation.md](navigation.md#running-things-in-the-bar)). Nothing blinks or pulses, and the window stays as it is | It needs you; it says so once, and goes on saying it quietly. |
+| An edge or corner that calls a surface | nothing as the pointer or a finger nears it: its answer is the surface it calls, following the finger | A hint never comes on its own ("Gesture hint"). |
+| A picture taken of the screen | no flash; its program says what it took, as a notification from another program ("Toast") | The picture is the program's news. |
+| Something dropped on another program and refused, or a drag between programs cancelled | it glides back to where it began over `motion.duration.short` · `motion.easing.base`, as a row let go before half its width does; a drop taken is the receiving program's arrival | Nothing moved; it is back where it was. |
+
+**Reduced motion:** every movement in this table reaches its end state
+at once ([below](#reduced-motion)); the loading line stands still at
+full width, as everywhere.
+
+**The pointer, magnifying the whole screen and a visible bell** belong
+to the platform, as the end of a scroll does: Rekta adds nothing to
+them and suppresses nothing. A magnification a key changes shows as a
+level indicator ([states.md](states.md#a-level-indicator)).
+
+**A window's box while it re-flows.** Only the program can draw its
+window at the new size, so while a window's picture is hidden in a
+resize and re-flow, its box takes the average colour along the edge of
+its last picture: a dark window stays dark as it grows. The picture is
+never shown scaled; the new one fades in over the last 45%.
 
 **The windows step back, a place comes forward.** A full-screen place
-(a start screen, an overview, a launcher) over other programs' windows
+(a start screen, an overview, a launcher, an editor of tiling areas, a
+picker that covers the screen) over other programs' windows
 takes all the attention, so the windows go back instead of staying where
 they are, as they do behind a sheet.
 
