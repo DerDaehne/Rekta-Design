@@ -15,6 +15,21 @@ dots' fade in.
 
 ### Changed
 
+- **Other programs' windows, from start to front** (motion.md): a window
+  opened from a tile no longer arrives as a place: it arrives as any
+  window does, a tile arriving, without a turn; where the tile's start
+  screen leaves with the press, it turns out as before and the window
+  starts arriving when the screen's last part is 75% out, with the
+  windows coming forward, or later, when the window comes. Between the press and the
+  first window, the program's running thing arrives in the app bar at
+  once and the loading line runs under it after the busy delay. A
+  minimised window leaves as a tile leaves (0.6 × `duration-short` ·
+  `ease-out`, 90%, a fade), 24px (`slide-distance`) towards its running
+  thing, or towards the edge of the place that holds it; restored, the
+  mirror over `duration-moderate` · `ease-in`. A modal dialog is a sheet
+  over its own window only; a dialog that leaves its window usable is a
+  window; a tooltip is a floating surface; a window brought to the front
+  has no motion of its own. No new token.
 - **See-through windows, two rules settled** (shell.md, colour.md): while
   a surface of the shell itself (a menu, a panel, a sheet, a start
   screen) holds the keyboard, the window that had it stays the active

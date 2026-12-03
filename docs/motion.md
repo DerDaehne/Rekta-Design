@@ -111,18 +111,26 @@ toolkit.
 
 | Movement | Is | Why |
 |---|---|---|
-| A window opened from a tile | a place arriving (the turnstile in) | The tile opened it, as a tile opens a place. |
-| A window opening otherwise | a tile arriving ("Arriving, leaving") | Something new is here. |
+| A program starting, before its first window | its running thing ([navigation.md](navigation.md#running-things-in-the-bar)) arrives in the app bar at once, as a control in a one-line bar does: its neighbours glide apart, then its icon and name fade in over `motion.duration.short`, in `text-primary`. After `timing.busy-delay` the loading line runs under its name ("Loading, pending") until the first window comes; the line ends then, and the window arrives. A bar that holds no running things but names the window in front in its middle line names the program there, the same way | The press was heard and the program is on its way; the line says it is still coming, the window that it is here. |
+| A window opening | a tile arriving ("Arriving, leaving") | Something new is here. |
+| A window opened from a tile | a window opening, without a turn. Where the tile's place leaves with the press (a start screen), that place turns out as it always does, the pressed tile last, and the window starts arriving when the last part is `turn-overlap` (75%) out, with the windows coming forward; a window that comes later arrives when it comes | The turn of the place said where you went; the window is something new, like any other. |
 | A window closing | a tile leaving | That one is gone. |
-| A window minimised | leaving, towards the app bar that holds it | It is gone from sight, not gone: the bar shows where. |
+| A window minimised | leaving as a tile leaves, towards what holds it: over 0.6 × `motion.duration.short` · `motion.easing.out` it shrinks about its centre to 90% and fades, travelling `motion.slide-distance` (24px) towards its running thing in the app bar; where the bar holds none, towards the edge that the place holding it comes from (a start screen called up from the bottom edge: down) | It is gone from sight, not gone: its way says where to find it. |
+| A window restored | the mirror, as a tile arrives: over `motion.duration.moderate` · `motion.easing.in` from 90% and 24px away on the same side, fading in | Back from where it was kept. |
+| A window brought to the front (by a choice, a click, a key) | no motion of its own: it is there at once; what changes with it (its title bar turning active, a see-through window turning opaque) changes as a state change | Nothing new arrived; the one you wanted is in front. |
 | Re-arranging: tiling, maximising, restoring | "Resize and re-flow" | It grew or shrank, and the rest made room. |
 | A new window beside one already there | the window there first glides to its new size ("Resize and re-flow"), then the new one arrives as a place | Both at once would be restless, a fade alone too weak. |
 | A workspace | a place change | A different place, with its own windows. |
-| A program's dialog | a sheet | A short question, from above. |
-| A program's popup (a menu, a list) | a floating surface | Options for that control, right there. |
+| A program's dialog that holds its window (modal) | a sheet over that window: from its top edge, its shading and blur over that window alone; the rest of the screen stays as it is | A short question about that window, from above; nothing else is asked. |
+| A dialog that leaves its window usable (find, a tool window) | a window: it opens and closes as one does | One more window to work in, not a question. |
+| A program's popup (a menu, a list, a tooltip) | a floating surface | For that control, right there. |
 | A [see-through window](shell.md#see-through-windows) becoming active or inactive, or turning opaque or see-through for another reason | a state change (`motion.duration.short` · `motion.easing.base`) | The same window where it was; only how much of what lies behind shows through changes. |
 | **The windows step back, a place comes forward** | see below | A full-screen place over the windows. |
 | From signing in to the first place | the loading screen fades to the ground over `motion.duration.moderate` · `motion.easing.in`; fixed bars glide in from their edges with `motion.easing.in`; the place's parts arrive as in a place change | The session is here; the place is the first thing in it. |
+
+**Reduced motion:** every movement in this table reaches its end state
+at once ([below](#reduced-motion)); the loading line stands still at
+full width, as everywhere.
 
 **The windows step back, a place comes forward.** A full-screen place
 (a start screen, an overview, a launcher) over other programs' windows
