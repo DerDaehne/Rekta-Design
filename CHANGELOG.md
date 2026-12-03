@@ -23,9 +23,15 @@ attention), all from existing tokens.
   window does, a tile arriving, without a turn; where the tile's start
   screen leaves with the press, it turns out as before and the window
   starts arriving when the screen's last part is 75% out, with the
-  windows coming forward, or later, when the window comes. Between the press and the
-  first window, the program's running thing arrives in the app bar at
-  once and the loading line runs under it after the busy delay. A
+  windows coming forward, or later, when the window comes. A new window
+  beside one already there arrives as a tile too, once the others have
+  re-flowed. Between the press and the first window, the program's
+  running thing arrives in the app bar at once and the loading line runs
+  under it after the busy delay; when the platform counts the start as
+  over without a window (the program ended, or the platform's own wait
+  ran out; Rekta names no time), the line ends and the running thing
+  leaves, and a program that runs on is then among the programs in the
+  background. A
   minimised window leaves as a tile leaves (0.6 × `duration-short` ·
   `ease-out`, 90%, a fade), 24px (`slide-distance`) towards its running
   thing, or towards the edge of the place that holds it; restored, the
