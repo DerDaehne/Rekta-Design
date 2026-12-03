@@ -325,6 +325,23 @@ and before the product's commands.
   front last (`appbar()` does it); "more" lists them by name.
 - **Without a live state** the bar still holds: the last running thing
   pushes the commands to the trailing end.
+- **Waiting for the person.** When its window asks for attention, a
+  running thing carries a tag after its name, the `warning` square and
+  "waiting"; when its program does not answer, "not answering". The tag
+  comes as a state change and goes the same way once the window has
+  been in front, or once the program answers again. Nothing blinks or
+  pulses, and the window stays as it is. A bar that holds no running
+  things says it among its state words instead ("‹app› waiting", with
+  the same square), and the place that shows the window (its tile on a
+  start screen) carries the tag.
+
+The words, in the languages Rekta ships its own words in
+([behaviour.md](behaviour.md#words-and-numbers)):
+
+| Part | English | German |
+|---|---|---|
+| Asks for attention | waiting | wartet |
+| Does not answer | not answering | antwortet nicht |
 
 ### Go to
 

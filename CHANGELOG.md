@@ -11,7 +11,10 @@ Rekta is first the design of a desktop shell and its apps; the web is a
 profile of it, for installable apps (PWAs). That changes no rule; the
 README, principles.md and platforms.md say so, and platforms.md gains a
 glossary. Two motion rules are settled: the end of a scroll, and the
-dots' fade in.
+dots' fade in. Other programs' windows and the desktop gain the
+movements that had no meaning yet (a program starting, minimising,
+full screen, docking, the overview, unlocking, a screen changing,
+attention), all from existing tokens.
 
 ### Changed
 
@@ -341,6 +344,15 @@ dots' fade in.
 
 ### Documented
 
+- Attention and feedback (motion.md, navigation.md): a window asking for
+  attention, or a program not answering, gives its running thing a tag,
+  the `warning` square and "waiting" or "not answering", as a state
+  change, once; nothing blinks or pulses, and a bar without running
+  things says "‹app› waiting" among its state words. An edge or corner
+  shows nothing as the pointer nears it. A picture of the screen shows
+  no flash. A drop between programs that is refused or cancelled glides
+  back. The pointer, the screen magnifier and a visible bell belong to
+  the platform.
 - The session and the screen (shell.md, motion.md, platforms.md): after
   unlocking, the lock screen leaves as a sheet on every screen at once,
   and the windows come forward from stepping back when it is 75% out,

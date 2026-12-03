@@ -137,10 +137,19 @@ toolkit.
 | Locking or leaving the session, and coming back to it | the windows step back and the lock or sign-in screen comes as a sheet; back, the mirror ([shell.md](shell.md#the-session)) | You leave it as it was, and find it so. |
 | A question of the system itself (a permission, the system's password) | a sheet over every screen: its shading and blur fade in over all of them with it | The system asks, so everything waits for the answer. |
 | A screen turning off or on, or changing its resolution, scale or rotation | a whole-look change: the old picture cross-fades into the new over `motion.duration.short` · `motion.easing.base`; turning off fades to black over the same time, waking fades from black. Nothing turns or moves, a rotation neither | The same desktop, shown anew. |
+| A window asking for attention, or a program not answering | a state change on its running thing (`motion.duration.short` · `motion.easing.base`): the `warning` square and "waiting" or "not answering" ([navigation.md](navigation.md#running-things-in-the-bar)). Nothing blinks or pulses, and the window stays as it is | It needs you; it says so once, and goes on saying it quietly. |
+| An edge or corner that calls a surface | nothing as the pointer or a finger nears it: its answer is the surface it calls, following the finger | A hint never comes on its own ("Gesture hint"). |
+| A picture taken of the screen | no flash; its program says what it took, as a notification from another program ("Toast") | The picture is the program's news. |
+| Something dropped on another program and refused, or a drag between programs cancelled | it glides back to where it began over `motion.duration.short` · `motion.easing.base`, as a row let go before half its width does; a drop taken is the receiving program's arrival | Nothing moved; it is back where it was. |
 
 **Reduced motion:** every movement in this table reaches its end state
 at once ([below](#reduced-motion)); the loading line stands still at
 full width, as everywhere.
+
+**The pointer, magnifying the whole screen and a visible bell** belong
+to the platform, as the end of a scroll does: Rekta adds nothing to
+them and suppresses nothing. A magnification a key changes shows as a
+level indicator ([states.md](states.md#a-level-indicator)).
 
 **A window's box while it re-flows.** Only the program can draw its
 window at the new size, so while a window's picture is hidden in a
