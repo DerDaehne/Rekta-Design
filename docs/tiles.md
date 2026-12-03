@@ -36,7 +36,8 @@ takes the whole row.
 
 A set of objects without a status, such as a launcher's programs,
 documents or bookmarks, may give each tile the main colour of what it
-opens: the Metro way of a tile carrying its app's colour. The tile's
+opens, so the eye finds a program by its colour before it reads the
+name. The tile's
 colour then says "this program", not a status, and that is why it has
 limits ([colour.md](colour.md#content-fills)):
 

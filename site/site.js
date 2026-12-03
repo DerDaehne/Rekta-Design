@@ -226,7 +226,7 @@
   $('#f-undo').addEventListener('click', (e) => toasts.show('One thing archived', { key: 'archive', from: e.currentTarget, undo: () => toasts.show('It is back.', { key: 'archive-back' }) }));
   $('#f-pending').addEventListener('click', (e) => Rekta.pending(e.currentTarget, wait(1500)).then(() => toasts.show('Saved.', { key: 'saved' })));
 
-  /* ---------- lists & tables: the components, selected the Metro way ---------- */
+  /* ---------- lists & tables: the components, selected with a press ---------- */
   const COMPONENTS = [
     ['Tile', 'tiles', 'success', '0.1'], ['Sparkline', 'tiles', 'success', '0.1'], ['Tag', 'status', 'success', '0.1'], ['Rows', 'content', 'success', '0.1'],
     ['Button', 'actions', 'success', '0.1'], ['Field', 'forms', 'success', '0.1'], ['Pivot', 'navigation', 'success', '0.1'], ['Panorama', 'layout', 'success', '0.1'],

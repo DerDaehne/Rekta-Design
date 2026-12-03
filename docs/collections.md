@@ -43,9 +43,11 @@ filtered.
 
 ## Selection
 
-Rows and list items are chosen the Metro way: no checkboxes, the item
-itself answers. It works the same on a table, a list of rows or a grid
-of items (`Rekta.select()`, or `table()` for a table).
+Rows and list items are chosen by a press on the item itself: no
+checkboxes, the item answers, because the row is already the control
+([principles.md](principles.md#content-over-chrome)). It works the same
+on a table, a list of rows or a grid of items (`Rekta.select()`, or
+`table()` for a table).
 
 - **A click selects and shows.** A plain click (or tap) selects that one
   item and shows it: its detail beside the list, or in its place on a
@@ -136,7 +138,7 @@ indented `space-m` per level, a chevron that turns as an item opens.
 
 - A click selects an item and shows it; the chevron or a double click
   opens and closes it. The selected item takes the accent, like any
-  Metro selection.
+  selection ([Selection](#selection)).
 - Keys: ↑ ↓ move, → opens a closed item or goes into an open one, ←
   closes an open item or goes up to its parent, Home End, Enter or Space
   shows, `*` opens all siblings, letters jump to the next item that
@@ -150,8 +152,8 @@ A list of any length in a bounded scroller (`rk-virtual`): only the rows
 in view and a few around them exist, at the density's row height, so ten
 thousand lines scroll like ten. It is one tab stop (a listbox; the active
 row by `aria-activedescendant`, each row its position and the list's
-size) and chosen the Metro way like any list. ↑ ↓ PageUp PageDown Home
-End move; Shift extends the selection; letters jump to the next line that
+size) and chosen like any list ([Selection](#selection)). ↑ ↓ PageUp
+PageDown Home End move; Shift extends the selection; letters jump to the next line that
 starts with them, as in every list whose entries take focus
 ([navigation.md](navigation.md#typing-filter-or-jump)).
 

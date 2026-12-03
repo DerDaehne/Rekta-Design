@@ -338,7 +338,10 @@ The docs name things by what they are to the user: a place, a pane, a
 window, a screen. A few web words remain where a rule was first written
 for the web profile; where a rule says "the browser", read "the
 platform". This is what each word means on every platform, and what it
-is in the web profile.
+is in the web profile. The words of Rekta's principles (what matters,
+chrome, a box, a hairline, a shape, a motion verb, a promise, a default,
+the pull-in, continuity) are in their own
+[glossary](principles.md#glossary).
 
 | In the docs | On every platform | In the web profile |
 |---|---|---|

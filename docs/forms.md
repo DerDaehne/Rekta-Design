@@ -46,10 +46,9 @@ that is only collected, and takes effect when the form is sent, is a
 not the look wanted. A checkbox in a selection (`.rk-check`) is neither:
 it chooses rows, it sets nothing.
 
-- **Toggle switch, the Metro way:** a square-cornered frame (2px
-  `text-primary`), an ink fill (`text-primary`) growing from the leading
-  edge when on, a solid ink bar as the thumb, and the state word ("on", "off")
-  beside it. It acts at once, so it never sits in a form that waits for
+- **Toggle switch:** a square-cornered frame (2px `text-primary`), an
+  ink fill (`text-primary`) growing from the leading edge when on, a
+  solid ink bar as the thumb, and the state word ("on", "off") beside it. It acts at once, so it never sits in a form that waits for
   "save": use a checkbox there.
 - **Toggle button:** where a row of frequent on/off states has no room
   for form rows (wireless, do not disturb, dark appearance), each is a

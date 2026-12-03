@@ -670,7 +670,7 @@ static void test_api(void) {
   CHECK(rk__live_views == before, "nothing left over (%d views, %d before)", rk__live_views, before);
 }
 
-/* A long list draws only the rows in sight; its selection is the Metro way. */
+/* A long list draws only the rows in sight; its selection is by a press. */
 static int item_calls, shown = -1, selection_changes;
 static void list_item(int i, rk_list_item *out, void *u) {
   static char title[32];

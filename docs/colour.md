@@ -329,9 +329,9 @@ the file). On the web, `data-accent="teal"` on the root picks one, or
 wins over a product's own `--rk-accent`, and `product` (the default)
 goes back to it. rekta-core: `rk_app_set_accent_named("teal")`.
 `--check` holds every pair to the rules above. The set grows only if the
-status colours change or the rules soften: five hues and two greys are
-fewer than Metro's twenty, and Metro itself advised using loud colours
-sparingly.
+status colours change or the rules soften: each new hue would have to
+stand apart from the four statuses and from the others, and a loud
+colour carries meaning only where it is rare.
 
 ### A picture's accents
 
@@ -429,10 +429,10 @@ information, so it stays rare:
 ### Content fills
 
 A set of tiles without a status (programs, documents, bookmarks) may
-take the main colour of what each tile opens, the Metro way of a tile
-carrying the colour of its app. The fills are the five content tokens
-(`content-teal`, `-steel`, `-violet`, `-plum`, `-rose`): muted so ink
-holds AA on each, and apart from status by the same rule as the accent.
+take the main colour of what each tile opens, so the eye finds a program
+by its colour before it reads the name. The fills are the five content
+tokens (`content-teal`, `-steel`, `-violet`, `-plum`, `-rose`): muted so
+ink holds AA on each, and apart from status by the same rule as the accent.
 Their limits:
 
 - **Opt-in, per set**, and one switch turns the whole set plain again.
@@ -511,9 +511,10 @@ Everything else is the design's ([platforms.md](platforms.md#product-overrides))
 ## Selection and floating surfaces
 
 - **Selected items** take the `accent` fill with `on-accent` text and a
-  checkmark without a box at the leading edge, the Metro way. A status
-  inside a selected item keeps its word and its mark (edged in
-  `on-accent`), so a selected failed job still reads as failed.
+  checkmark without a box at the leading edge: the row is the control,
+  so its mark needs no box of its own. A status inside a selected item
+  keeps its word and its mark (edged in `on-accent`), so a selected
+  failed job still reads as failed.
   Selection is never a status colour.
 - **Floating surfaces** (menus, the command palette, the places list, a
   combobox's list) are `bg` with a 1px `text-contrast-medium` edge and

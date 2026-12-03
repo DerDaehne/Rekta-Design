@@ -210,10 +210,10 @@ a.rk-tile, button.rk-tile { cursor: pointer; touch-action: manipulation; -webkit
 .rk-opener-name { font-weight: var(--rk-font-weight-semibold); }
 @keyframes rk-build-in { from { transform: translateY(var(--rk-arrive-distance)); } }
 @keyframes rk-build-in-fade { from { opacity: 0; } }
-/* Press: a tile nudges back where it is pressed, as a Metro tile does. rekta.js sets --_rk-px and --_rk-py (-1 to 1
-   from the tile's centre; 0 0 for Space or Enter) and data-rk-pressed. Pressed in the middle it sinks straight back;
-   near an edge, that edge goes back further, by up to tile-tilt. It sinks over duration-press and comes back over
-   duration-short. */
+/* Press: a tile nudges back where it is pressed, so it says it heard the press, and where. rekta.js sets --_rk-px
+   and --_rk-py (-1 to 1 from the tile's centre; 0 0 for Space or Enter) and data-rk-pressed. Pressed in the middle
+   it sinks straight back; near an edge, that edge goes back further, by up to tile-tilt. It sinks over duration-press
+   and comes back over duration-short. */
 .rk-tile[data-rk-pressed] {
   transform: perspective(var(--rk-turnstile-perspective)) rotateX(calc(var(--_rk-py, 0) * -1 * var(--rk-tile-tilt))) rotateY(calc(var(--_rk-px, 0) * var(--rk-tile-tilt))) scale(var(--rk-tile-press-scale));
   transition-duration: var(--rk-duration-short), var(--rk-duration-press);
@@ -491,7 +491,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   background: linear-gradient(var(--rk-text-primary), var(--rk-text-primary)) no-repeat var(--_rk-busy-from) 0 / var(--_rk-busy-size) 100%; animation: rk-busy var(--rk-duration-busy) linear infinite;
 }
 
-/* Toggle switch, the Metro way: a square-cornered frame, an ink fill growing from the leading edge when on, a solid
+/* Toggle switch: a square-cornered frame, an ink fill growing from the leading edge when on, a solid
    ink bar as the thumb, and the state word beside it. The checkbox (role="switch") stays the real control. */
 .rk-toggle { position: relative; display: inline-flex; align-items: center; gap: var(--rk-space-s); min-height: var(--rk-control-height); font-weight: var(--rk-font-weight-semibold); cursor: pointer; }
 .rk-toggle > input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
@@ -610,7 +610,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-sr { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Tree: rows at the density's height, indented one space-m per level, a chevron that turns as an item opens. A
-   selected item takes the accent, like any Metro selection. */
+   selected item takes the accent, like any selection (docs/collections.md). */
 .rk-tree, .rk-tree ul { margin: 0; padding: 0; list-style: none; }
 .rk-tree [role='treeitem'] { outline: none; }
 .rk-tree-row {
@@ -745,7 +745,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rk-space-s); margin-bottom: var(--rk-space-xs); font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); }
 .rk-meter-head > b { font-size: var(--rk-font-size-s); font-weight: var(--rk-font-weight-medium); font-variant-numeric: tabular-nums; color: var(--rk-text-primary); }
 
-/* Progress dots, the Metro way, for a short wait that blocks the screen (the first load, applying a change): five
+/* Progress dots, for a short wait that blocks the screen (the first load, applying a change): five
    small squares fly in from the leading edge, bunch up slowly through the middle and speed off, one after another
    (motion.dots). Regions keep the calm 2px line. Under reduced motion they stand still in the middle. A keyframe
    cannot read a property: its times and curves are written out, and build.mjs --check holds them to the tokens. */
@@ -960,11 +960,11 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 /* A quiet button: same size, no frame, for a secondary action beside framed ones (clear filters). */
 .rk-btn--quiet { border-color: transparent; color: var(--rk-text-contrast-high); }
 
-/* Selection, the Metro way: a selected row or entry takes the accent fill (ink unless the product sets an accent)
-   with on-accent text and a checkmark at its leading edge, no box. It nudges where it is pressed (data-rk-press):
-   less than a tile, rows being long and low. Its colour changes after the nudge. The text tokens and the focus ring
-   (the accent, which would sink into its own fill) follow the fill, so tags, facts, links and a ring inside stay
-   readable on it; a status square keeps its colour inside an on-accent ring. */
+/* Selection by a press on the item itself: a selected row or entry takes the accent fill (ink unless the product
+   sets an accent) with on-accent text and a checkmark at its leading edge, no box. It nudges where it is pressed
+   (data-rk-press): less than a tile, rows being long and low. Its colour changes after the nudge. The text tokens and
+   the focus ring (the accent, which would sink into its own fill) follow the fill, so tags, facts, links and a ring
+   inside stay readable on it; a status square keeps its colour inside an on-accent ring. */
 [data-rk-press]:not(.rk-tile) {
   transition: transform var(--rk-duration-short) var(--rk-ease-base), background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base);
   -webkit-tap-highlight-color: transparent; cursor: pointer;
@@ -1004,7 +1004,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-ab-selection { display: none; flex: 1 1 auto; align-items: center; gap: var(--rk-space-xs); min-width: 0; }
 .rk-appbar[data-rk-selecting] > :not(.rk-ab-selection) { display: none; }
 .rk-appbar[data-rk-selecting] > .rk-ab-selection { display: flex; }
-/* The bar changes its commands, as Metro's did: the selection's slide up into it, its own come back the same way. */
+/* The bar stays and changes its commands: the selection's slide up into it, its own come back the same way. */
 .rk-appbar[data-rk-selecting] > .rk-ab-selection, .rk-appbar[data-rk-unselecting] > :not(.rk-ab-selection) { animation: rk-ab-in var(--rk-duration-short) var(--rk-ease-in) both; }
 @keyframes rk-ab-in { from { opacity: 0; transform: translateY(12px); } }
 .rk-ab-count { margin-right: auto; font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); white-space: nowrap; }
@@ -1317,7 +1317,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 }
 
 /* Place change --------------------------------------------------------------------------------------------------- */
-/* A tile that links to another view turns the place around its leading edge (Metro's turnstile), a page turned in a
+/* A tile that links to another view turns the place around its leading edge (the turnstile), a page turned in a
    book. Leaving, each part in view swings toward the viewer by turnstile-out-angle, gathering speed (ease-turn-out);
    it stays whole for the first turn-out-whole (40%) of its time, so the swing reads, then fades. The pressed tile
    keeps its press and goes last: its press gives way along its own turn, as its pivot moves from its middle to the

@@ -5,8 +5,9 @@ motion-guided way to lay out a desktop shell (a launcher, a lock screen,
 a bar, a notification centre) and the apps that run in it. It is written
 for that desktop first; the web is a profile of it, for installable apps
 (PWAs). It was distilled from a prototype built for one web product
-(kabai studio, "Metro × Porsche v3") into a specification any project —
-a shell, a native app, a web app — can implement.
+(kabai studio) into a specification any project — a shell, a native
+app, a web app — can implement. Where its ideas come from is under
+[Origin](#origin).
 
 Its name comes from Latin *recta*, the straight line: sharp edges, a
 strict grid, nothing rounded off. Its signature layout is the
@@ -17,20 +18,32 @@ into **pivots** (ordered facets of one place).
 
 ## Principles
 
-1. **Content over chrome.** No cards, no boxed panels. Information sits
-   directly on the ground, grouped by hairlines and whitespace, not by
-   backgrounds and borders.
-2. **Motion as guidance.** Every transition means something specific —
-   which place you're in, which facet you're looking at, or that
-   something just happened — never decoration. See [docs/motion.md](docs/motion.md).
-3. **Information-dense live tiles.** A tile's size reflects the
-   importance of what it shows, and its fill colour *is* its status.
-4. **Panorama and pivot.** A panorama is one place, wider than the
-   screen, scrolled through sideways. A pivot is one place's ordered
-   facets, with a fixed order and a large, light active title.
-5. **Refined precision.** Hairlines, tabular figures, calm large areas,
-   vivid small accents. Nothing is decorative; everything earns its
-   weight.
+1. [**One language for every surface.**](docs/principles.md#one-language-for-every-surface)
+   A shell, a desktop app, a phone and the web share the same tokens,
+   patterns and motion.
+2. [**Decide what matters.**](docs/principles.md#decide-what-matters)
+   The one thing a screen is there for is big and clear; the rest is
+   quieter, or gone.
+3. [**Content over chrome.**](docs/principles.md#content-over-chrome)
+   No cards, no boxed panels: information sits on the ground, grouped by
+   space and type.
+4. [**Type creates the structure.**](docs/principles.md#type-creates-the-structure)
+   Size, weight and space say what leads and what belongs together.
+5. [**Words, shapes and motion are the controls.**](docs/principles.md#words-shapes-and-motion-are-the-controls)
+   A control is known by its word, its shape and how it answers, not by a
+   box around it.
+6. [**Every motion means one thing.**](docs/principles.md#every-motion-means-one-thing)
+   Each answers one question (where am I, what changed, what did my
+   press do), never decoration.
+7. [**Places, panorama, pivot, tiles: the core.**](docs/principles.md#places-panorama-pivot-tiles-the-core)
+   A place wider than the screen, its facets in a fixed order, tiles
+   whose fill is their status.
+
+Six [promises](docs/principles.md#promises) hold everywhere: contrast,
+status means status, keyboard, reduced motion, the focus ring and the
+44px target. Everything else is a
+[default](docs/principles.md#defaults), which a component may leave
+with a reason.
 
 Full write-ups: [docs/principles.md](docs/principles.md),
 [docs/layout.md](docs/layout.md), [docs/navigation.md](docs/navigation.md),
@@ -101,8 +114,8 @@ does not depend on.
 `site/` is **the showcase**, an installable app that works offline, built in Rekta on `dist/`: one panorama
 whose sections each explain a part of the system by being it. Live
 tiles measure the page itself, the colour section measures its contrast
-in the theme on screen, the components sit in a table chosen the Metro
-way, every token has a row in a place of its own with its detail beside
+in the theme on screen, the components sit in a table whose rows are
+chosen by a press, every token has a row in a place of its own with its detail beside
 it, and the banner, toasts, menus, the palette, a guarded form and the
 prefs all work. Numbers in the copy come from the tokens at build time.
 `.github/workflows/pages.yml` builds it and deploys it to GitHub Pages
@@ -116,7 +129,7 @@ platform, the component stylesheet and a framework-free behaviour
 script, with routes and back, window-size classes, density and a
 keyboard model. 0.3 adds rekta-core, native views in C with a declared
 UI, and on the web data states, menus, context menus and tooltips,
-tables with Metro selection, columns and editing, trees, long lists,
+tables with selection, columns and editing, trees, long lists,
 splits, a command palette, search and filters, forms and every input,
 the live contract and an undo history, charts, meters and progress, an
 icon set, the title bar of an installed app, and installing and offline.
@@ -138,6 +151,15 @@ into its place, places called up at half the pace, a gesture hint).
 Next: date ranges, rich text, and rekta-core level with the web again
 (#160). See
 [CHANGELOG.md](CHANGELOG.md).
+
+## Origin
+
+Rekta takes up ideas of Microsoft's Metro design language and of the
+International Typographic Style in a form of its own: its own tokens,
+type and components, and a reason of its own for each rule. Some of its
+token values are derived from the Porsche Design System (Apache-2.0).
+Rekta Design is not affiliated with or endorsed by Microsoft or Porsche;
+[NOTICE](NOTICE) says what was taken and what was not.
 
 ## License
 

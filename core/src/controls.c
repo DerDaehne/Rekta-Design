@@ -1,4 +1,4 @@
-/* controls.c: the controls that hold a value, as the web's: a checkbox, a group of options, the Metro toggle and
+/* controls.c: the controls that hold a value, as the web's: a checkbox, a group of options, the toggle switch and
    segments. Every one holds a number - 0 or 1, the chosen index - read and set with rk_control_value and
    rk_control_set_value; rk_control_on_change hears what the user changes (not what the app sets).
 
