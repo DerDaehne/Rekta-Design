@@ -610,7 +610,7 @@
       const li = document.createElement('li');
       li.innerHTML = '<b></b><span class="rk-meta"></span>';
       li.firstChild.textContent = e.label;
-      li.lastChild.textContent = e.done ? new Date(e.at).toTimeString().slice(0, 8) : 'undone';
+      li.lastChild.textContent = `${e.done ? new Date(e.at).toTimeString().slice(0, 8) : 'undone'} · ${e.by || 'you'}`;
       if (!e.done) li.setAttribute('data-undone', '');
       return li;
     }));
@@ -620,6 +620,59 @@
   $('#h-undo').addEventListener('click', () => { if (hist.canUndo) hist.undo(); });
   $('#h-redo').addEventListener('click', () => { if (hist.canRedo) hist.redo(); });
   paintHistory();
+
+  /* ---------- a program at work: its steps as a log, who changed the note, its step in the one history ---------- */
+  const AGENT = 'Writing aid', TIDY = 'Team meeting: October figures', NOTE = { title: 'Meeting with the team', by: 'changed 13:58 · you' };
+  function agentRow(text, stepRow = false) {
+    const li = document.createElement('li');
+    li.textContent = text;
+    if (stepRow) li.className = 'rk-kicker';
+    $('#ag-log').append(li);
+    Rekta.enter(li);
+  }
+  function agentNote(title, by) { $('#ag-title').textContent = title; $('#ag-by').textContent = by; }
+  function agentState(status, word, age) {
+    const tag = $('#ag-state');
+    if (status) tag.dataset.status = status; else delete tag.dataset.status;
+    tag.textContent = word;
+    $('#ag-age').textContent = age;
+  }
+  async function agentTidy(before) {
+    await hist.do({
+      label: `${AGENT} changed the title`, by: AGENT,
+      run: () => { agentNote(TIDY, `changed ${hhmm(new Date())} · ${AGENT}`); agentRow(`${hhmm(new Date())} · changed the title · ${TIDY}`); },
+      undo: () => { agentNote(before.title, before.by); agentRow(`undone by you · ${hhmm(new Date())}`, true); },
+      redo: () => { agentNote(TIDY, `changed ${hhmm(new Date())} · ${AGENT}`); agentRow(`redone by you · ${hhmm(new Date())}`, true); },
+    });
+  }
+  // While it runs, the task is a running thing in the app bar, after the live state; choosing it opens its steps.
+  function agentTask() {
+    const task = document.createElement('button');
+    task.type = 'button'; task.className = 'rk-ab rk-ab-run'; task.id = 'ag-task';
+    task.innerHTML = `<svg class="rk-icon" aria-hidden="true"><use href="#rk-i-edit"/></svg><span>${AGENT}</span>`;
+    task.addEventListener('click', () => { home.goTo('live-undo', { focus: false }); $('#ag-log').focus({ preventScroll: true }); });
+    $('#bar .rk-ab-status').after(task);
+    Rekta.enter(task);
+    return task;
+  }
+  async function agentRun() {
+    const run = $('#ag-run');
+    if (run.getAttribute('aria-disabled') === 'true') return;
+    Rekta.disable(run, 'The writing aid is at work: its steps follow below.');
+    const task = agentTask();
+    $('#ag-log').replaceChildren();
+    agentState('info', 'active', 'updated just now');
+    await wait(900);
+    const before = { title: $('#ag-title').textContent, by: $('#ag-by').textContent };
+    agentRow(`${hhmm(new Date())} · read the note · ${before.title}`);
+    await wait(900);
+    if (before.title === TIDY) agentRow(`${hhmm(new Date())} · found nothing to change · ${before.title}`);
+    else await agentTidy(before);
+    agentState('success', 'done', `finished at ${hhmm(new Date())}`);
+    task.remove();
+    Rekta.disable(run, null);
+  }
+  $('#ag-run').addEventListener('click', agentRun);
 
   /* ---------- data: charts in ink and grey, meters, progress, the dots ---------- */
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1172,7 +1225,8 @@
     ORDER.forEach((n) => banner.set(n, false)); paintState();
     compTable.clear(); $$('#comp-body tr[data-archived]').forEach((r) => r.removeAttribute('data-archived')); clearComp(); pick.clear(); logList.clear();
     const order = new Map(STEP_ORDER.map((n, i) => [n, i])); $$('#steps > li').sort((a, b) => order.get(a.querySelector('b').textContent) - order.get(b.querySelector('b').textContent)).forEach((li) => $('#steps').appendChild(li));
-    hist.clear(); $('#lv-feed').checked = true; $('#lv-online').checked = true; feed.offline(false);
+    hist.clear(); agentNote(NOTE.title, NOTE.by); $('#ag-log').replaceChildren(); agentState('', 'idle', 'not started yet');
+    $('#lv-feed').checked = true; $('#lv-online').checked = true; feed.offline(false);
     tokTable.clear(); $('#tok-q').value = ''; tokGroup.set(() => false); tokFilter({ write: false });
     customAccent = null; window.siteAccent(null); store.set('rekta-site-accent-def', null); prefs.set('accent', 'product');
     $('#launcher-fills').checked = true; $('#launcher').dataset.rkFills = 'content';

@@ -110,6 +110,9 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 .live-tiles { grid-template-columns: repeat(auto-fill, var(--rk-tile-unit)); }
 .live-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rk-space-s); margin-top: var(--rk-space-s); }
 .live-controls { display: flex; flex-wrap: wrap; gap: var(--rk-space-s) var(--rk-space-xl); }
+.agent-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rk-space-xs) var(--rk-space-s); }
+.agent-head > b { font-weight: var(--rk-font-weight-semibold); }
+.agent-steps > li { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .history > li[data-undone] { color: var(--rk-text-contrast-medium); }
 .history > li[data-undone] > b { font-weight: var(--rk-font-weight-regular); text-decoration: line-through; }
 @media (max-width: 759.98px), (max-height: 480px) {
