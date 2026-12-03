@@ -467,8 +467,8 @@ const GLASS_TEXT = ['text-primary', 'text-contrast-high'];
 const GLASS_PARTS = { '.rk-appbar': /\.rk-(?:appbar|ab(?:-(?!menu\b)[\w-]+)?)(?![\w-])/ };
 
 // A see-through window (docs/shell.md) is blended whole, its text too, over a blur of what lies behind, as stored sRGB
-// values. Any colour may lie behind it: every 17th value of each channel, white, black and the greys among them.
-const BEHIND = Array.from({ length: 16 ** 3 }, (_, i) => toHex8({ r: (i >> 8) / 15, g: ((i >> 4) & 15) / 15, b: (i & 15) / 15, a: 1 }));
+// values. Any colour may lie behind it; the contrast is lowest behind a grey (every channel equal), so all 256 greys.
+const BEHIND = Array.from({ length: 256 }, (_, i) => toHex8({ r: i / 255, g: i / 255, b: i / 255, a: 1 }));
 function blend(css, behind, opacity) {
   const top = parse(css), under = parse(behind), mix = (k) => top[k] * opacity + under[k] * (1 - opacity);
   return toHex8({ r: mix('r'), g: mix('g'), b: mix('b'), a: 1 });
@@ -486,9 +486,25 @@ function seeThroughProblems(theme, c, windows, text) {
   return problems;
 }
 
+// Every group of rekta.tokens.json reaches the stylesheet and the resolved JSON; both lists of groups are kept by hand.
+const JSON_KEY = { color: 'themes', density: 'densities' };
+function groupsMissingFromOutputs(tokens, css, json) {
+  const problems = [];
+  for (const g of Object.keys(tokens).filter((k) => !k.startsWith('$'))) {
+    const names = collect(tokens, tokens[g], [g]).map((x) => x.name);
+    if (!names.length) { problems.push(`token group ${g} holds no token`); continue; }
+    if (!names.some((n) => css.includes(`--${PREFIX}-${n}:`))) problems.push(`token group ${g} does not reach the stylesheet`);
+    const key = JSON_KEY[g] ?? g;
+    if (!json[key] || !Object.keys(json[key]).length) problems.push(`token group ${g} does not reach the resolved JSON as ${key}`);
+  }
+  return problems;
+}
+
 function check(tokens) {
   const problems = [];
   const t = buildTokensJson(tokens, 'check');
+  problems.push(...groupsMissingFromOutputs(tokens, buildTokensCss(tokens), t));
+  if (problems.length) return problems;
   const STATUS = ['info', 'success', 'warning', 'error'];
   // The showcase's ground, a picture (docs/shell.md): its bands and cells as groundSamples measures them.
   const sky = JSON.parse(readFileSync(join(root, 'site', 'sky.json'), 'utf8')), cells = GROUND.columns * GROUND.rows;

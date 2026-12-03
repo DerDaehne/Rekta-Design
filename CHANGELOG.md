@@ -15,6 +15,17 @@ dots' fade in.
 
 ### Changed
 
+- **See-through windows, two rules settled** (shell.md, colour.md): while
+  a surface of the shell itself (a menu, a panel, a sheet, a start
+  screen) holds the keyboard, the window that had it stays the active
+  one, so it does not turn see-through and opaque again at every menu.
+  Slight is the default step once the person turns see-through windows
+  on; it is the one at which both glass text colours keep 4.5:1. Every
+  window is opaque under forced colours too, as under more contrast and
+  less transparency. `--check` now measures the slight step over all 256
+  greys behind a window, and fails when a token group of
+  `rekta.tokens.json` reaches neither the stylesheet nor the resolved
+  JSON.
 - **Focus when the last entry goes** (collections.md, live.md,
   behaviour.md): when no entry of a removable list is left, focus moves
   to the control before the list in the focus order, else to the
@@ -83,7 +94,7 @@ dots' fade in.
   own dialogs and popups count as one; a window in full screen, one
   kept above all others and the active window's dialogs and popups stay
   opaque. What lies behind blurs, as behind glass; every window is
-  opaque wherever glass is (more contrast, less transparency, the black
+  opaque wherever glass is (more contrast, less transparency, forced colours, the black
   ground). Turning them on brings a hint once: other apps' text can be
   harder to read, since its contrast is no longer measured. Becoming
   active or inactive is a state change. A new token group, `window`:
