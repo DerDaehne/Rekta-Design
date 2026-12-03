@@ -209,8 +209,12 @@ Rekta says what that costs and leaves the choice standing.
   ones, every window but the one with the keyboard; or all but full
   screen. A window and its own dialogs and popups count as one: while
   one of them has the keyboard, all of them are the active window.
+  While a surface of the shell itself (a menu, a panel, a sheet, a start
+  screen) holds the keyboard, the window that had it stays the active
+  one; it turns inactive only when another program's window gets the
+  keyboard, or when it goes.
 - **How much**, one of two steps in words, never a number: slight
-  (`window-translucent-slight`, 90%) or strong
+  (the default; `window-translucent-slight`, 90%) or strong
   (`window-translucent-strong`, 82%, as much as glass lets through).
   The whole window takes it, its text too.
 - **Always opaque:** a window in full screen, a window kept above all
@@ -220,7 +224,8 @@ Rekta says what that costs and leaves the choice standing.
   blurs, so its words stand on an average, never on a picture's detail
   or another window's text.
 - **Opaque wherever glass is:** under more contrast, under less
-  transparency and on the black ground every window is opaque, whatever
+  transparency, under forced colours and on the black ground every
+  window is opaque, whatever
   the person chose; the choice comes back when the setting ends.
 - **Moving:** becoming active or inactive is a state change, as is every
   change between see-through and opaque; stepping back shrinks and

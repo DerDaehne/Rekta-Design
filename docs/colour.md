@@ -110,7 +110,8 @@ be any colour. Rekta's own text pairs, blended as stored sRGB values
 A program's own colours are not measured at all: its text at exactly
 4.5:1 falls to about 3.7:1 at the slight step. So see-through windows
 are the person's choice, with a hint, and opaque wherever glass is:
-under more contrast, under less transparency and on the black ground.
+under more contrast, under less transparency, under forced colours and on
+the black ground.
 `--check` fails when the slight step no longer keeps `text-primary` and
 `text-contrast-high` at 4.5:1 on `bg` and `surface` in a theme where
 windows may show through, or when the strong step no longer lets
