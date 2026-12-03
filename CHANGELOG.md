@@ -341,6 +341,16 @@ dots' fade in.
 
 ### Documented
 
+- motion.md, other programs' windows and their geometry: full screen
+  entered or left is a resize and re-flow of the window's box, with the
+  app bar gliding out or in at the same time; a window that opens in
+  full screen opens as any window. A window the person moves or resizes
+  follows the hand with no motion of its own; the preview of where a
+  dragged window will dock fades in at its target, glides to a new one
+  and goes at once on let-go. A window sent elsewhere by a key re-flows
+  there, and windows tiled beside a closing one close the gap. While a
+  window's picture is hidden in a re-flow, its box takes the average
+  colour along the edge of its last picture, never the picture scaled.
 - collections.md: a reordered item settles in `duration-moderate`
   after release, as motion.md and `sortable()` have it; `duration-short`
   is only for the others making room while the drag runs.

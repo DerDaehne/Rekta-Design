@@ -114,12 +114,17 @@ toolkit.
 | A program starting, before its first window | its running thing ([navigation.md](navigation.md#running-things-in-the-bar)) arrives in the app bar at once, as a control in a one-line bar does: its neighbours glide apart, then its icon and name fade in over `motion.duration.short`, in `text-primary`. After `timing.busy-delay` the loading line runs under its name ("Loading, pending") until the first window comes; the line ends then, and the window arrives. A bar that holds no running things but names the window in front in its middle line names the program there, the same way | The press was heard and the program is on its way; the line says it is still coming, the window that it is here. |
 | A window opening | a tile arriving ("Arriving, leaving") | Something new is here. |
 | A window opened from a tile | a window opening, without a turn. Where the tile's place leaves with the press (a start screen), that place turns out as it always does, the pressed tile last, and the window starts arriving when the last part is `turn-overlap` (75%) out, with the windows coming forward; a window that comes later arrives when it comes | The turn of the place said where you went; the window is something new, like any other. |
-| A window closing | a tile leaving | That one is gone. |
+| A window closing | a tile leaving; windows tiled beside it then close the gap ("Resize and re-flow") | That one is gone. |
 | A window minimised | leaving as a tile leaves, towards what holds it: over 0.6 × `motion.duration.short` · `motion.easing.out` it shrinks about its centre to 90% and fades, travelling `motion.slide-distance` (24px) towards its running thing in the app bar; where the bar holds none, towards the edge that the place holding it comes from (a start screen called up from the bottom edge: down) | It is gone from sight, not gone: its way says where to find it. |
 | A window restored | the mirror, as a tile arrives: over `motion.duration.moderate` · `motion.easing.in` from 90% and 24px away on the same side, fading in | Back from where it was kept. |
 | A window brought to the front (by a choice, a click, a key) | no motion of its own: it is there at once; what changes with it (its title bar turning active, a see-through window turning opaque) changes as a state change | Nothing new arrived; the one you wanted is in front. |
 | Re-arranging: tiling, maximising, restoring | "Resize and re-flow" | It grew or shrank, and the rest made room. |
 | A new window beside one already there | the window there first glides to its new size ("Resize and re-flow"), then the new one arrives as a place | Both at once would be restless, a fade alone too weak. |
+| Full screen, entered or left | "Resize and re-flow", with the app bar: the window's box grows from its frame to the whole screen over `motion.duration.moderate` · `motion.easing.base`, its picture hidden and fading in over the last 45%, while the bar glides out over its edge (`motion.duration.short` · `motion.easing.out`, [navigation.md](navigation.md#giving-way-to-full-screen)); leaving, the mirror, the bar gliding back in with `motion.easing.in` | It grew to the whole screen, and the bar made room. |
+| A window that opens in full screen (a game, a presentation) | a window opening; only a change to or from full screen is the movement above | Something new is here, already at its size. |
+| A window the person moves or resizes | no motion of its own: it follows the pointer or finger directly and keeps its look (no wobble, nothing see-through beyond the person's choice); let go, it stays where it was let go, unless it docks | The hand moves it; anything added would lag behind the hand. |
+| Docking: the preview of where a dragged window will go | when the pointer reaches an edge where the window would dock, the preview fades in at its target as a state change (`motion.duration.short` · `motion.easing.base`); a new target (an edge, then a corner) glides it there over `motion.duration.moderate` · `motion.easing.base`; let go, the preview goes at once and the window re-flows into its place ("Resize and re-flow"); leaving the edge, the preview fades out over `motion.duration.short` | Where it will go, shown where it will be. |
+| A window sent elsewhere by a key (a tile, the centre, another screen) | "Resize and re-flow": its box glides to the new place; on a screen with another scale it takes its size there | It moved, and the rest made room. |
 | A workspace | a place change | A different place, with its own windows. |
 | A program's dialog that holds its window (modal) | a sheet over that window: from its top edge, its shading and blur over that window alone; the rest of the screen stays as it is | A short question about that window, from above; nothing else is asked. |
 | A dialog that leaves its window usable (find, a tool window) | a window: it opens and closes as one does | One more window to work in, not a question. |
@@ -131,6 +136,12 @@ toolkit.
 **Reduced motion:** every movement in this table reaches its end state
 at once ([below](#reduced-motion)); the loading line stands still at
 full width, as everywhere.
+
+**A window's box while it re-flows.** Only the program can draw its
+window at the new size, so while a window's picture is hidden in a
+resize and re-flow, its box takes the average colour along the edge of
+its last picture: a dark window stays dark as it grows. The picture is
+never shown scaled; the new one fades in over the last 45%.
 
 **The windows step back, a place comes forward.** A full-screen place
 (a start screen, an overview, a launcher) over other programs' windows
