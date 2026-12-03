@@ -41,7 +41,8 @@ with a reason, and every rule with a reason of its own.
   values come from is credited once, in the README ("Origin") and in
   NOTICE. The showcase's "roots" section is headed "Type is the
   structure." and links there, and its principles section lists the
-  seven and the promises.
+  seven and the promises. `build.mjs --check` fails when a file other
+  than README.md, NOTICE and the changelog names another design system.
 
 - **Other programs' windows, from start to front** (motion.md): a window
   opened from a tile no longer arrives as a place: it arrives as any
