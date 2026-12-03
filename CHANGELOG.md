@@ -341,6 +341,18 @@ dots' fade in.
 
 ### Documented
 
+- Workspaces, the overview and the recent stack (motion.md,
+  navigation.md, shell.md): a window taken along to another workspace
+  stays where it stood while the place turns. An overview of the windows
+  is a full-screen place: the windows step back and its preview tiles
+  arrive as a place called up; they never travel into their tiles, and
+  a start screen that shows the running windows is such an overview.
+  Any other full-screen place over the windows (an editor of tiling
+  areas, a picker) steps them back too. A shell offers no "show the
+  desktop": no words stand on the ground bare, so it holds nothing to
+  reach; the start screen does. Moving the focus in the recent stack,
+  or pointing at a running thing in the app bar, raises, lights or fades
+  no window.
 - motion.md, other programs' windows and their geometry: full screen
   entered or left is a resize and re-flow of the window's box, with the
   app bar gliding out or in at the same time; a window that opens in

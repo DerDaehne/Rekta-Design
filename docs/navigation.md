@@ -310,7 +310,8 @@ and before the product's commands.
   and current to assistive technology (on the web `aria-current="true"`);
   the others in `text-contrast-high` (on glass
   nothing lower). Choosing one brings it to the front; choosing the one
-  in front may minimise it.
+  in front may minimise it. Pointing at one changes that control's state
+  alone: no window is raised, lit or faded while the pointer rests on it.
 - **A program's task** (an agent or an automation working for the
   person) is a running thing too: the program's picture icon and name
   ([states.md](states.md#a-program-at-work)). Choosing it opens the
@@ -478,7 +479,10 @@ sheet's shading: a modal surface, like every sheet (on the web
   and the stack goes at once. Escape closes it and nothing changes.
 - **Motion:** it and its shading fade in over `duration-short`, the
   sheet's shading; it is called up many times an hour, so nothing in it
-  builds in or turns.
+  builds in or turns. Where the items are windows, those behind it stay
+  under its shading as they are: moving the focus raises, lights or
+  fades none of them, and the one chosen is in front as the stack goes,
+  with no motion of its own.
 
 An app decides how many items it shows and whether it groups them by
 program.

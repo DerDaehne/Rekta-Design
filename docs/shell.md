@@ -136,6 +136,11 @@ so Rekta holds what lies on it, not the ground:
 - **No words on it bare.** Text, icons and marks stand on glass, a
   surface or a sheet, never straight on a picture, a pattern or a
   gradient.
+- **Nothing to show it for.** A shell offers no command that moves every
+  window aside to show the ground ("show the desktop"): no text, icon or
+  mark stands on it bare, so the ground holds nothing to reach. What a
+  person would look for there is on the start screen, and they call that
+  instead.
 - **Glass holds over any ground.** Text on glass is measured over white
   and over black, and a ground's colours lie between the two
   ([colour.md](colour.md#text-on-glass)): what holds there holds over

@@ -125,7 +125,9 @@ toolkit.
 | A window the person moves or resizes | no motion of its own: it follows the pointer or finger directly and keeps its look (no wobble, nothing see-through beyond the person's choice); let go, it stays where it was let go, unless it docks | The hand moves it; anything added would lag behind the hand. |
 | Docking: the preview of where a dragged window will go | when the pointer reaches an edge where the window would dock, the preview fades in at its target as a state change (`motion.duration.short` · `motion.easing.base`); a new target (an edge, then a corner) glides it there over `motion.duration.moderate` · `motion.easing.base`; let go, the preview goes at once and the window re-flows into its place ("Resize and re-flow"); leaving the edge, the preview fades out over `motion.duration.short` | Where it will go, shown where it will be. |
 | A window sent elsewhere by a key (a tile, the centre, another screen) | "Resize and re-flow": its box glides to the new place; on a screen with another scale it takes its size there | It moved, and the rest made room. |
-| A workspace | a place change | A different place, with its own windows. |
+| A workspace | a place change; a window taken along stays where it stood while the rest of the place turns, as a carried title stays, and does not turn | A different place, with its own windows; the one you took is still the same. |
+| An overview of the windows | a full-screen place over them (below): the windows step back and its preview tiles arrive as a place called up, at half the pace; choosing one, its tile turns out last and the windows come forward, the chosen one in front. The windows never travel into their tiles. A start screen that shows the running windows as preview tiles is such an overview | All of them as a place of their own, then back to the one you chose. |
+| Showing the ground (every window aside for a moment) | not offered ([shell.md](shell.md#the-ground-of-a-workspace)) | The ground holds nothing to reach; the start screen does. |
 | A program's dialog that holds its window (modal) | a sheet over that window: from its top edge, its shading and blur over that window alone; the rest of the screen stays as it is | A short question about that window, from above; nothing else is asked. |
 | A dialog that leaves its window usable (find, a tool window) | a window: it opens and closes as one does | One more window to work in, not a question. |
 | A program's popup (a menu, a list, a tooltip) | a floating surface | For that control, right there. |
@@ -144,7 +146,8 @@ its last picture: a dark window stays dark as it grows. The picture is
 never shown scaled; the new one fades in over the last 45%.
 
 **The windows step back, a place comes forward.** A full-screen place
-(a start screen, an overview, a launcher) over other programs' windows
+(a start screen, an overview, a launcher, an editor of tiling areas, a
+picker that covers the screen) over other programs' windows
 takes all the attention, so the windows go back instead of staying where
 they are, as they do behind a sheet.
 
