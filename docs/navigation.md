@@ -48,9 +48,9 @@ The same component works at every level: a top-level pivot picks the
 place the user is in; inside a place, a second pivot can pick a facet of
 that place (e.g. a record's different tabs).
 
-A place's top-level strip (`rk-pivot--nav`) **is** its title, as a
-Metro hub's was: no brand line or header above it. Where the place
-itself is a section (the home's overview), its entry carries the
+A place's top-level strip (`rk-pivot--nav`) **is** its title, so the
+place's own name is all that stands above it: no brand line or header.
+Where the place itself is a section (the home's overview), its entry carries the
 product's name, so the strip opens on it. Sideways it takes the nav
 level (`nav-active`, `nav-inactive`); compact, where it sticks to the
 top, it takes the facet level (`pivot-active`, `pivot-inactive`), so it

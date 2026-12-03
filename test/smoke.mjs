@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Clicks through the showcase (_site/) in Chromium and checks the behaviour contract: places, back and focus, the
-// turnstile, the panorama's keys and wheel, Metro selection, tables, filters, the split, menus, the palette, toasts,
+// turnstile, the panorama's keys and wheel, selection by a press, tables, filters, the split, menus, the palette, toasts,
 // the banner, forms and their guard, prefs, sheets, a phone, and reduced motion.
 // Needs Playwright, which the repository does not depend on:
 //   PLAYWRIGHT=/path/to/playwright/index.mjs node test/smoke.mjs     (default: import 'playwright')
@@ -1021,7 +1021,7 @@ await p.check('#m-off'); await p.waitForTimeout(200);
 ok((await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-short').trim())) === '0s', 'reduce motion zeroes durations');
 await p.uncheck('#m-off'); await p.waitForTimeout(200);
 
-// Lists: Metro selection. A click selects and shows; Ctrl+click starts the mode; then clicks add and remove.
+// Lists: selection by a press. A click selects and shows; Ctrl+click starts the mode; then clicks add and remove.
 await go(p, 'lists');
 const row = (n) => `#comp-body tr:nth-child(${n})`;
 const sel = () => p.evaluate(() => [...document.querySelectorAll('#comp-body tr[aria-selected="true"]')].map((r) => r.dataset.name));
@@ -1470,7 +1470,7 @@ ok(/ error$/.test(f1) && / error$/.test(f2) && +f2.split(' ')[0] > +f1.split(' '
 await p.click('.rk-filters input[value=error]', { force: true }); await p.waitForTimeout(200);
 ok(/^\d+ of 10,000/.test(await text(p, '#log-facts')) && (await p.evaluate(() => [...document.querySelectorAll('#log .rk-tag')].every((t) => t.dataset.status === 'error'))), 'segments filter the long list', await text(p, '#log-facts'));
 await p.click('#log .rk-virtual-row:nth-child(1)'); await p.click('#log .rk-virtual-row:nth-child(4)', { modifiers: ['Control'] }); await p.waitForTimeout(150);
-ok((await text(p, '.rk-ab-count')) === '2 selected' && await mode(), 'Metro selection in the long list');
+ok((await text(p, '.rk-ab-count')) === '2 selected' && await mode(), 'selection by a press in the long list');
 await p.keyboard.press('Escape'); await p.waitForTimeout(150);
 ok(!(await mode()), 'Escape ends it');
 

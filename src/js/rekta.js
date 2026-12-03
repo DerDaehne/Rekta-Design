@@ -19,7 +19,7 @@
      busy       a data region loads: the line after busy-delay, never a flash
      pending    a button's action runs: it says what it is doing, at the same width
      menu       a menu button with a floating list, placed next to its control
-     select     Metro selection: a click selects and shows, Ctrl/Cmd+click starts the selection mode
+     select     selection by a press: a click selects and shows, Ctrl/Cmd+click starts the selection mode
      table      sorting, selection, labels for the stacked layout
      split      a list and its current item: a draggable divider sideways, one pane at a time compact
      palette    go to a place or run a command, from a list that rises from the app bar (Ctrl/Cmd+K)
@@ -2254,7 +2254,8 @@ export function menu(trigger, el, { onSelect, summary = null, align } = {}) {
 }
 
 // Selection ----------------------------------------------------------------------------------------------------------
-// select(el, { items, onShow, onChange, appbar }): Metro selection over the items of a list (li) or a table body (tr).
+// select(el, { items, onShow, onChange, appbar }): selection by a press over the items of a list (li) or a table
+// body (tr).
 // A click selects an item and shows it (onShow), the way a file list does. Ctrl/Cmd+click adds or removes an item and
 // starts the selection mode: then every click adds or removes, until the selection is empty or Escape ends it.
 // Shift+click selects the range from the last item. Keys: ↑ ↓ (← → in a grid) Home End move the focus, and letters
@@ -2395,7 +2396,7 @@ export function select(el, { items = ':scope > li, :scope > tr', onShow = null, 
 // Table ------------------------------------------------------------------------------------------------------------
 // table(el, { onSort, select, onShow, onSelect, appbar }): a .rk-table. A sort button in a head cell sorts by its
 // column, ascending then descending, with the rows moving to their new places (FLIP); onSort takes over for data
-// sorted elsewhere. With select (or a .rk-check cell in its rows), rows are selected the Metro way (select()). Cells
+// sorted elsewhere. With select (or a .rk-check cell in its rows), rows are selected as in select(). Cells
 // get data-label from their head for the stacked layout of a narrow place.
 export function table(el, { onSort, select: selectable = null, onShow = null, onSelect = null, appbar = null, columns = null, edit = null } = {}) {
   const head = () => (el.tHead ? [...el.tHead.rows[0].cells] : []);
@@ -3726,7 +3727,7 @@ export function removable(list, { items = ':scope > li, :scope > tr', onRemove =
 // Virtual list -----------------------------------------------------------------------------------------------------
 // virtual(el, { count, render, onShow, onChange, appbar, label }): a list of any length in a .rk-virtual scroller
 // with a bounded height. Only the rows in view (and a few more) exist; render(i, row) fills a row. It is one tab stop
-// (a listbox; the active row by aria-activedescendant) chosen the Metro way like select(): a click selects and shows,
+// (a listbox; the active row by aria-activedescendant) chosen like select(): a click selects and shows,
 // Ctrl/Cmd+click starts the selection mode, Shift takes a range, Ctrl/Cmd+A all, Escape ends the mode. ↑ ↓ PageUp
 // PageDown Home End move, and letters jump (typeAhead) by text(i), an item's words; without it, by the text render()
 // writes into a row that is not shown (once per item, until refresh()). The row height is the density's.

@@ -6,7 +6,7 @@
  *   live      a live tile with a sparkline, a status that flips, events that arrive and leave
  *   motion    a sheet from the top edge, toasts (one with undo), a cross-fade
  *   controls  every kind of button, a field, progress, hairline rows, and a custom view drawn with the canvas
- *   lists     a million rows, drawn only where they are in sight, selected the Metro way; a table
+ *   lists     a million rows, drawn only where they are in sight, selected with a press; a table
  *   desk      a tree beside its detail, rows to put in order, a place to drop pictures
  *   type      the text styles and all 51 icons
  *   settings  theme, density, motion and accent, as the system or as chosen

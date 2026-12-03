@@ -207,7 +207,7 @@ them:
 | `data-rk-carry` | an element inside a part that opens a place (written by the page) | The part's title: it travels into the new place's `.rk-title` instead of turning away, and back into the part ([motion.md](motion.md#place-change-in-detail)). |
 | `data-rk-align` | a control that opens a floating surface (written by the page) | `center`: the control stands in the middle of its container, and `place()` (so `menu()` and `combobox()`) centres the surface on it instead of starting at its leading edge. |
 | `aria-busy` | a `.rk-region` | Loading (`busy()`). |
-| `data-rk-select` | a list or table body | Its items are chosen the Metro way (`select()`). |
+| `data-rk-select` | a list or table body | Its items are chosen by a press on the item itself (`select()`). |
 | `aria-selected` | an item of it | `true` when selected: the accent fill and the checkmark. |
 | `data-rk-press` | an item of it | It nudges when pressed (`press()`). |
 | `data-rk-selecting` | the list, the app bar | In the selection mode; the bar carries the selection. |
@@ -939,9 +939,10 @@ close every level. Levels may nest. An item may start with an icon
 
 ### `select(el, { items, onShow, onChange, appbar })`
 
-Metro selection on `el`, a list (`.rk-rows`, a grid of items) or a
-table body; `items` picks its items (default: its `li` or `tr`
-children). A click selects one item and calls `onShow(item)`;
+Selection by a press on the item itself
+([collections.md](collections.md#selection)) on `el`, a list
+(`.rk-rows`, a grid of items) or a table body; `items` picks its items
+(default: its `li` or `tr` children). A click selects one item and calls `onShow(item)`;
 Ctrl/Cmd+click toggles and starts the selection mode, in which every
 click toggles; Shift+click takes a range. Keys: ↑ ↓ (← → in a grid),
 Home End, Space or Enter as a click, Ctrl/Cmd+A all, Escape (key layer
@@ -1239,8 +1240,8 @@ tips and the attribute away.
 `el` is a `.rk-virtual` with a bounded height. Only the rows in view and
 six either side exist (`.rk-virtual-row`, placed by `top`, the density's
 row height); `render(i, row)` fills one. It is a listbox with one tab
-stop (`aria-activedescendant`, `aria-posinset`, `aria-setsize`) chosen the
-Metro way like `select()`, on indices: `onShow(i)`, `onChange(indices, { mode })`,
+stop (`aria-activedescendant`, `aria-posinset`, `aria-setsize`) chosen
+like `select()`, on indices: `onShow(i)`, `onChange(indices, { mode })`,
 `rk:selectionchange` with `{ count, mode, indices }`, the app bar's mode.
 Letters jump by `text(i)`, an item's words; without it, by the text
 `render()` writes into a row that is not shown (once per item, until

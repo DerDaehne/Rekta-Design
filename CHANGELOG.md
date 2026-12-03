@@ -14,9 +14,34 @@ glossary. Two motion rules are settled: the end of a scroll, and the
 dots' fade in. Other programs' windows and the desktop gain the
 movements that had no meaning yet (a program starting, minimising,
 full screen, docking, the overview, unlocking, a screen changing,
-attention), all from existing tokens.
+attention), all from existing tokens. The principles are new: seven of
+them, six promises that never give way, defaults a component may leave
+with a reason, and every rule with a reason of its own.
 
 ### Changed
+
+- **Principles** (principles.md, README, platforms.md): seven
+  principles, each with its reason and the page that applies it: one
+  language for every surface; decide what matters; content over chrome;
+  type creates the structure; words, shapes and motion are the controls;
+  every motion means one thing; and places, panorama, pivot and tiles,
+  the core. Six promises no component leaves: contrast, status means
+  status, keyboard, reduced motion, the focus ring, the 44px target.
+  Everything else is a default, which a component may leave with a
+  reason. A glossary says what their words mean (what matters, chrome,
+  box, hairline, shape, motion verb, pull-in, continuity, promise,
+  default); platforms.md's glossary points to it. The README lists the
+  principles with links. The pages that still draw boxes (buttons,
+  fields, toggles, segments) and the type scale follow in later changes.
+- **Own reasons** (docs, README, showcase, rekta.css, rekta.js, tokens,
+  rekta-core): every rule that was explained by another design system
+  says its own reason now (an item is chosen by a press on itself, the
+  row being the control; a content fill lets the eye find a program
+  before it reads the name; …). Where Rekta's ideas and some token
+  values come from is credited once, in the README ("Origin") and in
+  NOTICE. The showcase's "roots" section is headed "Type is the
+  structure." and links there, and its principles section lists the
+  seven and the promises.
 
 - **Other programs' windows, from start to front** (motion.md): a window
   opened from a tile no longer arrives as a place: it arrives as any

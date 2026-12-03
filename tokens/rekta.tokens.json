@@ -975,7 +975,7 @@
         "value": 2,
         "unit": "px"
       },
-      "$description": "0–2px. Tiles are tiles, not cards: sharp enough to read as Metro, soft enough to read as refined."
+      "$description": "0–2px. Tiles are tiles, not cards: sharp enough to keep the straight line, round just enough to avoid a razor-sharp corner (docs/tiles.md)."
     }
   },
   "size": {
