@@ -341,6 +341,15 @@ dots' fade in.
 
 ### Documented
 
+- The session and the screen (shell.md, motion.md, platforms.md): after
+  unlocking, the lock screen leaves as a sheet on every screen at once,
+  and the windows come forward from stepping back when it is 75% out,
+  about 0.55s in all. Windows that close while the session is left, and
+  windows that come back with it at sign-in, have no motion of their
+  own. A question of the system itself is a sheet over every screen. A
+  screen turning off or on, or changing its resolution, scale or
+  rotation, is a whole-look change: a cross-fade, to and from black when
+  it turns off and on; nothing turns.
 - Workspaces, the overview and the recent stack (motion.md,
   navigation.md, shell.md): a window taken along to another workspace
   stays where it stood while the place turns. An overview of the windows

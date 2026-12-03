@@ -133,7 +133,10 @@ toolkit.
 | A program's popup (a menu, a list, a tooltip) | a floating surface | For that control, right there. |
 | A [see-through window](shell.md#see-through-windows) becoming active or inactive, or turning opaque or see-through for another reason | a state change (`motion.duration.short` · `motion.easing.base`) | The same window where it was; only how much of what lies behind shows through changes. |
 | **The windows step back, a place comes forward** | see below | A full-screen place over the windows. |
-| From signing in to the first place | the loading screen fades to the ground over `motion.duration.moderate` · `motion.easing.in`; fixed bars glide in from their edges with `motion.easing.in`; the place's parts arrive as in a place change | The session is here; the place is the first thing in it. |
+| From signing in to the first place | the loading screen fades to the ground over `motion.duration.moderate` · `motion.easing.in`; fixed bars glide in from their edges with `motion.easing.in`; the place's parts arrive as in a place change. Windows that come back with the session stand under the loading screen as it fades, with no opening motion of their own | The session is here; the place is the first thing in it. |
+| Locking or leaving the session, and coming back to it | the windows step back and the lock or sign-in screen comes as a sheet; back, the mirror ([shell.md](shell.md#the-session)) | You leave it as it was, and find it so. |
+| A question of the system itself (a permission, the system's password) | a sheet over every screen: its shading and blur fade in over all of them with it | The system asks, so everything waits for the answer. |
+| A screen turning off or on, or changing its resolution, scale or rotation | a whole-look change: the old picture cross-fades into the new over `motion.duration.short` · `motion.easing.base`; turning off fades to black over the same time, waking fades from black. Nothing turns or moves, a rotation neither | The same desktop, shown anew. |
 
 **Reduced motion:** every movement in this table reaches its end state
 at once ([below](#reduced-motion)); the loading line stands still at

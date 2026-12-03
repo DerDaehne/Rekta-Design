@@ -305,6 +305,17 @@ its own, another display), the session being left draws the first and
 the screen that follows the second; nothing moves in between. Reduced
 motion: both at once.
 
+**Windows closing as it goes.** Once the session is being left and its
+windows have stepped back, a window that closes has no motion of its
+own: the session stays as it stepped back until the next screen comes.
+
+**Coming back.** Once the answer is taken, the lock screen leaves as a
+sheet does (0.8 × `duration-short` · `ease-out`, 16px back up, with a
+fade), on every screen at once, a second screen's time with it. When it
+is `turn-overlap` (75%) out, the windows come forward from stepping back
+over `duration-moderate` · `ease-out`, as they do when a full-screen
+place closes: about 0.55s in all. Reduced motion: at once.
+
 ### The lock and sign-in screen
 
 The screen between a person and their session is a place of its own,
