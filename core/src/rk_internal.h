@@ -488,7 +488,7 @@ typedef struct rk_platform {
   void (*settings)(bool *dark, bool *reduced, bool *compact);
   void (*resize)(void *native, float width, float height);  /* logical px */
   bool (*ready)(void *native);                             /* NULL, or whether the compositor takes a frame now */
-  double (*refresh_hz)(void);                              /* NULL, or the display's rate */
+  double (*refresh_hz)(void *native);                      /* NULL, or the rate of the display showing it (0: unknown) */
   rk_bitmap *(*target)(void *native, int w, int h, bool *fresh);   /* NULL, or the buffer to draw the next frame into */
   void (*clip_set)(const char *utf8);                      /* NULL, or the system clipboard takes the text */
   char *(*clip_get)(void);                                 /* NULL, or the system clipboard's text (malloc'd), or NULL */
@@ -500,6 +500,8 @@ typedef struct rk_platform {
   bool (*maximized)(void *native);                         /* NULL, or whether it is maximized: the title bar offers restore */
 } rk_platform;
 extern const char *const *rk__headless_choice; extern int rk__headless_nchoice;   /* what the headless chooser answers */
+extern double rk__headless_hz;                              /* the rate the headless display reports (0: none) */
+extern int rk__headless_presents; extern double rk__headless_presented;   /* frames handed to it, device pixels in them */
 extern char rk__headless_note[512];                         /* the last notification, "title: body" */
 bool rk__desktop_choose_files(void *native, const char *accept, bool multiple, void (*done)(void *, const char *const *, int), void *ctx);   /* Linux */
 bool rk__desktop_notify(const rk_app_desc *app, const char *title, const char *body);   /* Linux */

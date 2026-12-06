@@ -30,6 +30,7 @@ typedef struct rk_stats {
   double last_ms, max_ms;                          /* the last frame, the slowest */
   double pixels;                                   /* device pixels drawn */
   double latency_ms, max_latency_ms;               /* from an input event to the end of the frame that showed it */
+  double hz;                                       /* frames a second while something moves: the display's rate */
 } rk_stats;
 RK_API void rk_app_stats(rk_stats *stats);
 RK_API void rk_app_stats_reset(void);              /* the counts start again from zero */

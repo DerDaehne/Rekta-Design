@@ -1,8 +1,8 @@
 /* platform_x11.c: Linux and BSD through Xlib, where no Wayland compositor answers (or with RK_PLATFORM=x11). Pixels go
    up through MIT-SHM (XPutImage where it is missing); text input comes through XIM; the theme and the animation setting
-   come from XSETTINGS, which GNOME, KDE and Xfce all publish; Xft.dpi gives the scale, followed when the desktop
-   changes it (X11 has one for the whole screen: no desktop publishes one per monitor). Another thread wakes the loop
-   through a pipe. */
+   come from XSETTINGS, which GNOME, KDE and Xfce all publish; the frame rate from RandR; Xft.dpi gives the scale,
+   followed when the desktop changes it (X11 has one for the whole screen: no desktop publishes one per monitor).
+   Another thread wakes the loop through a pipe. */
 #include "rk_internal.h"
 #include <X11/Xatom.h>
 #include <X11/Xlib.h>
@@ -13,6 +13,7 @@
 #include <sys/shm.h>
 #include <X11/keysym.h>
 #include <X11/cursorfont.h>
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <locale.h>
 #include <poll.h>
@@ -736,8 +737,77 @@ static void x_resize(void *n, float w, float h) {
   if (x) { XResizeWindow(dpy, x->win, (unsigned)lroundf(w * dpi_scale), (unsigned)lroundf(h * dpi_scale)); XFlush(dpy); }
 }
 
+/* The frame rate: the mode RandR (1.3 or later) shows on the monitor under the window's middle. libXrandr is opened
+   at run time, and its few types are spelled out here, so the library needs neither it nor its headers to build. */
+typedef struct rr_mode {
+  XID id; unsigned width, height; unsigned long dot_clock;
+  unsigned h_sync_start, h_sync_end, h_total, h_skew, v_sync_start, v_sync_end, v_total;
+  char *name; unsigned name_length; unsigned long flags;
+} rr_mode;
+typedef struct rr_resources { Time timestamp, config_timestamp; int ncrtc; XID *crtcs; int noutput; XID *outputs; int nmode; rr_mode *modes; } rr_resources;
+typedef struct rr_crtc {
+  Time timestamp; int x, y; unsigned width, height; XID mode; unsigned short rotation;
+  int noutput; XID *outputs; unsigned short rotations; int npossible; XID *possible;
+} rr_crtc;
+enum { RR_INTERLACE = 0x10, RR_DOUBLE_SCAN = 0x20 };
+
+static struct {
+  bool tried, ok;
+  Status (*version)(Display *, int *, int *);
+  rr_resources *(*resources)(Display *, Window);
+  void (*free_resources)(rr_resources *);
+  rr_crtc *(*crtc)(Display *, rr_resources *, XID);
+  void (*free_crtc)(rr_crtc *);
+} RR;
+
+static bool randr_load(void) {
+  if (RR.tried) return RR.ok;
+  RR.tried = true;
+  int op, ev, err, major = 0, minor = 0;
+  void *h = XQueryExtension(dpy, "RANDR", &op, &ev, &err) ? dlopen("libXrandr.so.2", RTLD_LAZY | RTLD_LOCAL) : NULL;
+  if (!h) return false;
+#define F(field, name) (*(void **)&RR.field = dlsym(h, name), RR.field != NULL)
+  RR.ok = F(version, "XRRQueryVersion") && F(resources, "XRRGetScreenResourcesCurrent") && F(free_resources, "XRRFreeScreenResources") &&
+          F(crtc, "XRRGetCrtcInfo") && F(free_crtc, "XRRFreeCrtcInfo");
+#undef F
+  RR.ok = RR.ok && RR.version(dpy, &major, &minor) && (major > 1 || minor >= 3);
+  return RR.ok;
+}
+
+/* A mode's rate from its timings; 0 where the server gives none (a virtual screen). */
+static double mode_rate(const rr_resources *res, XID mode) {
+  for (int i = 0; i < res->nmode; i++) {
+    const rr_mode *m = &res->modes[i];
+    if (m->id != mode || !m->h_total || !m->v_total) continue;
+    double hz = (double)m->dot_clock / ((double)m->h_total * m->v_total);
+    return m->flags & RR_INTERLACE ? hz * 2 : m->flags & RR_DOUBLE_SCAN ? hz / 2 : hz;
+  }
+  return 0;
+}
+
+static double x_refresh(void *n) {
+  xwin *x = n;
+  if (!x || !randr_load()) return 0;
+  Window root = RootWindow(dpy, screen), child;
+  int mx = 0, my = 0;
+  XTranslateCoordinates(dpy, x->win, root, x->pw / 2, x->ph / 2, &mx, &my, &child);
+  rr_resources *res = RR.resources(dpy, root);
+  if (!res) return 0;
+  double under = 0, fastest = 0;                               /* the monitor under its middle, else the fastest */
+  for (int i = 0; i < res->ncrtc; i++) {
+    rr_crtc *c = RR.crtc(dpy, res, res->crtcs[i]);
+    if (!c) continue;
+    double hz = c->mode ? mode_rate(res, c->mode) : 0;
+    if (mx >= c->x && my >= c->y && mx < c->x + (int)c->width && my < c->y + (int)c->height) under = hz;
+    fastest = RK_MAX(fastest, hz);
+    RR.free_crtc(c);
+  }
+  RR.free_resources(res);
+  return under > 0 ? under : fastest;
+}
+
 const rk_platform rk__platform_native = {
   "x11", x_init, x_shutdown, x_open, x_close, x_show, x_title, x_present, x_move, x_minimize, x_zoom,
-  x_wait, x_wake, x_now, x_settings, x_resize, NULL, NULL, NULL, x_clip_set, x_clip_get, x_text_input, x_cursor, rk__desktop_choose_files, rk__desktop_notify,
+  x_wait, x_wake, x_now, x_settings, x_resize, NULL, x_refresh, NULL, x_clip_set, x_clip_get, x_text_input, x_cursor, rk__desktop_choose_files, rk__desktop_notify,
   x_maximized
 };

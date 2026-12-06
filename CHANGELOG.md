@@ -58,6 +58,17 @@ with a reason, and every rule with a reason of its own.
 
 ### Changed
 
+- **rekta-core's frames follow the display** (core.md): while something
+  moves, frames come at the rate of the display that shows the window,
+  60, 120, 144 or 240 a second, no longer at a guessed 60 under X11 or
+  the primary monitor's rate under Windows and macOS. The
+  rate is asked again as each motion starts, so a window moved to
+  another display moves at that display's rate. X11 reads it from
+  RandR, loaded at run time; Wayland from the outputs that show the
+  window. Windows puts up only the parts of a frame that changed, as
+  X11 and Wayland do. macOS reports a zoomed window as maximized.
+  `rk_stats` gains `hz`, the rate the frames follow.
+
 - **Principles** (principles.md, README, platforms.md): seven
   principles, each with its reason and the page that applies it: one
   language for every surface; decide what matters; content over chrome;

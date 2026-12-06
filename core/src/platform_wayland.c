@@ -68,7 +68,11 @@ typedef struct wwin {
   rk_irect deferred_rect;
   const rk_bitmap *fb;
   struct wl_callback *frame_cb;
+  struct wl_output *on[8]; int non;                             /* the outputs that show it */
 } wwin;
+
+typedef struct wout { struct wl_output *output; uint32_t name; int32_t mhz; } wout;   /* mhz: its mode's rate, 0 unknown */
+static wout *wouts[16]; static int nwouts;                      /* each its own: the listener holds it */
 
 static struct wl_display *wdpy;
 static struct wl_registry *registry;
@@ -314,8 +318,16 @@ static void frac_scale(void *data, struct wp_fractional_scale_v1 *f, uint32_t s1
 }
 static const struct wp_fractional_scale_v1_listener frac_listener = { frac_scale };
 
-static void surf_enter(void *data, struct wl_surface *s, struct wl_output *o) { (void)data; (void)s; (void)o; }
-static void surf_leave(void *data, struct wl_surface *s, struct wl_output *o) { (void)data; (void)s; (void)o; }
+static void shown_off(wwin *x, struct wl_output *o) {
+  for (int i = 0; i < x->non; i++) if (x->on[i] == o) { x->on[i] = x->on[--x->non]; return; }
+}
+static void surf_enter(void *data, struct wl_surface *s, struct wl_output *o) {
+  (void)s;
+  wwin *x = data;
+  shown_off(x, o);
+  if (x->non < RK_COUNT(x->on)) x->on[x->non++] = o;
+}
+static void surf_leave(void *data, struct wl_surface *s, struct wl_output *o) { (void)s; shown_off(data, o); }
 static void surf_scale(void *data, struct wl_surface *s, int32_t factor) {
   (void)s;
   wwin *x = data;
@@ -843,9 +855,40 @@ static const struct wl_seat_listener seat_listener = { seat_caps, seat_name };
 static void ping(void *d, struct xdg_wm_base *b, uint32_t s) { (void)d; xdg_wm_base_pong(b, s); }
 static const struct xdg_wm_base_listener wm_listener = { ping };
 
+/* Outputs: only their current mode's rate is wanted (bound at version 2 at most: nothing after scale is sent). */
+static void out_geometry(void *d, struct wl_output *o, int32_t x, int32_t y, int32_t pw, int32_t ph, int32_t sub, const char *make,
+                         const char *model, int32_t t) { (void)d; (void)o; (void)x; (void)y; (void)pw; (void)ph; (void)sub; (void)make; (void)model; (void)t; }
+static void out_mode(void *d, struct wl_output *o, uint32_t flags, int32_t w, int32_t h, int32_t mhz) {
+  (void)o; (void)w; (void)h;
+  if (flags & WL_OUTPUT_MODE_CURRENT) ((wout *)d)->mhz = mhz;
+}
+static void out_done(void *d, struct wl_output *o) { (void)d; (void)o; }
+static void out_scale(void *d, struct wl_output *o, int32_t f) { (void)d; (void)o; (void)f; }
+static const struct wl_output_listener out_listener = { .geometry = out_geometry, .mode = out_mode, .done = out_done, .scale = out_scale };
+
+static void out_add(struct wl_registry *r, uint32_t name, uint32_t v) {
+  if (nwouts >= RK_COUNT(wouts)) return;
+  wout *o = wouts[nwouts++] = rk__alloc(sizeof *o);
+  o->name = name;
+  o->output = wl_registry_bind(r, name, &wl_output_interface, RK_MIN(v, 2u));
+  wl_output_add_listener(o->output, &out_listener, o);
+}
+
+/* The rate of the fastest output showing the window, or of the fastest of all before it is shown on one. */
+static double wl_refresh(void *n) {
+  wwin *x = n;
+  int32_t on = 0, any = 0;
+  for (int i = 0; i < nwouts; i++) {
+    any = RK_MAX(any, wouts[i]->mhz);
+    for (int k = 0; x && k < x->non; k++) if (x->on[k] == wouts[i]->output) on = RK_MAX(on, wouts[i]->mhz);
+  }
+  return (on ? on : any) / 1000.0;
+}
+
 static void global(void *d, struct wl_registry *r, uint32_t name, const char *iface, uint32_t v) {
   (void)d;
-  if (!strcmp(iface, wl_compositor_interface.name)) { compositor_v = RK_MIN(v, 6u); compositor = wl_registry_bind(r, name, &wl_compositor_interface, compositor_v); }
+  if (!strcmp(iface, wl_output_interface.name)) out_add(r, name, v);
+  else if (!strcmp(iface, wl_compositor_interface.name)) { compositor_v = RK_MIN(v, 6u); compositor = wl_registry_bind(r, name, &wl_compositor_interface, compositor_v); }
   else if (!strcmp(iface, wl_shm_interface.name)) shm = wl_registry_bind(r, name, &wl_shm_interface, 1);
   else if (!strcmp(iface, zwp_text_input_manager_v3_interface.name)) ti_mgr = wl_registry_bind(r, name, &zwp_text_input_manager_v3_interface, 1);
   else if (!strcmp(iface, wl_data_device_manager_interface.name)) data_mgr = wl_registry_bind(r, name, &wl_data_device_manager_interface, RK_MIN(v, 3u));
@@ -856,7 +899,17 @@ static void global(void *d, struct wl_registry *r, uint32_t name, const char *if
   else if (!strcmp(iface, wp_viewporter_interface.name)) viewporter = wl_registry_bind(r, name, &wp_viewporter_interface, 1);
   else if (!strcmp(iface, wp_cursor_shape_manager_v1_interface.name)) shape_mgr = wl_registry_bind(r, name, &wp_cursor_shape_manager_v1_interface, 1);
 }
-static void global_remove(void *d, struct wl_registry *r, uint32_t name) { (void)d; (void)r; (void)name; }
+static void global_remove(void *d, struct wl_registry *r, uint32_t name) {
+  (void)d; (void)r;
+  for (int i = 0; i < nwouts; i++) {
+    if (wouts[i]->name != name) continue;
+    for (int k = 0; k < nwwins; k++) shown_off(wwins[k], wouts[i]->output);
+    wl_output_destroy(wouts[i]->output);
+    free(wouts[i]);
+    wouts[i] = wouts[--nwouts];
+    return;
+  }
+}
 static const struct wl_registry_listener registry_listener = { global, global_remove };
 
 static bool wl_init(const rk_app_desc *d) {
@@ -903,6 +956,8 @@ static void wl_shutdown(void) {
   offer_free(selection); selection = NULL;
   if (own_source) { wl_data_source_destroy(own_source); own_source = NULL; }
   free(own_text); own_text = NULL;
+  for (int i = 0; i < nwouts; i++) { wl_output_destroy(wouts[i]->output); free(wouts[i]); }
+  nwouts = 0;
   if (data_dev) wl_data_device_destroy(data_dev);
   if (data_mgr) wl_data_device_manager_destroy(data_mgr);
   if (viewporter) wp_viewporter_destroy(viewporter);
@@ -977,6 +1032,6 @@ static void wl_resize(void *n, float w, float h) {
 
 const rk_platform rk__platform_wayland = {
   "wayland", wl_init, wl_shutdown, wl_open, wl_close, wl_show, wl_title, wl_present_fb, wl_move, wl_minimize, wl_zoom,
-  wl_wait, wl_wake, wl_now, wl_settings, wl_resize, wl_ready, NULL, wl_target, wl_clip_set, wl_clip_get, wl_text_input, wl_cursor, rk__desktop_choose_files, rk__desktop_notify,
+  wl_wait, wl_wake, wl_now, wl_settings, wl_resize, wl_ready, wl_refresh, wl_target, wl_clip_set, wl_clip_get, wl_text_input, wl_cursor, rk__desktop_choose_files, rk__desktop_notify,
   wl_maximized
 };

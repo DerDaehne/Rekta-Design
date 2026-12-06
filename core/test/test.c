@@ -637,6 +637,62 @@ static void test_damage(void) {
   done(w);
 }
 
+/* Only what changed reaches the screen: a frame with nothing new presents nothing, a label's new text presents about
+   the label, and a window at rest presents nothing at all. */
+static void test_present(void) {
+  rk_window *w = window(800, 500);
+  rk_view *page = col(12, 16);
+  rk_add(page, rk_label("Builds", RK_TEXT_TITLE));
+  rk_view *note = rk_add(page, rk_label("a note", RK_TEXT_BODY));
+  show(w, page, "present");
+  rk_app_run_for(1500);
+  rk__headless_presents = 0; rk__headless_presented = 0;
+  rk_app_run_for(5000);
+  CHECK(rk__headless_presents == 0, "a window at rest presents nothing (%d frames)", rk__headless_presents);
+  w->needs_draw = true;
+  rk__window_frame(w, rk_app_now());
+  CHECK(rk__headless_presents == 0, "a frame with nothing new presents nothing (%d)", rk__headless_presents);
+  rk_label_set_text(note, "a longer note now");
+  rk_app_run_for(100);
+  CHECK(rk__headless_presents > 0 && rk__headless_presented < 800.0 * 500 / 10,
+        "a label's new text presents about the label (%.0f of %d pixels)", rk__headless_presented, 800 * 500);
+  done(w);
+}
+
+/* Frames follow the rate of the display while something moves, asked again as each motion starts: a window moved to
+   a slower display, or a display switched to another mode, moves at the new rate from its next motion. */
+static uint32_t frames_moving(rk_view *v, double ms, double *hz) {
+  rk_app_run_for(1500);
+  rk_app_stats_reset();
+  rk_view_nudge(v, 1, 0);
+  rk_app_run_for(ms);
+  rk_stats st = { .size = sizeof st };
+  rk_app_stats(&st);
+  *hz = st.hz;
+  return st.frames;
+}
+
+static void test_frame_rate(void) {
+  rk_window *w = window(400, 300);
+  rk_view *page = col(12, 16);
+  rk_view *b = rk_add(page, rk_button("swipe", NULL, NULL));
+  show(w, page, "rate");
+  double hz;
+  rk__headless_hz = 144;
+  uint32_t n = frames_moving(b, 200, &hz);
+  CHECK(CLOSE_TO(hz, 144, 1e-6) && n >= 27 && n <= 30, "a display at 144 Hz: 144 frames a second (%u in 200 ms at %g)", n, hz);
+  rk__headless_hz = 60;
+  n = frames_moving(b, 200, &hz);
+  CHECK(CLOSE_TO(hz, 60, 1e-6) && n >= 11 && n <= 13, "moved to a display at 60 Hz: the next motion at 60 (%u in 200 ms at %g)", n, hz);
+  rk__headless_hz = 240;
+  n = frames_moving(b, 200, &hz);
+  CHECK(CLOSE_TO(hz, 240, 1e-6) && n >= 44 && n <= 49, "a display at 240 Hz: 240 (%u in 200 ms at %g)", n, hz);
+  rk__headless_hz = 0;
+  n = frames_moving(b, 200, &hz);
+  CHECK(CLOSE_TO(hz, 60, 1e-6) && n >= 11 && n <= 13, "a display that cannot say: 60 (%u in 200 ms at %g)", n, hz);
+  done(w);
+}
+
 static void test_api(void) {
   int before = rk__live_views;
   rk_window *w = window(600, 400);
@@ -4051,6 +4107,8 @@ static void launch(void *user) {
   test_enabled();
   test_limits();
   test_damage();
+  test_present();
+  test_frame_rate();
   test_list_keys();
   test_shell();
   test_collections();
