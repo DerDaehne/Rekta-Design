@@ -24,8 +24,8 @@ static rk_view *slider(void) { return rk_slider(0, 100, 0, 40); }
 static rk_view *progress(void) { return rk_progress(0.4f); }
 static rk_view *rows(void) {
   rk_view *r = rk_rows();
-  rk_rows_add(r, "2010", "Windows Phone 7", RK_STATUS_NONE);
-  rk_rows_add(r, "2012", "Windows 8", RK_STATUS_NONE);
+  rk_rows_add(r, "nightly import", "4 min 12 s", RK_STATUS_NONE);
+  rk_rows_add(r, "weekly report", "38 s", RK_STATUS_NONE);
   return r;
 }
 static rk_view *tile(void) {

@@ -31,7 +31,7 @@ const specimens = {
   'field-filled': '<div class="rk-field"><label class="rk-label" for="f">name</label><input class="rk-input" id="f" value="rekta"></div>',
   'slider': '<div class="rk-slider"><input class="rk-range" type="range" min="0" max="100" value="40" aria-label="value"><output>40</output></div>',
   'progress': '<progress class="rk-progress" max="100" value="40"></progress>',
-  'rows': '<ul class="rk-rows"><li><span>2010</span><span class="rk-meta">Windows Phone 7</span></li><li><span>2012</span><span class="rk-meta">Windows 8</span></li></ul>',
+  'rows': '<ul class="rk-rows"><li><span>nightly import</span><span class="rk-meta">4 min 12 s</span></li><li><span>weekly report</span><span class="rk-meta">38 s</span></li></ul>',
   'tile': '<div class="rk-tiles"><div class="rk-tile" data-status="success"><span class="rk-tile-word">done</span><span class="rk-stat"><b>12</b><span>builds today</span></span></div></div>',
   'drop': '<label class="rk-drop"><input type="file" multiple><b>Drop files here</b><span>or choose them</span></label>',
 };

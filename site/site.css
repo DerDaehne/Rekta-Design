@@ -8,7 +8,7 @@ html, body { margin: 0; background: var(--rk-bg); color: var(--rk-text-primary);
 .top > .rk-crumb { margin-left: calc(-1 * var(--rk-space-xs)); padding-inline: var(--rk-space-xs); }
 .place-home > .rk-pivot { padding-top: var(--rk-space-s); }
 
-.note { font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); max-width: 36rem; }
+.note { font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); max-width: 36rem; }
 .sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--rk-space-s) var(--rk-space-m); }
 .fields { display: grid; gap: var(--rk-space-m); max-width: 30rem; }
 .rk-sec .group-label, .detail .group-label { margin-top: var(--rk-space-l); }
@@ -35,6 +35,8 @@ kbd.rk-key { font-family: inherit; }
 /* Typography. */
 .levels { padding: var(--rk-space-m) 0; border-block: 1px solid var(--rk-text-contrast-low); }
 .levels > * + * { margin-top: var(--rk-space-xs); }
+.matters { padding: var(--rk-space-m) 0; }
+.matters > * + * { margin-top: var(--rk-space-xs); }
 .scale > li { align-items: baseline; }
 .scale-sample { line-height: 1.1; }
 
@@ -45,7 +47,7 @@ kbd.rk-key { font-family: inherit; }
 .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--rk-space-m); }
 .small-tiles { --rk-tile-unit: 5.5rem; }
 .small-tiles .rk-tile { min-height: 5.5rem; }
-pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-block: 1px solid var(--rk-text-contrast-low); font-size: var(--rk-font-size-xs); line-height: var(--rk-line-height-body); }
+pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-block: 1px solid var(--rk-text-contrast-low); font-size: var(--rk-font-size-small); line-height: var(--rk-line-height-body); }
 
 /* Places below the home: a detail column, and the tokens' split. */
 .detail { padding: 0 var(--rk-space-m) var(--rk-space-l); max-width: calc(4 * var(--rk-tile-unit) + 4 * var(--rk-space-s) + 2 * var(--rk-space-xl)); }
@@ -56,8 +58,8 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 #token-detail > * + * { margin-top: var(--rk-space-m); }
 .token-swatches { display: flex; gap: var(--rk-space-s); }
 .token-swatches > span { width: 48px; height: 48px; border-radius: var(--rk-radius-tile); box-shadow: inset 0 0 0 1px var(--rk-text-contrast-low); }
-.token-name { font-family: var(--rk-font-mono); font-size: var(--rk-font-size-m); word-break: break-all; }
-#tok-body td:last-child { font-family: var(--rk-font-mono); font-size: var(--rk-font-size-xs); word-break: break-all; }
+.token-name { font-family: var(--rk-font-mono); font-size: var(--rk-font-size-sub); word-break: break-all; }
+#tok-body td:last-child { font-family: var(--rk-font-mono); font-size: var(--rk-font-size-small); word-break: break-all; }
 .keys-list > li { align-items: center; }
 
 /* The accent slot, set as a product would: one value per theme, apart from every status hue. */
@@ -128,7 +130,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 /* Icons and the app shell. */
 .icon-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0 var(--rk-space-m); margin: 0; padding: 0; list-style: none; }
 .icon-gallery > li { display: flex; align-items: center; gap: var(--rk-space-s); min-height: var(--rk-row-height); border-top: 1px solid var(--rk-text-contrast-low); }
-.icon-gallery code { font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); }
+.icon-gallery code { font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
 .window { max-width: 36rem; border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s); overflow: hidden; }
 .window .window-controls { display: flex; gap: 0; margin-left: auto; align-self: stretch; }
 .window .window-controls > i { display: grid; place-items: center; width: 40px; border-left: 1px solid var(--rk-text-contrast-low); color: var(--rk-text-contrast-high); }
@@ -155,9 +157,9 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
    shows .rk-place-name under :root[data-rk-places] (the picture is that phone, whatever this window is). */
 .phone-screen > .rk-place-name {
   position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; margin-bottom: var(--rk-space-m);
-  font-size: var(--rk-font-size-pivot-active); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-nav);
+  font-size: var(--rk-font-size-title); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-nav);
 }
-.phone-screen > .rk-title { margin-block: var(--rk-space-xs); font-size: var(--rk-font-size-l); }
+.phone-screen > .rk-title { margin-block: var(--rk-space-xs); font-size: var(--rk-font-size-lead); }
 .phone .phone-bar { position: absolute; z-index: auto; padding-inline: var(--rk-space-m); }   /* a phone's, at any window width */
 
 /* Lists: the statuses a filter shows, as tags in a row; each fades in and out in place (data-rk-motion="inline"). */
@@ -228,7 +230,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 /* All apps: the header is the place's accent surface; a preview shows a running program's content small. Quick
    settings: each group a heading over its controls. */
 .apps-head { padding-block: var(--rk-space-l); margin-bottom: var(--rk-space-m); }
-.mock { display: grid; align-content: start; gap: var(--rk-space-xs); padding: var(--rk-space-s) 12px; background: var(--rk-bg); font-size: var(--rk-font-size-xxs); line-height: var(--rk-line-height-compact); overflow: hidden; }
+.mock { display: grid; align-content: start; gap: var(--rk-space-xs); padding: var(--rk-space-s) 12px; background: var(--rk-bg); font-size: var(--rk-font-size-meta); line-height: var(--rk-line-height-compact); overflow: hidden; }
 .mock > :first-child { font-weight: var(--rk-font-weight-semibold); }
 .mock > :not(:first-child) { color: var(--rk-text-contrast-high); }
 .quick [data-rk-group] > section { display: grid; gap: var(--rk-space-s); }

@@ -197,7 +197,7 @@ them:
 | `data-rk-phase` | a toast, the banner | `leaving` while it goes; `clear` on the banner when no state stands. |
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
 | `data-rk-fit` | a panorama, a pivot | Everything fits: nothing scrolls (and the panorama's trailing spacer is gone). |
-| `data-rk-measured` | a pivot | `rekta.js` has measured its titles: inactive ones shrink by a scale that animates, instead of the stylesheet's measure-free font-size. |
+| `data-rk-measured` | a pivot | `rekta.js` has measured its titles: inactive ones shrink by `typography.scale.pivot` as a scale that animates, instead of the stylesheet's measure-free font-size. |
 | `data-rk-wide` | a pivot and its facets' parent | The facets show side by side (`pivot()`, from `size.pivot-wide` up). |
 | `data-rk-narrow` | the facets' parent | One facet at a time: `pivot()` has decided (below `size.pivot-wide`). With `data-rk-wide`, it tells the first paint's rules (`.rk-facets`) to step back. |
 | `data-rk-state` | the app bar | `halted` or `paused`, following the banner. |
@@ -255,7 +255,6 @@ them:
 | `--rk-split-w` | the page, `split()` | The width of a split's list pane; the handle writes it while dragged. |
 | `--rk-banner-h` | `banner()` | `scroll-padding`, the sticky strip, toasts without anchor positioning. |
 | `--rk-pivot-h` | `panorama()` | `scroll-padding` under a sticky section strip. |
-| `--rk-pivot-scale` | `pivot()`, `panorama()` | The inactive pivot titles' scale. |
 | `--rk-toast-left` | `toaster()`, or the page | What is left of a toast's undo window, 1 to 0: the countdown line along the toast's foot. A page without the script sets it with the figure. |
 | `--rk-scrollbar` | `sheet()` | The root's right padding while a sheet is open: the scrollbar's room, so nothing behind shifts. |
 | `--rk-stage-top` | the page | Where a wide facet row starts below the fixed chrome and the place's title block; the row fills the height under it (`docs/layout.md`). |
@@ -668,9 +667,10 @@ it still waits. `places()` uses it for its own back. A recipe is in
 A strip of links whose current one a router marks with `aria-current`,
 such as a framework router's place strip (`nav.rk-pivot.rk-pivot--nav`
 of `<a>`): it measures the titles as `pivot()` does (even gaps, the
-inactive titles' scale), plays the size change when the mark moves and
-glides the strip when it does not fit. It routes nothing and switches no
-panels. `places()` calls it for its own place strips of links. Use it as
+inactive titles at `typography.scale.pivot`), plays the size change when
+the mark moves and glides the strip when it does not fit. It routes
+nothing and switches no panels. `places()` calls it for its own place
+strips of links. Use it as
 a framework action: `strip(node)` on mount, `.destroy()` on unmount.
 Returns `{ layout, destroy }`.
 

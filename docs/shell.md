@@ -337,5 +337,5 @@ middle:
   content, since no one has signed in yet.
 
 A second screen shows only the time, as an inactive title
-(`pivot-inactive`, `text-contrast-high`); the screen the person turns
+(`title` × `typography.scale.pivot`, `text-contrast-high`); the screen the person turns
 to takes the display step. An app decides which status it shows there.

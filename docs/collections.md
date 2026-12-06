@@ -5,7 +5,7 @@
 A table is rows on hairlines, like every other list in Rekta, with
 columns that line up.
 
-- **Head:** in the kicker's voice (`rk-font-size-xs`, semibold,
+- **Head:** in the kicker's voice (`rk-font-size-small`, semibold,
   `rk-text-contrast-high`) with a hairline below. It sticks to the top of
   whatever scrolls the table (a section, a split's pane).
 - **Sort:** a head cell that sorts holds a button (`rk-sort`) and

@@ -26,12 +26,15 @@
 //     rk_icons.h          the icons as polylines on the 20-unit grid
 //     rk_fonts.h          the Barlow files in core/fonts/ as byte arrays
 //   node scripts/build.mjs --check   checks the tokens and the stylesheet instead of writing (exit 1 on failure),
-//                                    that core/src/ is up to date, and that no file but README.md and NOTICE
-//                                    names another design system as a rule's reason
+//                                    that core/src/ is up to date, that no file but README.md, NOTICE,
+//                                    CHANGELOG.md and this script names another design system as a rule's
+//                                    reason, and that every link to a heading in README.md and docs/ resolves.
+//                                    Needs git and a git checkout: it reads the files git tracks or would add.
 //   node scripts/build.mjs --accent COLOUR   derives an accent from one colour for every theme (docs/colour.md)
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, posix } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { accentCheck, apartFromStatus, contrast, deriveAccent, distance, GROUND, groundCheck, groundSamples, oklch, over, parse, TEXT, toHex8 } from './lib/color.mjs';
@@ -61,7 +64,7 @@ export function tokenName(path) {
     case 'color': return rest.slice(1).join('-');                    // color.light.text.primary -> text-primary
     case 'typography': {
       const [kind, key] = rest;
-      return { 'font-family': `font-${key}`, weight: `font-weight-${key}`, size: `font-size-${key}`, metrics: `font-${key}`, 'line-height': `line-height-${key}` }[kind];
+      return { 'font-family': `font-${key}`, weight: `font-weight-${key}`, size: `font-size-${key}`, scale: `${key}-scale`, metrics: `font-${key}`, 'line-height': `line-height-${key}` }[kind];
     }
     case 'spacing': return `space-${rest.join('-')}`;
     case 'radius': return `radius-${rest.join('-')}`;
@@ -426,6 +429,8 @@ export function buildTokensJson(tokens, version) {
     window: group(tokens.window, ['window']),
     breakpoint: group(tokens.breakpoint, ['breakpoint']),
     descriptions: all,
+    // Tokens kept for one release after they left: what to read instead. Their values above are the new token's.
+    deprecated: Object.fromEntries(deprecatedTokens(tokens)),
     hooks: Object.fromEntries(Object.entries(loadHooks()).map(([k, v]) => [`--rk-${k}`, v])),
     // The named accents (tokens/rekta.accents.json), resolved: per theme the accent and the text on it; under the black
     // ground and in dusk the pair of the theme below, its aliases resolved there.
@@ -435,6 +440,55 @@ export function buildTokensJson(tokens, version) {
     }])),
   };
 }
+// Every token that carries $deprecated, by name, with what it says to read instead.
+export function deprecatedTokens(tokens) {
+  const out = new Map();
+  for (const g of ['typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'window', 'breakpoint']) walk(tokens[g], [g], (p, t) => { if (t.$deprecated) out.set(tokenName(p), t.$deprecated); });
+  return out;
+}
+
+// The type scale (docs/typography.md): these sizes and weights and no others. One that left stays for one release as a
+// deprecated alias of one that stayed; an inactive title's size is its active size × typography.scale.pivot.
+const TYPE_SIZES = ['meta', 'small', 'body', 'sub', 'lead', 'title', 'nav', 'hero', 'display'];
+const TYPE_WEIGHTS = ['light', 'regular', 'medium', 'semibold'];
+const TYPE_MIN = 12;   // px: nothing is set smaller
+export function typeScale(tokens) {
+  const problems = [], ty = tokens.typography;
+  const names = (node) => Object.keys(node).filter((k) => !k.startsWith('$'));
+  for (const [kind, want] of [['size', TYPE_SIZES], ['weight', TYPE_WEIGHTS]]) {
+    const live = names(ty[kind]).filter((k) => !ty[kind][k].$deprecated);
+    if (live.join(' ') !== want.join(' ')) problems.push(`typography.${kind} is ${live.join(', ')}; the scale is ${want.join(', ')} (docs/typography.md): a ${kind} that left carries $deprecated`);
+    for (const k of names(ty[kind]).filter((n) => ty[kind][n].$deprecated)) {
+      const v = ty[kind][k].$value, to = typeof v === 'string' ? (/^\{typography\.(\w+)\.([\w-]+)\}$/.exec(v) || []) : [];
+      const twin = { 'pivot-inactive': 'title', 'nav-inactive': 'nav' }[k];
+      if (kind === 'size' && twin && typeof v !== 'string') {
+        const a = ty.size[twin].$value, s = ty.scale.pivot.$value, near = (x, y) => Math.abs(x - y) < 1e-9;
+        if (!near(v.min.value, a.min.value * s) || !near(v.max.value, a.max.value * s) || !near(v.viewport, a.viewport * s)) problems.push(`typography.size.${k} is not typography.size.${twin} × typography.scale.pivot (min, max and viewport)`);
+      } else if (to[1] !== kind || !want.includes(to[2])) problems.push(`typography.${kind}.${k} is deprecated, so it is an alias of a ${kind} of the scale, not ${JSON.stringify(v)}`);
+    }
+  }
+  // hero and display are derived, not chosen: twice title and twice nav at every width.
+  for (const [big, base] of [['hero', 'title'], ['display', 'nav']]) {
+    const d = ty.size[big]?.$value, n = ty.size[base]?.$value;
+    if (!d || !n || d.min.value !== 2 * n.min.value || d.max.value !== 2 * n.max.value || Math.abs(d.viewport - 2 * n.viewport) > 1e-9) problems.push(`typography.size.${big} is not twice typography.size.${base} (min, max and viewport)`);
+  }
+  for (const k of names(ty.size)) {
+    const v = ty.size[k].$value, px = typeof v === 'string' ? TYPE_MIN : v.min ? v.min.value : v.value;
+    if (px < TYPE_MIN) problems.push(`typography.size.${k} is ${px}px: no size is under ${TYPE_MIN}px`);
+  }
+  return problems;
+}
+
+// What of Rekta's own reads a deprecated token: files is { path: text }. A product may read one for a release; Rekta's
+// stylesheet, script and showcase never do.
+export function deprecatedReads(tokens, files) {
+  const problems = [], gone = deprecatedTokens(tokens);
+  for (const [file, text] of Object.entries(files)) {
+    for (const m of text.matchAll(/--rk-([a-z][\w-]*\w)/g)) if (gone.has(m[1])) problems.push(`${file} reads --rk-${m[1]}, which is deprecated: ${gone.get(m[1])}`);
+  }
+  return problems;
+}
+
 // A colour of a file beside the tokens (an accent's): #rrggbb, or an alias to a colour token, resolved.
 function resolveColor(tokens, v) {
   let t = { $value: v };
@@ -668,10 +722,16 @@ function check(tokens) {
   for (const m of css.matchAll(/var\(--rk-([\w-]+)/g)) {
     if (!defined.has(m[1]) && !HOOKS.has(m[1])) problems.push(`rekta.css reads --rk-${m[1]}, which is neither a token nor a public hook`);
   }
-  // The display step is derived, not chosen: twice nav-active at every width (docs/typography.md).
+  problems.push(...typeScale(tokens));
   {
-    const d = t.typography['font-size-display'], n = t.typography['font-size-nav-active'];
-    if (!d || d.min !== 2 * n.min || d.max !== 2 * n.max || Math.abs(d.viewport - 2 * n.viewport) > 1e-9) problems.push('typography.size.display is not twice typography.size.nav-active (min, max and viewport)');
+    const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html'];
+    problems.push(...deprecatedReads(tokens, Object.fromEntries(own.map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
+  }
+  // The stylesheet sets no size of its own: a font-size reads a size token (the pivot scales one), and the one literal
+  // is the field's floor against a phone's zoom, above the smallest size.
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/font-size\s*:\s*([^;}]+)/g)) {
+    const v = m[1].trim();
+    if (!/^var\(--rk-font-size-[\w-]+\)$/.test(v) && !['var(--_rk-active)', 'calc(var(--_rk-active) * var(--rk-pivot-scale))', 'max(16px, 1rem)'].includes(v)) problems.push(`rekta.css sets font-size: ${v}: a size is a typography.size token`);
   }
   // Every curve is a token: a CSS keyword curve (ease, ease-in, ease-out, ease-in-out) has no value a native
   // implementation could read.
@@ -704,12 +764,11 @@ function check(tokens) {
     if (!/@keyframes rk-build-in \{ from \{ transform: translateY\(var\(--rk-arrive-distance\)\); \} \}/.test(css)) problems.push('rekta.css @keyframes rk-build-in does not rise by --rk-arrive-distance');
     if (!/rk-build-in var\(--rk-duration-long\) var\(--rk-ease-landing\)/.test(css) || !/rk-build-in-fade var\(--rk-duration-short\) var\(--rk-ease-landing\)/.test(css)) problems.push('rekta.css: a tile builds in over duration-long and is whole after duration-short, both on ease-landing');
   }
-  // The script reads tokens by name too (and builds the pivot's font-size names from a stem).
+  // The script reads tokens by name too.
   const js = readFileSync(join(root, 'src', 'js', 'rekta.js'), 'utf8');
   for (const m of js.matchAll(/'--rk-([\w-]*\w)'/g)) {
     if (!defined.has(m[1]) && !HOOKS.has(m[1])) problems.push(`rekta.js reads --rk-${m[1]}, which is neither a token nor a public hook`);
   }
-  for (const n of ['pivot-inactive', 'nav-inactive']) if (!defined.has(`font-size-${n}`)) problems.push(`rekta.js needs --rk-font-size-${n}`);
   // Every word the script shows or says comes from its strings catalogue (rk-strings-begin … end), so a product can
   // translate it: an English phrase in a literal anywhere else fails. A heuristic: two words in a row, outside errors
   // thrown, console output and selectors.
@@ -971,39 +1030,102 @@ function coreFiles(tokens, version, icons) {
 
 // A rule gives its own reason (docs/principles.md), never another design system's. The origin is credited once, in
 // README.md and NOTICE; the changelog keeps its history, and this file names the systems to find them.
-const FOREIGN_SYSTEM = /\b(?:metro|porsche|fluent design|material design|human interface guidelines)\b/i;
+const FOREIGN_NAMES = ['metro', 'porsche', 'fluent design', 'material design', 'human interface guidelines'];
+// A name of two words is found across a line break too: the docs are wrapped.
+const FOREIGN_SYSTEM = new RegExp(`\\b(?:${FOREIGN_NAMES.map((n) => n.replace(/ /g, '\\s+')).join('|')})\\b`, 'gi');
 const ORIGIN_FILES = new Set(['README.md', 'NOTICE', 'CHANGELOG.md', 'scripts/build.mjs']);
+const ORIGIN_SAID = 'README.md, NOTICE, CHANGELOG.md and scripts/build.mjs';
 
-// files: { path: text }. One problem per line that names another design system outside the origin files.
+// files: { path: text }. One problem per place that names another design system outside the origin files.
 export function foreignReasons(files) {
   const problems = [];
   for (const [file, text] of Object.entries(files)) {
     if (ORIGIN_FILES.has(file)) continue;
-    text.split('\n').forEach((line, i) => {
-      const m = FOREIGN_SYSTEM.exec(line);
-      if (m) problems.push(`${file}:${i + 1} names ${m[0]}: outside README.md and NOTICE a rule gives its own reason (docs/principles.md)`);
-    });
+    for (const m of text.matchAll(FOREIGN_SYSTEM)) {
+      problems.push(`${file}:${text.slice(0, m.index).split('\n').length} names ${m[0].replace(/\s+/g, ' ')}: outside ${ORIGIN_SAID} a rule gives its own reason (docs/principles.md)`);
+    }
   }
   return problems;
 }
 
-// The text files git tracks or would add (ignored ones, such as builds and private notes, are left out).
-function sourceTexts() {
+// The text files git tracks or would add in dir (ignored ones, such as builds and private notes, are left out). A
+// repository inside the checkout comes from git as a directory and is not read.
+function sourceTexts(dir = root) {
   const files = {};
-  for (const file of execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root }).toString().split('\0')) {
-    if (!file || !existsSync(join(root, file))) continue;
-    const bytes = readFileSync(join(root, file));
+  for (const file of execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: dir }).toString().split('\0')) {
+    if (!file || !statSync(join(dir, file), { throwIfNoEntry: false })?.isFile()) continue;
+    const bytes = readFileSync(join(dir, file));
     if (!bytes.includes(0)) files[file] = bytes.toString('utf8');
   }
   return files;
 }
 
+// The own-reasons check, checked: every name is found alone, in any case and across a line break, the origin files are
+// left out, and a small repository made for it gives its tracked and its untracked file and skips a repository inside.
+function foreignReasonsSelfTest() {
+  const problems = [];
+  // Written out again, not read from FOREIGN_NAMES: a name lost from the pattern is still planted.
+  for (const name of ['metro', 'porsche', 'fluent design', 'material design', 'human interface guidelines']) {
+    for (const said of [name, name.toUpperCase(), name.replace(/ /g, '\n')]) {
+      const found = foreignReasons({ 'docs/x.md': `a\nchosen the ${said} way` });
+      if (found.length !== 1 || !found[0].startsWith('docs/x.md:2 ')) problems.push(`foreignReasons does not find ${JSON.stringify(said)} planted in docs/x.md:2: ${found.join(' | ') || 'none'}`);
+    }
+  }
+  const origin = foreignReasons(Object.fromEntries(['README.md', 'NOTICE', 'CHANGELOG.md', 'scripts/build.mjs'].map((f) => [f, 'metro'])));
+  if (origin.length) problems.push(`foreignReasons reports an origin file: ${origin.join(' | ')}`);
+  const dir = mkdtempSync(join(tmpdir(), 'rekta-check-'));
+  try {
+    const git = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'ignore' });
+    git(dir, 'init', '-q');
+    writeFileSync(join(dir, 'tracked.md'), 'a'); git(dir, 'add', 'tracked.md');
+    writeFileSync(join(dir, 'untracked.md'), 'b');
+    mkdirSync(join(dir, 'inner')); git(join(dir, 'inner'), 'init', '-q'); writeFileSync(join(dir, 'inner', 'c.md'), 'c');
+    const got = Object.keys(sourceTexts(dir)).sort().join(' ');
+    if (got !== 'tracked.md untracked.md') problems.push(`sourceTexts reads "${got}" from a repository with tracked.md, untracked.md and a repository inside; it reads the tracked and the untracked file`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  return problems;
+}
+
+// A heading's anchor as a page of headings links to it: lower case, punctuation dropped, spaces to hyphens; a second
+// heading of the same words takes -1, a third -2.
+function headingAnchors(text) {
+  const seen = new Map(), out = new Set();
+  for (const m of text.replace(/^(```|~~~)[\s\S]*?^\1/gm, '').matchAll(/^#{1,6}\s+(.+?)\s*$/gm)) {
+    const slug = m[1].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+    const n = seen.get(slug) || 0;
+    seen.set(slug, n + 1);
+    out.add(n ? `${slug}-${n}` : slug);
+  }
+  return out;
+}
+// files: { path: text }. One problem per link from a Markdown file to a heading (file.md#heading, or #heading in the
+// same file) that is not there: a heading renamed takes its links with it.
+export function brokenAnchors(files) {
+  const problems = [], anchors = new Map();
+  const of = (file) => { if (!anchors.has(file)) anchors.set(file, files[file] === undefined ? null : headingAnchors(files[file])); return anchors.get(file); };
+  for (const [file, text] of Object.entries(files)) {
+    for (const m of text.matchAll(/\]\(\s*([^)\s#]*)#([^)\s]+)\s*\)/g)) {
+      if (/^[a-z][\w+.-]*:/i.test(m[1]) || (m[1] && !m[1].endsWith('.md'))) continue;
+      const target = m[1] ? posix.normalize(posix.join(posix.dirname(file), m[1])) : file, known = of(target);
+      const at = `${file}:${text.slice(0, m.index).split('\n').length}`;
+      if (!known) problems.push(`${at} links to ${m[1]}, which is not among the files read`);
+      else if (!known.has(m[2].toLowerCase())) problems.push(`${at} links to ${m[1]}#${m[2]}, and ${target} has no such heading`);
+    }
+  }
+  return problems;
+}
+
 export function checkAll() {
   const tokens = loadTokens(), problems = check(tokens), icons = loadIcons();
-  try { problems.push(...foreignReasons(sourceTexts())); }
-  catch (e) { problems.push(`the own-reasons check reads the files with git ls-files; run --check in a git checkout (${e.message.split('\n')[0]})`); }
-  const planted = foreignReasons({ 'docs/x.md': 'a\nchosen the Metro way', 'README.md': 'Metro', NOTICE: 'Porsche' });
-  if (planted.length !== 1 || !planted[0].startsWith('docs/x.md:2 ')) problems.push(`foreignReasons does not find exactly the one planted reason outside README.md and NOTICE: ${planted.join(' | ') || 'none'}`);
+  try {
+    const texts = sourceTexts();
+    for (const known of ['README.md', 'docs/principles.md', 'src/css/rekta.css']) if (texts[known] === undefined) problems.push(`the own-reasons check does not read ${known}: git ls-files lists ${Object.keys(texts).length} files`);
+    problems.push(...foreignReasons(texts), ...foreignReasonsSelfTest());
+    const pages = Object.fromEntries(Object.entries(texts).filter(([f]) => f === 'README.md' || /^docs\/[^/]+\.md$/.test(f)));
+    problems.push(...brokenAnchors(pages));
+    const gone = brokenAnchors({ 'docs/a.md': '# One\n[x](b.md#two-words) [y](#one) [z](b.md#gone)\n[w](c.md#one)', 'docs/b.md': '## Two words\n## Two words' });
+    if (gone.length !== 2 || !gone[0].startsWith('docs/a.md:2 links to b.md#gone') || !gone[1].startsWith('docs/a.md:3 links to c.md')) problems.push(`brokenAnchors does not find exactly the two planted links: ${gone.join(' | ') || 'none'}`);
+  } catch (e) { problems.push(`the own-reasons and the link check read the files with git ls-files; run --check in a git checkout, with git on the path (${e.message.split('\n')[0]})`); }
   for (const [n, i] of Object.entries(icons)) {
     if (i.viewBox !== '0 0 20 20') problems.push(`icon ${n} is not on the 20px grid (viewBox ${i.viewBox})`);
     if (!i.shapes.length) problems.push(`icon ${n} has no shapes`);
@@ -1092,7 +1214,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (process.argv.includes('--check')) {
     const problems = checkAll();
     if (problems.length) { console.error(problems.map((p) => `✗ ${p}`).join('\n')); process.exit(1); }
-    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every icon on the grid, one version everywhere, every rule with its own reason (no other design system named outside README.md and NOTICE)');
+    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every icon on the grid, one version everywhere, every rule with its own reason (no other design system named outside README.md, NOTICE, CHANGELOG.md and scripts/build.mjs), every link to a heading in README.md and docs/ resolves');
     // A note that holds in several themes alike (dusk shares its statuses with light and dark) is said once.
     const once = new Map();
     for (const n of notes) { const [, theme, what] = /^([\w-]+): (.*)$/.exec(n) || [, '', n]; once.set(what, [...(once.get(what) || []), theme].filter(Boolean)); }

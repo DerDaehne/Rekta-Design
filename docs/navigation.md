@@ -3,9 +3,9 @@
 ## Pivot
 
 A pivot is a strip of titles in a **fixed order**. Exactly one is
-active; it renders large (`typography.size.pivot-active` /
-`nav-active`, depending on level — see [typography.md](typography.md)).
-The others render smaller and dimmer, in their fixed positions before
+active; it renders large (`typography.size.title` or `nav`, depending
+on level — see [typography.md](typography.md#scale)). The others render
+at that size times `typography.scale.pivot` and dimmer, in their fixed positions before
 and after the active one.
 
 Changing the active title does **not** reorder the strip and does
@@ -52,8 +52,8 @@ A place's top-level strip (`rk-pivot--nav`) **is** its title, so the
 place's own name is all that stands above it: no brand line or header.
 Where the place itself is a section (the home's overview), its entry carries the
 product's name, so the strip opens on it. Sideways it takes the nav
-level (`nav-active`, `nav-inactive`); compact, where it sticks to the
-top, it takes the facet level (`pivot-active`, `pivot-inactive`), so it
+level (`nav`); compact, where it sticks to the top, it takes the facet
+level (`title`), so it
 holds less of a small screen. The sections below it start with their
 own heading; a kicker repeating the strip's title would say it twice. Above a width threshold
 (`size.pivot-wide`, 1300px — a product picks its own, it is not one of
@@ -75,7 +75,7 @@ or down the leading side (`rk-pivot--side` in an `rk-side`;
 `rk_pivot_set_layout(pivot, RK_PIVOT_SIDE)` in the core), as a browser's
 tabs can be horizontal or vertical. They are equal alternatives: same
 fixed order, same facets, same turn between places. Down the side the
-titles are one size (`pivot-active`), the inactive ones at
+titles are one size (`title`), the inactive ones at
 `text-contrast-medium`; the title in sight steps in by `space-m` and takes
 `text-primary`. Up and Down pick a title, Home and End the first and last.
 Compact, the list is the strip along the top again.
@@ -359,7 +359,7 @@ now ("resume intake" while paused).
 
 Between the live state and the controls, `.rk-ab-mid` holds a product's
 own short line: a mode ("Alt only"), a count, a key waiting for its
-second key ("g, then a place"). One line, `xs`, secondary colour, no
+second key ("g, then a place"). One line, `small`, secondary colour, no
 controls.
 
 - **It gives way first.** It takes the room the controls leave, cuts its

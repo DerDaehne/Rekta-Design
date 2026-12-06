@@ -100,7 +100,7 @@ static void test_text(void) {
   CHECK(av < a + v - 0.3f, "kerning pulls A and V together: %f vs %f", av, a + v);
   rk_textfmt s = rk__textfmt(RK_TEXT_STAT, 1280);
   CHECK(CLOSE_TO(rk__text_width("1", -1, &s), rk__text_width("8", -1, &s), 1e-3), "tabular figures in a stat");
-  CHECK(CLOSE_TO(s.size, RK_CLAMP(0.026f * 1280, 30.0f, 44.0f), 1e-3), "fluid stat size: %f", s.size);
+  CHECK(CLOSE_TO(s.size, RK_CLAMP(0.028f * 1280, 30.0f, 48.0f), 1e-3), "fluid stat size: %f", s.size);
   int n;
   rk_line *lines = rk__text_lines("A tile's whole area is one fill, and the fill is its status.", &f, 160, &n);
   CHECK(n >= 3, "wraps: %d lines", n);
