@@ -80,7 +80,12 @@ with a reason, and every rule with a reason of its own.
   NOTICE. The showcase's "roots" section is headed "Type is the
   structure." and links there, and its principles section lists the
   seven and the promises. `build.mjs --check` fails when a file other
-  than README.md, NOTICE and the changelog names another design system.
+  than README.md, NOTICE, the changelog and the build script names
+  another design system, also where a name of two words runs over a
+  line break. For that it reads the files git tracks or would add, so
+  `--check` needs git and a git checkout now; the plain build still runs
+  from a source archive. It also fails when a link to a heading in
+  README.md or docs/ does not resolve.
 
 - **Other programs' windows, from start to front** (motion.md): a window
   opened from a tile no longer arrives as a place: it arrives as any

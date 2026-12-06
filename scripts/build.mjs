@@ -26,12 +26,15 @@
 //     rk_icons.h          the icons as polylines on the 20-unit grid
 //     rk_fonts.h          the Barlow files in core/fonts/ as byte arrays
 //   node scripts/build.mjs --check   checks the tokens and the stylesheet instead of writing (exit 1 on failure),
-//                                    that core/src/ is up to date, and that no file but README.md and NOTICE
-//                                    names another design system as a rule's reason
+//                                    that core/src/ is up to date, that no file but README.md, NOTICE,
+//                                    CHANGELOG.md and this script names another design system as a rule's
+//                                    reason, and that every link to a heading in README.md and docs/ resolves.
+//                                    Needs git and a git checkout: it reads the files git tracks or would add.
 //   node scripts/build.mjs --accent COLOUR   derives an accent from one colour for every theme (docs/colour.md)
 
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, posix } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { accentCheck, apartFromStatus, contrast, deriveAccent, distance, GROUND, groundCheck, groundSamples, oklch, over, parse, TEXT, toHex8 } from './lib/color.mjs';
@@ -1027,39 +1030,102 @@ function coreFiles(tokens, version, icons) {
 
 // A rule gives its own reason (docs/principles.md), never another design system's. The origin is credited once, in
 // README.md and NOTICE; the changelog keeps its history, and this file names the systems to find them.
-const FOREIGN_SYSTEM = /\b(?:metro|porsche|fluent design|material design|human interface guidelines)\b/i;
+const FOREIGN_NAMES = ['metro', 'porsche', 'fluent design', 'material design', 'human interface guidelines'];
+// A name of two words is found across a line break too: the docs are wrapped.
+const FOREIGN_SYSTEM = new RegExp(`\\b(?:${FOREIGN_NAMES.map((n) => n.replace(/ /g, '\\s+')).join('|')})\\b`, 'gi');
 const ORIGIN_FILES = new Set(['README.md', 'NOTICE', 'CHANGELOG.md', 'scripts/build.mjs']);
+const ORIGIN_SAID = 'README.md, NOTICE, CHANGELOG.md and scripts/build.mjs';
 
-// files: { path: text }. One problem per line that names another design system outside the origin files.
+// files: { path: text }. One problem per place that names another design system outside the origin files.
 export function foreignReasons(files) {
   const problems = [];
   for (const [file, text] of Object.entries(files)) {
     if (ORIGIN_FILES.has(file)) continue;
-    text.split('\n').forEach((line, i) => {
-      const m = FOREIGN_SYSTEM.exec(line);
-      if (m) problems.push(`${file}:${i + 1} names ${m[0]}: outside README.md and NOTICE a rule gives its own reason (docs/principles.md)`);
-    });
+    for (const m of text.matchAll(FOREIGN_SYSTEM)) {
+      problems.push(`${file}:${text.slice(0, m.index).split('\n').length} names ${m[0].replace(/\s+/g, ' ')}: outside ${ORIGIN_SAID} a rule gives its own reason (docs/principles.md)`);
+    }
   }
   return problems;
 }
 
-// The text files git tracks or would add (ignored ones, such as builds and private notes, are left out).
-function sourceTexts() {
+// The text files git tracks or would add in dir (ignored ones, such as builds and private notes, are left out). A
+// repository inside the checkout comes from git as a directory and is not read.
+function sourceTexts(dir = root) {
   const files = {};
-  for (const file of execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root }).toString().split('\0')) {
-    if (!file || !existsSync(join(root, file))) continue;
-    const bytes = readFileSync(join(root, file));
+  for (const file of execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: dir }).toString().split('\0')) {
+    if (!file || !statSync(join(dir, file), { throwIfNoEntry: false })?.isFile()) continue;
+    const bytes = readFileSync(join(dir, file));
     if (!bytes.includes(0)) files[file] = bytes.toString('utf8');
   }
   return files;
 }
 
+// The own-reasons check, checked: every name is found alone, in any case and across a line break, the origin files are
+// left out, and a small repository made for it gives its tracked and its untracked file and skips a repository inside.
+function foreignReasonsSelfTest() {
+  const problems = [];
+  // Written out again, not read from FOREIGN_NAMES: a name lost from the pattern is still planted.
+  for (const name of ['metro', 'porsche', 'fluent design', 'material design', 'human interface guidelines']) {
+    for (const said of [name, name.toUpperCase(), name.replace(/ /g, '\n')]) {
+      const found = foreignReasons({ 'docs/x.md': `a\nchosen the ${said} way` });
+      if (found.length !== 1 || !found[0].startsWith('docs/x.md:2 ')) problems.push(`foreignReasons does not find ${JSON.stringify(said)} planted in docs/x.md:2: ${found.join(' | ') || 'none'}`);
+    }
+  }
+  const origin = foreignReasons(Object.fromEntries(['README.md', 'NOTICE', 'CHANGELOG.md', 'scripts/build.mjs'].map((f) => [f, 'metro'])));
+  if (origin.length) problems.push(`foreignReasons reports an origin file: ${origin.join(' | ')}`);
+  const dir = mkdtempSync(join(tmpdir(), 'rekta-check-'));
+  try {
+    const git = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'ignore' });
+    git(dir, 'init', '-q');
+    writeFileSync(join(dir, 'tracked.md'), 'a'); git(dir, 'add', 'tracked.md');
+    writeFileSync(join(dir, 'untracked.md'), 'b');
+    mkdirSync(join(dir, 'inner')); git(join(dir, 'inner'), 'init', '-q'); writeFileSync(join(dir, 'inner', 'c.md'), 'c');
+    const got = Object.keys(sourceTexts(dir)).sort().join(' ');
+    if (got !== 'tracked.md untracked.md') problems.push(`sourceTexts reads "${got}" from a repository with tracked.md, untracked.md and a repository inside; it reads the tracked and the untracked file`);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  return problems;
+}
+
+// A heading's anchor as a page of headings links to it: lower case, punctuation dropped, spaces to hyphens; a second
+// heading of the same words takes -1, a third -2.
+function headingAnchors(text) {
+  const seen = new Map(), out = new Set();
+  for (const m of text.replace(/^(```|~~~)[\s\S]*?^\1/gm, '').matchAll(/^#{1,6}\s+(.+?)\s*$/gm)) {
+    const slug = m[1].replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+    const n = seen.get(slug) || 0;
+    seen.set(slug, n + 1);
+    out.add(n ? `${slug}-${n}` : slug);
+  }
+  return out;
+}
+// files: { path: text }. One problem per link from a Markdown file to a heading (file.md#heading, or #heading in the
+// same file) that is not there: a heading renamed takes its links with it.
+export function brokenAnchors(files) {
+  const problems = [], anchors = new Map();
+  const of = (file) => { if (!anchors.has(file)) anchors.set(file, files[file] === undefined ? null : headingAnchors(files[file])); return anchors.get(file); };
+  for (const [file, text] of Object.entries(files)) {
+    for (const m of text.matchAll(/\]\(\s*([^)\s#]*)#([^)\s]+)\s*\)/g)) {
+      if (/^[a-z][\w+.-]*:/i.test(m[1]) || (m[1] && !m[1].endsWith('.md'))) continue;
+      const target = m[1] ? posix.normalize(posix.join(posix.dirname(file), m[1])) : file, known = of(target);
+      const at = `${file}:${text.slice(0, m.index).split('\n').length}`;
+      if (!known) problems.push(`${at} links to ${m[1]}, which is not among the files read`);
+      else if (!known.has(m[2].toLowerCase())) problems.push(`${at} links to ${m[1]}#${m[2]}, and ${target} has no such heading`);
+    }
+  }
+  return problems;
+}
+
 export function checkAll() {
   const tokens = loadTokens(), problems = check(tokens), icons = loadIcons();
-  try { problems.push(...foreignReasons(sourceTexts())); }
-  catch (e) { problems.push(`the own-reasons check reads the files with git ls-files; run --check in a git checkout (${e.message.split('\n')[0]})`); }
-  const planted = foreignReasons({ 'docs/x.md': 'a\nchosen the Metro way', 'README.md': 'Metro', NOTICE: 'Porsche' });
-  if (planted.length !== 1 || !planted[0].startsWith('docs/x.md:2 ')) problems.push(`foreignReasons does not find exactly the one planted reason outside README.md and NOTICE: ${planted.join(' | ') || 'none'}`);
+  try {
+    const texts = sourceTexts();
+    for (const known of ['README.md', 'docs/principles.md', 'src/css/rekta.css']) if (texts[known] === undefined) problems.push(`the own-reasons check does not read ${known}: git ls-files lists ${Object.keys(texts).length} files`);
+    problems.push(...foreignReasons(texts), ...foreignReasonsSelfTest());
+    const pages = Object.fromEntries(Object.entries(texts).filter(([f]) => f === 'README.md' || /^docs\/[^/]+\.md$/.test(f)));
+    problems.push(...brokenAnchors(pages));
+    const gone = brokenAnchors({ 'docs/a.md': '# One\n[x](b.md#two-words) [y](#one) [z](b.md#gone)\n[w](c.md#one)', 'docs/b.md': '## Two words\n## Two words' });
+    if (gone.length !== 2 || !gone[0].startsWith('docs/a.md:2 links to b.md#gone') || !gone[1].startsWith('docs/a.md:3 links to c.md')) problems.push(`brokenAnchors does not find exactly the two planted links: ${gone.join(' | ') || 'none'}`);
+  } catch (e) { problems.push(`the own-reasons and the link check read the files with git ls-files; run --check in a git checkout, with git on the path (${e.message.split('\n')[0]})`); }
   for (const [n, i] of Object.entries(icons)) {
     if (i.viewBox !== '0 0 20 20') problems.push(`icon ${n} is not on the 20px grid (viewBox ${i.viewBox})`);
     if (!i.shapes.length) problems.push(`icon ${n} has no shapes`);
@@ -1148,7 +1214,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (process.argv.includes('--check')) {
     const problems = checkAll();
     if (problems.length) { console.error(problems.map((p) => `✗ ${p}`).join('\n')); process.exit(1); }
-    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every icon on the grid, one version everywhere, every rule with its own reason (no other design system named outside README.md and NOTICE)');
+    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every icon on the grid, one version everywhere, every rule with its own reason (no other design system named outside README.md, NOTICE, CHANGELOG.md and scripts/build.mjs), every link to a heading in README.md and docs/ resolves');
     // A note that holds in several themes alike (dusk shares its statuses with light and dark) is said once.
     const once = new Map();
     for (const n of notes) { const [, theme, what] = /^([\w-]+): (.*)$/.exec(n) || [, '', n]; once.set(what, [...(once.get(what) || []), theme].filter(Boolean)); }

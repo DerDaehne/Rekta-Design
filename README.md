@@ -97,7 +97,7 @@ whole contract, with every hook, attribute and event, is in
 
 ```sh
 node scripts/build.mjs           # writes dist/ (no dependencies, no network)
-node scripts/build.mjs --check   # contrast, colour-blind separation, every --rk- read defined
+node scripts/build.mjs --check   # contrast, colour-blind separation, every --rk- read defined; needs git and a git checkout
 node scripts/build.mjs --check-product product.css   # a product's accent and colour codes
 node scripts/build.mjs --accent '#049896'   # an accent for every theme from one colour
 node scripts/build-site.mjs      # dist/ plus the showcase site in _site/
@@ -106,8 +106,10 @@ PLAYWRIGHT=/path/to/playwright/index.mjs node test/smoke.mjs   # clicks through 
 sh scripts/scan-secrets.sh       # before every push: secrets and private details (CONTRIBUTING.md)
 ```
 
-Node 20 or later. The smoke test needs Playwright, which the repository
-does not depend on.
+Node 20 or later. `--check` reads the files git tracks or would add, so
+it needs git and a git checkout; the plain build and the site build run
+from a source archive too. The smoke test needs Playwright, which the
+repository does not depend on.
 
 ## Showcase site
 
