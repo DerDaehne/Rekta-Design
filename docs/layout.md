@@ -88,8 +88,26 @@ stay close, so a list and a tile grid keep what they hold:
 | Rows (above and below each) | `space-s` |
 | Tiles in a grid | `space-s` |
 
-Compact, a hairline parts one stacked section from the next. Sideways,
-the sections stand `space-xl` apart, as above. A table's head that
+Stacked (compact), one section stands `space-xl` below the one before
+it, with no line between: its title starts the next group. Sideways,
+the sections stand `space-xl` apart, as above.
+
+## Lines only where they structure data
+
+A hairline (1px `text-contrast-low`) parts the rows of data and nothing
+else:
+
+- a table's rows and its head (`rk-table`),
+- a list's rows (`rk-rows`, a long list `rk-virtual`),
+- a menu's groups (`rk-menu-sep`).
+
+Everywhere else space and type part things: sections, statements, a
+form's error summary, an empty region, a back row, a title bar, the app
+bar, a sheet's edge, a side panel's edge, a palette's field, a sticky
+strip, the neutral banner. The line is quiet on purpose (1.44:1 on the
+light ground, 1.87:1 on the dark), so it is never the only edge of a
+control. `node scripts/build.mjs --check` holds the stylesheet to this
+list. A table's head that
 sticks in a section sticks to the section's top edge, above the
 `space-xl`. The title is the section's own, one of its direct children.
 On the web: `.rk-sec`, its title a `.rk-group`. rekta-core: a
@@ -169,12 +187,18 @@ detail page, a profile) shows its wide facets (`pivot()`, from
 
 ## Density
 
-Controls and rows have two heights, picked by the pointer:
+Controls and interactive rows (menus, tables, selectable lists) share
+one height, `control-height`, and it has two values, picked by the
+pointer:
 
 | Density | When | Controls and rows |
 |---|---|---|
-| Comfortable | Any touch screen is present | 44px (`density.comfortable.*`) |
-| Compact | A fine pointer (mouse, trackpad) and no touch screen | 32px (`density.compact.*`) |
+| Comfortable | Any touch screen is present | 44px (`density.comfortable.control-height`) |
+| Compact | A fine pointer (mouse, trackpad) and no touch screen | 32px (`density.compact.control-height`) |
+
+`row-height` was the same value under its own name; it stays for one
+release as a deprecated alias of `control-height`. Reading rows keep
+their natural height.
 
 The user can choose either (a setting with "by pointer", "comfortable"
 and "compact"). The app bar stays 56px high (`size.appbar-height`) with

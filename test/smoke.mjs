@@ -119,10 +119,10 @@ for (const [w, h, scheme] of [[1440, 900, 'light'], [1440, 900, 'dark'], [390, 8
     host.className = 'rk';
     host.innerHTML = ['bg', 'surface'].map((g) => `<div style="background:var(--rk-${g})"><span class="rk-meta">m</span><span class="rk-facts">f</span><span class="rk-hint">h</span><span style="color:var(--rk-text-contrast-medium)">p</span><span class="rk-tag">t</span></div>`).join('')
       + ['info', 'success', 'warning', 'error'].map((st) => `<div class="rk-tile" data-status="${st}"><span class="rk-tile-word">w</span><span class="rk-meta">m</span></div>`).join('')
-      + '<div class="rk-tag rk-tag--soft" data-status="error">soft</div><button class="rk-btn rk-btn--primary">ok</button><button class="rk-btn" data-status="error">delete</button>';
+      + '<p>the import <span class="rk-tag" data-status="error">failed</span></p><button class="rk-btn rk-btn--primary">ok</button><button class="rk-btn" data-status="error">delete</button>';
     document.body.append(host);
     let low = { r: 99, what: '' };
-    for (const el of host.querySelectorAll('span, .rk-tag--soft, .rk-btn')) {
+    for (const el of host.querySelectorAll('span, .rk-btn')) {
       let fill = el; while (fill && rgba(getComputedStyle(fill).backgroundColor)[3] === 0) fill = fill.parentElement;
       const bgc = fill ? getComputedStyle(fill).backgroundColor : 'rgb(255,255,255)', r = ratio(getComputedStyle(el).color, bgc);
       if (r < low.r) low = { r, what: `${el.className || el.textContent} on ${fill ? fill.className || fill.getAttribute('style') : 'body'}` };
@@ -2982,14 +2982,14 @@ const sy = await open();
   ok(lost.hiddenAll && lost.tag !== 'BODY' && !lost.inList && !lost.after, 'dismiss all by keyboard hides itself with the list, and focus goes to the control before the list, not to the page', JSON.stringify(lost));
   await sy.click('.rk-toast:not([data-rk-phase]) .rk-toast-act'); await sy.waitForTimeout(700);
   ok(await sy.evaluate(() => document.querySelectorAll('#centre > li').length === 5), 'undo of dismiss all brings the notifications back');
-  // A picture in a row (docs/collections.md): a square at the density's row height, cropped about its centre, square
+  // A picture in a row (docs/collections.md): a square at the density's control height, cropped about its centre, square
   // corners, the rows' hairline inside its edge, the words space-m after it and centred on it; the surface while it
   // loads and when it cannot be shown; hidden from assistive technology, the words name the row.
   const rowPic = (density) => sy.evaluate(async (d) => {
     document.documentElement.dataset.density = d;
     const probe = document.body.appendChild(document.createElement('i'));
     const col = (name) => { probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(name); return getComputedStyle(probe).color; };
-    const rowH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-row-height')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rowH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-control-height')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
     const [shown, gone] = document.querySelectorAll('#copied .rk-row-pic');
     if (!shown.complete) await new Promise((r) => shown.addEventListener('load', r, { once: true }));
     const box = (el) => el.getBoundingClientRect(), cs = (el) => getComputedStyle(el), p = box(shown), words = box(shown.nextElementSibling);
@@ -3007,7 +3007,7 @@ const sy = await open();
   }, density);
   for (const d of ['compact', 'comfortable']) {
     const r = await rowPic(d);
-    ok(Math.abs(r.w - r.rowH) < 0.5 && Math.abs(r.h - r.rowH) < 0.5 && r.fit === 'cover' && r.pos === '50% 50%' && r.radius === '0px', `a picture in a row, ${d}: a square at row-height, cropped about its centre, square corners`, JSON.stringify(r));
+    ok(Math.abs(r.w - r.rowH) < 0.5 && Math.abs(r.h - r.rowH) < 0.5 && r.fit === 'cover' && r.pos === '50% 50%' && r.radius === '0px', `a picture in a row, ${d}: a square at control-height, cropped about its centre, square corners`, JSON.stringify(r));
     ok(r.line === '1px solid -1px' && r.lineOk && r.ground, `a picture in a row, ${d}: the rows' hairline inside its edge, on the surface`, JSON.stringify(r));
     ok(r.gap === 16 && r.centred && r.edge === 0, `a picture in a row, ${d}: its words space-m after it, centred on it; a row without one starts at its edge`, JSON.stringify(r));
     ok(r.gone.blank && Math.abs(r.gone.w - r.rowH) < 0.5 && Math.abs(r.gone.h - r.rowH) < 0.5 && r.gone.ground && r.alt, `a picture in a row, ${d}: one that cannot be shown gets a transparent pixel from start() and keeps its square in the surface; none is named`, JSON.stringify(r));
@@ -3447,6 +3447,58 @@ for (const scheme of ['light', 'dark']) {
   ok(tapped.said === 'step 3 · 2 s', 'touch: a tap on a segment shows its step', tapped.said);
   ok(tapped.narrowest >= tapped.target - 0.5, 'touch: every segment is at least the touch target wide', JSON.stringify(tapped));
   await p.close();
+}
+// Lines, corners and surfaces (layout.md, tiles.md, colour.md): a hairline parts only a table's, a list's and a menu's
+// rows; stacked sections stand space-xl apart with no line; nothing is rounded but a tile (and a radio's dot); a sheet
+// has no edge and square corners; the neutral banner is its surface alone; a tag in running text is its square and word.
+// Light, dark, black and more contrast, a desktop and a phone.
+for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'dark', 'black', 'more']) {
+  const t = await open({ viewport: { width: w, height: h }, colorScheme: look === 'light' || look === 'more' ? 'light' : 'dark', ...(look === 'more' ? { contrast: 'more' } : {}) });
+  if (look === 'black') await t.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.ground = 'black'; });
+  const r = await t.evaluate(async () => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    const col = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+    const low = col('--rk-text-contrast-low'), surface = col('--rk-surface'), xl = Rekta.tokens.px('--rk-space-xl');
+    probe.remove();
+    const label = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''}${el.id ? '#' + el.id : ''}`;
+    const sides = ['Top', 'Right', 'Bottom', 'Left'];
+    const hairline = (el) => { const cs = getComputedStyle(el); return sides.some((s) => cs[`border${s}Style`] !== 'none' && parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Color`] === low); };
+    // The showcase's own pictures of a device (.phone, .screen) and its icon list are not Rekta's components.
+    const data = '.rk-rows > li, .rk-virtual, .rk-virtual-row, .rk-table thead th, .rk-table tbody tr, .rk-table thead tr, .rk-menu-sep, .icon-gallery > li, .phone, .screen';
+    const all = [...document.querySelectorAll('body *')];
+    const lines = all.filter(hairline).filter((el) => !el.matches(data)).map(label);
+    const rows = [...document.querySelectorAll('#lists .rk-rows > li')].filter((li) => li.getClientRects().length);
+    const rowLines = rows.length > 1 && rows.every((li) => getComputedStyle(li).borderTopColor === low && getComputedStyle(li).borderTopWidth === '1px');
+    const round = all.filter((el) => { const cs = getComputedStyle(el); return ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].some((c) => parseFloat(cs[`border${c}Radius`]) > 0); })
+      .filter((el) => !el.matches('.rk-tile, input[type=radio]')).map(label);
+    const tiles = [...document.querySelectorAll('.rk-tile')].filter((el) => el.getClientRects().length).map((el) => getComputedStyle(el).borderTopLeftRadius);
+    // Stacked sections (compact): the next one's title stands space-xl below the last line of the one before.
+    const secs = [...document.querySelectorAll('.rk-panorama > .rk-sec')].filter((s) => s.getClientRects().length);
+    const stacked = secs.length > 1 && secs[1].getBoundingClientRect().top >= secs[0].getBoundingClientRect().bottom - 1;
+    const gap = stacked ? parseFloat(getComputedStyle(secs[0]).paddingBottom) + parseFloat(getComputedStyle(secs[1]).paddingTop) : null;
+    const tags = [...document.querySelectorAll('p > .rk-tag[data-status]')].map((el) => getComputedStyle(el).backgroundColor);
+    const host = document.querySelector('.rk-place:not([hidden])') || document.querySelector('.rk');
+    const ban = host.appendChild(document.createElement('div')); ban.className = 'rk-banner'; ban.innerHTML = '<p>quiet</p>';
+    const bs = getComputedStyle(ban), banner = { fill: bs.backgroundColor === surface, line: bs.borderBottomStyle !== 'none' && parseFloat(bs.borderBottomWidth) > 0 };
+    ban.remove();
+    const sheet = document.querySelector('#sheet'); sheet.showModal(); await new Promise((res) => setTimeout(res, 400));
+    const ss = getComputedStyle(sheet), edge = sides.some((s) => ss[`border${s}Style`] !== 'none' && parseFloat(ss[`border${s}Width`]) > 0);
+    const sheetLook = { edge, radius: ss.borderBottomLeftRadius, rr: ss.borderBottomRightRadius };
+    sheet.close();
+    return { lines, rowLines, rows: rows.length, round, tiles, stacked, gap, xl, tags, banner, sheet: sheetLook };
+  });
+  const tag = `${w}px ${look}`;
+  ok(r.lines.length === 0, `${tag}: a hairline parts only a table's, a list's and a menu's rows`, r.lines.slice(0, 8).join(', '));
+  ok(r.rowLines, `${tag}: the rows of a list keep their hairline`, String(r.rows));
+  ok(r.round.length === 0 && r.tiles.length > 0 && r.tiles.every((x) => x === '2px'), `${tag}: square corners everywhere but a tile's (radius.tile) and a radio's dot`, `${r.round.slice(0, 8).join(', ')} | tiles ${[...new Set(r.tiles)].join(' ')}`);
+  ok(w > 760 || (r.stacked && Math.abs(r.gap - r.xl) < 0.5), `${tag}: stacked sections stand space-xl apart, with no line between them`, JSON.stringify({ stacked: r.stacked, gap: r.gap, xl: r.xl }));
+  ok(r.tags.length >= 2 && r.tags.every((b) => b === 'rgba(0, 0, 0, 0)'), `${tag}: a tag in running text is its square and word, with no fill`, r.tags.join(' '));
+  ok(r.banner.fill && !r.banner.line, `${tag}: the neutral banner is its surface, with no line below`, JSON.stringify(r.banner));
+  ok(!r.sheet.edge && r.sheet.radius === '0px' && r.sheet.rr === '0px', `${tag}: a sheet has no edge and square corners`, JSON.stringify(r.sheet));
+  await t.evaluate(() => document.querySelector('#lists').scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await t.waitForTimeout(600);
+  await (await t.$('#lists')).screenshot({ path: join(shots, `surfaces-${w}-${look}.png`) });
+  await t.close();
 }
 
 await browser.close();

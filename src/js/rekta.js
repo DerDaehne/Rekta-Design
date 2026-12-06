@@ -3730,7 +3730,7 @@ export function removable(list, { items = ':scope > li, :scope > tr', onRemove =
 // (a listbox; the active row by aria-activedescendant) chosen like select(): a click selects and shows,
 // Ctrl/Cmd+click starts the selection mode, Shift takes a range, Ctrl/Cmd+A all, Escape ends the mode. ↑ ↓ PageUp
 // PageDown Home End move, and letters jump (typeAhead) by text(i), an item's words; without it, by the text render()
-// writes into a row that is not shown (once per item, until refresh()). The row height is the density's.
+// writes into a row that is not shown (once per item, until refresh()). A row is the density's control height.
 export function virtual(el, { count = 0, render, text = null, onShow = null, onChange = null, appbar = null, label = '' } = {}) {
   const id = uid('rk-virtual');
   el.setAttribute('role', 'listbox'); el.setAttribute('aria-multiselectable', 'true'); el.tabIndex = 0;
@@ -3747,7 +3747,7 @@ export function virtual(el, { count = 0, render, text = null, onShow = null, onC
   };
   function paint(force = false) {
     frame = 0;
-    h = px('--rk-row-height') || 44;
+    h = px('--rk-control-height') || 44;
     body.style.height = `${n * h}px`;
     const top = el.scrollTop, vh = el.clientHeight || 400, over = 6;
     const a = Math.max(0, Math.floor(top / h) - over), b = Math.min(n, Math.ceil((top + vh) / h) + over);

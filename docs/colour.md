@@ -2,11 +2,12 @@
 
 ## Neutral surfaces
 
-The ground (`color.*.bg`), surface (`color.*.surface`) and its hover
-step (`color.*.surface-2`) are all neutral, and so are the text steps
-on them (`text-primary`, `text-contrast-high`, `-medium`, `-low`):
-paper and two close warm greys in light, a warm near-black and two close
-steps above it in dark. The neutrals carry a **warm cast**, one
+The ground (`color.*.bg`) and the surface (`color.*.surface`) are
+neutral, and so are the text steps on them (`text-primary`,
+`text-contrast-high`, `-medium`, `-low`): paper and a close warm grey
+in light, a warm near-black and a close step above it in dark. Hover is
+a veil (`hover`) over whatever lies under the pointer, never a second
+surface step. The neutrals carry a **warm cast**, one
 yellow-red hue (OKLCH about 72° to 85°) at a chroma of at most 0.022
 (OKLCH, measured to three decimal places), so the frame stays quiet and
 the content is what stands out. A theme made from a picture
@@ -22,8 +23,9 @@ accent surface per place, and it is the focus ring; checked controls
 stand in ink. It is never a tile or a status, and
 must hold 3:1 on the ground and stay apart from status
 ([The accent](#the-accent)). Hierarchy between
-content comes from typography, spacing and hairlines
-(`color.*.text.contrast-low`), not from a tint.
+content comes from typography and spacing, not from a tint; a hairline
+(`color.*.text.contrast-low`) parts only the rows of data: a table's, a
+list's, a menu's groups ([layout.md](layout.md#lines-only-where-they-structure-data)).
 
 ## Status fills, not an accent
 
@@ -48,9 +50,15 @@ Each status has two forms in the tokens:
   tile's whole background) — see [tiles.md](tiles.md). Muted large
   areas, vivid small accents.
 
-There is also a `status.<name>.soft` form (hue mixed heavily toward the
-ground, closer to a tint than a fill) kept for secondary uses such as a
-soft background behind a status label in running text.
+In running text a status is the same tag as anywhere else: its square in
+the `full` form and its word, on the ground, with no tint behind it.
+That makes 26 colour roles in each theme: `bg`, `surface`, the four
+text steps, `accent` and `on-accent`, `full` and `tile` of each of the
+four statuses, the five content fills, `focus`, `hover`, `disabled`,
+`shading` and `glass`. `surface-2` and the four `status.<name>.soft`
+left them; they stay for one release as deprecated aliases (of `surface`
+and of `bg`), and `node scripts/build.mjs --check` holds the 26 in all
+nine sets.
 
 ## Contrast rule: AA on every fill
 
@@ -61,7 +69,7 @@ convenience: every tile fill was chosen so that primary-on-tile clears
 WCAG AA (≥ 4.5:1) for normal text, in both the light and dark token
 sets, and under dusk's ink on the same fills.
 `node scripts/build.mjs --check` verifies these pairs (four statuses in
-every theme), together with every other text, mark, focus and soft-tint
+every theme), together with every other text, mark and focus
 pair, and fails the build if a future token edit breaks one.
 
 Secondary text (`color.*.text.contrast-high`) is used on neutral
@@ -138,7 +146,7 @@ the normal case no value changes.
   or `color.dark-contrast`, which holds only the values that change.
   Every text pair holds **7:1** (WCAG AAA): `text-contrast-high` and
   `text-contrast-medium` are raised (in the same warm cast), ink on
-  every tile and soft tint holds 7:1, and the tiles where it did not
+  every tile holds 7:1, and the tiles where it did not
   (light info and error, dark success and warning) are shifted until it
   does, with their neighbours moved just enough to stay 0.09 apart under
   red-green colour blindness and the error tile still the darkest. Each
@@ -176,21 +184,20 @@ variant) keeps its own ground.
 and glass, which is the ground. Everything else stays the dark theme's,
 so on black each part stands off the ground by more than in dark:
 
-- **Surfaces** keep their step: `surface` and `surface-2` are the dark
-  ones, 1.41:1 and 1.60:1 on black against 1.18:1 for `surface` on the
-  dark ground, and the hairline (`text-contrast-low`, 1px) measures
-  2.24:1 against 1.87:1. `--check` holds both at least to the dark
+- **Surfaces** keep their step: `surface` is the dark one, 1.41:1 on
+  black against 1.18:1 on the dark ground, and the hairline
+  (`text-contrast-low`, 1px) measures 2.24:1 against 1.87:1. `--check` holds both at least to the dark
   ground's.
 - **Text, status and the accent** are the dark theme's and gain on
   black: `text-contrast-medium` 6.82:1, every status mark above 6:1,
-  ink (the default accent and focus ring) 18.65:1. Status tiles and soft tints are mixed toward the
+  ink (the default accent and focus ring) 18.65:1. Status tiles are mixed toward the
   surface and keep their ink at the dark theme's ratios. Named accents
   take their dark pair; ink takes black words.
 - **Glass is the ground**, as under less transparency: a blur over black
   shows nothing, so the app bar does not blur. Other programs' windows
   are opaque, as wherever glass is.
 - **The shading** stays the dark theme's warm grey: over black it veils
-  the page, and a sheet (black, with its hairline) stands off the veil
+  the page, and a sheet (black) stands off the veil
   at 1.20:1, against 1.10:1 in dark.
 
 Under more contrast the black ground lies over the dark contrast set
@@ -213,15 +220,15 @@ glass and shading:
 | | Light variant (`color.dusk-light`) | Dark variant (`color.dusk-dark`) |
 |---|---|---|
 | Cast | the sky's cool blue-grey, OKLCH hue about 240° | a petrol ground from the picture's foot (about 232°), text with the warmth of its rose (17° to 22°), a cool hairline |
-| `bg`, `surface`, `surface-2` | `#f5f9fc`, `#e4ecf2`, `#d7e1e9` | `#0e1a21`, `#1d292f`, `#273238` |
+| `bg`, `surface` | `#f5f9fc`, `#e4ecf2` | `#0e1a21`, `#1d292f` |
 | `text-primary` | `#10181c` | `#faefef` |
 | `text-contrast-high`, `-medium`, `-low` | `#475157`, `#5a666c`, `#c7d3dc` | `#bdadac`, `#a08e8e`, `#3f484e` |
 | `glass` | the ground at 82% | the ground at 82% |
 | `shading` | the ink at 67% | a cool grey at 67% (`#20272b`) |
 | More contrast (`-contrast`) | `text-contrast-high` `#3a444a`, `-medium` `#444f56` | `text-contrast-high` `#d2c1c1`, `-medium` `#c0aead` |
 
-- **The rest is the theme below.** Status colours, tiles and soft
-  tints, content fills, `hover` and `disabled` are light's in the
+- **The rest is the theme below.** Status colours, tiles, content
+  fills, `hover` and `disabled` are light's in the
   light variant and dark's in the dark one, so a status reads the same
   in every theme. The steps stay close to the theme's: a surface stands
   off the ground by 1.13:1 in the light variant and 1.19:1 in the dark
@@ -229,8 +236,8 @@ glass and shading:
   1.89:1 (1.44:1 and 1.87:1).
 - **Every pair holds as in its theme.** Ink on the ground measures
   16.96:1 in the light variant and 15.70:1 in the dark,
-  `text-contrast-high` 7.68:1 and 8.19:1, ink on every tile and soft
-  tint 4.5:1 or more, text on glass over white and over black 5.04:1
+  `text-contrast-high` 7.68:1 and 8.19:1, ink on every tile 4.5:1 or
+  more, text on glass over white and over black 5.04:1
   and 4.70:1.
 - **More contrast** lays the theme's contrast set over the variant and
   dusk's own over that (`color.dusk-light-contrast`,
@@ -518,5 +525,5 @@ Everything else is the design's ([platforms.md](platforms.md#product-overrides))
   Selection is never a status colour.
 - **Floating surfaces** (menus, the command palette, the places list, a
   combobox's list) are `bg` with a 1px `text-contrast-medium` edge and
-  `radius-s`. No shadow: the edge parts them from what is below in both
+  square corners. No shadow: the edge parts them from what is below in both
   themes, and in forced colours.

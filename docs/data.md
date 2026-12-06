@@ -158,7 +158,7 @@ in `duration-moderate`. On the web: `rk-meter` with `role="meter"`,
 
 | Wait | Form |
 |---|---|
-| a region loading | the 2px line along its first hairline (see [states.md](states.md)) |
+| a region loading | the 2px line along its top edge (see [states.md](states.md)) |
 | a button's action | the line under the button, its label saying what it does |
 | a known amount | the progress bar with a value, the label and the percentage above |
 | an unknown amount, in place | the progress bar without a value: a segment runs along it |

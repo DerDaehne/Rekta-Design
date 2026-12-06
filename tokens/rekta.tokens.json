@@ -15,19 +15,20 @@
       },
       "surface-2": {
         "$type": "color",
-        "$value": "#e5dfd3",
-        "$description": "Hover step of surface."
+        "$value": "{color.light.surface}",
+        "$deprecated": "Read color.light.surface instead: hover is the hover veil (color.light.hover), never a second surface step.",
+        "$description": "Left the roles: an alias of surface for this release."
       },
       "text": {
         "primary": {
           "$type": "color",
           "$value": "#1f1a14",
-          "$description": "Primary text on bg, surface, surface-2 and on every status-*-tile fill (checked AA)."
+          "$description": "Primary text on bg, surface and on every status-*-tile fill (checked AA)."
         },
         "contrast-low": {
           "$type": "color",
           "$value": "#d8d0c3",
-          "$description": "Hairlines (1–2px) and disabled borders. Decorative separator, not for text."
+          "$description": "Hairlines (1px) where they structure data: a table's rows, a list's rows, a menu's groups (docs/layout.md). A track's empty part and disabled borders. Decorative, never the only edge of a control, never text."
         },
         "contrast-medium": {
           "$type": "color",
@@ -59,8 +60,9 @@
           },
           "soft": {
             "$type": "color",
-            "$value": "#d3e1ff",
-            "$description": "Info (active / in progress). Tint behind a status label in running text (rk-tag--soft); text-primary on it."
+            "$value": "{color.light.bg}",
+            "$deprecated": "A status in running text is its square and word on the ground (rk-tag): read color.light.status.info.full for the square; a fill that must stay for this release reads color.light.bg.",
+            "$description": "Left the roles: an alias of bg for this release."
           },
           "tile": {
             "$type": "color",
@@ -76,8 +78,9 @@
           },
           "soft": {
             "$type": "color",
-            "$value": "#e1fff2",
-            "$description": "Success (done). Tint behind a status label in running text (rk-tag--soft); text-primary on it."
+            "$value": "{color.light.bg}",
+            "$deprecated": "A status in running text is its square and word on the ground (rk-tag): read color.light.status.success.full for the square; a fill that must stay for this release reads color.light.bg.",
+            "$description": "Left the roles: an alias of bg for this release."
           },
           "tile": {
             "$type": "color",
@@ -93,8 +96,9 @@
           },
           "soft": {
             "$type": "color",
-            "$value": "#fff4d2",
-            "$description": "Warning (waiting / paused). Tint behind a status label in running text (rk-tag--soft); text-primary on it."
+            "$value": "{color.light.bg}",
+            "$deprecated": "A status in running text is its square and word on the ground (rk-tag): read color.light.status.warning.full for the square; a fill that must stay for this release reads color.light.bg.",
+            "$description": "Left the roles: an alias of bg for this release."
           },
           "tile": {
             "$type": "color",
@@ -110,8 +114,9 @@
           },
           "soft": {
             "$type": "color",
-            "$value": "#ffe2e4",
-            "$description": "Error (failed). Tint behind a status label in running text (rk-tag--soft); text-primary on it."
+            "$value": "{color.light.bg}",
+            "$deprecated": "A status in running text is its square and word on the ground (rk-tag): read color.light.status.error.full for the square; a fill that must stay for this release reads color.light.bg.",
+            "$description": "Left the roles: an alias of bg for this release."
           },
           "tile": {
             "$type": "color",
@@ -186,19 +191,20 @@
       },
       "surface-2": {
         "$type": "color",
-        "$value": "#34302b",
-        "$description": "Hover step of surface."
+        "$value": "{color.dark.surface}",
+        "$deprecated": "Read color.dark.surface instead: hover is the hover veil (color.dark.hover), never a second surface step.",
+        "$description": "Left the roles: an alias of surface for this release."
       },
       "text": {
         "primary": {
           "$type": "color",
           "$value": "#f5f1ea",
-          "$description": "Primary text on bg, surface, surface-2 and on every status-*-tile fill (checked AA)."
+          "$description": "Primary text on bg, surface and on every status-*-tile fill (checked AA)."
         },
         "contrast-low": {
           "$type": "color",
           "$value": "#4b463e",
-          "$description": "Hairlines (1–2px) and disabled borders. Decorative separator, not for text."
+          "$description": "Hairlines (1px) where they structure data: a table's rows, a list's rows, a menu's groups (docs/layout.md). A track's empty part and disabled borders. Decorative, never the only edge of a control, never text."
         },
         "contrast-medium": {
           "$type": "color",
@@ -230,8 +236,9 @@
           },
           "soft": {
             "$type": "color",
-            "$value": "#04294e",
-            "$description": "Info (active / in progress). Tint behind a status label in running text (rk-tag--soft); text-primary on it."
+            "$value": "{color.dark.bg}",
+            "$deprecated": "A status in running text is its square and word on the ground (rk-tag): read color.dark.status.info.full for the square; a fill that must stay for this release reads color.dark.bg.",
+            "$description": "Left the roles: an alias of bg for this release."
           },
           "tile": {
             "$type": "color",
@@ -247,8 +254,9 @@
           },
           "soft": {
             "$type": "color",
-            "$value": "#003324",
-            "$description": "Success (done). Tint behind a status label in running text (rk-tag--soft); text-primary on it."
+            "$value": "{color.dark.bg}",
+            "$deprecated": "A status in running text is its square and word on the ground (rk-tag): read color.dark.status.success.full for the square; a fill that must stay for this release reads color.dark.bg.",
+            "$description": "Left the roles: an alias of bg for this release."
           },
           "tile": {
             "$type": "color",
@@ -264,8 +272,9 @@
           },
           "soft": {
             "$type": "color",
-            "$value": "#362b0a",
-            "$description": "Warning (waiting / paused). Tint behind a status label in running text (rk-tag--soft); text-primary on it."
+            "$value": "{color.dark.bg}",
+            "$deprecated": "A status in running text is its square and word on the ground (rk-tag): read color.dark.status.warning.full for the square; a fill that must stay for this release reads color.dark.bg.",
+            "$description": "Left the roles: an alias of bg for this release."
           },
           "tile": {
             "$type": "color",
@@ -281,8 +290,9 @@
           },
           "soft": {
             "$type": "color",
-            "$value": "#3a0f0f",
-            "$description": "Error (failed). Tint behind a status label in running text (rk-tag--soft); text-primary on it."
+            "$value": "{color.dark.bg}",
+            "$deprecated": "A status in running text is its square and word on the ground (rk-tag): read color.dark.status.error.full for the square; a fill that must stay for this release reads color.dark.bg.",
+            "$description": "Left the roles: an alias of bg for this release."
           },
           "tile": {
             "$type": "color",
@@ -509,16 +519,11 @@
         "$value": "#e4ecf2",
         "$description": "Neutral secondary ground: rows, inputs, tiles with no status. text-primary and text-contrast-high read on it."
       },
-      "surface-2": {
-        "$type": "color",
-        "$value": "#d7e1e9",
-        "$description": "Hover step of surface."
-      },
       "text": {
         "primary": {
           "$type": "color",
           "$value": "#10181c",
-          "$description": "Primary text on bg, surface, surface-2 and on every status-*-tile fill (checked AA)."
+          "$description": "Primary text on bg, surface and on every status-*-tile fill (checked AA)."
         },
         "contrast-low": {
           "$type": "color",
@@ -559,16 +564,11 @@
         "$value": "#1d292f",
         "$description": "Neutral secondary ground: rows, inputs, tiles with no status. text-primary and text-contrast-high read on it."
       },
-      "surface-2": {
-        "$type": "color",
-        "$value": "#273238",
-        "$description": "Hover step of surface."
-      },
       "text": {
         "primary": {
           "$type": "color",
           "$value": "#faefef",
-          "$description": "Primary text on bg, surface, surface-2 and on every status-*-tile fill (checked AA), with the rose's warmth."
+          "$description": "Primary text on bg, surface and on every status-*-tile fill (checked AA), with the rose's warmth."
         },
         "contrast-low": {
           "$type": "color",
@@ -893,7 +893,7 @@
     "metrics": {
       "ascent": {
         "$type": "number",
-        "$value": 1.0,
+        "$value": 1,
         "$description": "The sans face's ascent above the baseline, in em (Barlow's hhea ascender, 1000 of 1000 units). With line-height and descent it places the baseline in a line box: the line box's bottom lies (line-height + descent - ascent) / 2 em below the baseline. The stylesheet's fallback for pivot titles uses it until rekta.js has measured the face itself. A product with another face sets its own."
       },
       "descent": {
@@ -973,30 +973,7 @@
     }
   },
   "radius": {
-    "s": {
-      "$type": "dimension",
-      "$value": {
-        "value": 4,
-        "unit": "px"
-      },
-      "$description": "Buttons, fields, app-bar controls, toasts."
-    },
-    "m": {
-      "$type": "dimension",
-      "$value": {
-        "value": 8,
-        "unit": "px"
-      },
-      "$description": "Bottom corners of a sheet."
-    },
-    "l": {
-      "$type": "dimension",
-      "$value": {
-        "value": 12,
-        "unit": "px"
-      },
-      "$description": "Larger dialogs."
-    },
+    "$description": "One radius: 0 for every control, floating surface, toast, tip and sheet, which need no token, and radius.tile for tiles (docs/tiles.md).",
     "tile": {
       "$type": "dimension",
       "$value": {
@@ -1004,6 +981,33 @@
         "unit": "px"
       },
       "$description": "0–2px. Tiles are tiles, not cards: sharp enough to keep the straight line, round just enough to avoid a razor-sharp corner (docs/tiles.md)."
+    },
+    "s": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      },
+      "$deprecated": "Rekta draws square corners: only a tile is eased (radius.tile). Draw 0.",
+      "$description": "Left the radii (was: buttons, fields, app-bar controls, toasts): 0 for this release."
+    },
+    "m": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      },
+      "$deprecated": "Rekta draws square corners: only a tile is eased (radius.tile). Draw 0.",
+      "$description": "Left the radii (was: bottom corners of a sheet): 0 for this release."
+    },
+    "l": {
+      "$type": "dimension",
+      "$value": {
+        "value": 0,
+        "unit": "px"
+      },
+      "$deprecated": "Rekta draws square corners: only a tile is eased (radius.tile). Draw 0.",
+      "$description": "Left the radii (was: larger dialogs): 0 for this release."
     }
   },
   "size": {
@@ -1105,7 +1109,7 @@
     }
   },
   "density": {
-    "$description": "Two control densities. comfortable is the default for touch; compact applies when the primary pointer is fine and no coarse pointer is present, or when the user picks it. Touch size follows the input, never the breakpoint. Never below 24px (WCAG 2.5.8).",
+    "$description": "Two control densities: one height for controls and interactive rows each. comfortable is the default for touch; compact applies when the primary pointer is fine and no coarse pointer is present, or when the user picks it. Touch size follows the input, never the breakpoint. Never below 24px (WCAG 2.5.8).",
     "comfortable": {
       "control-height": {
         "$type": "dimension",
@@ -1113,15 +1117,7 @@
           "value": 44,
           "unit": "px"
         },
-        "$description": "Buttons, fields, switches, toast actions."
-      },
-      "row-height": {
-        "$type": "dimension",
-        "$value": {
-          "value": 44,
-          "unit": "px"
-        },
-        "$description": "Interactive rows (menus, tables, selectable lists). Reading rows keep their natural height."
+        "$description": "Controls and interactive rows: buttons, fields, switches, toast actions, menu items, table rows, selectable lists. Reading rows keep their natural height."
       },
       "control-padding": {
         "$type": "dimension",
@@ -1130,6 +1126,12 @@
           "unit": "px"
         },
         "$description": "Inline padding of a button."
+      },
+      "row-height": {
+        "$type": "dimension",
+        "$value": "{density.comfortable.control-height}",
+        "$deprecated": "Read control-height instead: a row and a control are one height.",
+        "$description": "Left the density: an alias of control-height for this release."
       }
     },
     "compact": {
@@ -1139,15 +1141,7 @@
           "value": 32,
           "unit": "px"
         },
-        "$description": "Buttons, fields, switches, toast actions."
-      },
-      "row-height": {
-        "$type": "dimension",
-        "$value": {
-          "value": 32,
-          "unit": "px"
-        },
-        "$description": "Interactive rows (menus, tables, selectable lists)."
+        "$description": "Controls and interactive rows: buttons, fields, switches, toast actions, menu items, table rows, selectable lists. Reading rows keep their natural height."
       },
       "control-padding": {
         "$type": "dimension",
@@ -1156,6 +1150,12 @@
           "unit": "px"
         },
         "$description": "Inline padding of a button."
+      },
+      "row-height": {
+        "$type": "dimension",
+        "$value": "{density.compact.control-height}",
+        "$deprecated": "Read control-height instead: a row and a control are one height.",
+        "$description": "Left the density: an alias of control-height for this release."
       }
     }
   },
@@ -1235,17 +1235,17 @@
           0.25,
           0.1,
           0.25,
-          1.0
+          1
         ],
         "$description": "Default for state changes: nothing snaps, everything glides briefly."
       },
       "in": {
         "$type": "cubicBezier",
         "$value": [
-          0.0,
-          0.0,
+          0,
+          0,
           0.2,
-          1.0
+          1
         ],
         "$description": "Things arriving: tile build-in, sheets, toasts, live line drawing."
       },
@@ -1253,9 +1253,9 @@
         "$type": "cubicBezier",
         "$value": [
           0.4,
-          0.0,
+          0,
           0.5,
-          1.0
+          1
         ],
         "$description": "Things leaving and the facet change (pivot slide): leaving rows and tiles, the old content of a tile's news. The place change has its own curves (turn-out, turn-in)."
       },
@@ -1263,9 +1263,9 @@
         "$type": "cubicBezier",
         "$value": [
           0.42,
-          0.0,
+          0,
           0.58,
-          1.0
+          1
         ],
         "$description": "Even ease-in-out for a change that starts and ends at rest in place: the pivot title's size change, a title stepping in down the side, the live pulse. The curve CSS calls ease-in-out."
       },
@@ -1273,9 +1273,9 @@
         "$type": "cubicBezier",
         "$value": [
           0.65,
-          0.0,
+          0,
           0.35,
-          1.0
+          1
         ],
         "$description": "Pronounced ease-in-out of the pivot strip glide."
       },
@@ -1283,7 +1283,7 @@
         "$type": "cubicBezier",
         "$value": [
           0.35,
-          0.0,
+          0,
           0.65,
           0.6
         ],
@@ -1305,7 +1305,7 @@
           0.1,
           0.9,
           0.2,
-          1.0
+          1
         ],
         "$description": "A very fast start and a long settle, ending at rest without overshoot: tiles building in on arrival (their travel over duration-long, their opacity over duration-short) and the nudge that hints at a gesture."
       }
@@ -1576,7 +1576,7 @@
           0.1,
           0.7,
           0.4,
-          1.0
+          1
         ],
         "$description": "A dot flying in from the leading edge and braking into the middle."
       },
@@ -1584,7 +1584,7 @@
         "$type": "cubicBezier",
         "$value": [
           0.6,
-          0.0,
+          0,
           0.9,
           0.3
         ],

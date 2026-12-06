@@ -146,7 +146,7 @@ rekta-core: `rk_month(year, month)`, `rk_month_set()`.
 - On sending, every field is checked. With errors, a **summary** comes
   first in the form (`rk-errors`): a sentence with the error square ("2
   fields need attention") and a link to each field ("start time: 25:00 is
-  not a time of day"), a hairline below, no fill. It takes focus, so it is
+  not a time of day"), `space-m` below, no fill and no line. It takes focus, so it is
   read at once; its links move focus to their field. Each field keeps
   showing its own error.
 - Every error is cause and remedy in one sentence, at the field.
@@ -302,8 +302,8 @@ height, the row's context menu (right click, long press, the menu key),
 or the selection mode's app bar for several rows at once.
 
 **The icon button** is `.rk-btn--icon` (with `.rk-btn--quiet` for row
-actions and a sheet's close): square at `control-height`, at
-`row-height` inside `.rk-rows` and `.rk-table`, never smaller than
+actions and a sheet's close): square at `control-height`, inside
+`.rk-rows` and `.rk-table` too, never smaller than
 `size.touch-target` under a coarse pointer, whatever the density. The
 glyph is 20px. It has no words, so it **needs an `aria-label`** (a
 tooltip, `data-rk-tip`, may repeat it for the mouse); the focus ring is

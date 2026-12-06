@@ -10,7 +10,7 @@ app, a web app — can implement. Where its ideas come from is under
 [Origin](#origin).
 
 Its name comes from Latin *recta*, the straight line: sharp edges, a
-strict grid, nothing rounded off. Its signature layout is the
+strict grid, square corners (a tile's are eased by 2px, no more). Its signature layout is the
 **panorama**, a canvas
 wider than the window that the user moves through sideways, with
 **live tiles** carrying real information instead of icons, organised

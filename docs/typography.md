@@ -60,8 +60,8 @@ title) and can be long. It keeps its size: a title never shrinks to fit.
 Explanatory text in a section, without a tile, is a statement block on
 the ground (`.rk-statement`): a kicker naming it, one or two plain
 sentences in body size, and a fact line with the small technical value,
-above a hairline. Several statements stack, each with its own hairline,
-like rows. It is the same three levels as a screen's title, one size
+with `space-m` above and below and no line. Several statements stack,
+parted by that space. It is the same three levels as a screen's title, one size
 down: the sentence takes the title's place and is never bold.
 
 ```html
@@ -84,7 +84,7 @@ value in the sentence's place, the rest as its facts.
 
 - **It takes focus** as one stop, by Tab or a press, and its text can
   be selected like any text.
-- **A hint ends it,** under the facts and above the hairline, in the
+- **A hint ends it,** under the facts, in the
   hint's quiet style: "Ctrl+C copies", the key written as
   [navigation.md](navigation.md#writing-a-key) says (⌘C on Apple).
   Nothing else on screen tells the key.

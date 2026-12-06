@@ -16,9 +16,51 @@ movements that had no meaning yet (a program starting, minimising,
 full screen, docking, the overview, unlocking, a screen changing,
 attention), all from existing tokens. The principles are new: seven of
 them, six promises that never give way, defaults a component may leave
-with a reason, and every rule with a reason of its own.
+with a reason, and every rule with a reason of its own. Lines stand
+only where they structure data, the colour roles are 26, every corner
+but a tile's is square, and controls and rows share one height.
 
 ### Changed (may need a change in an app)
+
+- **Lines only where they structure data** (layout.md, rekta.css): a
+  hairline parts a table's rows and head, a list's rows (`.rk-rows`,
+  `.rk-virtual`) and a menu's groups (`.rk-menu-sep`), nine
+  declarations instead of 23. Space and type part the rest: stacked
+  sections now stand `space-xl` apart with no line (`.rk-sec + .rk-sec`
+  loses its top padding instead), and the error summary, a statement,
+  an empty region, a menu level's and a panel level's back row, the
+  title bar, the app bar, a sheet's bottom edge, a side panel's leading
+  edge, the palette's field, the compact sticky strip under a place and
+  the neutral banner lose theirs. The palette's field shows the focus
+  ring inside its edge.
+- **Colour roles:** 26 instead of 31 in each theme. `surface-2`, which
+  nothing drew, and the four `status.<name>.soft` tints leave; they stay
+  for this release as deprecated aliases, `surface-2` of `surface` and
+  each soft tint of `bg`. A status in running text is its square and
+  word like every tag: `.rk-tag--soft` no longer draws a tint or a
+  padding (the class does nothing now; drop it), and `[data-status]` no
+  longer sets `--_rk-soft`. rekta-core keeps its `RK_ROLE_SURFACE_2` and
+  `RK_ROLE_*_SOFT` for this release, with the aliases' values.
+- **One radius:** `radius.tile` (2px) for tiles; every control,
+  floating surface, toast, tip and sheet is square. `radius.s`, `m` and
+  `l` (4, 8 and 12px) are deprecated tokens of 0 for this release, so
+  anything that reads one, rekta-core included, draws square corners
+  now.
+- **One height for controls and rows:** `density.*.row-height` was
+  always `control-height`'s value; it is a deprecated alias of it for
+  this release. Read `control-height` (44px comfortable, 32px compact).
+- **`build.mjs --check`** holds them: the 26 roles in light and dark and
+  no other in any of the nine colour sets, a role that left an alias of
+  a role of its own theme and set nowhere else; one live radius
+  (`tile`, 0 to 2px) and the ones that left at 0; a density of
+  `control-height` and `control-padding` with `row-height` its alias;
+  a hairline in `rekta.css` only at the nine places above, every one of
+  them still there; every `border-radius` 0, `radius.tile` or a round
+  mark's 50%. `deprecatedTokens` (and `deprecated` in
+  `rekta.tokens.json`) now lists colours and densities too, so nothing
+  of Rekta's own reads `--rk-surface-2`, a soft tint, `--rk-radius-s`
+  or `--rk-row-height`. The smoke test measures the showcase light,
+  dark, black and under more contrast, on a desktop and a phone.
 
 - **Type scale** (typography.md, tokens, rekta.css, rekta.js): nine
   sizes instead of fourteen, each far enough from the next to read as a

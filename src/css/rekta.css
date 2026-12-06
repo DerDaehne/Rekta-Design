@@ -2,7 +2,7 @@
 
    Load order: rekta.tokens.css, rekta.fonts.css, rekta.css. Every colour, space, type size, radius, duration and
    shared easing comes from a --rk- token. Literal lengths are the fixed measures, the same in every theme and density
-   (hairlines of 1-2px, icon boxes, marks, the toggle's track, the tile's inner padding): tokens/rekta.fixed.json lists
+   (hairlines of 1px, icon boxes, marks, the toggle's track, the tile's inner padding): tokens/rekta.fixed.json lists
    each with its rule, and build.mjs --check fails on a length here that it does not name. A keyframe's offset cannot
    read a property, nor can a curve inside a keyframe: where one stands for a token (the place change's 40% and 35%,
    the dots' and beads' stops and curves), build.mjs --check holds it to that token.
@@ -69,11 +69,11 @@
 
 /* Status: one rule per status; tiles, tags, sparklines, fields and the banner read these. An element without its own
    data-status does not inherit one: a neutral tag inside an info row stays neutral. */
-[data-status='info'] { --_rk-fill: var(--rk-status-info-tile); --_rk-mark: var(--rk-status-info-full); --_rk-soft: var(--rk-status-info-soft); }
-[data-status='success'] { --_rk-fill: var(--rk-status-success-tile); --_rk-mark: var(--rk-status-success-full); --_rk-soft: var(--rk-status-success-soft); }
-[data-status='warning'] { --_rk-fill: var(--rk-status-warning-tile); --_rk-mark: var(--rk-status-warning-full); --_rk-soft: var(--rk-status-warning-soft); }
-[data-status='error'] { --_rk-fill: var(--rk-status-error-tile); --_rk-mark: var(--rk-status-error-full); --_rk-soft: var(--rk-status-error-soft); }
-:is(.rk-tag, .rk-tile, .rk-banner):not([data-status]) { --_rk-fill: initial; --_rk-mark: initial; --_rk-soft: initial; }
+[data-status='info'] { --_rk-fill: var(--rk-status-info-tile); --_rk-mark: var(--rk-status-info-full); }
+[data-status='success'] { --_rk-fill: var(--rk-status-success-tile); --_rk-mark: var(--rk-status-success-full); }
+[data-status='warning'] { --_rk-fill: var(--rk-status-warning-tile); --_rk-mark: var(--rk-status-warning-full); }
+[data-status='error'] { --_rk-fill: var(--rk-status-error-tile); --_rk-mark: var(--rk-status-error-full); }
+:is(.rk-tag, .rk-tile, .rk-banner):not([data-status]) { --_rk-fill: initial; --_rk-mark: initial; }
 /* On a status fill only the primary text colour clears AA (docs/colour.md): secondary text inside a status tile or
    banner (a meta, a facts line, an age, a stale value) takes it, and size and weight carry the hierarchy. */
 :is(.rk-tile, .rk-banner)[data-status] { --rk-text-contrast-high: var(--rk-text-primary); }
@@ -84,11 +84,11 @@
 .rk-rows > li:last-child { border-bottom: 1px solid var(--rk-text-contrast-low); }
 .rk-rows b { font-weight: var(--rk-font-weight-semibold); }
 /* A row whose item is a picture (docs/collections.md): a small picture of it at the leading edge, a square at the
-   density's row height, cropped about its centre, square-cornered, a hairline inside its edge; the surface shows
+   density's control height, cropped about its centre, square-cornered, a hairline inside its edge; the surface shows
    while it loads and when it cannot be shown. The words take the rest of the row, centred on the picture. */
 .rk-rows > li:has(> .rk-row-pic) { flex-wrap: nowrap; justify-content: flex-start; align-items: center; }
 .rk-row-pic {
-  position: relative; flex: none; width: var(--rk-row-height); height: var(--rk-row-height); object-fit: cover;
+  position: relative; flex: none; width: var(--rk-control-height); height: var(--rk-control-height); object-fit: cover;
   background: var(--rk-surface); outline: 1px solid var(--rk-text-contrast-low); outline-offset: -1px;
 }
 /* A browser draws its broken-picture sign in an image it cannot show. Chromium and Firefox give the image a
@@ -346,7 +346,7 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 /* Primary takes the accent slot (ink by default). Height follows the density: 44px for touch, 32px for a fine pointer. */
 .rk-btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--rk-space-s);
-  min-height: var(--rk-control-height); padding: 0 var(--rk-control-padding); border: 2px solid currentColor; border-radius: var(--rk-radius-s);
+  min-height: var(--rk-control-height); padding: 0 var(--rk-control-padding); border: 2px solid currentColor; border-radius: 0;
   background-color: transparent; color: inherit; font: inherit; font-weight: var(--rk-font-weight-semibold); cursor: pointer;
   transition: background-color var(--rk-duration-short) var(--rk-ease-base);
 }
@@ -375,7 +375,7 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
    density; it needs an aria-label. Quiet (.rk-btn--quiet) for row actions and a sheet's close. */
 .rk-btn--icon { width: var(--rk-control-height); min-width: var(--rk-control-height); padding: 0; }
 .rk-btn--icon > svg { width: 20px; height: 20px; flex: none; }
-.rk-rows .rk-btn--icon, .rk-table .rk-btn--icon { width: var(--rk-row-height); min-width: var(--rk-row-height); min-height: var(--rk-row-height); }
+.rk-rows .rk-btn--icon, .rk-table .rk-btn--icon { width: var(--rk-control-height); min-width: var(--rk-control-height); min-height: var(--rk-control-height); }
 @media (pointer: coarse) { .rk-btn--icon, .rk-rows .rk-btn--icon, .rk-table .rk-btn--icon { min-width: var(--rk-touch-target); min-height: var(--rk-touch-target); } }
 .rk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rk-space-s); }
 /* A checkbox or radio with its label; a group of them goes in .rk-choices. */
@@ -413,7 +413,7 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 .rk-field { display: flex; flex-direction: column; gap: var(--rk-space-xs); }
 .rk-label { font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); }
 .rk-input {
-  min-height: var(--rk-control-height); width: 100%; padding: 0 12px; border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s);
+  min-height: var(--rk-control-height); width: 100%; padding: 0 12px; border: 1px solid var(--rk-text-contrast-medium); border-radius: 0;
   background: var(--rk-bg); color: var(--rk-text-primary); font: inherit;
   transition: border-color var(--rk-duration-short) var(--rk-ease-base);
 }
@@ -435,8 +435,8 @@ textarea.rk-input { min-height: 88px; padding: 10px 12px; resize: vertical; }
 /* A label may say "optional"; required fields carry no mark. */
 .rk-optional { font-weight: var(--rk-font-weight-regular); color: var(--rk-text-contrast-high); }
 /* The summary of what needs attention, first in the form: a sentence with the error square and a link to each field,
-   a hairline below, no fill. It takes focus when the form is sent with errors. */
-.rk-errors { animation: rk-arrive var(--rk-duration-short) var(--rk-ease-in) both; padding-bottom: var(--rk-space-m); border-bottom: 1px solid var(--rk-text-contrast-low); color: var(--rk-text-primary); }
+   space-m below, no fill and no line. It takes focus when the form is sent with errors. */
+.rk-errors { animation: rk-arrive var(--rk-duration-short) var(--rk-ease-in) both; padding-bottom: var(--rk-space-m); color: var(--rk-text-primary); }
 .rk-errors:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 4px; }
 .rk-errors > p { font-weight: var(--rk-font-weight-semibold); }
 .rk-errors > p::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--rk-status-error-full); }
@@ -482,7 +482,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-combo { position: relative; display: flex; }
 .rk-combo > .rk-input { padding-right: 40px; }
 .rk-combo-btn {
-  position: absolute; inset: 1px 1px 1px auto; width: 36px; border: 0; border-radius: 0 var(--rk-radius-s) var(--rk-radius-s) 0; background: none; color: inherit; cursor: pointer;
+  position: absolute; inset: 1px 1px 1px auto; width: 36px; border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer;
 }
 .rk-combo-btn::before { content: ''; position: absolute; inset: 0; background: var(--_rk-chevron); background-position: 14px center, 18px center; background-size: 4px 6px; background-repeat: no-repeat; }
 .rk-combo:has(> .rk-input:is(:disabled, [aria-disabled='true'])) > .rk-combo-btn { color: var(--rk-disabled); cursor: not-allowed; }
@@ -526,8 +526,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-stepper > [data-rk-step] {
   flex: none; width: var(--rk-control-height); min-height: var(--rk-control-height); border: 1px solid var(--rk-text-contrast-medium); background: none; color: inherit; font: inherit; font-size: var(--rk-font-size-sub); line-height: 1; cursor: pointer;
 }
-.rk-stepper > [data-rk-step]:first-child { border-right: 0; border-radius: var(--rk-radius-s) 0 0 var(--rk-radius-s); }
-.rk-stepper > [data-rk-step]:last-child { border-left: 0; border-radius: 0 var(--rk-radius-s) var(--rk-radius-s) 0; }
+.rk-stepper > [data-rk-step]:first-child { border-right: 0; }
+.rk-stepper > [data-rk-step]:last-child { border-left: 0; }
 .rk-stepper > [data-rk-step]:active { background-color: var(--rk-hover); }
 .rk-stepper > [data-rk-step][aria-disabled='true'] { color: var(--rk-disabled); cursor: not-allowed; }
 /* A disabled stepper: the field and both buttons, frames and signs. */
@@ -568,8 +568,6 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   transition: background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-segments > label + label { margin-left: -2px; }
-.rk-segments > label:first-of-type { border-radius: var(--rk-radius-s) 0 0 var(--rk-radius-s); }
-.rk-segments > label:last-of-type { border-radius: 0 var(--rk-radius-s) var(--rk-radius-s) 0; }
 .rk-segments > label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
 .rk-segments > label:has(> input:checked) { z-index: 2; border-color: var(--rk-text-primary); background-color: var(--rk-text-primary); color: var(--rk-bg); }
 .rk-segments > label:has(> input:focus-visible) { z-index: 3; outline: 2px solid var(--rk-focus); outline-offset: 2px; }
@@ -581,7 +579,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 /* Drop zone: a dashed frame around a file input; files dragged over it make it solid and lay the hover over it. */
 .rk-drop {
   position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--rk-space-xs);
-  min-height: 7.5rem; padding: var(--rk-space-l) var(--rk-space-m); border: 2px dashed var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s);
+  min-height: 7.5rem; padding: var(--rk-space-l) var(--rk-space-m); border: 2px dashed var(--rk-text-contrast-medium); border-radius: 0;
   text-align: center; color: var(--rk-text-contrast-high); cursor: pointer;
   transition: border-color var(--rk-duration-short) var(--rk-ease-base), background-color var(--rk-duration-short) var(--rk-ease-base);
 }
@@ -597,7 +595,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    never holds anything the control does not already say or name. */
 .rk-tip {
   position: fixed; inset: auto; margin: 0; z-index: var(--rk-layer-float); max-width: min(20rem, calc(100vw - 2 * var(--rk-space-m)));
-  padding: 4px var(--rk-space-s); border: 0; border-radius: var(--rk-radius-s); background: var(--rk-text-primary); color: var(--rk-bg);
+  padding: 4px var(--rk-space-s); border: 0; border-radius: 0; background: var(--rk-text-primary); color: var(--rk-bg);
   font: inherit; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); line-height: var(--rk-line-height-compact); pointer-events: none;
 }
 .rk-tip:is(:popover-open, [data-rk-open]) { animation: rk-float-in var(--rk-duration-float) var(--rk-ease-in) both; --_rk-from: 4px; }
@@ -618,7 +616,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-tree, .rk-tree ul { margin: 0; padding: 0; list-style: none; }
 .rk-tree [role='treeitem'] { outline: none; }
 .rk-tree-row {
-  display: flex; align-items: center; gap: var(--rk-space-xs); min-height: var(--rk-row-height);
+  display: flex; align-items: center; gap: var(--rk-space-xs); min-height: var(--rk-control-height);
   padding: 0 var(--rk-space-s) 0 calc(var(--_rk-level, 0) * var(--rk-space-m)); cursor: pointer; user-select: none;
   transition: background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base);
 }
@@ -639,7 +637,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 
 /* Sortable: a grip (six squares) on each item; the dragged item lifts as a floating surface (bg and a 1px edge, no
    shadow), the others make room. */
-.rk-grip { position: relative; flex: none; width: 24px; min-height: var(--rk-row-height); padding: 0; border: 0; background: none; color: var(--rk-text-contrast-medium); cursor: grab; touch-action: none; }
+.rk-grip { position: relative; flex: none; width: 24px; min-height: var(--rk-control-height); padding: 0; border: 0; background: none; color: var(--rk-text-contrast-medium); cursor: grab; touch-action: none; }
 .rk-grip::before { content: ''; position: absolute; inset: 0; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M7 4h2v2H7zM11 4h2v2h-2zM7 9h2v2H7zM11 9h2v2h-2zM7 14h2v2H7zM11 14h2v2h-2z'/%3E%3C/svg%3E") center / 20px no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M7 4h2v2H7zM11 4h2v2h-2zM7 9h2v2H7zM11 9h2v2h-2zM7 14h2v2H7zM11 14h2v2h-2z'/%3E%3C/svg%3E") center / 20px no-repeat; }
 .rk-grip:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
 [data-rk-sorting] > :not([data-rk-dragging]) { transition: transform var(--rk-duration-short) var(--rk-ease-base); }
@@ -647,11 +645,11 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 [data-rk-dragging] .rk-grip { cursor: grabbing; }
 [data-rk-grabbed] .rk-grip { color: var(--rk-text-primary); }
 
-/* Virtual list: a bounded scroller; rows sit at their place by top, at the density's row height, on hairlines. */
+/* Virtual list: a bounded scroller; rows sit at their place by top, at the density's control height, on hairlines. */
 .rk-virtual { position: relative; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--rk-text-contrast-low); outline: none; scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent; }
 .rk-virtual-body { position: relative; }
 .rk-virtual-row {
-  position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: var(--rk-space-m); height: var(--rk-row-height);
+  position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: var(--rk-space-m); height: var(--rk-control-height);
   padding: 0 var(--rk-space-s) 0 calc(14px + var(--rk-space-s)); border-bottom: 1px solid var(--rk-text-contrast-low); cursor: pointer; white-space: nowrap; overflow: hidden;
   transition: background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base);
 }
@@ -669,13 +667,13 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-col-handle:focus-visible::after, .rk-col-handle[data-rk-dragging]::after { width: 2px; background: var(--rk-text-contrast-medium); }
 .rk-col-handle:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
 .rk-table td[data-rk-editing] { position: relative; padding-block: 2px; }
-.rk-cell-input { min-height: calc(var(--rk-row-height) - 6px); padding-inline: var(--rk-space-xs); }
+.rk-cell-input { min-height: calc(var(--rk-control-height) - 6px); padding-inline: var(--rk-space-xs); }
 .rk-table td[data-rk-editing][aria-busy='true'] .rk-cell-input { color: var(--rk-text-contrast-high); cursor: progress; }
 .rk-table td[data-rk-editing][data-status='error'] .rk-cell-input { border: 2px solid var(--rk-status-error-full); }
 .rk-cell-error {
   animation: rk-float-in var(--rk-duration-float) var(--rk-ease-in) both; --_rk-from: -4px;
   position: absolute; left: 0; top: 100%; z-index: 3; width: max-content; max-width: 20rem; margin-top: 2px; padding: 4px var(--rk-space-s);
-  border-radius: var(--rk-radius-s); background: var(--rk-text-primary); color: var(--rk-bg); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); white-space: normal;
+  border-radius: 0; background: var(--rk-text-primary); color: var(--rk-bg); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); white-space: normal;
 }
 .rk-cell-error::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--rk-status-error-tile); }
 
@@ -784,11 +782,11 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 
 /* Shell ---------------------------------------------------------------------------------------------------------- */
 /* The title bar of an installed app: shown in a PWA's window-controls overlay, or when a native shell sets
-   data-rk-titlebar on the root. It is the window's drag area (its controls are not), on the ground, a hairline below;
+   data-rk-titlebar on the root. It is the window's drag area (its controls are not), on the ground, no line below;
    the window's own buttons keep their room (titlebar-area-*). The app's name, then the place's name, light. */
 .rk-titlebar {
   display: none; align-items: center; gap: var(--rk-space-s); height: env(titlebar-area-height, 36px); padding: 0 var(--rk-space-s);
-  background: var(--rk-bg); border-bottom: 1px solid var(--rk-text-contrast-low); font-size: var(--rk-font-size-small); white-space: nowrap; user-select: none;
+  background: var(--rk-bg); font-size: var(--rk-font-size-small); white-space: nowrap; user-select: none;
   -webkit-app-region: drag; app-region: drag;
 }
 .rk-titlebar :is(a, button, input, select, [tabindex]) { -webkit-app-region: no-drag; app-region: no-drag; }
@@ -798,7 +796,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-titlebar-place:not(:empty)::before { content: '/'; margin-right: var(--rk-space-s); color: var(--rk-text-contrast-medium); }
 .rk-titlebar--inline { display: flex; }
 /* The window is not the active one (titlebar() writes data-rk-inactive): its name steps back to the place's colour;
-   the hairline and the buttons stay. */
+   the buttons stay. */
 .rk-titlebar[data-rk-inactive] .rk-titlebar-name { color: var(--rk-text-contrast-high); }
 /* Window buttons a page draws itself (a frameless native shell without an overlay of its own): quiet icon buttons the
    bar's height and touch-target wide at its end; close is quiet like the others, never in the error colour. */
@@ -814,10 +812,9 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 /* Touch: fields never set text below 16px, so iOS does not zoom the page when one takes focus. */
 @media (pointer: coarse) { .rk-input { font-size: max(16px, 1rem); } }
 
-/* Tags: a status square and a lowercase word, on the ground; soft adds a tint for running text. */
+/* Tags: a status square and a lowercase word, on the ground, in running text too. */
 .rk-tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); line-height: var(--rk-line-height-compact); color: var(--rk-text-primary); white-space: nowrap; }
 .rk-tag::before { content: ''; flex: none; width: 8px; height: 8px; background: var(--_rk-mark, var(--rk-text-contrast-medium)); }
-.rk-tag--soft { padding: 2px var(--rk-space-s); border-radius: var(--rk-radius-s); background: var(--_rk-soft, var(--rk-surface)); }
 
 /* App bar -------------------------------------------------------------------------------------------------------- */
 /* Bottom at every width, frosted glass, labelled controls 48px in every density. The live state's word is always
@@ -825,11 +822,11 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-appbar {
   position: fixed; inset: auto 0 0; z-index: var(--rk-layer-appbar); display: flex; align-items: center; gap: var(--rk-space-xs);
   height: calc(var(--rk-appbar-height) + env(safe-area-inset-bottom)); padding: 0 var(--rk-space-m) env(safe-area-inset-bottom);
-  background: var(--rk-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-top: 1px solid var(--rk-text-contrast-low);
+  background: var(--rk-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 .rk-ab {
   display: inline-flex; flex: none; align-items: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 10px;
-  border: 0; border-radius: var(--rk-radius-s); background: none; color: inherit; cursor: pointer;
+  border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer;
   font: inherit; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold);
   transition: background-color var(--rk-duration-short) var(--rk-ease-base);
 }
@@ -902,8 +899,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 @keyframes rk-pulse { 50% { opacity: 0.25; } }
 
 /* Data states --------------------------------------------------------------------------------------------------- */
-/* A data region (.rk-region: a list, table or tile grid; its kicker sits above it, so the region starts at its first
-   hairline) is loading while aria-busy="true": after busy-delay a 2px line runs along that hairline, and still
+/* A data region (.rk-region: a list, table or tile grid; its kicker sits above it, so the region starts where its
+   content does) is loading while aria-busy="true": after busy-delay a 2px line runs along its top edge, and still
    placeholders (.rk-ghost) hold the layout. Nothing shimmers: movement is for live data. Empty and failed regions
    say so in a sentence (.rk-empty), with the way on. */
 .rk-region { position: relative; }
@@ -921,9 +918,9 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 }
 @keyframes rk-busy { from { background-position: var(--_rk-busy-from) 0; } to { background-position: var(--_rk-busy-to) 0; } }
 @keyframes rk-wait { from { visibility: hidden; } }
-.rk-ghost { display: block; flex: none; width: 8em; max-width: 100%; height: 0.75em; border-radius: var(--rk-radius-s); background: var(--rk-surface); }
-.rk-rows > li:has(> .rk-ghost) { align-items: center; min-height: var(--rk-row-height); }
-.rk-empty { padding-block: var(--rk-space-m); border-top: 1px solid var(--rk-text-contrast-low); color: var(--rk-text-contrast-high); }
+.rk-ghost { display: block; flex: none; width: 8em; max-width: 100%; height: 0.75em; border-radius: 0; background: var(--rk-surface); }
+.rk-rows > li:has(> .rk-ghost) { align-items: center; min-height: var(--rk-control-height); }
+.rk-empty { padding-block: var(--rk-space-m); color: var(--rk-text-contrast-high); }
 .rk-empty > * + * { margin-top: var(--rk-space-s); }
 .rk-empty[data-status='error'] { color: var(--rk-text-primary); }
 .rk-empty[data-status='error'] > :first-child::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--_rk-mark); }
@@ -932,7 +929,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-btn[data-rk-pending]::after { inset: auto 0 -6px; }
 
 /* Table ---------------------------------------------------------------------------------------------------------- */
-/* Hairlines and the density's row height; the head in the kicker's voice, sticking to the top of what scrolls; the
+/* Hairlines and the density's control height; the head in the kicker's voice, sticking to the top of what scrolls; the
    sorted column in text-primary with a triangle; numbers right-aligned in tabular figures. The row's main cell is a
    <th scope="row">; a selectable table starts each row with an empty .rk-check cell for the checkmark. Narrower
    than 760px, rows stack (below). */
@@ -945,7 +942,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-table thead th:is([aria-sort='ascending'], [aria-sort='descending']) { color: var(--rk-text-primary); }
 .rk-table tbody tr { border-top: 1px solid var(--rk-text-contrast-low); }
 .rk-table tbody tr:last-child { border-bottom: 1px solid var(--rk-text-contrast-low); }
-.rk-table tbody :is(th, td) { height: var(--rk-row-height); }
+.rk-table tbody :is(th, td) { height: var(--rk-control-height); }
 .rk-table tbody th { font-weight: var(--rk-font-weight-semibold); }
 .rk-table .rk-num { text-align: right; }
 .rk-table .rk-check { width: calc(14px + 2 * var(--rk-space-s)); }
@@ -1036,20 +1033,20 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-month td { width: var(--rk-day-cell); height: var(--rk-day-cell); padding: 0; text-align: center; }
 .rk-month td[aria-current='date'] { outline: 1px solid currentColor; outline-offset: -3px; }
 /* Floating surfaces ---------------------------------------------------------------------------------------------- */
-/* Menus and lists that float next to their control: bg, a 1px text-contrast-medium edge, radius-s, no shadow. They
+/* Menus and lists that float next to their control: bg, a 1px text-contrast-medium edge, square corners, no shadow. They
    live in the top layer (popover); rekta.js places them below the control, or above when there is no room. */
 .rk-float {
   position: fixed; inset: auto; margin: 0; z-index: var(--rk-layer-float);
   min-width: 12rem; max-width: min(24rem, calc(100vw - 2 * var(--rk-space-m))); max-height: min(24rem, 60dvh); overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--rk-space-xs) 0; border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s);
+  padding: var(--rk-space-xs) 0; border: 1px solid var(--rk-text-contrast-medium); border-radius: 0;
   background: var(--rk-bg); color: var(--rk-text-primary); font: inherit; font-size: var(--rk-font-size-body); line-height: var(--rk-line-height-compact);
 }
 .rk-float:is(:popover-open, [data-rk-open]) { animation: rk-float-in var(--rk-duration-float) var(--rk-ease-in) both; }
 .rk-float[data-rk-side='above'] { --_rk-from: 4px; }
 @keyframes rk-float-in { from { opacity: 0; transform: translateY(var(--_rk-from, -4px)); } }
-/* A menu: one item per row at the density's row height; a check for a chosen option, a key hint at the end. */
+/* A menu: one item per row at the density's control height; a check for a chosen option, a key hint at the end. */
 .rk-menu-item {
-  display: flex; align-items: center; gap: var(--rk-space-s); width: 100%; min-height: var(--rk-row-height); padding: 0 var(--rk-space-m);
+  display: flex; align-items: center; gap: var(--rk-space-s); width: 100%; min-height: var(--rk-control-height); padding: 0 var(--rk-space-m);
   border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; white-space: nowrap;
 }
 .rk-menu-item:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: -2px; background-color: var(--rk-hover); }
@@ -1078,19 +1075,18 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-menu-back::before { transform: translateX(2px) rotate(-135deg); }
 .rk-menu-level { padding: 0; }
 :is(.rk-float, .rk-menu-level):has(> .rk-menu-level:not([hidden])) > :not(.rk-menu-level:not([hidden])) { display: none; }
-.rk-menu-level:has(> .rk-menu-back) > .rk-menu-back { border-bottom: 1px solid var(--rk-text-contrast-low); }
 .rk-menu-sep { height: 0; margin: var(--rk-space-xs) 0; border: 0; border-top: 1px solid var(--rk-text-contrast-low); }
 /* Palette: go to a place or run a command. It rises from the app bar at every width, centred, up to 40rem wide;
    the active option (aria-selected) looks focused while focus stays in the input. */
 .rk-palette { inset: auto 0 calc(var(--rk-appbar-height) + env(safe-area-inset-bottom) + var(--rk-space-s)); margin-inline: auto; width: min(40rem, calc(100% - 2 * var(--rk-space-m))); max-width: none; max-height: min(28rem, 70dvh); padding: 0; overflow: hidden; --_rk-from: 4px; }
 .rk-palette:is(:popover-open, [data-rk-open]) { display: flex; flex-direction: column; }
-.rk-palette > input { flex: none; border: 0; border-bottom: 1px solid var(--rk-text-contrast-low); border-radius: 0; min-height: calc(var(--rk-control-height) + var(--rk-space-s)); padding-inline: var(--rk-space-m); }
-.rk-palette > input:focus-visible { outline: 0; border-color: var(--rk-text-contrast-medium); }
+.rk-palette > input { flex: none; border: 0; border-radius: 0; min-height: calc(var(--rk-control-height) + var(--rk-space-s)); padding-inline: var(--rk-space-m); }
+.rk-palette > input:focus-visible { outline-offset: -2px; }
 .rk-palette > :is(ul, ol) { flex: 1 1 auto; margin: 0; padding: var(--rk-space-xs) 0; overflow-y: auto; list-style: none; }
 .rk-palette [role='option'][aria-selected='true'] { outline: 2px solid var(--rk-focus); outline-offset: -2px; background-color: var(--rk-hover); }
 .rk-palette-empty { margin: 0 var(--rk-space-m); }
 /* A key, as on the keyboard: in hints, the palette and the shortcut list. */
-.rk-key { display: inline-block; min-width: 1.6em; padding: 0 4px; border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s); font-size: var(--rk-font-size-meta); font-weight: var(--rk-font-weight-semibold); line-height: 1.5; text-align: center; color: var(--rk-text-primary); white-space: nowrap; }
+.rk-key { display: inline-block; min-width: 1.6em; padding: 0 4px; border: 1px solid var(--rk-text-contrast-medium); border-radius: 0; font-size: var(--rk-font-size-meta); font-weight: var(--rk-font-weight-semibold); line-height: 1.5; text-align: center; color: var(--rk-text-primary); white-space: nowrap; }
 .rk-menu-label { padding: var(--rk-space-s) var(--rk-space-m) var(--rk-space-xs); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); }
 
 /* Crumb: the way up from a place to its parent, first in the place's header. It is a link to the parent's address
@@ -1109,7 +1105,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-sheet {
   margin: 0 auto auto; width: min(32rem, 100%); max-width: 100%; max-height: calc(100dvh - var(--rk-space-xl)); overflow-y: auto; overscroll-behavior: contain;
   padding: var(--rk-space-l) var(--rk-space-m);
-  border: 0; border-bottom: 1px solid var(--rk-text-contrast-low); border-radius: 0 0 var(--rk-radius-m) var(--rk-radius-m);
+  border: 0; border-radius: 0;
   background: var(--rk-bg); color: var(--rk-text-primary);
 }
 .rk-sheet[open] { animation: rk-from-top var(--rk-duration-short) var(--rk-ease-in) both; }
@@ -1142,9 +1138,9 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-sheet--side {
   margin: 0 0 0 auto; width: min(max(calc(2 * var(--rk-tile-unit) + var(--rk-space-s) + 2 * var(--rk-space-m)), var(--rk-pane-min)), 100%);
   height: 100dvh; max-height: 100dvh; padding: var(--rk-space-l) var(--rk-space-m);
-  border: 0; border-left: 1px solid var(--rk-text-contrast-low); border-radius: 0;
+  border: 0; border-radius: 0;
 }
-.rk-sheet--side:dir(rtl) { margin: 0 auto 0 0; border-left: 0; border-right: 1px solid var(--rk-text-contrast-low); }
+.rk-sheet--side:dir(rtl) { margin: 0 auto 0 0; }
 .rk-sheet--side[open] { animation: rk-from-side var(--rk-duration-moderate) var(--rk-ease-in) both; }
 .rk-sheet--side[open]::backdrop { animation-duration: var(--rk-duration-moderate); }
 .rk-sheet--side:dir(rtl)[open] { animation-name: rk-from-side-rtl; }
@@ -1152,8 +1148,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 @keyframes rk-from-side-rtl { from { transform: translateX(-100%); } }
 /* Choosing in place (inPlace()): a group gives its place to the list it opens, under a row "back · name". */
 .rk-in-back {
-  display: flex; align-items: center; gap: var(--rk-space-s); width: 100%; min-height: var(--rk-row-height); padding: 0;
-  border: 0; border-bottom: 1px solid var(--rk-text-contrast-low); background: none; color: inherit;
+  display: flex; align-items: center; gap: var(--rk-space-s); width: 100%; min-height: var(--rk-control-height); padding: 0;
+  border: 0; background: none; color: inherit;
   font: inherit; font-weight: var(--rk-font-weight-semibold); text-align: start; cursor: pointer;
 }
 .rk-in-back > svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
@@ -1176,14 +1172,15 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    place gives the panorama a bounded height. */
 .rk-panorama { padding-inline: var(--rk-space-m); }
 /* A section's space (layout.md): space-xl above and below, space-l from its title to what follows, space-m between its
-   other blocks, space-xs after a kicker. Rows and tiles keep their own (space-s). */
+   other blocks, space-xs after a kicker. Rows and tiles keep their own (space-s). Stacked, one section stands space-xl
+   below the one before it, with no line between. */
 .rk-sec { padding-block: var(--rk-space-xl); }
-.rk-sec + .rk-sec { border-top: 1px solid var(--rk-text-contrast-low); }
+.rk-sec + .rk-sec { padding-top: 0; }
 .rk-sec > * + * { margin-top: var(--rk-space-m); }
 .rk-sec > .rk-group + * { margin-top: var(--rk-space-l); }
 .rk-sec > .rk-kicker + * { margin-top: var(--rk-space-xs); }
-/* A statement on the ground: kicker, a plain sentence, a fact line, over a hairline (typography.md). */
-.rk-statement { padding-block: var(--rk-space-m); border-bottom: 1px solid var(--rk-text-contrast-low); }
+/* A statement on the ground: kicker, a plain sentence, a fact line, space-m above and below (typography.md). */
+.rk-statement { padding-block: var(--rk-space-m); }
 .rk-statement > * { margin: 0; }
 .rk-statement > .rk-kicker + * { margin-top: var(--rk-space-xs); }
 .rk-statement > .rk-facts { margin-top: var(--rk-space-xs); }
@@ -1196,7 +1193,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-place > .rk-pivot {
   flex: none;
   position: sticky; top: var(--rk-banner-h, 0px); z-index: var(--rk-layer-sticky);
-  padding-inline: var(--rk-space-m); background: var(--rk-bg); border-bottom: 1px solid var(--rk-text-contrast-low);
+  padding-inline: var(--rk-space-m); background: var(--rk-bg);
 }
 .rk-place > .rk-pivot--nav { --_rk-active: var(--rk-font-size-title); }
 
@@ -1222,7 +1219,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 }
 .rk-toast {
   position: relative; display: flex; align-items: stretch;
-  min-height: calc(var(--rk-control-height) + var(--rk-space-xs)); overflow: hidden; border-radius: var(--rk-radius-s);
+  min-height: calc(var(--rk-control-height) + var(--rk-space-xs)); overflow: hidden; border-radius: 0;
   outline: 1px solid transparent; outline-offset: -1px;
   background: var(--rk-text-primary); color: var(--rk-bg); pointer-events: auto;
   animation: rk-toast-in var(--rk-duration-short) var(--rk-ease-in) both;
@@ -1233,10 +1230,10 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-toast[data-status] { background-color: var(--_rk-fill); color: var(--rk-text-primary); }
 /* A tag in the plain (ink) toast: its word takes the toast's text colour, as on the ground it takes the ground's, and
    its square an edge in that colour, since a status colour may sink into the ink. The neutral square is the words'
-   colour itself: the warm placeholder grey sinks into the ink. A soft tag keeps its tint and its ink words. */
-.rk-toast:not([data-status]) .rk-tag:not(.rk-tag--soft) { color: inherit; }
-.rk-toast:not([data-status]) .rk-tag:not(.rk-tag--soft)::before { box-shadow: 0 0 0 1px currentColor; }
-.rk-toast:not([data-status]) .rk-tag:not(.rk-tag--soft, [data-status], [data-rk-code])::before { background: currentColor; }
+   colour itself: the warm placeholder grey sinks into the ink. */
+.rk-toast:not([data-status]) .rk-tag { color: inherit; }
+.rk-toast:not([data-status]) .rk-tag::before { box-shadow: 0 0 0 1px currentColor; }
+.rk-toast:not([data-status]) .rk-tag:not([data-status], [data-rk-code])::before { background: currentColor; }
 .rk-toast-msg { flex: 1 1 auto; align-self: center; min-width: 0; padding: calc(var(--rk-space-s) + var(--rk-space-xs)) var(--rk-space-m); text-wrap: pretty; }
 /* A notification from another program (docs/states.md): its text is a button that runs the default action, tinted on
    press and ringed on focus as the action is. The sender's icon, or the notification's own picture cropped square,
@@ -1296,7 +1293,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 @keyframes rk-toast-out { from { opacity: 0; transform: translateY(var(--_rk-from)); visibility: hidden; } }
 
 /* Status banner: in flow at the top of the app root, sticky under the safe area, full bleed. No radius, border or
-   shadow on a fill; the neutral state takes a hairline so it parts from bg. Mounted once; data-rk-phase="clear" when
+   shadow on a fill; the neutral state's surface parts it from bg. Mounted once; data-rk-phase="clear" when
    no state stands (no height, live regions still in the tree, so the next state is announced). */
 .rk-banner {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: var(--rk-layer-banner); anchor-name: --rk-banner; flex: none; min-height: 0;
@@ -1305,7 +1302,6 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   background-color: var(--_rk-fill, var(--rk-surface)); color: var(--rk-text-primary);
   animation: rk-banner-in var(--rk-duration-short) var(--rk-ease-in) both;
 }
-.rk-banner:not([data-status]) { border-bottom: 1px solid var(--rk-text-contrast-low); }
 .rk-banner[data-rk-phase='leaving'] { pointer-events: none; animation: rk-banner-out var(--rk-duration-short) var(--rk-ease-in) reverse both; }
 .rk-banner[data-rk-phase='clear'] { height: 0; padding-block: 0; border: 0; outline: 0; animation: none; transition: none; }
 .rk-banner[data-rk-phase='clear'] > .rk-actions { display: none; }
@@ -1554,13 +1550,13 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
        reach free: leading padding taken back by a negative margin, a basis that grows by the same amount, and a
        scroll padding so a focus scrolled into view brings its ring along. */
     .rk-sec { --_rk-ring-reach: calc(2px + 4px); flex: 0 0 calc(var(--rk-sec-w, calc(3 * var(--rk-tile-unit) + 2 * var(--rk-space-s) + 2 * var(--rk-space-xl))) + var(--_rk-ring-reach)); margin-left: calc(-1 * var(--_rk-ring-reach)); padding-left: var(--_rk-ring-reach); scroll-padding-block: var(--_rk-ring-reach); overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; padding-right: var(--rk-space-s); }
-    .rk-sec + .rk-sec { border-top: 0; }
+    .rk-sec + .rk-sec { padding-top: var(--rk-space-xl); }
     /* A table head sticks to the section's top edge, not below its padding. */
     .rk-sec .rk-table thead th { top: calc(-1 * var(--rk-space-xl)); }
     /* Lets the last section reach the left edge; gone when everything fits. */
     .rk-panorama-end { flex: 0 0 max(0px, calc(100% - var(--rk-sec-w, calc(3 * var(--rk-tile-unit) + 2 * var(--rk-space-s) + 2 * var(--rk-space-xl))) - var(--_rk-sec-gap, var(--rk-space-xl)))); }
     .rk-panorama[data-rk-fit] > .rk-panorama-end { display: none; }
-    .rk-place > .rk-pivot { position: static; padding-inline: var(--rk-space-xl); background: none; border-bottom: 0; }
+    .rk-place > .rk-pivot { position: static; padding-inline: var(--rk-space-xl); background: none; }
     .rk-place > .rk-pivot--nav { --_rk-active: var(--rk-font-size-nav); }
     .rk-split {
       display: grid; min-height: 0;

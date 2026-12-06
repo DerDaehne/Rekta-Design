@@ -166,7 +166,7 @@ state's `word`) are the caller's, in its own language.
   token as it applies at that moment, so reduced motion (each motion
   duration `0s`) makes every step instant and never skips one.
 - **Status is `data-status`.** `info`, `success`, `warning`, `error`, or
-  none. It sets the fill, mark and soft colours of the element that
+  none. It sets the fill and mark colours of the element that
   carries it; a tag, tile or banner without its own `data-status` stays
   neutral inside a status row.
 
@@ -181,7 +181,7 @@ them:
 | `:root { scroll-padding-block: … }` | Anchors and focus scroll clear of the banner and section strip above (`--rk-banner-h`, `--rk-pivot-h`) and the app bar below. |
 | `:root { scrollbar-width: thin; scrollbar-color: … }` | The page's own scrollbar is the thin one in `text-contrast-low`, and the colour reaches every scroller below by inheritance ([layout.md](layout.md)). |
 | `:root:has(dialog.rk-sheet[open])` | The page under an open sheet stops scrolling; the root keeps its scrollbar's room as right padding (`--rk-scrollbar`, measured by `sheet()` as it opens), so nothing shifts and the sheet spans the viewport. |
-| `[data-status='…']` | Sets only the internal `--_rk-fill`, `--_rk-mark` and `--_rk-soft`, which nothing outside Rekta's components reads. |
+| `[data-status='…']` | Sets only the internal `--_rk-fill` and `--_rk-mark`, which nothing outside Rekta's components reads. |
 | `:root[data-theme]`, `[data-ground]`, `[data-density]`, `[data-motion]`, `[data-contrast]`, `[data-transparency]`, `[data-rk-titlebar]` | The switches `prefs` and the installed app's title bar write on the root. |
 | `:root[data-accent='…']` (in `rekta.tokens.css`) | A named accent (`prefs` `accent`): sets `--rk-accent` and `--rk-on-accent` per theme and contrast set, over the product's own. |
 | `:root[data-rk-places]` | `appbar()` writes it while the bar holds the places: the places' top strip (`.rk-place > .rk-pivot--nav`) steps aside and `.rk-place-name` shows (`docs/navigation.md`). |
@@ -1250,7 +1250,7 @@ tips and the attribute away.
 
 `el` is a `.rk-virtual` with a bounded height. Only the rows in view and
 six either side exist (`.rk-virtual-row`, placed by `top`, the density's
-row height); `render(i, row)` fills one. It is a listbox with one tab
+control height); `render(i, row)` fills one. It is a listbox with one tab
 stop (`aria-activedescendant`, `aria-posinset`, `aria-setsize`) chosen
 like `select()`, on indices: `onShow(i)`, `onChange(indices, { mode })`,
 `rk:selectionchange` with `{ count, mode, indices }`, the app bar's mode.

@@ -37,7 +37,8 @@ main title of a screen
 ## Content over chrome
 
 The information is the interface. It sits directly on the ground,
-grouped by space and by type, at most parted by a hairline; never by a
+grouped by space and by type; a hairline parts only the rows of data
+(a table's, a list's, a menu's groups); never by a
 card, a panel or a background shape around it. A tile is filled because
 its fill is information, its status, not a container around it
 ([tiles.md](tiles.md#no-cards)). A row is the control: nothing needs a
@@ -177,7 +178,7 @@ Rekta does not have, and how to leave a default well:
 | **What matters** | The one thing a screen is there for: a number, a state, a question, a short sentence. It is the biggest and clearest thing on the screen; the rest serves it or goes ([Decide what matters](#decide-what-matters)). |
 | **Chrome** | Whatever on a screen is not content: frames, bars, panels, borders, backgrounds and ornament around what the person came for. Rekta keeps only the chrome that lets the person act or find their way ([Content over chrome](#content-over-chrome)). |
 | **Box** | A drawn frame or a filled background whose only job is to enclose: a card, a boxed panel, a border around a word. Rekta groups by space and type and marks a control by its word and shape. A tile is no box: its fill is information. |
-| **Hairline** | A thin line (1px, `text-contrast-low`) that parts rows, sections or a surface's edge from what lies beside it. It is quiet on purpose: it parts, it does not frame. |
+| **Hairline** | A thin line (1px, `text-contrast-low`) that parts the rows of data: a table's, a list's, a menu's groups ([layout.md](layout.md#lines-only-where-they-structure-data)). It is quiet on purpose: it parts, it does not frame, and it is never the only edge of a control. |
 | **Shape** | A form that says something by itself: a tile's fill, a status square, a toggle's ink, the chosen segment's block, the focus ring. A shape carries a meaning or a state; a box only encloses. |
 | **Motion verb** | What a motion does, as one verb with one meaning: a pressed tile sinks, a place turns, a facet slides, a new row arrives, a tile peeks. Two motions that mean the same are one verb; a motion without a meaning has no verb and is left out ([Every motion means one thing](#every-motion-means-one-thing)). |
 | **Pull-in** | A page arriving from the side: its parts come in one after another in reading order, the title first, quick and braking hard at the end, like a train pulling into a station. Leaving is its mirror. It says: this page is arriving. |

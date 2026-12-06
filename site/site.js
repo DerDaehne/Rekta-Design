@@ -907,7 +907,7 @@
   function captureOf() {
     const c = (n) => tok.value(`--rk-${n}`);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480"><rect width="640" height="480" fill="${c('content-steel')}"/>`
-      + `<rect x="140" y="100" width="360" height="280" fill="${c('bg')}"/><rect x="140" y="100" width="360" height="44" fill="${c('surface-2')}"/>`
+      + `<rect x="140" y="100" width="360" height="280" fill="${c('bg')}"/><rect x="140" y="100" width="360" height="44" fill="${c('surface')}"/>`
       + `<rect x="172" y="176" width="200" height="18" fill="${c('text-primary')}"/><rect x="172" y="216" width="290" height="14" fill="${c('text-contrast-medium')}"/>`
       + `<rect x="172" y="246" width="250" height="14" fill="${c('text-contrast-medium')}"/><rect x="172" y="300" width="96" height="40" fill="${c('text-primary')}"/></svg>`;
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;

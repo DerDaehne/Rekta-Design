@@ -84,7 +84,7 @@ reach.
   and trend in words, not just a line).
 - **Contrast is checked, not assumed.** See [colour.md](colour.md) and
   `node scripts/build.mjs --check`, which fails the build when a text,
-  mark, focus or soft pair drops below its minimum (7:1 for text under
+  mark or focus pair drops below its minimum (7:1 for text under
   more contrast), when text on glass over white or black does, when
   text in a see-through window at the slight step does, when two
   statuses come closer than 0.09 (OKLab) under protanopia or deuteranopia, or
