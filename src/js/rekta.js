@@ -1184,12 +1184,10 @@ function pivotScale(strip) {
   void strip.offsetWidth;
   for (const el of titles) el.style.transition = '';
 }
+// Measured in layout, not on screen: a place that is turning in is rotated, and its titles' boxes on screen are narrower.
 function pivotFit(strip) {
-  const items = [...strip.querySelectorAll(':scope > a, :scope > button')];
-  if (!items.length) return;
-  const last = items[items.length - 1];
-  const right = strip.scrollLeft + last.getBoundingClientRect().right - strip.getBoundingClientRect().left;
-  strip.toggleAttribute('data-rk-fit', right <= strip.clientWidth + 1);
+  if (!strip.querySelector(':scope > a, :scope > button')) return;
+  strip.toggleAttribute('data-rk-fit', strip.scrollWidth <= strip.clientWidth + 1);
 }
 // A strip that does not fit glides by the active title's place in the order, not to it: the first title at the start,
 // the last at the end, those between in proportion, so the titles before the active one stay in reach. The active

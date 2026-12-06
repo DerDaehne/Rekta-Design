@@ -391,6 +391,12 @@ with a reason, and every rule with a reason of its own.
 
 ### Fixed
 
+- **A strip measured while its place turns in** (`rekta.js`): whether a
+  pivot or place strip fits was read from its titles' boxes on screen,
+  which are narrower while the place is rotated. A strip too long for
+  its window then counted as fitting and stopped gliding to the active
+  title after a way to another place and back. It is measured in layout
+  now.
 - A sideways section's clip cut the focus ring of a control flush with
   its leading edge (a tile, a row, a field, a button, a block). `.rk-sec`
   now leaves the ring's reach (6px, the ring's width plus the largest offset)
