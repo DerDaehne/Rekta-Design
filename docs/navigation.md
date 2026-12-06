@@ -305,7 +305,9 @@ picture icon, and its name, cut with an ellipsis), after the live state
 and before the product's commands.
 
 - **Order of start,** never re-sorted, never most-recently-used: like a
-  pivot, a fixed order says where each one is.
+  pivot, a fixed order says where each one is. A bar with little room
+  may show [a few, by last use](#a-few-running-things-by-last-use)
+  instead.
 - **The one in front** is marked as a place in the bar is: `text-primary`,
   and current to assistive technology (on the web `aria-current="true"`);
   the others in `text-contrast-high` (on glass
@@ -319,7 +321,8 @@ and before the product's commands.
   when the task ends, and its steps stay where the product keeps them.
 - **No groups per app** in the bar: two windows of one program are two
   controls, each with its own name. A product with many may group them in
-  a place of its own (an overview), not in the bar.
+  a place of its own (an overview), not in the bar. A few by last use
+  may name the program instead (below).
 - **They give way first:** when the bar is full, running things move into
   "more" before any command, the latest started first and the one in
   front last (`appbar()` does it); "more" lists them by name.
@@ -342,6 +345,44 @@ The words, in the languages Rekta ships its own words in
 |---|---|---|
 | Asks for attention | waiting | wartet |
 | Does not answer | not answering | antwortet nicht |
+
+### A few running things, by last use
+
+A bar with little room for running things (a desktop shell's bar that
+also holds a clock, the state words and the system's controls) may show
+only a few of them: the ones used last. The bar says so with
+`data-rk-runs="recent"`. This is a form of its own with its own reason,
+not a lapse of the order of start; the rest of "Running things in the
+bar" holds.
+
+- **At most three,** the one used last first (most often the one in
+  front); the next is the one a switch back would bring. With three, the bar is
+  the [recent stack](#the-recent-stack) left standing, and the hand
+  finds the one it just left in the same place every time; a fixed
+  order only pays when every running thing stands in the bar, which
+  here it cannot. The others are reached where all of them are (the
+  overview, the recent stack), never lost.
+- **On a switch the order changes,** and it is seen changing: the chosen
+  one glides to the front and the others make room ("Reordering",
+  [motion.md](motion.md)). Focus stays on the control that was chosen.
+  A running thing that drops out of the three leaves as a bar control
+  leaves; one that comes in arrives as one arrives.
+- **At the control in the middle.** Where the bar has a control in the
+  middle (a clock), the few stand as one group against its leading
+  edge, `space-xs` apart, and the state words keep the bar's leading
+  edge: what is running and what time it is are read in one glance, and
+  the group moves with the clock. Without a control in the middle they
+  stand after the live state, as above.
+- **The program may name it.** Each may show its program's icon and
+  name instead of its window's: three short names that do not change
+  under the person read at a glance, where a window's title changes as
+  they work. Two windows of one program then look alike in the bar, so
+  each still has its own name where it is read: the window's name is
+  its tooltip, and its accessible name is "‹program›, ‹window›", which
+  "more" lists too.
+- **They give way first,** as all running things do: the one used
+  longest ago first, the one in front last. The product keeps them in
+  their order of use, and `appbar()` gives way from the end.
 
 ### Go to
 
@@ -417,6 +458,16 @@ Its floating surface is centred on it ([states.md](states.md#floating-surfaces))
   trailing side (the controls after it, "more" last). Each side has half
   the bar less half the centred control; the centred control stands at
   the bar's centre and never moves into "more".
+- **It may step aside for running things.** A bar whose running things
+  need more than the leading side's half may let the centred control
+  give way, marked `data-rk-give="aside"`: before a running thing moves
+  into "more", the centred control leaves the centre towards the
+  trailing side, by as much room as that side leaves free. A clock is
+  glanced at, not aimed at: it is found by its shape a little off the
+  centre, while a running thing in "more" is a press further away. It
+  stays in the bar and never moves into "more", and it is back in the
+  centre as soon as there is room. It moves as the boxes around a
+  re-flow do ("Resize and re-flow", [motion.md](motion.md)).
 - **Each side gives its own way.** A side that does not fit gives its
   own controls away, the least important first: moving a control of the
   other side would not help. "more" ends the trailing side whichever

@@ -927,12 +927,42 @@
   let desk = deskStart();
   const bar = $('#screen-bar'), win = $('#win');
   const runOf = (id) => $(`.rk-ab-run[data-app="${id}"]`, bar);
+  const markRuns = () => {
+    const shown = desk.front && !desk.min.includes(desk.front) ? desk.front : null;
+    for (const b of $$('.rk-ab-run', bar)) { if (b.dataset.app === shown && desk.active) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+  };
+  // A running thing names its program; its window's name is its tooltip and part of what is read.
+  function runButton(id) {
+    const a = APPS[id], b = document.createElement('button');
+    b.type = 'button'; b.className = 'rk-ab rk-ab-run'; b.dataset.app = id;
+    b.setAttribute('aria-label', `${a.name}, ${a.title}`); b.dataset.rkTip = a.title;
+    b.append(appIcon(id), Object.assign(document.createElement('span'), { textContent: a.name }));
+    return b;
+  }
+  for (const b of $$('.rk-ab-run', bar)) b.replaceWith(runButton(b.dataset.app));
+  // The bar holds a few running things by last use (data-rk-runs="recent"): at most three, the one used last first.
+  // Those that drop out leave first; then the rest glide to their new order while a newcomer waits unseen, then it
+  // fades in.
+  let barSync = Promise.resolve();
+  const syncBar = () => (barSync = barSync.then(async () => {
+    const want = desk.used.filter((id) => desk.running.includes(id)).slice(0, 3);
+    const going = $$('.rk-ab-run', bar).filter((b) => !want.includes(b.dataset.app));
+    await Promise.all(going.map(async (b) => { const a = await Rekta.leave(b); b.remove(); if (a) a.cancel(); }));
+    const fresh = [], focused = document.activeElement;
+    await Rekta.reflow(bar, () => {
+      bar.prepend(...want.map((id) => runOf(id) || fresh[fresh.push(runButton(id)) - 1]));
+      if (focused.isConnected && bar.contains(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true });
+      fresh.forEach((b) => { b.style.opacity = '0'; });
+      markRuns(); screenBar.layout();
+    }, { size: false });
+    fresh.forEach((b) => { b.style.opacity = ''; Rekta.enter(b); });
+  }));
   // The window shows the program in front; the bar marks it; the desktop says so when nothing is open.
   function paintDesk() {
     const shown = desk.front && !desk.min.includes(desk.front) ? desk.front : null, a = shown && APPS[shown];
     win.hidden = !shown;
     $('#desk-empty').hidden = !!desk.running.length;
-    for (const b of $$('.rk-ab-run', bar)) { if (b.dataset.app === shown && desk.active) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+    markRuns();
     $('#win-bar').toggleAttribute('data-rk-inactive', !desk.active);
     if (a) {
       $('#win-name').replaceChildren(Object.assign(document.createElement('b'), { textContent: a.name })); $('#win-place').textContent = a.title;
@@ -960,19 +990,11 @@
     if (!grids.has(el)) grids.set(el, Rekta.grid(el)); else grids.get(el).refresh();
   }
   function toFront(id) {
-    if (!desk.running.includes(id)) {
-      desk.running.push(id);
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'rk-ab rk-ab-run'; b.dataset.app = id;
-      b.append(appIcon(id), Object.assign(document.createElement('span'), { textContent: APPS[id].name }));
-      const runs = $$('.rk-ab-run', bar);
-      if (runs.length) runs[runs.length - 1].after(b); else bar.prepend(b);
-      Rekta.enter(b);
-    }
+    if (!desk.running.includes(id)) desk.running.push(id);
     desk.min = desk.min.filter((x) => x !== id);
     desk.used = [id, ...desk.used.filter((x) => x !== id)];
     desk.front = id; desk.active = true;
-    paintDesk();
+    paintDesk(); syncBar();
   }
   const nextFront = () => desk.used.find((x) => desk.running.includes(x) && !desk.min.includes(x)) || null;
   // Choosing the program in front minimises it; choosing another brings it to the front.
@@ -985,12 +1007,11 @@
   $('#win-min').addEventListener('click', () => { desk.min.push(desk.front); desk.front = nextFront(); desk.active = !!desk.front; paintDesk(); });
   // Maximising and restoring re-arrange: the window grows or shrinks and its content fades back in (resize, re-flow).
   $('#win-max').addEventListener('click', () => Rekta.reflow($('#desk'), () => { desk.max = !desk.max; desk.active = true; paintDesk(); }, { items: [win] }));
-  $('#win-close').addEventListener('click', async () => {
-    const id = desk.front, b = runOf(id);
+  $('#win-close').addEventListener('click', () => {
+    const id = desk.front;
     desk.running = desk.running.filter((x) => x !== id); desk.used = desk.used.filter((x) => x !== id);
     desk.front = nextFront(); desk.active = !!desk.front;
-    paintDesk();
-    if (b) { const a = await Rekta.leave(b); b.remove(); if (a) a.cancel(); }
+    paintDesk(); syncBar();
   });
   // A press on the desktop makes the window inactive: its name steps back; a press on the window makes it active.
   $('#desk').addEventListener('pointerdown', (e) => {
@@ -1233,6 +1254,7 @@
   paintDesk();
   function resetSystem() {
     for (const b of $$('.rk-ab-run', bar)) if (!['notes', 'chat'].includes(b.dataset.app)) b.remove();
+    bar.prepend(...['notes', 'chat'].map((id) => runOf(id) || runButton(id)));
     desk = deskStart(); paintDesk();
     centre.innerHTML = CENTRE; pictures(centre); upload = 20; paintCentre();
     job = { run: 0, state: 'running' }; paintJob();

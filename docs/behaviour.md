@@ -206,6 +206,8 @@ them:
 | `data-rk-called` | a place (written by the page) | It is called up and left again many times an hour (a launcher): a change to or from it turns at half the pace (`turn`). |
 | `data-rk-carry` | an element inside a part that opens a place (written by the page) | The part's title: it travels into the new place's `.rk-title` instead of turning away, and back into the part ([motion.md](motion.md#place-change-in-detail)). |
 | `data-rk-align` | a control that opens a floating surface (written by the page) | `center`: the control stands in the middle of its container, and `place()` (so `menu()` and `combobox()`) centres the surface on it instead of starting at its leading edge. |
+| `data-rk-give` | the control in the middle of an app bar (written by the page) | `aside`: before a running thing moves into "more", it leaves the centre towards the trailing side by as much room as that side leaves free (`appbar()`, `docs/navigation.md`). |
+| `data-rk-runs` | the app bar (written by the page) | `recent`: it shows a few running things by last use, the one used last first; next to a control in the middle they stand as one group against its leading edge (`docs/navigation.md`). |
 | `aria-busy` | a `.rk-region` | Loading (`busy()`). |
 | `data-rk-select` | a list or table body | Its items are chosen by a press on the item itself (`select()`). |
 | `aria-selected` | an item of it | `true` when selected: the accent fill and the checkmark. |
@@ -1040,7 +1042,15 @@ Moves the app bar's controls that do not fit into the menu of `more` (a
   away; `data-rk-full` (`start`, `end`) names the sides that have.
 - **Running things** (`.rk-ab.rk-ab-run`, `aria-current="true"` on the
   one in front) move into "more" before any command, whatever its
-  priority: the latest started first, the one in front last.
+  priority: the latest started first, the one in front last. In a bar
+  marked `data-rk-runs="recent"` the page keeps them in their order of
+  use, so the one used longest ago goes first.
+- **Stepping aside.** A centred control marked `data-rk-give="aside"`
+  lends the leading side the room the trailing side leaves free, with
+  "more" counted, and leaves the centre towards the trailing side by as
+  much as the leading side then needs; only what still does not fit
+  moves into "more". To show it gliding, call `layout()` inside
+  `reflow()` around the change that sets it off.
 - **It lays itself out again** when the bar's width changes, when its
   children change (places a framework renders later), when a child
   grows or shrinks on its own (the live word a banner writes, a pinned
