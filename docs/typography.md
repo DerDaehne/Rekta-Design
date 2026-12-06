@@ -275,10 +275,11 @@ Four weights (`typography.weight.*`), each with one job:
 - **semibold (600)** for the one bold title per screen and for small UI
   words and labels.
 
-Bold (700) left the scale: nothing used it, and a fifth weight between
-"the one bold title" and everything else would blur what semibold
-means. `typography.weight.bold` stays for one release as a deprecated
-alias of `semibold`.
+Bold (700) left the scale: no rule of Rekta's asked for it, and a fifth
+weight between "the one bold title" and everything else would blur
+what semibold means. Text a platform makes bold by default (on the web
+`<b>` and `<strong>`) is semibold too. `typography.weight.bold`
+stays for one release as a deprecated alias of `semibold`.
 
 UI words (labels, nav entries, buttons) are set in lowercase as a
 visual signature distinguishing *interface* text from *content* text,

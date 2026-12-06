@@ -14,7 +14,7 @@ html, body { margin: 0; background: var(--rk-bg); color: var(--rk-text-primary);
 .rk-sec .group-label, .detail .group-label { margin-top: var(--rk-space-l); }
 .group-label + * { margin-top: var(--rk-space-xs) !important; }
 .tag-row { gap: var(--rk-space-s) var(--rk-space-l); }
-code { font-family: var(--rk-font-mono); font-size: 0.9em; }
+code { font-family: var(--rk-font-mono); }
 kbd.rk-key { font-family: inherit; }
 .light { font-weight: var(--rk-font-weight-light); }
 

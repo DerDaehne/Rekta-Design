@@ -46,15 +46,21 @@ with a reason, and every rule with a reason of its own.
   `rekta.hooks.json`. A native implementation multiplies instead of
   reading a second size.
 - **Weights:** four instead of five: light 300, regular 400, medium 500,
-  semibold 600. `typography.weight.bold` (700), which nothing of Rekta
-  used, is a deprecated alias of `semibold` for this release: text that
-  read it is drawn at 600.
+  semibold 600. `typography.weight.bold` (700), which no rule of
+  Rekta's asked for, is a deprecated alias of `semibold` for this
+  release: text that read it is drawn at 600. `<b>` and `<strong>`
+  inside `.rk`, which kept the browser's 700, are semibold too.
 - **`build.mjs --check`** holds the scale: exactly these sizes and
-  weights, a deprecated one an alias of one that stayed, `hero` twice
-  `title` and `display` twice `nav`, an inactive size its active size
-  times the scale, nothing under 12px, every `font-size` in
-  `rekta.css` a size token, and no deprecated token read by Rekta's
-  own stylesheet, script or showcase.
+  weights, a deprecated one the alias of exactly the one that took its
+  place (the list above), `hero` twice `title` and `display` twice
+  `nav`, an inactive size its active size times the scale, nothing
+  under 12px, every `font-size` and the pivot's active size in
+  `rekta.css` a size token, every `font-weight` a weight token, the
+  `font` shorthand only `inherit`, and no deprecated token read by
+  Rekta's own stylesheet, script, showcase or its generator. The smoke
+  test holds every text of the showcase at 12px or more and at one of
+  the four weights, and an inactive pivot title at the active size
+  times the scale.
 
 ### Changed
 
@@ -445,7 +451,9 @@ with a reason, and every rule with a reason of its own.
   which are narrower while the place is rotated. A strip too long for
   its window then counted as fitting and stopped gliding to the active
   title after a way to another place and back. It is measured in layout
-  now.
+  now. A strip whose last title ends inside its end space no longer
+  counts as fitting either: it glides by up to that space, so the last
+  title stands clear of it.
 - A sideways section's clip cut the focus ring of a control flush with
   its leading edge (a tile, a row, a field, a button, a block). `.rk-sec`
   now leaves the ring's reach (6px, the ring's width plus the largest offset)

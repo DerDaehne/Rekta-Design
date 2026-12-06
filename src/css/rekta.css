@@ -41,6 +41,7 @@
 .rk *, .rk *::before, .rk *::after { box-sizing: border-box; }
 .rk[hidden], .rk [hidden]:not([hidden="until-found"], [data-rk-reveal]) { display: none !important; }
 .rk :where(h1, h2, h3, p, ul, ol) { margin: 0; }
+.rk :where(b, strong) { font-weight: var(--rk-font-weight-semibold); }
 .rk :where(a) { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-thickness var(--rk-duration-short) var(--rk-ease-base); }
 .rk :focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
 /* The thin scrollbar (layout.md): every scroller asks for the native thin bar in text-contrast-low. The colour inherits from

@@ -611,7 +611,8 @@ const fp = await p.evaluate(async () => {
 });
 ok(fp[900].before.split(',').length === 1 && !fp[900].wide && fp[900].after === fp[900].before, 'in a narrow container the first paint and pivot() both show one facet', JSON.stringify(fp[900]));
 ok(fp[1400].before.split(',').length === 3 && fp[1400].wide && fp[1400].after === fp[1400].before, 'in a wide container the first paint lays the facets out where pivot() does', JSON.stringify(fp[1400]));
-// Geometry the docs fix: inactive pivot titles stand on the active one's baseline; a sparkline's line is 2px at any
+// Geometry the docs fix: inactive pivot titles stand on the active one's baseline, drawn at the active size × the pivot
+// scale (typography.scale.pivot); a sparkline's line is 2px at any
 // tile width; a status region spaces its kicker, figures and actions.
 const geo = await p.evaluate(async () => {
   const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -621,7 +622,7 @@ const geo = await p.evaluate(async () => {
     + '<div class="rk-tiles" style="width:600px">' + ['', 'rk-w2'].map((w) => `<div class="rk-tile ${w}"><span class="rk-stat"><b>1</b><span>x</span></span><svg class="rk-spark rk-spark--static" viewBox="0 0 200 28"><polyline points="1,14 199,14"/></svg></div>`).join('') + '</div>'
     + '<section class="rk-region rk-status-region" aria-label="job"><p class="rk-kicker">nightly build</p><div class="rk-figures"><span class="rk-stat"><b>412</b><span>tests run</span></span></div><p class="rk-actions"><button class="rk-btn">pause</button></p></section>';
   document.querySelector('.rk').append(host);
-  const pv = Rekta.pivot(host.querySelector('.rk-pivot')); await frames(); await frames();
+  const pv = Rekta.pivot(host.querySelector('.rk-pivot')); await frames(); await new Promise((r) => setTimeout(r, 500));
   const feet = [...host.querySelectorAll('[role=tab]')].map((t) => { const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0'; t.append(m); const b = m.getBoundingClientRect().bottom; m.remove(); return b; });
   const strokes = [...host.querySelectorAll('.rk-spark')].map((svg) => {
     const l = svg.querySelector('polyline'), k = svg.getScreenCTM().a, pt = svg.createSVGPoint(); pt.x = 100; let half = 0;
@@ -629,12 +630,14 @@ const geo = await p.evaluate(async () => {
     return { width: Math.round(svg.getBoundingClientRect().width), stroke: +(2 * half).toFixed(2) };
   });
   const region = host.querySelector('.rk-status-region'), mt = (s) => parseFloat(getComputedStyle(region.querySelector(s)).marginTop);
-  const out = { feet, scaled: host.querySelector('#gt-all').getBoundingClientRect().height < host.querySelector('#gt-questions').getBoundingClientRect().height, strokes,
+  const h = (id) => host.querySelector(id).getBoundingClientRect().height;
+  const out = { feet, ratio: h('#gt-all') / h('#gt-questions'), scale: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-pivot-scale')), strokes,
     region: { figures: mt('.rk-figures'), actions: mt('.rk-actions'), s: Rekta.tokens.px('--rk-space-s'), m: Rekta.tokens.px('--rk-space-m') } };
   pv.destroy(); host.remove();
   return out;
 });
-ok(geo.scaled && Math.max(...geo.feet) - Math.min(...geo.feet) <= 0.5, 'inactive pivot titles scale about the baseline: one baseline for all', JSON.stringify(geo.feet));
+ok(Math.max(...geo.feet) - Math.min(...geo.feet) <= 0.5, 'inactive pivot titles scale about the baseline: one baseline for all', JSON.stringify(geo.feet));
+ok(geo.scale > 0 && geo.scale < 1 && Math.abs(geo.ratio - geo.scale) < 0.01, 'an inactive pivot title is drawn at the active one\'s size × typography.scale.pivot', JSON.stringify(geo));
 ok(geo.strokes[1].width > geo.strokes[0].width * 1.8 && geo.strokes.every((s) => Math.abs(s.stroke - 2) <= 0.2), 'a sparkline\'s line is 2px on a 1 × 1 and a 2 × 1 tile', JSON.stringify(geo.strokes));
 ok(geo.region.figures === geo.region.s && geo.region.actions === geo.region.m, 'a status region: space-s from kicker to figures, space-m to the actions', JSON.stringify(geo.region));
 // Data that renders after the navigation: restore() waits for the boxes to appear and grow; a user scroll first wins.
@@ -1366,7 +1369,7 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   ok(lv3.chosen === 't-m-office' && !lv3.open && lv3.level && lv3.focus === 't-menu-btn', 'a choice in the level closes every level, focus back to the control', JSON.stringify(lv3));
   await p.evaluate(() => { window.tMenu.destroy(); document.querySelector('#t-menu').remove(); });
 
-  // A place called up turns at half the pace; the display step is twice nav-active, light, tabular.
+  // A place called up turns at half the pace; the display step is twice nav, light, tabular.
   const called = await p.evaluate(async () => {
     const make = (name) => { const m = document.createElement('main'); m.className = 'rk-place'; m.dataset.rkPlace = name; m.style.cssText = 'position:fixed;inset:0;background:var(--rk-bg);z-index:5'; m.innerHTML = '<h1 class="rk-title">A place</h1><div class="rk-tiles"><a class="rk-tile" href="#">one</a><a class="rk-tile" href="#">two</a></div>'; document.body.append(m); return m; };
     // The pace is read from the durations the turn gives its parts, which a busy runner does not stretch; a wall-clock
@@ -3343,8 +3346,8 @@ ok(await r.evaluate(async () => {
 await r.close();
 
 // The type scale (typography.md): the showcase lists the nine sizes in order and none that left; one thing takes the
-// hero size, twice the title, light, in primary text, inside its section; no text of the section is under 12px. Light
-// and dark, a phone and a desktop.
+// hero size, twice the title, light, in primary text, inside its section. No text of the page is under 12px, and every
+// text has one of the four weights. Light and dark, a phone and a desktop.
 for (const [w, h] of [[1440, 900], [375, 812]]) for (const scheme of ['light', 'dark']) {
   const t = await open({ viewport: { width: w, height: h }, colorScheme: scheme });
   await t.evaluate(() => document.querySelector('#typography').scrollIntoView({ block: 'start', behavior: 'instant' }));
@@ -3355,19 +3358,24 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const scheme of ['light', '
     const hero = [...document.querySelectorAll('.rk-hero')], s = hero[0] && getComputedStyle(hero[0]);
     const probe = document.createElement('p'); probe.className = 'rk-title'; probe.textContent = 'x'; hero[0]?.after(probe);
     const title = px(probe); probe.remove();
-    const texts = [...sec.querySelectorAll('*')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+    const textOf = (scope) => [...scope.querySelectorAll('*')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+    const texts = textOf(sec), all = textOf(document.body).filter((el) => !el.closest('script, style, template'));
+    const label = (el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''} "${el.textContent.trim().slice(0, 20)}"`;
+    const under = all.filter((el) => px(el) < 12).map((el) => `${label(el)} ${px(el)}px`);
+    const weights = all.filter((el) => !['300', '400', '500', '600'].includes(getComputedStyle(el).fontWeight)).map((el) => `${label(el)} ${getComputedStyle(el).fontWeight}`);
     const root = getComputedStyle(document.documentElement);
     return { rows, heroes: hero.length, hero: s && px(hero[0]), title, weight: s?.fontWeight, nums: s?.fontVariantNumeric, ink: s?.color,
       primary: (() => { const d = document.createElement('i'); d.style.color = 'var(--rk-text-primary)'; sec.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })(),
       fits: hero[0] && hero[0].getBoundingClientRect().right <= sec.getBoundingClientRect().right + 0.5 && hero[0].scrollWidth <= hero[0].clientWidth + 1,
-      smallest: Math.min(...texts.map(px)), biggest: Math.max(...texts.filter((el) => !el.closest('.scale')).map(px)), theme: root.colorScheme };
+      under, weights, smallest: Math.min(...texts.map(px)), biggest: Math.max(...texts.filter((el) => !el.closest('.scale')).map(px)), theme: root.colorScheme };
   });
   const tag = `${w}px ${scheme}`, names = type.rows.map((r) => r.name).join(' ');
   ok(names === 'meta small body sub lead title nav hero display', `${tag}: the showcase lists the nine sizes of the scale, in order, and none that left`, names);
   ok(type.rows.every((r, i) => i === 0 || r.size > type.rows[i - 1].size), `${tag}: each size of the scale is larger than the one before`, JSON.stringify(type.rows.map((r) => r.size)));
   ok(type.heroes === 1 && Math.abs(type.hero - 2 * type.title) < 0.5 && type.weight === '300' && type.nums === 'tabular-nums' && type.ink === type.primary, `${tag}: one thing takes the hero size: twice the title, light, tabular figures, primary text`, JSON.stringify(type));
   ok(type.fits && Math.abs(type.biggest - type.hero) < 0.01, `${tag}: the hero fits its section and is the largest text beside the scale`, JSON.stringify(type));
-  ok(type.smallest >= 12, `${tag}: no text of the typography section is under 12px`, String(type.smallest));
+  ok(type.smallest >= 12 && type.under.length === 0, `${tag}: no text of the page is under 12px`, type.under.slice(0, 8).join(', ') || String(type.smallest));
+  ok(type.weights.length === 0, `${tag}: every text of the page has one of the four weights (300, 400, 500, 600)`, type.weights.slice(0, 8).join(', '));
   await (await t.$('#typography')).screenshot({ path: join(shots, `typography-${w}-${scheme}.png`) });
   await t.close();
 }

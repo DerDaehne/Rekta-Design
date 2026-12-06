@@ -449,34 +449,72 @@ export function deprecatedTokens(tokens) {
   return out;
 }
 
-// The type scale (docs/typography.md): these sizes and weights and no others. One that left stays for one release as a
-// deprecated alias of one that stayed; an inactive title's size is its active size × typography.scale.pivot.
+// The type scale (docs/typography.md): these sizes and weights and no others.
 const TYPE_SIZES = ['meta', 'small', 'body', 'sub', 'lead', 'title', 'nav', 'hero', 'display'];
 const TYPE_WEIGHTS = ['light', 'regular', 'medium', 'semibold'];
+// A name that left stays for one release as a deprecated alias of exactly the one that took its place.
+const TYPE_LEFT = {
+  size: { xxs: 'meta', xs: 'small', s: 'body', m: 'sub', l: 'lead', xl: 'lead', group: 'lead', xxl: 'title', 'pivot-active': 'title', 'nav-active': 'nav' },
+  weight: { bold: 'semibold' },
+};
+// An inactive title's size that left is its active size × typography.scale.pivot.
+const TYPE_INACTIVE = { 'pivot-inactive': 'title', 'nav-inactive': 'nav' };
 const TYPE_MIN = 12;   // px: nothing is set smaller
+const tokenKeys = (node) => Object.keys(node).filter((k) => !k.startsWith('$'));
+const near = (x, y) => Math.abs(x - y) < 1e-9;
+const fluidTimes = (v, base, k) => near(v.min.value, base.min.value * k) && near(v.max.value, base.max.value * k) && near(v.viewport, base.viewport * k);
+
+function liveNames(ty, kind, want) {
+  const live = tokenKeys(ty[kind]).filter((k) => !ty[kind][k].$deprecated);
+  return live.join(' ') === want.join(' ') ? [] : [`typography.${kind} is ${live.join(', ')}; the scale is ${want.join(', ')} (docs/typography.md): a ${kind} that left carries $deprecated`];
+}
+function leftAliases(ty, kind) {
+  const problems = [], table = { ...TYPE_LEFT[kind], ...(kind === 'size' ? TYPE_INACTIVE : {}) };
+  const gone = tokenKeys(ty[kind]).filter((k) => ty[kind][k].$deprecated);
+  for (const k of gone) if (!(k in table)) problems.push(`typography.${kind}.${k} is deprecated, but scripts/build.mjs (TYPE_LEFT) does not say what took its place`);
+  for (const [k, to] of Object.entries(TYPE_LEFT[kind])) {
+    const v = ty[kind][k]?.$value, want = `{typography.${kind}.${to}}`;
+    if (!ty[kind][k]?.$deprecated) problems.push(`typography.${kind}.${k} left the scale: it stays for one release, deprecated`);
+    else if (v !== want) problems.push(`typography.${kind}.${k} is deprecated, so it is the alias ${want}, not ${JSON.stringify(v)}`);
+  }
+  return problems;
+}
+function inactiveSizes(ty) {
+  const problems = [];
+  for (const [k, active] of Object.entries(TYPE_INACTIVE)) {
+    const v = ty.size[k]?.$value;
+    if (!v || !fluidTimes(v, ty.size[active].$value, ty.scale.pivot.$value)) problems.push(`typography.size.${k} is not typography.size.${active} × typography.scale.pivot (min, max and viewport)`);
+  }
+  return problems;
+}
+// hero and display are derived, not chosen: twice title and twice nav at every width.
+function derivedSizes(ty) {
+  return [['hero', 'title'], ['display', 'nav']].filter(([big, base]) => !ty.size[big] || !ty.size[base] || !fluidTimes(ty.size[big].$value, ty.size[base].$value, 2))
+    .map(([big, base]) => `typography.size.${big} is not twice typography.size.${base} (min, max and viewport)`);
+}
+function sizeFloor(ty) {
+  const px = (v) => (typeof v === 'string' ? TYPE_MIN : v.min ? v.min.value : v.value);
+  return tokenKeys(ty.size).filter((k) => px(ty.size[k].$value) < TYPE_MIN).map((k) => `typography.size.${k} is ${px(ty.size[k].$value)}px: no size is under ${TYPE_MIN}px`);
+}
 export function typeScale(tokens) {
-  const problems = [], ty = tokens.typography;
-  const names = (node) => Object.keys(node).filter((k) => !k.startsWith('$'));
-  for (const [kind, want] of [['size', TYPE_SIZES], ['weight', TYPE_WEIGHTS]]) {
-    const live = names(ty[kind]).filter((k) => !ty[kind][k].$deprecated);
-    if (live.join(' ') !== want.join(' ')) problems.push(`typography.${kind} is ${live.join(', ')}; the scale is ${want.join(', ')} (docs/typography.md): a ${kind} that left carries $deprecated`);
-    for (const k of names(ty[kind]).filter((n) => ty[kind][n].$deprecated)) {
-      const v = ty[kind][k].$value, to = typeof v === 'string' ? (/^\{typography\.(\w+)\.([\w-]+)\}$/.exec(v) || []) : [];
-      const twin = { 'pivot-inactive': 'title', 'nav-inactive': 'nav' }[k];
-      if (kind === 'size' && twin && typeof v !== 'string') {
-        const a = ty.size[twin].$value, s = ty.scale.pivot.$value, near = (x, y) => Math.abs(x - y) < 1e-9;
-        if (!near(v.min.value, a.min.value * s) || !near(v.max.value, a.max.value * s) || !near(v.viewport, a.viewport * s)) problems.push(`typography.size.${k} is not typography.size.${twin} × typography.scale.pivot (min, max and viewport)`);
-      } else if (to[1] !== kind || !want.includes(to[2])) problems.push(`typography.${kind}.${k} is deprecated, so it is an alias of a ${kind} of the scale, not ${JSON.stringify(v)}`);
-    }
-  }
-  // hero and display are derived, not chosen: twice title and twice nav at every width.
-  for (const [big, base] of [['hero', 'title'], ['display', 'nav']]) {
-    const d = ty.size[big]?.$value, n = ty.size[base]?.$value;
-    if (!d || !n || d.min.value !== 2 * n.min.value || d.max.value !== 2 * n.max.value || Math.abs(d.viewport - 2 * n.viewport) > 1e-9) problems.push(`typography.size.${big} is not twice typography.size.${base} (min, max and viewport)`);
-  }
-  for (const k of names(ty.size)) {
-    const v = ty.size[k].$value, px = typeof v === 'string' ? TYPE_MIN : v.min ? v.min.value : v.value;
-    if (px < TYPE_MIN) problems.push(`typography.size.${k} is ${px}px: no size is under ${TYPE_MIN}px`);
+  const ty = tokens.typography;
+  return [...liveNames(ty, 'size', TYPE_SIZES), ...liveNames(ty, 'weight', TYPE_WEIGHTS), ...leftAliases(ty, 'size'), ...leftAliases(ty, 'weight'),
+    ...inactiveSizes(ty), ...derivedSizes(ty), ...sizeFloor(ty)];
+}
+
+// The stylesheet sets no size or weight of its own: a font-size reads a size token (the pivot scales the active one,
+// itself a size token), a weight a weight token, and the shorthand only inherits. The one literal is the field's floor
+// against a phone's zoom, above the smallest size.
+const TYPE_RULES = [
+  ['font-size', (v) => /^var\(--rk-font-size-[\w-]+\)$/.test(v) || ['var(--_rk-active)', 'calc(var(--_rk-active) * var(--rk-pivot-scale))', 'max(16px, 1rem)'].includes(v), 'a size is a typography.size token'],
+  ['--_rk-active', (v) => /^var\(--rk-font-size-[\w-]+\)$/.test(v), 'the active title\'s size is a typography.size token'],
+  ['font-weight', (v) => /^var\(--rk-font-weight-[\w-]+\)$/.test(v) || v === 'inherit', 'a weight is a typography.weight token'],
+  ['font', (v) => v === 'inherit', 'the shorthand only inherits: size and weight come from their tokens'],
+];
+export function stylesheetType(css) {
+  const plain = css.replace(/\/\*[\s\S]*?\*\//g, ''), problems = [];
+  for (const [prop, fine, why] of TYPE_RULES) {
+    for (const m of plain.matchAll(new RegExp(`(?:^|[\\s;{])${prop}\\s*:\\s*([^;}]+)`, 'g'))) if (!fine(m[1].trim())) problems.push(`rekta.css sets ${prop}: ${m[1].trim()}: ${why}`);
   }
   return problems;
 }
@@ -820,15 +858,10 @@ function check(tokens) {
   }
   problems.push(...typeScale(tokens));
   {
-    const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html'];
+    const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html', 'scripts/build-site.mjs'];
     problems.push(...deprecatedReads(tokens, Object.fromEntries(own.map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
   }
-  // The stylesheet sets no size of its own: a font-size reads a size token (the pivot scales one), and the one literal
-  // is the field's floor against a phone's zoom, above the smallest size.
-  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/font-size\s*:\s*([^;}]+)/g)) {
-    const v = m[1].trim();
-    if (!/^var\(--rk-font-size-[\w-]+\)$/.test(v) && !['var(--_rk-active)', 'calc(var(--_rk-active) * var(--rk-pivot-scale))', 'max(16px, 1rem)'].includes(v)) problems.push(`rekta.css sets font-size: ${v}: a size is a typography.size token`);
-  }
+  problems.push(...stylesheetType(css));
   // Every curve is a token: a CSS keyword curve (ease, ease-in, ease-out, ease-in-out) has no value a native
   // implementation could read.
   for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/[\s:,](ease(?:-in-out|-in|-out)?)(?=[\s;,)])/g)) problems.push(`rekta.css uses the keyword curve ${m[1]}: read a --rk-ease-* token`);
@@ -1259,6 +1292,7 @@ export function checkAll() {
     for (const known of ['README.md', 'docs/principles.md', 'src/css/rekta.css']) if (texts[known] === undefined) problems.push(`the own-reasons check does not read ${known}: git ls-files lists ${Object.keys(texts).length} files`);
     problems.push(...foreignReasons(texts), ...foreignReasonsSelfTest());
     const pages = Object.fromEntries(Object.entries(texts).filter(([f]) => f === 'README.md' || /^docs\/[^/]+\.md$/.test(f)));
+    for (const known of ['README.md', 'docs/principles.md', 'docs/typography.md', 'docs/layout.md']) if (pages[known] === undefined) problems.push(`the link check does not read ${known}: it reads ${Object.keys(pages).length} pages`);
     problems.push(...brokenAnchors(pages));
     const gone = brokenAnchors({ 'docs/a.md': '# One\n[x](b.md#two-words) [y](#one) [z](b.md#gone)\n[w](c.md#one)', 'docs/b.md': '## Two words\n## Two words' });
     if (gone.length !== 2 || !gone[0].startsWith('docs/a.md:2 links to b.md#gone') || !gone[1].startsWith('docs/a.md:3 links to c.md')) problems.push(`brokenAnchors does not find exactly the two planted links: ${gone.join(' | ') || 'none'}`);
