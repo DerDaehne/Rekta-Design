@@ -674,6 +674,31 @@
   }
   $('#ag-run').addEventListener('click', agentRun);
 
+  /* ---------- a run's timeline: an element of the page's own, built by docs/own-elements.md ---------- */
+  function runTimeline(strip) {
+    const segs = [...strip.querySelectorAll('.run-seg')];
+    const stop = (seg) => { for (const s of segs) s.tabIndex = s === seg ? 0 : -1; };
+    const show = (seg) => {
+      for (const s of [...segs, ...$('#run-log').children]) {
+        if (s.dataset.step === seg.dataset.step) s.setAttribute('aria-current', 'step'); else s.removeAttribute('aria-current');
+      }
+      const said = $('#run-said');
+      said.textContent = seg.dataset.said;
+      if (seg.dataset.status) said.dataset.status = seg.dataset.status; else delete said.dataset.status;
+      stop(seg);
+    };
+    strip.addEventListener('keydown', (e) => {
+      const at = segs.indexOf(document.activeElement), to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: segs.length - 1 }[e.key];
+      if (at < 0 || to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      const seg = segs[Math.max(0, Math.min(segs.length - 1, to))];
+      stop(seg); seg.focus();
+    });
+    strip.addEventListener('click', (e) => { const seg = e.target.closest('.run-seg'); if (seg) show(seg); });
+    show(segs[segs.length - 1]);
+  }
+  runTimeline($('#run-strip'));
+
   /* ---------- data: charts in ink and grey, meters, progress, the dots ---------- */
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const dayLabels = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return `${MON[d.getMonth()]} ${d.getDate()}`; });
