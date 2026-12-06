@@ -28,9 +28,10 @@ and strip what does not serve it. What stays is quieter and smaller;
 nothing stays only because there is room for it.
 
 Why: what stands alone is read first, and every part beside it takes
-some of that attention away. Where it shows: the one main title of a
-screen ([typography.md](typography.md#three-level-title-hierarchy)) and
-a tile sized by the importance of what it shows
+some of that attention away. Where it shows: the one thing that takes
+the hero size ([typography.md](typography.md#what-matters)), the one
+main title of a screen
+([typography.md](typography.md#three-level-title-hierarchy)) and a tile sized by the importance of what it shows
 ([tiles.md](tiles.md#full-colour-status-tiles)).
 
 ## Content over chrome

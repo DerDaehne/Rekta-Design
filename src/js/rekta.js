@@ -1155,11 +1155,9 @@ function stripWheel(e) {
 }
 
 // Pivot --------------------------------------------------------------------------------------------------------------
-// Inactive titles scale down from the active title's line box by the token ratio (pivot-inactive / pivot-active, or
-// nav-inactive / nav-active for rk-pivot--nav; the stylesheet names the inactive size in --_rk-inactive), measured in
-// the page so fluid sizes and window-size classes stay right. They scale about the baseline, so every title stands on
-// the active one's: the distance from the baseline to the line box's bottom (the face's descent and half the leading)
-// is measured too, in --_rk-base, the transform's origin.
+// Inactive titles scale down from the active title's line box by the pivot scale (the token --rk-pivot-scale). They
+// scale about the baseline, so every title stands on the active one's: the distance from the baseline to the line
+// box's bottom (the face's descent and half the leading) is measured in the page, in --_rk-base, the transform's origin.
 function pivotScale(strip) {
   if (!strip.getClientRects().length) return;
   // Measuring is not a change to show: from the stylesheet's measure-free sizes (font-size) to the scale the first time,
@@ -1167,14 +1165,7 @@ function pivotScale(strip) {
   const titles = [...strip.querySelectorAll(':scope > a, :scope > button')];
   for (const el of titles) el.style.transition = 'none';
   strip.setAttribute('data-rk-measured', '');
-  const probe = document.createElement('span');
-  probe.dataset.rkProbe = '';
-  probe.style.cssText = 'position:absolute;visibility:hidden;font-size:var(--_rk-inactive)';
-  strip.appendChild(probe);
   const item = strip.querySelector('a, button');
-  const inactive = parseFloat(getComputedStyle(probe).fontSize), active = item ? parseFloat(getComputedStyle(item).fontSize) : inactive;
-  probe.remove();
-  if (inactive && active) strip.style.setProperty('--rk-pivot-scale', (inactive / active).toFixed(3));
   if (item) {
     // A line in the title's font with an empty inline block on its baseline: the block's foot is the baseline.
     const line = document.createElement('span'), mark = document.createElement('span');
@@ -1208,7 +1199,7 @@ function pivotGlide(strip, item) {
   if (!item || strip.hasAttribute('data-rk-fit') || getComputedStyle(strip).flexDirection === 'column') return;
   const titles = [...strip.querySelectorAll(':scope > a, :scope > button')], i = titles.indexOf(item);
   if (i < 0) return;
-  const style = getComputedStyle(strip), s = parseFloat(style.getPropertyValue('--rk-pivot-scale')) || 0.6;
+  const style = getComputedStyle(strip), s = parseFloat(style.getPropertyValue('--rk-pivot-scale')) || 1;
   const gap = parseFloat(style.columnGap) || 0, padL = parseFloat(style.paddingLeft) || 0, padR = parseFloat(style.paddingRight) || 0;
   let x = 0, left = 0, width = 0, prev = 0;
   for (const t of titles) {
@@ -3988,7 +3979,7 @@ export function chart(el, opts = {}) {
     const all = o.series.flatMap((s) => s.values).filter((v) => Number.isFinite(v));
     const ticks = niceTicks(o.min !== undefined ? o.min : bars ? 0 : Math.min(...all), o.max !== undefined ? o.max : Math.max(...all));
     const lo = ticks[0], hi = ticks[ticks.length - 1];
-    const charW = (px('--rk-font-size-xs') || 12) * 0.62;
+    const charW = (px('--rk-font-size-small') || 12) * 0.62;
     const ends = !bars && o.series.length <= 4 && (W >= 480 || o.series.length < 2);
     const left = Math.ceil(Math.max(...ticks.map((t) => fmt(t).length)) * charW) + 10;
     const right = ends ? Math.ceil(Math.max(...o.series.map((s) => s.label.length)) * charW) + 14 : 8;

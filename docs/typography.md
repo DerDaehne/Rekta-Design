@@ -128,32 +128,116 @@ hint; any `.rk-hint` with it takes the field error's tone.
 ## Scale
 
 All sizes are tokens (`typography.size.*`); do not hand-roll pixel
-values. Two kinds of size token exist:
+values. There are nine, each with one job:
 
-- **Fixed** sizes (`xxs` 12px, `xs` 13px, `s` 15px — the body text size
-  — `m` 18px) for body copy, labels, and small UI text that should not
-  grow with the viewport.
-- **Fluid** sizes, expressed as CSS `clamp()` in the web build, for
-  anything that should scale gently with viewport width: `l`
-  (22–28px), `xl` (26–34px), `xxl` (30–44px), `group` (22–30px, section
-  headings), `title` (30–48px, the one bold main title),
-  `pivot-active`/`pivot-inactive` (20–42px) and `nav-active`/
-  `nav-inactive` (22–72px) for the two navigation levels described
-  above.
+| Size | px | Job |
+|---|---|---|
+| `meta` | 12 | Captions, metadata, key names, hex values (`.rk-meta`). The smallest: nothing is set under 12px. |
+| `small` | 13 | UI words and the quiet lines around content: kickers, facts, labels, hints, tags, tile words. |
+| `body` | 15 | Text to read: body copy, rows, controls. |
+| `sub` | 18 | A value or a word that stands out of body text without being a heading: a count on a tile. |
+| `lead` | 22–28 | Section and group headings (`.rk-group`), a status banner's state word. |
+| `title` | 30–48 | The one bold main title (`.rk-title`); light, a pivot's active facet; medium, a stat number. |
+| `nav` | 40–72 | The top-level navigation title: the place you are at. |
+| `hero` | 60–96 | The one thing that matters most on a screen ([What matters](#what-matters)). |
+| `display` | 80–144 | A time or a number read from across a room. |
 
-One fluid step stands above them: **`display`** (80–144px), exactly
-twice `nav-active` at every width (`--check` holds the two together).
-It is for a time or a number read from across a room: the clock of a
-lock screen, a wall display, a kiosk, an always-on clock. Light, in
-tabular figures (`.rk-display`; `RK_TEXT_DISPLAY` in rekta-core), so a
-clock's digits do not shift as they change. It takes the place of the
-screen's navigation title, not a fourth level; nothing read up close
-takes it, and a screen has one at most.
+Why so few: type creates the structure
+([principles.md](principles.md#type-creates-the-structure)), and a size
+only a little larger than its neighbour is not read as a level. Each
+step is far enough from the next that two sizes side by side are two
+levels. A screen that seems to need a size between two of these needs
+one level fewer.
+
+Two kinds of size token exist:
+
+- **Fixed** sizes (`meta`, `small`, `body`, `sub`) for body copy, labels
+  and small UI text that should not grow with the viewport.
+- **Fluid** sizes (`lead`, `title`, `nav`, `hero`, `display`), expressed
+  as CSS `clamp()` in the web build, for anything that should scale
+  gently with the width of the box that hosts the view.
+
+Three things are derived, not chosen, and `--check` holds each:
+
+- **An inactive title** of a pivot or a place strip is its active size
+  times `typography.scale.pivot` (0.6), scaled about the shared baseline
+  ([navigation.md](navigation.md#pivot)). The inactive sizes are no
+  tokens of their own: `title` and `nav` are the two navigation levels.
+- **`hero`** is twice `title` at every width.
+- **`display`** is twice `nav` at every width.
+
+**`display`** is for a time or a number read from across a room: the
+clock of a lock screen, a wall display, a kiosk, an always-on clock.
+Light, in tabular figures (`.rk-display`; `RK_TEXT_DISPLAY` in
+rekta-core), so a clock's digits do not shift as they change. It takes
+the place of the screen's navigation title, not a fourth level; nothing
+read up close takes it, and a screen has one at most.
 
 A platform without CSS `clamp()` (see [platforms.md](platforms.md))
 should interpolate the same min/preferred/max triple against its own
 window-width signal — the fluid token's three numbers are the contract,
 `clamp()` is just the web's way of expressing it.
+
+### Sizes that left the scale
+
+The scale had fourteen sizes; nine remain. A size that left stays for
+one release as a deprecated alias of the size that took its job, so
+nothing that reads it breaks at once: the token carries `$deprecated`,
+`rekta.tokens.json` lists it under `deprecated` with what to read
+instead, and `build.mjs --check` fails when Rekta's own stylesheet,
+script or showcase reads one.
+
+| Left | Read instead | Its value changes |
+|---|---|---|
+| `xxs` | `meta` | no |
+| `xs` | `small` | no |
+| `s` | `body` | no |
+| `m` | `sub` | no |
+| `l` | `lead` | no |
+| `xl` | `lead` | 26–34 → 22–28 |
+| `group` | `lead` | 22–30 → 22–28 |
+| `xxl` | `title` | 30–44 → 30–48 |
+| `pivot-active` | `title` | 28–42 → 30–48 |
+| `nav-active` | `nav` | no |
+| `pivot-inactive` | `title` × `scale.pivot` | 20–26 → 18–28.8 |
+| `nav-inactive` | `nav` × `scale.pivot` | 22–32 → 24–43.2 |
+
+## What matters
+
+Each screen is there for one thing above all
+([principles.md](principles.md#decide-what-matters)). That one thing
+takes the `hero` size (`.rk-hero`):
+
+- **What it is:** a number, a state word or a short sentence: the
+  reading a person came for ("4 min 12 s", "all sent", "3 wait for
+  you"). A sentence of more than a few words is body text, not a hero.
+- **How it is set:** light (300), in tabular figures, in primary text,
+  on the ground. It wraps and never shrinks to fit; a long word breaks.
+- **At most one per screen** (a place, a level of a panel, a sheet). A
+  second one takes the meaning from the first; a screen where nothing
+  stands above the rest has none, and no size is given out only because
+  there is room for it.
+- **What stands beside it is quiet:** a kicker above it that names it,
+  a fact line below it at most, as with a title
+  ([Three-level title hierarchy](#three-level-title-hierarchy)). It is
+  the largest thing on its screen: the navigation title and the main
+  title stay as they are and are smaller.
+- **Never beside a `display`:** a screen read from across a room has
+  its display, a screen read up close its hero.
+- **What does not take it:** a heading, a label, a navigation title, a
+  number that is one of several (those are stat numbers on tiles), or
+  anything set large for decoration.
+- **Status is not said by its colour.** A hero that reports a state
+  keeps primary text; the status stands beside it as a tag or on the
+  tile or banner that carries it ([colour.md](colour.md)).
+- **Assistive technology reads it as text, in order.** It is a heading
+  only where it also names the screen.
+
+```html
+<p class="rk-kicker">nightly import · this month</p>
+<p class="rk-hero">4 min 12 s</p>
+<p class="rk-facts">median of 30 runs · none failed</p>
+```
 
 ## The family
 
@@ -181,10 +265,21 @@ rekta-core draws Barlow for now ([platforms.md](platforms.md#what-rekta-core-doe
 
 ## Weight and case
 
-Five weights (`typography.weight.*`): light (300) for navigation titles,
-regular (400) for body text, medium (500) for numbers that should read
-as data (tabular figures), semibold (600) for the one bold title per
-screen and for small UI words/labels, bold (700) available but rarely
-used. UI words (labels, nav entries, buttons) are set in lowercase as a
+Four weights (`typography.weight.*`), each with one job:
+
+- **light (300)** for large type that names or shows: navigation
+  titles, the hero, the display, a status banner's state word;
+- **regular (400)** for text to read;
+- **medium (500)** for numbers that read as data, in tabular figures: a
+  stat number, a count, a value beside its meter;
+- **semibold (600)** for the one bold title per screen and for small UI
+  words and labels.
+
+Bold (700) left the scale: nothing used it, and a fifth weight between
+"the one bold title" and everything else would blur what semibold
+means. `typography.weight.bold` stays for one release as a deprecated
+alias of `semibold`.
+
+UI words (labels, nav entries, buttons) are set in lowercase as a
 visual signature distinguishing *interface* text from *content* text,
 which always keeps its own natural case.

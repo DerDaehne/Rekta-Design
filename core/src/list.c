@@ -6,7 +6,7 @@
    first cell) starts with them, typed within timing.type-ahead as one prefix; Space or Enter is a click; Ctrl+A
    selects all; Escape ends the mode. Included after widgets.c, whose status helpers it shares.
 
-   A table is a list with columns, as the web's .rk-table: a head that stays put (size-xs, semibold, text-high, a
+   A table is a list with columns, as the web's .rk-table: a head that stays put (size-small, semibold, text-high, a
    hairline below; a sorted column's head in the text colour with its triangle), cells from a callback in tabular
    figures, numbers to the right. A click on a sortable head sorts by it, ascending and then descending; the app sorts
    (it owns the rows) and the table draws again. A column's trailing edge in the head drags its width (48px at

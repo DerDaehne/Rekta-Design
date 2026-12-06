@@ -8,7 +8,6 @@
     "split-w": { "writtenBy": "the page, split()", "readBy": "The width of a split's list pane; the handle writes it while dragged." },
     "banner-h": { "writtenBy": "banner()", "readBy": "scroll-padding, the sticky strip, toasts without anchor positioning." },
     "pivot-h": { "writtenBy": "panorama()", "readBy": "scroll-padding under a sticky section strip." },
-    "pivot-scale": { "writtenBy": "pivot(), panorama()", "readBy": "The inactive pivot titles' scale." },
     "toast-left": { "writtenBy": "toaster(), or the page", "readBy": "What is left of a toast's undo window, 1 to 0: the countdown line along the toast's foot." },
     "scrollbar": { "writtenBy": "sheet()", "readBy": "The root's right padding while a sheet is open: the scrollbar's room, so nothing behind shifts." },
     "stage-top": { "writtenBy": "the page", "readBy": "Where a wide facet row starts below the fixed chrome and the place's title block; the row fills the height under it." },

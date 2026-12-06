@@ -20,7 +20,7 @@
    - Public hooks a page may set: --rk-i (build-in order of a tile, 0-3; higher goes with the fourth), --rk-sec-w (width of a panorama section),
      --rk-split-w (width of a split's list pane; rekta.js writes it while the handle is dragged), --rk-toast-left (what
      is left of a toast's undo window, 1 to 0; toaster() writes it).
-     Public hooks rekta.js writes and a page may read: --rk-banner-h, --rk-pivot-h, --rk-pivot-scale.
+     Public hooks rekta.js writes and a page may read: --rk-banner-h, --rk-pivot-h.
      Everything named --_rk-* is internal.
    - State that rekta.js writes lives in data-rk-* attributes (data-rk-pressed, data-rk-phase, data-rk-turn,
      data-rk-arriving, data-rk-fit, data-rk-state), never in classes, so a framework that owns className keeps it.
@@ -34,7 +34,7 @@
 /* Root ---------------------------------------------------------------------------------------------------------- */
 .rk {
   background: var(--rk-bg); color: var(--rk-text-primary); accent-color: var(--rk-text-primary);
-  font-family: var(--rk-font-sans); font-size: var(--rk-font-size-s); line-height: var(--rk-line-height-body);
+  font-family: var(--rk-font-sans); font-size: var(--rk-font-size-body); line-height: var(--rk-line-height-body);
   -webkit-text-size-adjust: 100%;
 }
 .rk *, .rk *::before, .rk *::after { box-sizing: border-box; }
@@ -53,14 +53,17 @@
 .rk-place { container: rk / inline-size; }
 
 /* Text roles ----------------------------------------------------------------------------------------------------- */
-.rk-kicker { font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); letter-spacing: 0.02em; }
+.rk-kicker { font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); letter-spacing: 0.02em; }
 .rk-title { font-size: var(--rk-font-size-title); font-weight: var(--rk-font-weight-semibold); line-height: var(--rk-line-height-title); }
-.rk-facts { font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); }
-.rk-group { font-size: var(--rk-font-size-group); font-weight: var(--rk-font-weight-regular); line-height: var(--rk-line-height-tight); }
-.rk-meta { font-size: var(--rk-font-size-xxs); color: var(--rk-text-contrast-high); font-variant-numeric: tabular-nums; }
-/* A time or a number read from across a room (a lock screen, a wall display): twice nav-active, light like every
+.rk-facts { font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
+.rk-group { font-size: var(--rk-font-size-lead); font-weight: var(--rk-font-weight-regular); line-height: var(--rk-line-height-tight); }
+.rk-meta { font-size: var(--rk-font-size-meta); color: var(--rk-text-contrast-high); font-variant-numeric: tabular-nums; }
+/* A time or a number read from across a room (a lock screen, a wall display): twice nav, light like every
    navigation title, in tabular figures so a clock's digits do not shift as they change (docs/typography.md). */
 .rk-display { font-size: var(--rk-font-size-display); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-title); font-variant-numeric: tabular-nums; }
+/* The one thing that matters most on a screen (a number, a state word, a short sentence): twice title, light, in
+   tabular figures; at most one per screen, and never beside a display (docs/typography.md, What matters). */
+.rk-hero { font-size: var(--rk-font-size-hero); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-title); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* Status: one rule per status; tiles, tags, sparklines, fields and the banner read these. An element without its own
    data-status does not inherit one: a neutral tag inside an info row stays neutral. */
@@ -108,7 +111,7 @@ img.rk-row-pic::after { content: ''; position: absolute; inset: 1px; background:
   padding: 12px; border: 0; border-radius: var(--rk-radius-tile);
   background-color: var(--_rk-fill, var(--rk-surface));
   background-image: linear-gradient(var(--_rk-tint, transparent), var(--_rk-tint, transparent));
-  color: var(--rk-text-primary); font: inherit; font-size: var(--rk-font-size-xs); line-height: var(--rk-line-height-compact); text-align: left; text-decoration: none;
+  color: var(--rk-text-primary); font: inherit; font-size: var(--rk-font-size-small); line-height: var(--rk-line-height-compact); text-align: left; text-decoration: none;
   transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base);
 }
 /* Build-in plays on arrival only (first paint, or a place a tile opened): a re-render never replays it. Each tile
@@ -122,11 +125,11 @@ img.rk-row-pic::after { content: ''; position: absolute; inset: 1px; background:
 }
 a.rk-tile, button.rk-tile { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; -webkit-user-drag: none; }
 .rk-tile:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
-.rk-tile-word { position: absolute; top: 10px; right: 12px; font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); }
-.rk-stat b { display: block; font-size: var(--rk-font-size-xxl); font-weight: var(--rk-font-weight-medium); font-variant-numeric: tabular-nums; line-height: 1; }
+.rk-tile-word { position: absolute; top: 10px; right: 12px; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); }
+.rk-stat b { display: block; font-size: var(--rk-font-size-title); font-weight: var(--rk-font-weight-medium); font-variant-numeric: tabular-nums; line-height: 1; }
 /* Figures outside a tile (a status region, docs/tiles.md): side by side, each its number over its words. */
 .rk-figures { display: flex; flex-wrap: wrap; gap: var(--rk-space-m) var(--rk-space-xl); margin: 0; }
-.rk-figures > .rk-stat > span { display: block; margin-top: var(--rk-space-xs); font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); }
+.rk-figures > .rk-stat > span { display: block; margin-top: var(--rk-space-xs); font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
 /* A status region (docs/tiles.md): kicker, figures, actions, with the rhythm of a section; the kicker stands over the
    figures as in a tile (space-s), not as over a sentence. Only this class sets it: lists and tables are regions too. */
 .rk-status-region > * + * { margin-top: var(--rk-space-m); }
@@ -137,7 +140,7 @@ a.rk-tile, button.rk-tile { cursor: pointer; touch-action: manipulation; -webkit
 .rk-clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .rk-tile-msg {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden;
-  font-size: var(--rk-font-size-s); line-height: var(--rk-line-height-compact);
+  font-size: var(--rk-font-size-body); line-height: var(--rk-line-height-compact);
 }
 .rk-w2 > .rk-tile-msg, .rk-w3 > .rk-tile-msg, .rk-w4 > .rk-tile-msg { -webkit-line-clamp: 6; line-clamp: 6; }   /* past it, an ellipsis; the whole sentence is still read */
 .rk-w2 { grid-column: span 2; }
@@ -149,7 +152,7 @@ a.rk-tile, button.rk-tile { cursor: pointer; touch-action: manipulation; -webkit
 .rk-tile--preview { grid-column: span 2; padding: 0; gap: 0; justify-content: stretch; overflow: hidden; }
 .rk-tile-preview { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .rk-tile-preview > * { display: block; width: 100%; height: 100%; object-fit: cover; }
-.rk-tile-foot { flex: none; display: flex; align-items: center; gap: var(--rk-space-s); padding: var(--rk-space-s) 12px; font-size: var(--rk-font-size-s); }
+.rk-tile-foot { flex: none; display: flex; align-items: center; gap: var(--rk-space-s); padding: var(--rk-space-s) 12px; font-size: var(--rk-font-size-body); }
 .rk-tile-foot > :last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The recent stack (docs/navigation.md): a switcher for running items, called up by a key, shows the most recently
    used ones as preview tiles side by side, two units high, in a dialog over the sheet's shading. The row scrolls
@@ -195,10 +198,10 @@ a.rk-tile, button.rk-tile { cursor: pointer; touch-action: manipulation; -webkit
 }
 .rk-launch > :is(.rk-picture, .rk-icon) { grid-area: icon; width: var(--rk-tile-icon); height: var(--rk-tile-icon); }
 .rk-launch.rk-h2 > :is(.rk-picture, .rk-icon) { width: var(--rk-tile-icon-large); height: var(--rk-tile-icon-large); }
-.rk-launch-count { grid-area: count; font-size: var(--rk-font-size-m); font-weight: var(--rk-font-weight-medium); font-variant-numeric: tabular-nums; line-height: 1; }
+.rk-launch-count { grid-area: count; font-size: var(--rk-font-size-sub); font-weight: var(--rk-font-weight-medium); font-variant-numeric: tabular-nums; line-height: 1; }
 .rk-launch-peek {
   grid-area: peek; align-self: end; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
-  font-size: var(--rk-font-size-s);
+  font-size: var(--rk-font-size-body);
 }
 .rk-launch:not(.rk-w2, .rk-w3, .rk-w4) > .rk-launch-peek { display: none; }
 .rk-launch-name { grid-area: name; align-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--rk-font-weight-semibold); }
@@ -250,20 +253,20 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 @keyframes rk-wipe { from { clip-path: inset(-2px 100% -2px -2px); } to { clip-path: inset(-2px); } }
 
 /* Pivot ---------------------------------------------------------------------------------------------------------- */
-/* Fixed order, active title large and light; inactive titles scale down from the same line box, so the strip's
-   height never depends on which title is active. Each title's hit area stays at least touch-target tall. */
+/* Fixed order, active title large and light; inactive titles scale down from the same line box by the pivot scale
+   (typography.scale.pivot), so the strip's height never depends on which title is active. Each title's hit area stays at least touch-target tall. */
 .rk-pivot {
-  --_rk-inactive: var(--rk-font-size-pivot-inactive);
+  --_rk-active: var(--rk-font-size-title);
   position: relative; display: flex; align-items: baseline; gap: var(--rk-space-l); min-height: var(--rk-touch-target);
   overflow-x: auto; overscroll-behavior-x: contain; white-space: nowrap; scrollbar-width: none; scroll-behavior: smooth;
 }
 .rk-pivot::-webkit-scrollbar { display: none; }
 .rk-pivot > a, .rk-pivot > button {
-  --_rk-s: var(--rk-pivot-scale, 0.6);
+  --_rk-s: var(--rk-pivot-scale);
   position: relative; padding: 0; border: 0; background: none; cursor: pointer;
   /* A button does not inherit these from the user agent; a product that sets its titles in lower case or spaced by
      CSS writes the strip the same way. */
-  font: inherit; text-transform: inherit; letter-spacing: inherit; font-size: var(--rk-font-size-pivot-active); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-nav);
+  font: inherit; text-transform: inherit; letter-spacing: inherit; font-size: var(--_rk-active); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-nav);
   color: var(--rk-text-contrast-medium); text-decoration: none;
   /* Every title scales about its baseline, so all of them share it (docs/navigation.md). rekta.js measures the face and
      writes the distance from the baseline to the line box's bottom to --_rk-base; until then the face's metrics
@@ -278,14 +281,13 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 .rk-pivot > a::after, .rk-pivot > button::after {
   content: ''; position: absolute; inset: auto 0 0; height: max(100%, calc(var(--rk-touch-target) / var(--_rk-s)));
 }
-.rk-pivot--nav { --_rk-inactive: var(--rk-font-size-nav-inactive); }
-.rk-pivot--nav > a, .rk-pivot--nav > button { font-size: var(--rk-font-size-nav-active); }
+.rk-pivot--nav { --_rk-active: var(--rk-font-size-nav); }
 .rk-pivot > [aria-current], .rk-pivot > [aria-selected='true'] { --_rk-s: 1; color: var(--rk-text-primary); }
-/* Until rekta.js has measured the titles (data-rk-measured), or without it: inactive titles take the smaller size as a
+/* Until rekta.js has measured the titles (data-rk-measured), or without it: inactive titles take the scaled size as a
    font-size instead of a scale, so every gap is space-l with nothing measured. Only the scale animates; the script
    switches to it when it measures. */
 .rk-pivot:not(.rk-pivot--side, [data-rk-measured]) > :is(a, button):not([aria-current], [aria-selected='true']) {
-  --_rk-s: 1; font-size: var(--_rk-inactive); transform: none; margin-inline-end: 0;
+  --_rk-s: 1; font-size: calc(var(--_rk-active) * var(--rk-pivot-scale)); transform: none; margin-inline-end: 0;
 }
 /* A strip whose titles all fit does not glide; its titles only change size. */
 /* Down the side (rk-pivot--side in an rk-side): the titles as a list beside the facets, as tabs are in a browser
@@ -294,7 +296,7 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 .rk-side { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--rk-space-xl); align-items: start; }
 .rk-pivot--side { flex-direction: column; align-items: flex-start; gap: var(--rk-space-xs); overflow: visible; padding-inline-end: var(--rk-space-m); }
 .rk-pivot--side > :is(a, button) {
-  --_rk-s: 1; --_rk-step: 0px; font-size: var(--rk-font-size-pivot-active); margin: 0; transform: translateX(var(--_rk-step));
+  --_rk-s: 1; --_rk-step: 0px; font-size: var(--rk-font-size-title); margin: 0; transform: translateX(var(--_rk-step));
   transition: transform var(--rk-duration-pivot-size) var(--rk-ease-in-out), color var(--rk-duration-pivot-size) var(--rk-ease-in-out);
 }
 .rk-pivot--side > :is([aria-current], [aria-selected='true']) { --_rk-step: var(--rk-space-m); }
@@ -364,7 +366,7 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 .rk-btn[aria-pressed='false'] { border-color: transparent; color: var(--rk-text-contrast-high); }
 .rk-btn[aria-pressed='true']:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: var(--rk-disabled); background-color: var(--rk-disabled); color: var(--rk-bg); }
 .rk-btn[aria-pressed] { justify-content: flex-start; text-align: start; }
-.rk-btn-state { display: block; font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-regular); line-height: var(--rk-line-height-compact); }
+.rk-btn-state { display: block; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-regular); line-height: var(--rk-line-height-compact); }
 .rk-btn-state[data-on]::before { content: attr(data-off); }
 .rk-btn[aria-pressed='true'] .rk-btn-state[data-on]::before { content: attr(data-on); }
 /* An icon-only button: square at the control's height (the row's, in a row), 44px under a coarse pointer whatever the
@@ -407,7 +409,7 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 /* Fields --------------------------------------------------------------------------------------------------------- */
 /* Label above, 1px control border, cause and remedy below. */
 .rk-field { display: flex; flex-direction: column; gap: var(--rk-space-xs); }
-.rk-label { font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); }
+.rk-label { font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); }
 .rk-input {
   min-height: var(--rk-control-height); width: 100%; padding: 0 12px; border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s);
   background: var(--rk-bg); color: var(--rk-text-primary); font: inherit;
@@ -424,7 +426,7 @@ textarea.rk-input { min-height: 88px; padding: 10px 12px; resize: vertical; }
 .rk :is([data-rk-select] > [aria-selected='true'], .rk-virtual-row[aria-selected='true'], .rk-tree [aria-selected='true'] > .rk-tree-row)::selection { background-color: var(--rk-on-accent); color: var(--rk-accent); }
 .rk-input:focus-visible { border-color: var(--rk-text-primary); outline: 2px solid var(--rk-focus); outline-offset: 2px; }
 .rk-input:is(:disabled, [aria-disabled='true']) { border-color: var(--rk-disabled); color: var(--rk-disabled); cursor: not-allowed; }
-.rk-hint { font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); }
+.rk-hint { font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
 .rk-field[data-status='error'] .rk-input { padding-inline: 11px; border: 2px solid var(--rk-status-error-full); }
 .rk-field[data-status='error'] .rk-hint, .rk-hint[data-status='error'] { color: var(--rk-text-primary); }
 .rk-field[data-status='error'] .rk-hint::before, .rk-hint[data-status='error']::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--_rk-mark); }
@@ -520,7 +522,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-stepper { display: inline-flex; align-items: stretch; }
 .rk-stepper > .rk-input { width: 5.5em; border-radius: 0; text-align: center; }
 .rk-stepper > [data-rk-step] {
-  flex: none; width: var(--rk-control-height); min-height: var(--rk-control-height); border: 1px solid var(--rk-text-contrast-medium); background: none; color: inherit; font: inherit; font-size: var(--rk-font-size-m); line-height: 1; cursor: pointer;
+  flex: none; width: var(--rk-control-height); min-height: var(--rk-control-height); border: 1px solid var(--rk-text-contrast-medium); background: none; color: inherit; font: inherit; font-size: var(--rk-font-size-sub); line-height: 1; cursor: pointer;
 }
 .rk-stepper > [data-rk-step]:first-child { border-right: 0; border-radius: var(--rk-radius-s) 0 0 var(--rk-radius-s); }
 .rk-stepper > [data-rk-step]:last-child { border-left: 0; border-radius: 0 var(--rk-radius-s) var(--rk-radius-s) 0; }
@@ -594,7 +596,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-tip {
   position: fixed; inset: auto; margin: 0; z-index: var(--rk-layer-float); max-width: min(20rem, calc(100vw - 2 * var(--rk-space-m)));
   padding: 4px var(--rk-space-s); border: 0; border-radius: var(--rk-radius-s); background: var(--rk-text-primary); color: var(--rk-bg);
-  font: inherit; font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); line-height: var(--rk-line-height-compact); pointer-events: none;
+  font: inherit; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); line-height: var(--rk-line-height-compact); pointer-events: none;
 }
 .rk-tip:is(:popover-open, [data-rk-open]) { animation: rk-float-in var(--rk-duration-float) var(--rk-ease-in) both; --_rk-from: 4px; }
 .rk-tip[data-rk-side='below'] { --_rk-from: -4px; }
@@ -671,26 +673,26 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-cell-error {
   animation: rk-float-in var(--rk-duration-float) var(--rk-ease-in) both; --_rk-from: -4px;
   position: absolute; left: 0; top: 100%; z-index: 3; width: max-content; max-width: 20rem; margin-top: 2px; padding: 4px var(--rk-space-s);
-  border-radius: var(--rk-radius-s); background: var(--rk-text-primary); color: var(--rk-bg); font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); white-space: normal;
+  border-radius: var(--rk-radius-s); background: var(--rk-text-primary); color: var(--rk-bg); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); white-space: normal;
 }
 .rk-cell-error::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--rk-status-error-tile); }
 
 /* Live: a region says how fresh it is (.rk-age); stale or offline, the line takes the waiting square and the word,
    and sparklines stop looking current. Held, it says so; waiting updates wait behind a quiet button. */
-.rk-age { font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); font-variant-numeric: tabular-nums; transition: color var(--rk-duration-short) var(--rk-ease-base); }
+.rk-age { font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); font-variant-numeric: tabular-nums; transition: color var(--rk-duration-short) var(--rk-ease-base); }
 [data-rk-live] [data-rk-value], [data-rk-live] .rk-spark { transition: color var(--rk-duration-short) var(--rk-ease-base), opacity var(--rk-duration-short) var(--rk-ease-base); }
 [data-rk-live='stale'] .rk-age, [data-rk-live='offline'] .rk-age { color: var(--rk-text-primary); font-weight: var(--rk-font-weight-semibold); }
 [data-rk-live='stale'] .rk-age::before, [data-rk-live='offline'] .rk-age::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--rk-status-warning-full); }
 [data-rk-live='stale'] .rk-spark, [data-rk-live='offline'] .rk-spark { opacity: 0.35; }
 [data-rk-live='stale'] [data-rk-value], [data-rk-live='offline'] [data-rk-value] { color: var(--rk-text-contrast-high); }
-.rk-live-more { animation: rk-arrive var(--rk-duration-short) var(--rk-ease-in) both; min-height: 0; padding: 2px var(--rk-space-s); font-size: var(--rk-font-size-xs); }
+.rk-live-more { animation: rk-arrive var(--rk-duration-short) var(--rk-ease-in) both; min-height: 0; padding: 2px var(--rk-space-s); font-size: var(--rk-font-size-small); }
 
 /* Data ---------------------------------------------------------------------------------------------------------- */
 /* Charts, in ink and grey: the first series text-primary, a second text-contrast-medium; the accent only for the point
    under the pointer. Hairline gridlines, 2px lines, square bar ends, every label in a text colour. */
 .rk-chart { position: relative; min-width: 0; }
 .rk-chart > * + * { margin-top: var(--rk-space-xs); }
-.rk-chart-svg { display: block; max-width: 100%; height: auto; overflow: visible; outline: none; font-size: var(--rk-font-size-xs); font-variant-numeric: tabular-nums; touch-action: pan-y; }
+.rk-chart-svg { display: block; max-width: 100%; height: auto; overflow: visible; outline: none; font-size: var(--rk-font-size-small); font-variant-numeric: tabular-nums; touch-action: pan-y; }
 .rk-chart-svg:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 4px; }
 .rk-chart-grid line { stroke: var(--rk-text-contrast-low); stroke-width: 1; shape-rendering: crispEdges; }
 .rk-chart-grid text { fill: var(--rk-text-contrast-high); }
@@ -710,7 +712,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-chart-cross { stroke: var(--rk-text-contrast-medium); stroke-width: 1; shape-rendering: crispEdges; }
 .rk-chart-dot { fill: var(--_rk-series); stroke: var(--rk-bg); stroke-width: 2; }
 .rk-chart-dot.rk-s0 { fill: var(--rk-accent); }
-.rk-legend { display: flex; flex-wrap: wrap; gap: var(--rk-space-xs) var(--rk-space-m); margin: 0; padding: 0; list-style: none; font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); }
+.rk-legend { display: flex; flex-wrap: wrap; gap: var(--rk-space-xs) var(--rk-space-m); margin: 0; padding: 0; list-style: none; font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
 .rk-legend > li { display: inline-flex; align-items: center; gap: 6px; }
 .rk-legend i { flex: none; background: var(--_rk-series); }
 /* A product's domain colour code (docs/data.md): series.code N draws in --rk-series-N, ink until the product sets it.
@@ -727,7 +729,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-chart-dot[data-rk-code], .rk-bar[data-rk-code][data-rk-hot] { fill: var(--_rk-series); }
 .rk-key-line { width: 14px; height: 2px; }
 .rk-key-box { width: 10px; height: 10px; }
-.rk-chart-table > summary { width: max-content; font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); cursor: pointer; }
+.rk-chart-table > summary { width: max-content; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); cursor: pointer; }
 .rk-chart-table > table { margin-top: var(--rk-space-xs); }
 
 /* Meter: a quantity against its whole. A 6px hairline-grey track; the fill in ink, or in a status's full colour
@@ -742,8 +744,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    code colour (docs/data.md). */
 .rk-shares { display: flex; gap: 2px; height: var(--rk-space-s); max-width: calc(3 * var(--rk-tile-unit) + 2 * var(--rk-space-s)); }
 .rk-shares > * { flex: var(--rk-v, 1) 1 0; min-width: 2px; background: var(--_rk-series, var(--rk-text-primary)); }
-.rk-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rk-space-s); margin-bottom: var(--rk-space-xs); font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); }
-.rk-meter-head > b { font-size: var(--rk-font-size-s); font-weight: var(--rk-font-weight-medium); font-variant-numeric: tabular-nums; color: var(--rk-text-primary); }
+.rk-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--rk-space-s); margin-bottom: var(--rk-space-xs); font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
+.rk-meter-head > b { font-size: var(--rk-font-size-body); font-weight: var(--rk-font-weight-medium); font-variant-numeric: tabular-nums; color: var(--rk-text-primary); }
 
 /* Progress dots, for a short wait that blocks the screen (the first load, applying a change): five
    small squares fly in from the leading edge, bunch up slowly through the middle and speed off, one after another
@@ -784,7 +786,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    the window's own buttons keep their room (titlebar-area-*). The app's name, then the place's name, light. */
 .rk-titlebar {
   display: none; align-items: center; gap: var(--rk-space-s); height: env(titlebar-area-height, 36px); padding: 0 var(--rk-space-s);
-  background: var(--rk-bg); border-bottom: 1px solid var(--rk-text-contrast-low); font-size: var(--rk-font-size-xs); white-space: nowrap; user-select: none;
+  background: var(--rk-bg); border-bottom: 1px solid var(--rk-text-contrast-low); font-size: var(--rk-font-size-small); white-space: nowrap; user-select: none;
   -webkit-app-region: drag; app-region: drag;
 }
 .rk-titlebar :is(a, button, input, select, [tabindex]) { -webkit-app-region: no-drag; app-region: no-drag; }
@@ -811,7 +813,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 @media (pointer: coarse) { .rk-input { font-size: max(16px, 1rem); } }
 
 /* Tags: a status square and a lowercase word, on the ground; soft adds a tint for running text. */
-.rk-tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); line-height: var(--rk-line-height-compact); color: var(--rk-text-primary); white-space: nowrap; }
+.rk-tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); line-height: var(--rk-line-height-compact); color: var(--rk-text-primary); white-space: nowrap; }
 .rk-tag::before { content: ''; flex: none; width: 8px; height: 8px; background: var(--_rk-mark, var(--rk-text-contrast-medium)); }
 .rk-tag--soft { padding: 2px var(--rk-space-s); border-radius: var(--rk-radius-s); background: var(--_rk-soft, var(--rk-surface)); }
 
@@ -826,7 +828,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-ab {
   display: inline-flex; flex: none; align-items: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 10px;
   border: 0; border-radius: var(--rk-radius-s); background: none; color: inherit; cursor: pointer;
-  font: inherit; font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold);
+  font: inherit; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold);
   transition: background-color var(--rk-duration-short) var(--rk-ease-base);
 }
 /* A control whose surface is open (its menu, a month, a side panel: docs/navigation.md) holds the press tint until
@@ -847,7 +849,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-appbar > .rk-ab-run:not(:has(~ .rk-ab-run)) { margin-inline-end: auto; }
 .rk-appbar > .rk-ab-status:has(~ .rk-ab-run) { margin-inline-end: 0; }
 .rk-ab[data-rk-overflow] { display: none; }
-.rk-ab-status { display: inline-flex; flex: none; align-items: center; gap: var(--rk-space-s); margin-inline-end: auto; font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); white-space: nowrap; }
+.rk-ab-status { display: inline-flex; flex: none; align-items: center; gap: var(--rk-space-s); margin-inline-end: auto; font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); white-space: nowrap; }
 /* The middle, between the live state and the controls: the product's own short line (a mode, a count). It takes the
    room the controls leave and gives it up first: it cuts its text before any control moves into "more", and is gone
    while "more" shows. Several parts (a state and its key hint) stand in a row, space-s apart, and the last is cut.
@@ -855,7 +857,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    the controls make room for it instead. */
 .rk-ab-mid {
   flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high);
+  font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high);
 }
 .rk-ab-mid:has(> *) { display: inline-flex; align-items: baseline; gap: var(--rk-space-s); }
 .rk-ab-mid > * { flex: none; }
@@ -930,7 +932,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-table :is(th, td) { padding: var(--rk-space-xs) var(--rk-space-s); text-align: left; vertical-align: middle; }
 .rk-table thead th {
   position: sticky; top: 0; z-index: 1; padding-block: var(--rk-space-s); background: var(--rk-bg); border-bottom: 1px solid var(--rk-text-contrast-low);
-  font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); white-space: nowrap;
+  font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); white-space: nowrap;
 }
 .rk-table thead th:is([aria-sort='ascending'], [aria-sort='descending']) { color: var(--rk-text-primary); }
 .rk-table tbody tr { border-top: 1px solid var(--rk-text-contrast-low); }
@@ -1007,7 +1009,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 /* The bar stays and changes its commands: the selection's slide up into it, its own come back the same way. */
 .rk-appbar[data-rk-selecting] > .rk-ab-selection, .rk-appbar[data-rk-unselecting] > :not(.rk-ab-selection) { animation: rk-ab-in var(--rk-duration-short) var(--rk-ease-in) both; }
 @keyframes rk-ab-in { from { opacity: 0; transform: translateY(12px); } }
-.rk-ab-count { margin-right: auto; font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); white-space: nowrap; }
+.rk-ab-count { margin-right: auto; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); white-space: nowrap; }
 
 /* Split ---------------------------------------------------------------------------------------------------------- */
 /* A list and the detail of its current item. Sideways, side by side: each pane scrolls itself, divided by a hairline
@@ -1022,7 +1024,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    the same (rk_month). */
 .rk-month { border-collapse: collapse; table-layout: fixed; width: calc(7 * var(--rk-day-cell)); font-variant-numeric: tabular-nums; }
 .rk-month caption { height: var(--rk-control-height); line-height: var(--rk-control-height); font-weight: var(--rk-font-weight-semibold); text-align: center; }
-.rk-month th { padding: 0 0 var(--rk-space-xs); font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); text-align: center; }
+.rk-month th { padding: 0 0 var(--rk-space-xs); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); text-align: center; }
 .rk-month td { width: var(--rk-day-cell); height: var(--rk-day-cell); padding: 0; text-align: center; }
 .rk-month td[aria-current='date'] { outline: 1px solid currentColor; outline-offset: -3px; }
 /* Floating surfaces ---------------------------------------------------------------------------------------------- */
@@ -1032,7 +1034,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   position: fixed; inset: auto; margin: 0; z-index: var(--rk-layer-float);
   min-width: 12rem; max-width: min(24rem, calc(100vw - 2 * var(--rk-space-m))); max-height: min(24rem, 60dvh); overflow-y: auto; overscroll-behavior: contain;
   padding: var(--rk-space-xs) 0; border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s);
-  background: var(--rk-bg); color: var(--rk-text-primary); font: inherit; font-size: var(--rk-font-size-s); line-height: var(--rk-line-height-compact);
+  background: var(--rk-bg); color: var(--rk-text-primary); font: inherit; font-size: var(--rk-font-size-body); line-height: var(--rk-line-height-compact);
 }
 .rk-float:is(:popover-open, [data-rk-open]) { animation: rk-float-in var(--rk-duration-float) var(--rk-ease-in) both; }
 .rk-float[data-rk-side='above'] { --_rk-from: 4px; }
@@ -1046,7 +1048,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-menu-item[aria-disabled='true'] { color: var(--rk-disabled); cursor: not-allowed; }
 .rk-menu-item[role='menuitemcheckbox']::before, .rk-menu-item[role='menuitemradio']::before { content: ''; flex: none; width: 10px; height: 10px; border: 1px solid currentColor; }
 .rk-menu-item[aria-checked='true']::before { background: currentColor; }
-.rk-menu-key { margin-left: auto; padding-left: var(--rk-space-l); font-size: var(--rk-font-size-xxs); color: var(--rk-text-contrast-high); }
+.rk-menu-key { margin-left: auto; padding-left: var(--rk-space-l); font-size: var(--rk-font-size-meta); color: var(--rk-text-contrast-high); }
 /* An icon per item (docs/states.md): at the start, after a choice's square, space-s before the words. Once one item
    of a list has one, the others keep its room, so every row's words start at one edge. */
 .rk-menu-item > .rk-icon { color: inherit; }
@@ -1080,15 +1082,15 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-palette [role='option'][aria-selected='true'] { outline: 2px solid var(--rk-focus); outline-offset: -2px; background-color: var(--rk-hover); }
 .rk-palette-empty { margin: 0 var(--rk-space-m); }
 /* A key, as on the keyboard: in hints, the palette and the shortcut list. */
-.rk-key { display: inline-block; min-width: 1.6em; padding: 0 4px; border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s); font-size: var(--rk-font-size-xxs); font-weight: var(--rk-font-weight-semibold); line-height: 1.5; text-align: center; color: var(--rk-text-primary); white-space: nowrap; }
-.rk-menu-label { padding: var(--rk-space-s) var(--rk-space-m) var(--rk-space-xs); font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); }
+.rk-key { display: inline-block; min-width: 1.6em; padding: 0 4px; border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s); font-size: var(--rk-font-size-meta); font-weight: var(--rk-font-weight-semibold); line-height: 1.5; text-align: center; color: var(--rk-text-primary); white-space: nowrap; }
+.rk-menu-label { padding: var(--rk-space-s) var(--rk-space-m) var(--rk-space-xs); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); }
 
 /* Crumb: the way up from a place to its parent, first in the place's header. It is a link to the parent's address
    with data-rk-back: rekta.js goes back when the parent is the place below, else forward to it. The sideways
    window has no back in the app bar, so every place below the top has a crumb. */
 .rk-crumb {
   display: inline-flex; align-items: center; gap: var(--rk-space-xs); min-height: var(--rk-control-height);
-  color: var(--rk-text-contrast-high); font-size: var(--rk-font-size-xs); font-weight: var(--rk-font-weight-semibold); text-decoration: none;
+  color: var(--rk-text-contrast-high); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); text-decoration: none;
   transition: color var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-crumb svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
@@ -1188,8 +1190,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   position: sticky; top: var(--rk-banner-h, 0px); z-index: var(--rk-layer-sticky);
   padding-inline: var(--rk-space-m); background: var(--rk-bg); border-bottom: 1px solid var(--rk-text-contrast-low);
 }
-.rk-place > .rk-pivot--nav { --_rk-inactive: var(--rk-font-size-pivot-inactive); }
-.rk-place > .rk-pivot--nav > :is(a, button) { font-size: var(--rk-font-size-pivot-active); }
+.rk-place > .rk-pivot--nav { --_rk-active: var(--rk-font-size-title); }
 
 /* Feedback: toast and status banner ------------------------------------------------------------------------------ */
 /* An event is ink and leaves; a state is a tile and stays.
@@ -1305,8 +1306,8 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 .rk-banner-live { flex: 1 1 calc(3 * var(--rk-tile-unit) + 2 * var(--rk-space-s)); min-width: 0; }
 .rk-banner-live > * { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--rk-space-s); }
 .rk-banner-head { flex: none; min-width: var(--rk-tile-unit); }
-.rk-banner-word { display: block; font-size: var(--rk-font-size-l); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-tight); }
-.rk-banner-time { display: block; margin-top: var(--rk-space-xs); font-size: var(--rk-font-size-xs); font-variant-numeric: tabular-nums; }
+.rk-banner-word { display: block; font-size: var(--rk-font-size-lead); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-tight); }
+.rk-banner-time { display: block; margin-top: var(--rk-space-xs); font-size: var(--rk-font-size-small); font-variant-numeric: tabular-nums; }
 .rk-banner-msg { flex: 1 1 calc(2 * var(--rk-tile-unit) + var(--rk-space-s)); max-width: calc(4 * var(--rk-tile-unit) + 3 * var(--rk-space-s)); text-wrap: pretty; }
 .rk-banner[data-status] :focus-visible { outline-color: currentColor; }
 @keyframes rk-banner-in { from { opacity: 0; transform: translateY(-8px); } }
@@ -1442,7 +1443,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-side { grid-template-columns: minmax(0, 1fr); row-gap: var(--rk-space-m); }
   .rk-pivot--side { flex-direction: row; align-items: baseline; gap: var(--rk-space-l); overflow-x: auto; padding-inline-end: 0; }
   .rk-pivot--side > :is(a, button) {
-    --_rk-s: var(--rk-pivot-scale, 0.6); transform: scale(var(--_rk-s)); margin-inline-end: calc(var(--_rk-w, 0px) * (var(--_rk-s) - 1));
+    --_rk-s: var(--rk-pivot-scale); transform: scale(var(--_rk-s)); margin-inline-end: calc(var(--_rk-w, 0px) * (var(--_rk-s) - 1));
     transition: transform var(--rk-duration-pivot-size) var(--rk-ease-in-out), margin-inline-end var(--rk-duration-pivot-size) var(--rk-ease-in-out), color var(--rk-duration-short) var(--rk-ease-base);
   }
   .rk-pivot--side > :is([aria-current], [aria-selected='true']) { --_rk-s: 1; }
@@ -1453,7 +1454,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-banner-head { min-width: 0; }
   .rk-banner-msg { flex: 1 1 0; min-width: 0; }
   .rk-pivot--side:not([data-rk-measured]) > :is(a, button):not([aria-current], [aria-selected='true']) {
-    --_rk-s: 1; font-size: var(--_rk-inactive); transform: none; margin-inline-end: 0;
+    --_rk-s: 1; font-size: calc(var(--_rk-active) * var(--rk-pivot-scale)); transform: none; margin-inline-end: 0;
   }
   .rk-toasts { --_rk-from: 12px; --_rk-edge: calc(100% + var(--rk-appbar-height) + env(safe-area-inset-bottom) + var(--rk-space-s)); inset: auto 0 calc(var(--rk-appbar-height) + env(safe-area-inset-bottom) + var(--rk-space-s)); top: auto; }
   @supports (anchor-name: --a) { .rk-toasts { top: auto; } }
@@ -1484,14 +1485,14 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-ab-places { display: flex; flex: 1 1 auto; min-width: 0; align-self: stretch; }
   .rk-ab-places > .rk-ab {
     flex: 1 1 0; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; padding: 0 2px;
-    font-size: var(--rk-font-size-xxs); font-weight: var(--rk-font-weight-semibold); text-decoration: none;
+    font-size: var(--rk-font-size-meta); font-weight: var(--rk-font-weight-semibold); text-decoration: none;
   }
   /* A place's own colours are for one that can act; a disabled place keeps the disabled colour, current or not. */
   .rk-ab-places > .rk-ab:not([aria-disabled='true'], :disabled) { color: var(--rk-text-contrast-high); }
   .rk-ab-places > .rk-ab > :not(svg) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .rk-ab-places > .rk-ab[aria-current]:not([aria-disabled='true'], :disabled) { color: var(--rk-text-primary); }
-  .rk-appbar:has(> .rk-ab-places) > .rk-ab-status { flex-direction: column; justify-content: center; gap: 4px; min-width: 48px; margin-inline-end: 0; font-size: var(--rk-font-size-xxs); }
-  .rk-appbar:has(> .rk-ab-places) > .rk-ab-more { flex-direction: column; justify-content: center; gap: 2px; font-size: var(--rk-font-size-xxs); }
+  .rk-appbar:has(> .rk-ab-places) > .rk-ab-status { flex-direction: column; justify-content: center; gap: 4px; min-width: 48px; margin-inline-end: 0; font-size: var(--rk-font-size-meta); }
+  .rk-appbar:has(> .rk-ab-places) > .rk-ab-more { flex-direction: column; justify-content: center; gap: 2px; font-size: var(--rk-font-size-meta); }
   .rk-appbar[data-rk-selecting] > .rk-ab-places { display: none; }
 }
 /* While the bar holds the places, appbar() writes data-rk-places on it and on the root: the places' top strip would
@@ -1502,7 +1503,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 :root[data-rk-places] .rk-place-name {
   position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
   margin: 0; padding: var(--rk-space-s) var(--rk-space-m) 0;
-  font-size: var(--rk-font-size-pivot-active); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-nav);
+  font-size: var(--rk-font-size-title); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-nav);
 }
 /* Narrow place: table rows stack. Check (if any), main cell and status on the first line, the other cells as
    "label value" below, labelled from data-label (rekta.js fills it from the head). The head becomes a row of sort
@@ -1522,7 +1523,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-table tbody th { order: 1; flex: 1 1 0; min-width: 50%; }
   .rk-table tbody td:has(> .rk-tag) { order: 2; margin-left: auto; }
   .rk-table tbody tr::before { content: ''; order: 3; flex: 0 0 100%; }
-  .rk-table tbody td:not(.rk-check):not(:has(> .rk-tag)) { order: 4; font-size: var(--rk-font-size-xs); color: var(--rk-text-contrast-high); text-align: left; }
+  .rk-table tbody td:not(.rk-check):not(:has(> .rk-tag)) { order: 4; font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); text-align: left; }
   .rk-table tbody td[data-label]:not(.rk-check):not(:has(> .rk-tag))::before { content: attr(data-label) ' '; color: var(--rk-text-contrast-medium); }
 }
 
@@ -1552,8 +1553,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
     .rk-panorama-end { flex: 0 0 max(0px, calc(100% - var(--rk-sec-w, calc(3 * var(--rk-tile-unit) + 2 * var(--rk-space-s) + 2 * var(--rk-space-xl))) - var(--_rk-sec-gap, var(--rk-space-xl)))); }
     .rk-panorama[data-rk-fit] > .rk-panorama-end { display: none; }
     .rk-place > .rk-pivot { position: static; padding-inline: var(--rk-space-xl); background: none; border-bottom: 0; }
-    .rk-place > .rk-pivot--nav { --_rk-inactive: var(--rk-font-size-nav-inactive); }
-    .rk-place > .rk-pivot--nav > :is(a, button) { font-size: var(--rk-font-size-nav-active); }
+    .rk-place > .rk-pivot--nav { --_rk-active: var(--rk-font-size-nav); }
     .rk-split {
       display: grid; min-height: 0;
       grid-template-columns: minmax(var(--rk-pane-min), var(--rk-split-w, calc(4 * var(--rk-tile-unit) + 3 * var(--rk-space-s)))) 1px minmax(var(--rk-pane-min), 1fr);

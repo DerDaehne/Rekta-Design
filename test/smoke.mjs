@@ -1384,12 +1384,12 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
     const p1 = Rekta.turn.enter(plain), dPlain = dur(plain); await p1; plain.remove();
     const p2 = Rekta.turn.enter(a), byAttr = dur(a) / dPlain; await p2; a.remove();
     const d = document.createElement('p'); d.className = 'rk-display'; d.textContent = '12:45'; document.querySelector('.rk-place:not([hidden])').append(d);
-    const s = getComputedStyle(d), r = { full, half, byAttr, size: parseFloat(s.fontSize), weight: s.fontWeight, nums: s.fontVariantNumeric, nav: 2 * Rekta.tokens.px('--rk-font-size-nav-active') };
+    const s = getComputedStyle(d), r = { full, half, byAttr, size: parseFloat(s.fontSize), weight: s.fontWeight, nums: s.fontVariantNumeric, nav: 2 * Rekta.tokens.px('--rk-font-size-nav') };
     d.remove();
     return r;
   });
   ok(Math.abs(called.half / called.full - 0.5) < 0.02 && Math.abs(called.byAttr - 0.5) < 0.02, 'a place called up (data-rk-called) turns at half the pace', JSON.stringify(called));
-  ok(Math.abs(called.size - called.nav) < 1 && called.weight === '300' && called.nums === 'tabular-nums', '.rk-display: twice nav-active, light, tabular figures', JSON.stringify(called));
+  ok(Math.abs(called.size - called.nav) < 1 && called.weight === '300' && called.nums === 'tabular-nums', '.rk-display: twice nav, light, tabular figures', JSON.stringify(called));
   // A month to look at (#127): day-cell squares, seven wide, today framed 2px inside its cell.
   const month = await p.evaluate(() => {
     const t = document.createElement('table'); t.className = 'rk-month';
@@ -2353,7 +2353,7 @@ ok(bar.places && bar.after, 'places in the bar: data-rk-places on the bar and th
 ok(bar.nameHidden && bar.nameShown, '.rk-place-name shows only while the places are in the bar');
 ok(bar.flush < 1, 'right after the strip, the place name stands where the strip\'s title stood', bar.flush);
 ok(await m.evaluate(() => { const n = document.querySelectorAll('.rk-place-name'), s = n[0] && getComputedStyle(n[0]);
-  return n.length === 1 && n[0].closest('.phone') && n[0].getBoundingClientRect().height > 20 && Math.abs(parseFloat(s.fontSize) - Rekta.tokens.px('--rk-font-size-pivot-active')) < 0.5; }), 'the showcase\'s phone shows a place without a title of its own, named by .rk-place-name');
+  return n.length === 1 && n[0].closest('.phone') && n[0].getBoundingClientRect().height > 20 && Math.abs(parseFloat(s.fontSize) - Rekta.tokens.px('--rk-font-size-title')) < 0.5; }), 'the showcase\'s phone shows a place without a title of its own, named by .rk-place-name');
 const grow = await m.evaluate(async () => {
   const wait = (t) => new Promise((r) => setTimeout(r, t));
   const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
@@ -3243,6 +3243,36 @@ ok(await r.evaluate(async () => {
   return still;
 }), 'reduced motion: no gesture hint');
 await r.close();
+
+// The type scale (typography.md): the showcase lists the nine sizes in order and none that left; one thing takes the
+// hero size, twice the title, light, in primary text, inside its section; no text of the section is under 12px. Light
+// and dark, a phone and a desktop.
+for (const [w, h] of [[1440, 900], [375, 812]]) for (const scheme of ['light', 'dark']) {
+  const t = await open({ viewport: { width: w, height: h }, colorScheme: scheme });
+  await t.evaluate(() => document.querySelector('#typography').scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await t.waitForTimeout(600);
+  const type = await t.evaluate(() => {
+    const sec = document.querySelector('#typography'), px = (el) => parseFloat(getComputedStyle(el).fontSize);
+    const rows = [...sec.querySelectorAll('.scale > li')].map((li) => ({ name: li.querySelector('code').textContent, size: px(li.querySelector('.scale-sample')) }));
+    const hero = [...document.querySelectorAll('.rk-hero')], s = hero[0] && getComputedStyle(hero[0]);
+    const probe = document.createElement('p'); probe.className = 'rk-title'; probe.textContent = 'x'; hero[0]?.after(probe);
+    const title = px(probe); probe.remove();
+    const texts = [...sec.querySelectorAll('*')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+    const root = getComputedStyle(document.documentElement);
+    return { rows, heroes: hero.length, hero: s && px(hero[0]), title, weight: s?.fontWeight, nums: s?.fontVariantNumeric, ink: s?.color,
+      primary: (() => { const d = document.createElement('i'); d.style.color = 'var(--rk-text-primary)'; sec.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })(),
+      fits: hero[0] && hero[0].getBoundingClientRect().right <= sec.getBoundingClientRect().right + 0.5 && hero[0].scrollWidth <= hero[0].clientWidth + 1,
+      smallest: Math.min(...texts.map(px)), biggest: Math.max(...texts.filter((el) => !el.closest('.scale')).map(px)), theme: root.colorScheme };
+  });
+  const tag = `${w}px ${scheme}`, names = type.rows.map((r) => r.name).join(' ');
+  ok(names === 'meta small body sub lead title nav hero display', `${tag}: the showcase lists the nine sizes of the scale, in order, and none that left`, names);
+  ok(type.rows.every((r, i) => i === 0 || r.size > type.rows[i - 1].size), `${tag}: each size of the scale is larger than the one before`, JSON.stringify(type.rows.map((r) => r.size)));
+  ok(type.heroes === 1 && Math.abs(type.hero - 2 * type.title) < 0.5 && type.weight === '300' && type.nums === 'tabular-nums' && type.ink === type.primary, `${tag}: one thing takes the hero size: twice the title, light, tabular figures, primary text`, JSON.stringify(type));
+  ok(type.fits && Math.abs(type.biggest - type.hero) < 0.01, `${tag}: the hero fits its section and is the largest text beside the scale`, JSON.stringify(type));
+  ok(type.smallest >= 12, `${tag}: no text of the typography section is under 12px`, String(type.smallest));
+  await (await t.$('#typography')).screenshot({ path: join(shots, `typography-${w}-${scheme}.png`) });
+  await t.close();
+}
 
 await browser.close();
 server.close();

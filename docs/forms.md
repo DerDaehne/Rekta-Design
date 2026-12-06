@@ -53,7 +53,7 @@ it chooses rows, it sets nothing.
 - **Toggle button:** where a row of frequent on/off states has no room
   for form rows (wireless, do not disturb, dark appearance), each is a
   button with `aria-pressed` (the platform's pressed state elsewhere):
-  its icon beside its word, a state word below in `font-size-xs`
+  its icon beside its word, a state word below in `font-size-small`
   (`.rk-btn-state`: "on", "off", or a short value such as the network's
   name). Pressed, it takes an ink fill with words in `bg`, as a
   chosen segment does; not pressed, it is a quiet button. A press

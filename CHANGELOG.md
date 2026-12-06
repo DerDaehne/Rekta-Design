@@ -18,6 +18,44 @@ attention), all from existing tokens. The principles are new: seven of
 them, six promises that never give way, defaults a component may leave
 with a reason, and every rule with a reason of its own.
 
+### Changed (may need a change in an app)
+
+- **Type scale** (typography.md, tokens, rekta.css, rekta.js): nine
+  sizes instead of fourteen, each far enough from the next to read as a
+  level: `meta` 12, `small` 13, `body` 15, `sub` 18, `lead` 22–28,
+  `title` 30–48, `nav` 40–72, `hero` 60–96 and `display` 80–144. The
+  sizes that left stay for this release as deprecated aliases, so
+  nothing that reads one breaks at once: `xxs` → `meta`, `xs` →
+  `small`, `s` → `body`, `m` → `sub`, `l`, `xl` and `group` →
+  `lead`, `xxl` and `pivot-active` → `title`, `nav-active` → `nav`.
+  Read the new name; the old ones go with the next release.
+  `rekta.tokens.json` lists each under `deprecated` with what to read
+  instead. Behind four of the aliases the value changes:
+  - `xl`: 26–34 → 22–28 (it is `lead` now).
+  - `group` (`.rk-group`): 22–30 → 22–28.
+  - `xxl` (a stat number, `.rk-stat`): 30–44 → 30–48.
+  - `pivot-active` (a pivot's active facet title): 28–42 → 30–48.
+- **Inactive titles** are no sizes of their own: an inactive title of a
+  pivot or a place strip is its active size times the new token
+  `typography.scale.pivot` (0.6, `--rk-pivot-scale`). So they change
+  too: an inactive facet title 20–26 → 18–28.8, an inactive place title
+  22–32 → 24–43.2. `pivot-inactive` and `nav-inactive` stay for this
+  release as deprecated tokens with those values. `--rk-pivot-scale`
+  was a hook that `pivot()` wrote from the measured ratio of two sizes;
+  it is a token now, `rekta.js` no longer writes it, and it has left
+  `rekta.hooks.json`. A native implementation multiplies instead of
+  reading a second size.
+- **Weights:** four instead of five: light 300, regular 400, medium 500,
+  semibold 600. `typography.weight.bold` (700), which nothing of Rekta
+  used, is a deprecated alias of `semibold` for this release: text that
+  read it is drawn at 600.
+- **`build.mjs --check`** holds the scale: exactly these sizes and
+  weights, a deprecated one an alias of one that stayed, `hero` twice
+  `title` and `display` twice `nav`, an inactive size its active size
+  times the scale, nothing under 12px, every `font-size` in
+  `rekta.css` a size token, and no deprecated token read by Rekta's
+  own stylesheet, script or showcase.
+
 ### Changed
 
 - **Principles** (principles.md, README, platforms.md): seven
@@ -136,6 +174,11 @@ with a reason, and every rule with a reason of its own.
 
 ### Added
 
+- **What matters** (typography.md, `.rk-hero`): the one thing a screen
+  is there for (a number, a state word, a short sentence) takes the new
+  `hero` size, twice the title: light, tabular figures, primary text,
+  at most one per screen and never beside a `display`. The showcase's
+  typography section shows one and lists the scale.
 - **A program at work** (states.md, live.md, navigation.md, colour.md,
   behaviour.md, platforms.md): a program that acts for the person (an
   agent, an automation) is shown by its picture icon and its name,

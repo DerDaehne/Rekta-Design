@@ -653,65 +653,69 @@
       }
     },
     "weight": {
+      "$description": "Four weights. A family of the product's brings all four (docs/typography.md, The family).",
       "light": {
         "$type": "fontWeight",
         "$value": 300,
-        "$description": "Navigation titles and a status banner's state word: large and light, never bold."
+        "$description": "Large type that names or shows: navigation titles, the hero, the display, a status banner's state word. Never bold."
       },
       "regular": {
         "$type": "fontWeight",
-        "$value": 400
+        "$value": 400,
+        "$description": "Text to read."
       },
       "medium": {
         "$type": "fontWeight",
         "$value": 500,
-        "$description": "Tabular figures: stat numbers, counts."
+        "$description": "Numbers that read as data, in tabular figures: stat numbers, counts, a value beside its meter."
       },
       "semibold": {
         "$type": "fontWeight",
         "$value": 600,
-        "$description": "The one bold title per page (e.g. a record's own title), and small UI words."
+        "$description": "The one bold title of a screen (a record's own title), and small UI words."
       },
       "bold": {
         "$type": "fontWeight",
-        "$value": 700
+        "$value": "{typography.weight.semibold}",
+        "$deprecated": "Read typography.weight.semibold instead.",
+        "$description": "Deprecated: an alias of semibold, kept for one release so nothing that reads it breaks."
       }
     },
     "size": {
-      "$description": "Fixed sizes for text that should not grow with the window; fluid sizes interpolate between min and max with the width of the box that hosts the view.",
-      "xxs": {
+      "$description": "Nine sizes, each with one job (docs/typography.md, Scale). Four are fixed, for text that should not grow with the window; five are fluid and interpolate between min and max with the width of the box that hosts the view. A size that left the scale stays for one release as a deprecated alias ($deprecated names what to read instead).",
+      "meta": {
         "$type": "dimension",
         "$value": {
           "value": 12,
           "unit": "px"
         },
-        "$description": "Captions, metadata, hex values (rk-meta)."
+        "$description": "Captions, metadata, key names, hex values (rk-meta). The smallest size: nothing is set below it."
       },
-      "xs": {
+      "small": {
         "$type": "dimension",
         "$value": {
           "value": 13,
           "unit": "px"
         },
-        "$description": "Kickers, facts, labels, tags, tile words."
+        "$description": "UI words and the quiet lines around content: kickers, facts, labels, hints, tags, tile words."
       },
-      "s": {
+      "body": {
         "$type": "dimension",
         "$value": {
           "value": 15,
           "unit": "px"
         },
-        "$description": "Body text."
+        "$description": "Text to read: body copy, rows, controls."
       },
-      "m": {
+      "sub": {
         "$type": "dimension",
         "$value": {
           "value": 18,
           "unit": "px"
         },
-        "$description": "Sub-headings, emphasised labels."
+        "$description": "A value or a word that stands out of body text without being a heading: a count on a tile, a token's name."
       },
-      "l": {
+      "lead": {
         "$type": "fluidDimension",
         "$value": {
           "min": {
@@ -724,127 +728,7 @@
           },
           "viewport": 0.015
         },
-        "$description": "Fluid size role."
-      },
-      "xl": {
-        "$type": "fluidDimension",
-        "$value": {
-          "min": {
-            "value": 26,
-            "unit": "px"
-          },
-          "max": {
-            "value": 34,
-            "unit": "px"
-          },
-          "viewport": 0.02
-        },
-        "$description": "Fluid size role."
-      },
-      "xxl": {
-        "$type": "fluidDimension",
-        "$value": {
-          "min": {
-            "value": 30,
-            "unit": "px"
-          },
-          "max": {
-            "value": 44,
-            "unit": "px"
-          },
-          "viewport": 0.026
-        },
-        "$description": "Fluid size role."
-      },
-      "nav-active": {
-        "$type": "fluidDimension",
-        "$value": {
-          "min": {
-            "value": 40,
-            "unit": "px"
-          },
-          "max": {
-            "value": 72,
-            "unit": "px"
-          },
-          "viewport": 0.042
-        },
-        "$description": "Navigation title: the place you are at, in the top-level nav. Large and light (typography.md)."
-      },
-      "nav-inactive": {
-        "$type": "fluidDimension",
-        "$value": {
-          "min": {
-            "value": 22,
-            "unit": "px"
-          },
-          "max": {
-            "value": 32,
-            "unit": "px"
-          },
-          "viewport": 0.019
-        },
-        "$description": "Fluid size role."
-      },
-      "display": {
-        "$type": "fluidDimension",
-        "$value": {
-          "min": {
-            "value": 80,
-            "unit": "px"
-          },
-          "max": {
-            "value": 144,
-            "unit": "px"
-          },
-          "viewport": 0.084
-        },
-        "$description": "A time or a number read from across a room (a lock screen, a wall display, a kiosk): twice nav-active at every width, light, never for anything read up close (typography.md)."
-      },
-      "pivot-active": {
-        "$type": "fluidDimension",
-        "$value": {
-          "min": {
-            "value": 28,
-            "unit": "px"
-          },
-          "max": {
-            "value": 42,
-            "unit": "px"
-          },
-          "viewport": 0.026
-        },
-        "$description": "Navigation title: the active facet within a place. Large and light (typography.md)."
-      },
-      "pivot-inactive": {
-        "$type": "fluidDimension",
-        "$value": {
-          "min": {
-            "value": 20,
-            "unit": "px"
-          },
-          "max": {
-            "value": 26,
-            "unit": "px"
-          },
-          "viewport": 0.016
-        },
-        "$description": "Fluid size role."
-      },
-      "group": {
-        "$type": "fluidDimension",
-        "$value": {
-          "min": {
-            "value": 22,
-            "unit": "px"
-          },
-          "max": {
-            "value": 30,
-            "unit": "px"
-          },
-          "viewport": 0.017
-        },
-        "$description": "Section/group headings inside a view."
+        "$description": "Section and group headings inside a view, and a status banner's state word."
       },
       "title": {
         "$type": "fluidDimension",
@@ -859,7 +743,151 @@
           },
           "viewport": 0.028
         },
-        "$description": "The one bold main title of a screen, such as a record's own (level 2 of the title hierarchy in typography.md)."
+        "$description": "The one bold main title of a screen, such as a record's own (docs/typography.md); light, the active facet of a pivot within a place; medium, a stat number."
+      },
+      "nav": {
+        "$type": "fluidDimension",
+        "$value": {
+          "min": {
+            "value": 40,
+            "unit": "px"
+          },
+          "max": {
+            "value": 72,
+            "unit": "px"
+          },
+          "viewport": 0.042
+        },
+        "$description": "Navigation title: the place you are at, in the top-level navigation. Large and light (docs/typography.md)."
+      },
+      "hero": {
+        "$type": "fluidDimension",
+        "$value": {
+          "min": {
+            "value": 60,
+            "unit": "px"
+          },
+          "max": {
+            "value": 96,
+            "unit": "px"
+          },
+          "viewport": 0.056
+        },
+        "$description": "The one thing that matters most on a screen (a number, a state word, a short sentence): twice title at every width, light, at most one per screen (docs/typography.md, What matters)."
+      },
+      "display": {
+        "$type": "fluidDimension",
+        "$value": {
+          "min": {
+            "value": 80,
+            "unit": "px"
+          },
+          "max": {
+            "value": 144,
+            "unit": "px"
+          },
+          "viewport": 0.084
+        },
+        "$description": "A time or a number read from across a room (a lock screen, a wall display, a kiosk): twice nav at every width, light, never for anything read up close (docs/typography.md)."
+      },
+      "xxs": {
+        "$type": "dimension",
+        "$value": "{typography.size.meta}",
+        "$deprecated": "Read typography.size.meta instead.",
+        "$description": "Deprecated: an alias of meta, kept for one release so nothing that reads it breaks."
+      },
+      "xs": {
+        "$type": "dimension",
+        "$value": "{typography.size.small}",
+        "$deprecated": "Read typography.size.small instead.",
+        "$description": "Deprecated: an alias of small, kept for one release so nothing that reads it breaks."
+      },
+      "s": {
+        "$type": "dimension",
+        "$value": "{typography.size.body}",
+        "$deprecated": "Read typography.size.body instead.",
+        "$description": "Deprecated: an alias of body, kept for one release so nothing that reads it breaks."
+      },
+      "m": {
+        "$type": "dimension",
+        "$value": "{typography.size.sub}",
+        "$deprecated": "Read typography.size.sub instead.",
+        "$description": "Deprecated: an alias of sub, kept for one release so nothing that reads it breaks."
+      },
+      "l": {
+        "$type": "fluidDimension",
+        "$value": "{typography.size.lead}",
+        "$deprecated": "Read typography.size.lead instead.",
+        "$description": "Deprecated: an alias of lead, kept for one release so nothing that reads it breaks."
+      },
+      "xl": {
+        "$type": "fluidDimension",
+        "$value": "{typography.size.lead}",
+        "$deprecated": "Read typography.size.lead instead.",
+        "$description": "Deprecated: an alias of lead, kept for one release so nothing that reads it breaks."
+      },
+      "group": {
+        "$type": "fluidDimension",
+        "$value": "{typography.size.lead}",
+        "$deprecated": "Read typography.size.lead instead.",
+        "$description": "Deprecated: an alias of lead, kept for one release so nothing that reads it breaks."
+      },
+      "xxl": {
+        "$type": "fluidDimension",
+        "$value": "{typography.size.title}",
+        "$deprecated": "Read typography.size.title instead.",
+        "$description": "Deprecated: an alias of title, kept for one release so nothing that reads it breaks."
+      },
+      "pivot-active": {
+        "$type": "fluidDimension",
+        "$value": "{typography.size.title}",
+        "$deprecated": "Read typography.size.title instead.",
+        "$description": "Deprecated: an alias of title, kept for one release so nothing that reads it breaks."
+      },
+      "nav-active": {
+        "$type": "fluidDimension",
+        "$value": "{typography.size.nav}",
+        "$deprecated": "Read typography.size.nav instead.",
+        "$description": "Deprecated: an alias of nav, kept for one release so nothing that reads it breaks."
+      },
+      "pivot-inactive": {
+        "$type": "fluidDimension",
+        "$value": {
+          "min": {
+            "value": 18,
+            "unit": "px"
+          },
+          "max": {
+            "value": 28.8,
+            "unit": "px"
+          },
+          "viewport": 0.0168
+        },
+        "$description": "Deprecated: an inactive title is its active size × typography.scale.pivot; this is title × 0.6, kept for one release.",
+        "$deprecated": "Multiply typography.size.title by typography.scale.pivot instead."
+      },
+      "nav-inactive": {
+        "$type": "fluidDimension",
+        "$value": {
+          "min": {
+            "value": 24,
+            "unit": "px"
+          },
+          "max": {
+            "value": 43.2,
+            "unit": "px"
+          },
+          "viewport": 0.0252
+        },
+        "$description": "Deprecated: an inactive title is its active size × typography.scale.pivot; this is nav × 0.6, kept for one release.",
+        "$deprecated": "Multiply typography.size.nav by typography.scale.pivot instead."
+      }
+    },
+    "scale": {
+      "pivot": {
+        "$type": "number",
+        "$value": 0.6,
+        "$description": "An inactive pivot or place title is its active size times this, scaled about the shared baseline (docs/navigation.md). The inactive sizes are no tokens of their own."
       }
     },
     "metrics": {
@@ -1306,6 +1334,7 @@
       "turnstile-angle": {
         "$type": "number",
         "$value": "{motion.transform.turnstile-out-angle}",
+        "$deprecated": "Read motion.transform.turnstile-out-angle and turnstile-in-angle instead.",
         "$description": "Deprecated: an alias of turnstile-out-angle, kept so nothing that reads it breaks. Read turnstile-out-angle and turnstile-in-angle instead. Degrees.",
         "$extensions": {
           "rekta": {

@@ -440,17 +440,17 @@ RK_API void rk_view_set_cursor(rk_view *view, rk_cursor cursor);   /* the pointe
 /* Built-in views -------------------------------------------------------------------------------------------------- */
 
 typedef enum rk_text_style {
-  RK_TEXT_BODY,                                    /* size-s, regular, line-height body */
-  RK_TEXT_STRONG,                                  /* size-s, semibold */
-  RK_TEXT_SMALL,                                   /* size-xs */
-  RK_TEXT_META,                                    /* size-xxs, text-high, tabular figures */
-  RK_TEXT_LABEL,                                   /* size-xs, semibold, text-high */
-  RK_TEXT_KICKER,                                  /* size-xs, semibold, text-high, tracked */
-  RK_TEXT_GROUP,                                   /* size-group, regular, tight */
+  RK_TEXT_BODY,                                    /* size-body, regular, line-height body */
+  RK_TEXT_STRONG,                                  /* size-body, semibold */
+  RK_TEXT_SMALL,                                   /* size-small */
+  RK_TEXT_META,                                    /* size-meta, text-high, tabular figures */
+  RK_TEXT_LABEL,                                   /* size-small, semibold, text-high */
+  RK_TEXT_KICKER,                                  /* size-small, semibold, text-high, tracked */
+  RK_TEXT_GROUP,                                   /* size-lead, regular, tight */
   RK_TEXT_TITLE,                                   /* size-title, semibold */
-  RK_TEXT_STAT,                                    /* size-xxl, medium, tabular figures: a tile's number */
-  RK_TEXT_PIVOT,                                   /* size-pivot-active, light: a pivot title */
-  RK_TEXT_NAV,                                     /* size-nav-active, light: a place's strip */
+  RK_TEXT_STAT,                                    /* size-title, medium, tabular figures: a tile's number */
+  RK_TEXT_PIVOT,                                   /* size-title, light: a pivot title */
+  RK_TEXT_NAV,                                     /* size-nav, light: a place's strip */
   RK_TEXT_DISPLAY,                                 /* size-display, light, tabular figures: read from across a room */
   RK_TEXT_FORCE32 = 0x7fffffff
 } rk_text_style;

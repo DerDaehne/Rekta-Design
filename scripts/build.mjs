@@ -61,7 +61,7 @@ export function tokenName(path) {
     case 'color': return rest.slice(1).join('-');                    // color.light.text.primary -> text-primary
     case 'typography': {
       const [kind, key] = rest;
-      return { 'font-family': `font-${key}`, weight: `font-weight-${key}`, size: `font-size-${key}`, metrics: `font-${key}`, 'line-height': `line-height-${key}` }[kind];
+      return { 'font-family': `font-${key}`, weight: `font-weight-${key}`, size: `font-size-${key}`, scale: `${key}-scale`, metrics: `font-${key}`, 'line-height': `line-height-${key}` }[kind];
     }
     case 'spacing': return `space-${rest.join('-')}`;
     case 'radius': return `radius-${rest.join('-')}`;
@@ -426,6 +426,8 @@ export function buildTokensJson(tokens, version) {
     window: group(tokens.window, ['window']),
     breakpoint: group(tokens.breakpoint, ['breakpoint']),
     descriptions: all,
+    // Tokens kept for one release after they left: what to read instead. Their values above are the new token's.
+    deprecated: Object.fromEntries(deprecatedTokens(tokens)),
     hooks: Object.fromEntries(Object.entries(loadHooks()).map(([k, v]) => [`--rk-${k}`, v])),
     // The named accents (tokens/rekta.accents.json), resolved: per theme the accent and the text on it; under the black
     // ground and in dusk the pair of the theme below, its aliases resolved there.
@@ -435,6 +437,55 @@ export function buildTokensJson(tokens, version) {
     }])),
   };
 }
+// Every token that carries $deprecated, by name, with what it says to read instead.
+export function deprecatedTokens(tokens) {
+  const out = new Map();
+  for (const g of ['typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'window', 'breakpoint']) walk(tokens[g], [g], (p, t) => { if (t.$deprecated) out.set(tokenName(p), t.$deprecated); });
+  return out;
+}
+
+// The type scale (docs/typography.md): these sizes and weights and no others. One that left stays for one release as a
+// deprecated alias of one that stayed; an inactive title's size is its active size × typography.scale.pivot.
+const TYPE_SIZES = ['meta', 'small', 'body', 'sub', 'lead', 'title', 'nav', 'hero', 'display'];
+const TYPE_WEIGHTS = ['light', 'regular', 'medium', 'semibold'];
+const TYPE_MIN = 12;   // px: nothing is set smaller
+export function typeScale(tokens) {
+  const problems = [], ty = tokens.typography;
+  const names = (node) => Object.keys(node).filter((k) => !k.startsWith('$'));
+  for (const [kind, want] of [['size', TYPE_SIZES], ['weight', TYPE_WEIGHTS]]) {
+    const live = names(ty[kind]).filter((k) => !ty[kind][k].$deprecated);
+    if (live.join(' ') !== want.join(' ')) problems.push(`typography.${kind} is ${live.join(', ')}; the scale is ${want.join(', ')} (docs/typography.md): a ${kind} that left carries $deprecated`);
+    for (const k of names(ty[kind]).filter((n) => ty[kind][n].$deprecated)) {
+      const v = ty[kind][k].$value, to = typeof v === 'string' ? (/^\{typography\.(\w+)\.([\w-]+)\}$/.exec(v) || []) : [];
+      const twin = { 'pivot-inactive': 'title', 'nav-inactive': 'nav' }[k];
+      if (kind === 'size' && twin && typeof v !== 'string') {
+        const a = ty.size[twin].$value, s = ty.scale.pivot.$value, near = (x, y) => Math.abs(x - y) < 1e-9;
+        if (!near(v.min.value, a.min.value * s) || !near(v.max.value, a.max.value * s) || !near(v.viewport, a.viewport * s)) problems.push(`typography.size.${k} is not typography.size.${twin} × typography.scale.pivot (min, max and viewport)`);
+      } else if (to[1] !== kind || !want.includes(to[2])) problems.push(`typography.${kind}.${k} is deprecated, so it is an alias of a ${kind} of the scale, not ${JSON.stringify(v)}`);
+    }
+  }
+  // hero and display are derived, not chosen: twice title and twice nav at every width.
+  for (const [big, base] of [['hero', 'title'], ['display', 'nav']]) {
+    const d = ty.size[big]?.$value, n = ty.size[base]?.$value;
+    if (!d || !n || d.min.value !== 2 * n.min.value || d.max.value !== 2 * n.max.value || Math.abs(d.viewport - 2 * n.viewport) > 1e-9) problems.push(`typography.size.${big} is not twice typography.size.${base} (min, max and viewport)`);
+  }
+  for (const k of names(ty.size)) {
+    const v = ty.size[k].$value, px = typeof v === 'string' ? TYPE_MIN : v.min ? v.min.value : v.value;
+    if (px < TYPE_MIN) problems.push(`typography.size.${k} is ${px}px: no size is under ${TYPE_MIN}px`);
+  }
+  return problems;
+}
+
+// What of Rekta's own reads a deprecated token: files is { path: text }. A product may read one for a release; Rekta's
+// stylesheet, script and showcase never do.
+export function deprecatedReads(tokens, files) {
+  const problems = [], gone = deprecatedTokens(tokens);
+  for (const [file, text] of Object.entries(files)) {
+    for (const m of text.matchAll(/--rk-([a-z][\w-]*\w)/g)) if (gone.has(m[1])) problems.push(`${file} reads --rk-${m[1]}, which is deprecated: ${gone.get(m[1])}`);
+  }
+  return problems;
+}
+
 // A colour of a file beside the tokens (an accent's): #rrggbb, or an alias to a colour token, resolved.
 function resolveColor(tokens, v) {
   let t = { $value: v };
@@ -668,10 +719,16 @@ function check(tokens) {
   for (const m of css.matchAll(/var\(--rk-([\w-]+)/g)) {
     if (!defined.has(m[1]) && !HOOKS.has(m[1])) problems.push(`rekta.css reads --rk-${m[1]}, which is neither a token nor a public hook`);
   }
-  // The display step is derived, not chosen: twice nav-active at every width (docs/typography.md).
+  problems.push(...typeScale(tokens));
   {
-    const d = t.typography['font-size-display'], n = t.typography['font-size-nav-active'];
-    if (!d || d.min !== 2 * n.min || d.max !== 2 * n.max || Math.abs(d.viewport - 2 * n.viewport) > 1e-9) problems.push('typography.size.display is not twice typography.size.nav-active (min, max and viewport)');
+    const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html'];
+    problems.push(...deprecatedReads(tokens, Object.fromEntries(own.map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
+  }
+  // The stylesheet sets no size of its own: a font-size reads a size token (the pivot scales one), and the one literal
+  // is the field's floor against a phone's zoom, above the smallest size.
+  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/font-size\s*:\s*([^;}]+)/g)) {
+    const v = m[1].trim();
+    if (!/^var\(--rk-font-size-[\w-]+\)$/.test(v) && !['var(--_rk-active)', 'calc(var(--_rk-active) * var(--rk-pivot-scale))', 'max(16px, 1rem)'].includes(v)) problems.push(`rekta.css sets font-size: ${v}: a size is a typography.size token`);
   }
   // Every curve is a token: a CSS keyword curve (ease, ease-in, ease-out, ease-in-out) has no value a native
   // implementation could read.
@@ -704,12 +761,11 @@ function check(tokens) {
     if (!/@keyframes rk-build-in \{ from \{ transform: translateY\(var\(--rk-arrive-distance\)\); \} \}/.test(css)) problems.push('rekta.css @keyframes rk-build-in does not rise by --rk-arrive-distance');
     if (!/rk-build-in var\(--rk-duration-long\) var\(--rk-ease-landing\)/.test(css) || !/rk-build-in-fade var\(--rk-duration-short\) var\(--rk-ease-landing\)/.test(css)) problems.push('rekta.css: a tile builds in over duration-long and is whole after duration-short, both on ease-landing');
   }
-  // The script reads tokens by name too (and builds the pivot's font-size names from a stem).
+  // The script reads tokens by name too.
   const js = readFileSync(join(root, 'src', 'js', 'rekta.js'), 'utf8');
   for (const m of js.matchAll(/'--rk-([\w-]*\w)'/g)) {
     if (!defined.has(m[1]) && !HOOKS.has(m[1])) problems.push(`rekta.js reads --rk-${m[1]}, which is neither a token nor a public hook`);
   }
-  for (const n of ['pivot-inactive', 'nav-inactive']) if (!defined.has(`font-size-${n}`)) problems.push(`rekta.js needs --rk-font-size-${n}`);
   // Every word the script shows or says comes from its strings catalogue (rk-strings-begin … end), so a product can
   // translate it: an English phrase in a literal anywhere else fails. A heuristic: two words in a row, outside errors
   // thrown, console output and selectors.
