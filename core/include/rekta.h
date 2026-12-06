@@ -547,7 +547,7 @@ RK_API bool rk_image_size(rk_view *image, int *width, int *height);   /* its pix
    the app sets (a field's handler too). */
 RK_API rk_view *rk_check(const char *label, bool on);       /* a checkbox: Space toggles */
 RK_API rk_view *rk_choices(const char *const *options, int count, int chosen);   /* options, one chosen (-1: none yet) */
-RK_API rk_view *rk_toggle(const char *label, bool on);      /* the Metro switch, "on" or "off" beside it */
+RK_API rk_view *rk_toggle(const char *label, bool on);      /* the toggle switch, "on" or "off" beside it */
 RK_API rk_view *rk_segments(const char *const *options, int count, int chosen);  /* two to five, side by side */
 RK_API rk_view *rk_slider(double min, double max, double step, double value);   /* step 0: continuous */
 RK_API rk_view *rk_stepper(double min, double max, double step, double value);  /* minus, the number, plus */
@@ -584,7 +584,7 @@ RK_API void rk_field_set_options(rk_view *field, const char *const *options, int
 
 /* A long list: only the rows in sight are drawn and nothing is kept for each item - item() fills a row while it is
    drawn, so the strings it gives need to last only for the call (out->size says how much of the struct this library
-   knows). Hairline rows, selected the Metro way: a click selects one and shows it (on_show); Ctrl+click toggles and
+   knows). Hairline rows, selected with a press: a click selects one and shows it (on_show); Ctrl+click toggles and
    starts selecting several; Shift+click takes a range. Letters go to the next row whose title starts with them, as
    in a tree. In a stack it fills what the others leave, and scrolls. */
 typedef struct rk_list_item { uint32_t size; const char *title, *meta; rk_status status; } rk_list_item;

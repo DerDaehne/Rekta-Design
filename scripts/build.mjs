@@ -26,7 +26,8 @@
 //     rk_icons.h          the icons as polylines on the 20-unit grid
 //     rk_fonts.h          the Barlow files in core/fonts/ as byte arrays
 //   node scripts/build.mjs --check   checks the tokens and the stylesheet instead of writing (exit 1 on failure),
-//                                    and that core/src/ is up to date
+//                                    that core/src/ is up to date, and that no file but README.md and NOTICE
+//                                    names another design system as a rule's reason
 //   node scripts/build.mjs --accent COLOUR   derives an accent from one colour for every theme (docs/colour.md)
 
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -968,8 +969,41 @@ function coreFiles(tokens, version, icons) {
   return { 'rk_tokens.h': out, 'rk_icons.h': coreIcons(icons), 'rk_fonts.h': coreFonts(join(root, 'core', 'fonts')) };
 }
 
+// A rule gives its own reason (docs/principles.md), never another design system's. The origin is credited once, in
+// README.md and NOTICE; the changelog keeps its history, and this file names the systems to find them.
+const FOREIGN_SYSTEM = /\b(?:metro|porsche|fluent design|material design|human interface guidelines)\b/i;
+const ORIGIN_FILES = new Set(['README.md', 'NOTICE', 'CHANGELOG.md', 'scripts/build.mjs']);
+
+// files: { path: text }. One problem per line that names another design system outside the origin files.
+export function foreignReasons(files) {
+  const problems = [];
+  for (const [file, text] of Object.entries(files)) {
+    if (ORIGIN_FILES.has(file)) continue;
+    text.split('\n').forEach((line, i) => {
+      const m = FOREIGN_SYSTEM.exec(line);
+      if (m) problems.push(`${file}:${i + 1} names ${m[0]}: outside README.md and NOTICE a rule gives its own reason (docs/principles.md)`);
+    });
+  }
+  return problems;
+}
+
+// The text files git tracks or would add (ignored ones, such as builds and private notes, are left out).
+function sourceTexts() {
+  const files = {};
+  for (const file of execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: root }).toString().split('\0')) {
+    if (!file || !existsSync(join(root, file))) continue;
+    const bytes = readFileSync(join(root, file));
+    if (!bytes.includes(0)) files[file] = bytes.toString('utf8');
+  }
+  return files;
+}
+
 export function checkAll() {
   const tokens = loadTokens(), problems = check(tokens), icons = loadIcons();
+  try { problems.push(...foreignReasons(sourceTexts())); }
+  catch (e) { problems.push(`the own-reasons check reads the files with git ls-files; run --check in a git checkout (${e.message.split('\n')[0]})`); }
+  const planted = foreignReasons({ 'docs/x.md': 'a\nchosen the Metro way', 'README.md': 'Metro', NOTICE: 'Porsche' });
+  if (planted.length !== 1 || !planted[0].startsWith('docs/x.md:2 ')) problems.push(`foreignReasons does not find exactly the one planted reason outside README.md and NOTICE: ${planted.join(' | ') || 'none'}`);
   for (const [n, i] of Object.entries(icons)) {
     if (i.viewBox !== '0 0 20 20') problems.push(`icon ${n} is not on the 20px grid (viewBox ${i.viewBox})`);
     if (!i.shapes.length) problems.push(`icon ${n} has no shapes`);
@@ -1058,7 +1092,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (process.argv.includes('--check')) {
     const problems = checkAll();
     if (problems.length) { console.error(problems.map((p) => `✗ ${p}`).join('\n')); process.exit(1); }
-    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every icon on the grid, one version everywhere');
+    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every icon on the grid, one version everywhere, every rule with its own reason (no other design system named outside README.md and NOTICE)');
     // A note that holds in several themes alike (dusk shares its statuses with light and dark) is said once.
     const once = new Map();
     for (const n of notes) { const [, theme, what] = /^([\w-]+): (.*)$/.exec(n) || [, '', n]; once.set(what, [...(once.get(what) || []), theme].filter(Boolean)); }

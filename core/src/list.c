@@ -1,6 +1,6 @@
 /* list.c: a long list. One view draws the rows in sight and nothing else; the item callback fills a row while it is
    drawn, so a list of a million items costs what a screenful does. It scrolls on the same glide as the panorama.
-   Selection is the Metro way, as the web's virtual(): a click selects one item and shows it; Ctrl (Cmd) and a click
+   Selection is by a press, as the web's virtual(): a click selects one item and shows it; Ctrl (Cmd) and a click
    toggles and starts the selection mode, in which every click toggles; Shift and a click takes a range. Keys: Up and
    Down, Home and End, Page Up and Page Down move the active row; letters jump to the next row whose title (a table's
    first cell) starts with them, typed within timing.type-ahead as one prefix; Space or Enter is a click; Ctrl+A

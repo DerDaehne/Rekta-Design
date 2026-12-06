@@ -36,7 +36,7 @@
     <p class="rk-actions"><button class="rk-btn" id="remedy" type="button">release stop</button></p>
   </div>
 
-  <!-- The home place: one panorama under its section strip, the place's own title, as in a Metro hub; no brand line
+  <!-- The home place: one panorama under its section strip, the place's own title, with no brand line
        above it. The first section is the place itself, so the strip opens on its name. The strip is a direct child of
        the place, so it sticks on a phone. -->
   <main class="rk-place place-home" data-rk-place="home" aria-labelledby="overview-title">
@@ -83,32 +83,28 @@
       </section>
 
       <section class="rk-sec" id="roots" aria-labelledby="roots-title">
-        <h2 class="rk-group" id="roots-title">Inspired by Metro.</h2>
-        <p>Rekta Design is inspired by Microsoft's <b>Metro</b> design language, to us one of the best UX designs ever shipped, from Zune and Windows Phone 7 (2010) to Windows 8 (2012). We find it a pity that no major product uses it today, so Rekta takes up its ideas in its own form: its own tokens, typography and components.</p>
-        <ul class="rk-rows">
-          <li><b>2000s</b><span class="rk-meta">Media Center, Zune</span></li>
-          <li><b>2010</b><span class="rk-meta">Windows Phone 7</span></li>
-          <li><b>2012</b><span class="rk-meta">Windows 8</span></li>
-          <li><b>today</b><span class="rk-tag" data-status="info">Rekta Design</span></li>
-        </ul>
+        <h2 class="rk-group" id="roots-title">Type is the structure.</h2>
+        <p>Rekta comes from the signs that lead people through a station and from the printed page: large, plain words on a strict grid, read at a glance. It brings them to the screen in a form of its own, with its own tokens, type and components, and a reason of its own for every rule.</p>
         <ul class="rk-rows defs">
           <li><b>content over chrome</b><span>The information is the interface. Nothing gets a box just to look tidy.</span></li>
-          <li><b>authentically digital</b><span>No imitation leather or paper: type, colour and motion that belong to a screen.</span></li>
-          <li><b>type as structure</b><span>Rooted in the Swiss International Typographic Style and the wayfinding signage of public transport: large, plain, readable at a glance.</span></li>
+          <li><b>made for the screen</b><span>No imitation leather or paper: type, colour and motion that belong to a screen.</span></li>
+          <li><b>type as structure</b><span>Large, plain, readable at a glance, like the signs of a station: size, weight and space order the page.</span></li>
         </ul>
-        <p>Its token values are derived from the source code of the <b>Porsche Design System</b> (Apache-2.0): numbers and colours only, no code, fonts or marks.</p>
-        <p class="note">sources: <a href="https://en.wikipedia.org/wiki/Metro_(design_language)" rel="noreferrer">Metro (design language)</a> · <a href="https://en.wikipedia.org/wiki/International_Typographic_Style" rel="noreferrer">International Typographic Style</a> · <a href="https://github.com/porsche-design-system/porsche-design-system" rel="noreferrer">Porsche Design System</a>. Rekta Design is independent and not affiliated with or endorsed by Microsoft or Porsche.</p>
+        <p class="note">Where its ideas come from, and which token values it takes from elsewhere: <a href="https://github.com/DerDaehne/Rekta-Design#origin" rel="noreferrer">origin</a> · <a href="https://github.com/DerDaehne/Rekta-Design/blob/main/NOTICE" rel="noreferrer">NOTICE</a>.</p>
       </section>
 
       <section class="rk-sec" id="principles" aria-labelledby="principles-title">
         <h2 class="rk-group" id="principles-title">Nothing is decoration.</h2>
         <ol class="rk-rows defs numbered">
-          <li><b>content over chrome</b><span>No cards, no boxed panels. Information sits on the ground, grouped by hairlines and whitespace.</span></li>
-          <li><b>motion as guidance</b><span>Every transition answers a question: where am I, which facet, what just happened.</span></li>
-          <li><b>information-dense live tiles</b><span>A tile's size follows importance; its fill is its status. It opens something or only informs.</span></li>
-          <li><b>panorama and pivot</b><span>One place, wider than the screen, moved through sideways; its facets in a fixed order.</span></li>
-          <li><b>refined precision</b><span>Hairlines, tabular figures, calm large areas, vivid small accents.</span></li>
+          <li><b>one language</b><span>A shell, a desktop app, a phone and the web share the tokens, patterns and motion.</span></li>
+          <li><b>decide what matters</b><span>The one thing a screen is there for is big and clear; the rest is quieter, or gone.</span></li>
+          <li><b>content over chrome</b><span>No cards, no boxed panels. Information sits on the ground, grouped by space and type.</span></li>
+          <li><b>type creates the structure</b><span>Size, weight and space say what leads and what belongs together.</span></li>
+          <li><b>words, shapes and motion are the controls</b><span>A control is known by its word, its shape and how it answers, not by a box.</span></li>
+          <li><b>every motion means one thing</b><span>Each answers one question: where am I, what changed, what did my press do.</span></li>
+          <li><b>places, panorama, pivot, tiles</b><span>The core: a place wider than the screen, its facets in a fixed order, tiles whose fill is their status.</span></li>
         </ol>
+        <p>Six promises hold everywhere: contrast, status means status, keyboard, reduced motion, the focus ring and the 44px target. Everything else is a default, which a component may leave with a reason.</p>
       </section>
 
       <section class="rk-sec sec-wide" id="colour" aria-labelledby="colour-title">
@@ -265,7 +261,7 @@
       </section>
 
       <section class="rk-sec sec-wide" id="lists" aria-labelledby="lists-title">
-        <div class="sec-head"><h2 class="rk-group" id="lists-title">Rows on hairlines, chosen the Metro way.</h2><p class="rk-actions"><button class="rk-btn" type="button" id="comp-cols">columns</button><button class="rk-btn" type="button" id="comp-more">more</button></p></div>
+        <div class="sec-head"><h2 class="rk-group" id="lists-title">Rows on hairlines, chosen with a press.</h2><p class="rk-actions"><button class="rk-btn" type="button" id="comp-cols">columns</button><button class="rk-btn" type="button" id="comp-more">more</button></p></div>
         <div id="comp-cols-menu">
           <p class="rk-menu-label">show columns</p>
           <button class="rk-menu-item" role="menuitemcheckbox" aria-checked="true" type="button" data-col="2">group</button>
@@ -336,7 +332,7 @@
               </ul></li>
               <li aria-expanded="false"><span>docs</span><ul>
                 <li data-about="The contract every platform implements: state, hooks, events, the API."><span>behaviour.md</span></li>
-                <li data-about="Tables, Metro selection, trees, long lists, split views."><span>collections.md</span></li>
+                <li data-about="Tables, selection, trees, long lists, split views."><span>collections.md</span></li>
                 <li data-about="Status is a fill, not an accent; the one accent slot."><span>colour.md</span></li>
                 <li data-about="Inputs, checks, refusals, leaving, dialog levels."><span>forms.md</span></li>
                 <li data-about="Pivot, places and back, the app bar, keys."><span>navigation.md</span></li>
@@ -832,7 +828,7 @@
 &lt;/script&gt;</code></pre>
         <p class="rk-kicker group-label">for a bug report</p>
         <div class="rk-statement" id="about-block"><p class="rk-kicker">version</p><p id="about-version">Rekta Design</p><p class="rk-facts" id="about-browser">–</p></div>
-        <p class="note">Code, tokens, CSS and script: MIT. Docs and images: CC BY 4.0. Barlow: SIL Open Font License 1.1. Not affiliated with or endorsed by Microsoft or Porsche.</p>
+        <p class="note">Code, tokens, CSS and script: MIT. Docs and images: CC BY 4.0. Barlow: SIL Open Font License 1.1. Provenance: <a href="https://github.com/DerDaehne/Rekta-Design/blob/main/NOTICE" rel="noreferrer">NOTICE</a>.</p>
       </section>
       <span class="rk-panorama-end" aria-hidden="true"></span>
     </div>
@@ -890,15 +886,15 @@
         <li><b>behaviour</b><span>rekta.js: press, the turnstile, places and back, panorama, pivot, toasts, the banner, menus, tables, splits, the palette, forms.</span></li>
         <li><b>window-size classes</b><span>Sideways or compact, decided by the place and the window's height.</span></li>
         <li><b>density</b><span>Compact with a mouse, comfortable with touch, yours to choose.</span></li>
-        <li><b>lists</b><span>Tables that sort and stack, selection the Metro way, splits, search and filters in the address.</span></li>
+        <li><b>lists</b><span>Tables that sort and stack, selection with a press, splits, search and filters in the address.</span></li>
         <li><b>forms</b><span>Late checks, early corrections, a summary, server answers at the field, a guard against lost input.</span></li>
       </ul>
       <p class="rk-kicker group-label">unreleased, on its way</p>
       <ul class="rk-rows defs">
-        <li><b>inputs</b><span>Select, combobox, the Metro toggle switch, stepper, slider, date and time, segments, a drop zone for files.</span></li>
+        <li><b>inputs</b><span>Select, combobox, the toggle switch, stepper, slider, date and time, segments, a drop zone for files.</span></li>
         <li><b>desktop</b><span>Tooltips, context menus, a tree, ordering by a grip, ten thousand lines, columns that size and hide, editing in place.</span></li>
         <li><b>live and undo</b><span>Live regions that say how fresh they are and hold still while you look; an undo history behind Ctrl+Z.</span></li>
-        <li><b>data</b><span>Line and bar charts in ink and grey, meters, progress, Metro's flying dots.</span></li>
+        <li><b>data</b><span>Line and bar charts in ink and grey, meters, progress, the flying dots.</span></li>
         <li><b>app shell</b><span>Sixty-three icons, the title bar of an installed app, installable and offline.</span></li>
         <li><b>a whole system</b><span>Launch and preview tiles, the recent stack, a side panel, notifications from other programs, the level indicator, the session and the lock screen.</span></li>
       </ul>

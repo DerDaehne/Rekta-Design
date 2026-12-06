@@ -165,9 +165,9 @@ in `duration-moderate`. On the web: `rk-meter` with `role="meter"`,
 | a short wait that blocks the screen (the first load, applying a change) | the dots |
 | a long wait that holds the whole screen (starting up, signing in, installing) | the beads |
 
-**The dots, the Metro way:** five small squares fly in from the leading
-edge, bunch up slowly through the middle and speed off to the far edge,
-one after another (`motion.duration.dots` per flight). They are for a
+**The dots:** five small squares fly in from the leading edge, bunch
+up slowly through the middle and speed off to the far edge, one after
+another (`motion.duration.dots` per flight). They are for a
 short wait that blocks the screen; everywhere else, the calm line.
 
 **The beads** are the calm form of the dots, for a long wait: three
