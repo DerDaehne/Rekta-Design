@@ -70,6 +70,8 @@ export function coreTokens(json) {
   defs.push(`#define RK_TOK_SCROLLBAR_THICKNESS ${f(json.size['scrollbar-thickness'])}`);
   defs.push(`#define RK_TOK_SCROLLBAR_GRIP_MIN ${f(json.size['scrollbar-grip-min'])}`);
   defs.push(`#define RK_TOK_DAY_CELL ${f(json.size['day-cell'])}`);
+  // The fixed measures (tokens/rekta.fixed.json), logical px.
+  for (const [k, v] of Object.entries(json.fixed)) defs.push(`#define RK_FIX_${C(k)} ${f(v.px)}`);
   // The named accents (rk_app_set_accent_named): per theme and contrast set, the accent and the text on it.
   const accents = Object.entries(json.accents).map(([name, a]) => `  { "${name}", { ${['light', 'dark', 'light-contrast', 'dark-contrast', 'black', 'black-contrast'].map((t) => `{ ${rgba(a[t].accent)}, ${rgba(a[t]['on-accent'])} }`).join(', ')} } }`);
   const out = HEAD(`Rekta Design ${json.version} tokens for rekta-core`)

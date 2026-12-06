@@ -166,7 +166,9 @@ its case is not the main one; it decides that itself, says why, keeps
 every promise, and builds what it does instead from these principles and
 the tokens. Where a page says what a product may decide for itself, that
 is a choice, not leaving a default. A default that stands in the way of
-a good component is wrong, and Rekta changes it.
+a good component is wrong, and Rekta changes it. How to build an element
+Rekta does not have, and how to leave a default well:
+[own-elements.md](own-elements.md).
 
 ## Glossary
 

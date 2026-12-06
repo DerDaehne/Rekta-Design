@@ -1,0 +1,823 @@
+{
+  "$description": "Rekta Design's fixed measures: the lengths, in logical px, that are the same in every theme and density and so are no tokens. Each names the rule it serves (rule) and where Rekta says it (see); derived says how one follows from others. css lists where rekta.css writes it, as [a part of the selector, a property] (empty: any), js what rekta.js writes for it. build.mjs ships id, px, rule, see and derived as `fixed` in rekta.tokens.json, and --check fails on a length in rekta.css that no entry, no token written out (writtenOut) and nothing derived accounts for (docs/own-elements.md).",
+  "fixed": {
+    "hairline": {
+      "px": 1,
+      "rule": "Parts rows, sections and a surface's edge from what lies beside it, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too.",
+      "see": "docs/principles.md#glossary",
+      "css": [["", "border"], ["", "outline"], [".rk-split", "grid-template-columns"], ["-handle::after", "width"], ["img.rk-row-pic::after", "inset"], [".rk-combo-btn", "inset"]]
+    },
+    "stroke": {
+      "px": 2,
+      "rule": "The heavier line that is a control's own shape: a button's frame, a check box, a toggle's track, a segment, an error's frame, a tick, a handle in use, a status tile's frame under more contrast, a legend's line.",
+      "see": "docs/principles.md#words-shapes-and-motion-are-the-controls",
+      "css": [["", "border"], ["-handle", "width"], [".rk-tile[data-status]", "box-shadow"], [".rk-key-line", "height"]]
+    },
+    "focus-ring": {
+      "px": 2,
+      "rule": "The keyboard focus ring's width, in focus (the accent, ink by default), on every control.",
+      "see": "docs/accessibility.md#focus-on-fills",
+      "css": [["", "outline"], [".rk-sec", "--_rk-ring-reach"]]
+    },
+    "focus-ring-offset": {
+      "px": 2,
+      "rule": "The ring stands this far off the control; inside a row, a list or anything clipped at its edge it stands as far inside instead.",
+      "see": "docs/accessibility.md#focus-on-fills",
+      "css": [["", "outline-offset"]]
+    },
+    "focus-ring-offset-wide": {
+      "px": 4,
+      "rule": "The ring's distance where the control's own edge or mark would touch it: an error summary, a chart, a selected row filled with the accent.",
+      "see": "docs/accessibility.md#focus-on-fills",
+      "css": [["", "outline-offset"], [".rk-sec", "--_rk-ring-reach"]]
+    },
+    "focus-ring-reach": {
+      "px": 6,
+      "derived": "focus-ring + focus-ring-offset-wide",
+      "rule": "What a container that clips leaves free at its edge, so a child's ring is never cut.",
+      "see": "docs/accessibility.md#focus-on-fills"
+    },
+    "focus-ring-inset-tile": {
+      "px": 5,
+      "rule": "On a tile the ring stands inside its fill, in the tile's text colour, so it shows on every fill and the gap between tiles stays clear.",
+      "see": "docs/accessibility.md#focus-on-fills",
+      "css": [[".rk-tile:focus-visible", "outline-offset"]]
+    },
+    "focus-ring-inset-toast-action": {
+      "px": 10,
+      "rule": "On a toast's action the ring stands inside the action, clear of the toast's rounded edge.",
+      "see": "docs/states.md#pending-actions",
+      "css": [[".rk-toast-act:focus-visible", "outline-offset"]]
+    },
+    "month-today-inset": {
+      "px": 3,
+      "rule": "Today's 1px frame stands inside its day's cell, so a focus ring on the cell stays apart from it.",
+      "see": "docs/forms.md#a-month-to-look-at",
+      "css": [["td[aria-current='date']", "outline-offset"]]
+    },
+    "link-underline": {
+      "px": 1,
+      "rule": "A link's underline; it doubles while hovered.",
+      "see": "docs/typography.md#weight-and-case",
+      "css": [["", "text-decoration-thickness"]]
+    },
+    "link-underline-hover": {
+      "px": 2,
+      "rule": "A hovered link's underline.",
+      "see": "docs/typography.md#weight-and-case",
+      "css": [[":hover", "text-decoration-thickness"]]
+    },
+    "link-underline-offset": {
+      "px": 3,
+      "rule": "How far a link's underline stands below the text.",
+      "see": "docs/typography.md#weight-and-case",
+      "css": [["", "text-underline-offset"]]
+    },
+    "busy-line": {
+      "px": 2,
+      "rule": "The working line along a region's top or under a pending button.",
+      "see": "docs/states.md#pending-actions",
+      "css": [["[aria-busy='true']::before", "height"]]
+    },
+    "pending-line-below": {
+      "px": 6,
+      "rule": "A pending button's line runs this far below the button.",
+      "see": "docs/states.md#pending-actions",
+      "css": [[".rk-btn[data-rk-pending]::after", "inset"]]
+    },
+    "toast-countdown-line": {
+      "px": 2,
+      "rule": "The line along an undo toast's foot that shrinks as the undo window runs out.",
+      "see": "docs/states.md#pending-actions",
+      "css": [[".rk-toast-line", "border-top"]]
+    },
+    "spark-wipe-overhang": {
+      "px": 2,
+      "rule": "A sparkline draws in under a wipe that reaches this far past its box, so the 2px stroke is never clipped.",
+      "see": "docs/data.md#sparklines",
+      "css": [["from", "clip-path"], ["to", "clip-path"]]
+    },
+    "tag-square": {
+      "px": 8,
+      "rule": "The square before a status word: a tag, a field's error, an error summary, an age gone stale, a failed empty state, the live pulse, a refusal under a cell.",
+      "see": "docs/colour.md#status-vocabulary",
+      "css": [["::before", "width"], ["::before", "height"], [".rk-pulse", "width"], [".rk-pulse", "height"]]
+    },
+    "tag-square-edge": {
+      "px": 1,
+      "rule": "A tag's square keeps an edge in the words' colour where its fill could sink into the ground: in an ink toast, in a selected row.",
+      "see": "docs/colour.md#status-vocabulary",
+      "css": [[".rk-tag", "box-shadow"]]
+    },
+    "mark-gap": {
+      "px": 6,
+      "rule": "Between a mark or an icon and its word: a tag, a legend key, a sort arrow, a control in the app bar.",
+      "see": "docs/colour.md#status-vocabulary",
+      "css": [["", "gap"], ["::before", "margin-right"]]
+    },
+    "icon": {
+      "px": 20,
+      "rule": "An icon's box, on its 20 × 20 grid; a picture icon, a check box, a grip, a tree's twisty and the room an icon keeps in a menu take the same box.",
+      "see": "docs/shell.md#icons",
+      "css": [["svg", ""], [".rk-icon", ""], [".rk-picture", ""], [".rk-toast-pic", ""], [".rk-tree-twisty", ""], [".rk-switch", ""], [".rk-grip::before", ""], [".rk-menu-item", "padding-left"], [".rk-menu-item", "margin-right"]]
+    },
+    "icon-small": {
+      "px": 16,
+      "rule": "A smaller icon box, where an icon stands inside a field or beside small words: search, a date field's picker, a crumb, a back row.",
+      "see": "docs/shell.md#icons",
+      "css": [["svg", ""], [".rk-icon--16", ""], ["calendar-picker-indicator", ""]]
+    },
+    "check-box-half": {
+      "px": 10,
+      "derived": "icon / 2",
+      "rule": "Half the check box, to centre its tick on the label's line.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-switch", "margin-top"]]
+    },
+    "check-box-press": {
+      "px": 4,
+      "rule": "A check box or radio being pressed shows the hover tint this far around it.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-switch:active", "box-shadow"]]
+    },
+    "radio-dot": {
+      "px": 4.5,
+      "rule": "A chosen radio's dot, as a radius; its edge softens over the next pixel.",
+      "see": "docs/forms.md#inputs",
+      "css": [["input[type='radio']", "background"]]
+    },
+    "radio-dot-edge": {
+      "px": 5.5,
+      "derived": "radio-dot + 1",
+      "rule": "Where a chosen radio's dot has faded out.",
+      "see": "docs/forms.md#inputs",
+      "css": [["input[type='radio']", "background"]]
+    },
+    "chevron": {
+      "px": 6,
+      "rule": "A chevron drawn from two lines: a menu item with a second level, a back row, a tree's twisty; set in the twisty's box this far from its corner.",
+      "see": "docs/collections.md#tree",
+      "css": [[".rk-tree-twisty::before", ""], [".rk-menu-back::before", ""]]
+    },
+    "chevron-stroke": {
+      "px": 1.6,
+      "rule": "A drawn chevron's line, the icons' stroke.",
+      "see": "docs/shell.md#icons",
+      "css": [["", "border-width"]]
+    },
+    "chevron-nudge": {
+      "px": 2,
+      "rule": "A menu's chevron moves this far towards the side it points away from, so its point lines up with the words.",
+      "see": "docs/states.md#floating-surfaces",
+      "css": [[".rk-menu", "transform"]]
+    },
+    "twisty-open-nudge": {
+      "px": 1,
+      "rule": "An open tree branch's chevron moves this far down and along as it turns, so it stays centred.",
+      "see": "docs/collections.md#tree",
+      "css": [[".rk-tree-twisty::before", "transform"]]
+    },
+    "tick-width": {
+      "px": 11,
+      "rule": "A selection's checkmark: its long side, before it is turned 45°.",
+      "see": "docs/collections.md#selection",
+      "css": [["::before", "width"]]
+    },
+    "tick-height": {
+      "px": 6,
+      "rule": "A checkmark's short side, before it is turned; a combobox option's tick the same.",
+      "see": "docs/collections.md#selection",
+      "css": [["::before", "height"]]
+    },
+    "tick-raise": {
+      "px": 5,
+      "rule": "A row's checkmark is raised this far from the middle of the row, so the turned mark sits on it.",
+      "see": "docs/collections.md#selection",
+      "css": [["::before", "margin-top"]]
+    },
+    "tick-lift": {
+      "px": 3,
+      "rule": "In a check column the checkmark stands this far above the cell's foot.",
+      "see": "docs/collections.md#selection",
+      "css": [[".rk-mark)::before", "margin"]]
+    },
+    "option-tick-width": {
+      "px": 10,
+      "rule": "A combobox option's tick, its long side; it stands before the option's words.",
+      "see": "docs/forms.md#inputs",
+      "css": [["[role='option']::before", "width"]]
+    },
+    "option-tick-raise": {
+      "px": 3,
+      "rule": "A combobox option's tick is raised this far, so the turned mark sits on the line.",
+      "see": "docs/forms.md#inputs",
+      "css": [["[role='option']::before", "margin"]]
+    },
+    "option-tick-gap": {
+      "px": 2,
+      "rule": "Between a combobox option's tick and its words, beside the gap of the row.",
+      "see": "docs/forms.md#inputs",
+      "css": [["[role='option']::before", "margin"]]
+    },
+    "check-lead": {
+      "px": 14,
+      "rule": "The room before a selectable row's words for its checkmark, and a table's check column.",
+      "see": "docs/collections.md#selection",
+      "css": [[".rk-virtual-row", "padding"], ["[data-rk-select] > li", "padding-left"], [".rk-check", "width"], [".rk-check", "padding-left"]]
+    },
+    "error-list-indent": {
+      "px": 14,
+      "derived": "tag-square + mark-gap",
+      "rule": "An error summary's list stands in by a tag's square and its gap, under the words.",
+      "see": "docs/forms.md#check-late-correct-early",
+      "css": [[".rk-errors > ul", "padding"]]
+    },
+    "error-list-gap": {
+      "px": 2,
+      "rule": "Between two errors in a summary's list.",
+      "see": "docs/forms.md#check-late-correct-early",
+      "css": [[".rk-errors > ul > li + li", "margin-top"]]
+    },
+    "legend-line-length": {
+      "px": 14,
+      "rule": "A chart legend's key for a line series.",
+      "see": "docs/data.md#charts",
+      "css": [[".rk-key-line", "width"]]
+    },
+    "legend-box": {
+      "px": 10,
+      "rule": "A chart legend's key for a bar or area series.",
+      "see": "docs/data.md#charts",
+      "css": [[".rk-key-box", ""]]
+    },
+    "sort-arrow": {
+      "px": 4,
+      "rule": "A sorted column's triangle, drawn by borders so forced colours keep it.",
+      "see": "docs/collections.md#table",
+      "css": [[".rk-sort::after", "border"]]
+    },
+    "field-text-floor": {
+      "px": 16,
+      "rule": "A field's text is never smaller under a coarse pointer, so a phone does not zoom into it.",
+      "see": "docs/forms.md#fields",
+      "css": [[".rk-input", "font-size"]]
+    },
+    "field-padding": {
+      "px": 12,
+      "rule": "A field's inner room at its sides.",
+      "see": "docs/forms.md#fields",
+      "css": [[".rk-input", "padding"]]
+    },
+    "field-padding-error": {
+      "px": 11,
+      "derived": "field-padding - (stroke - hairline)",
+      "rule": "A field in error keeps its text in place while its frame grows from 1 to 2px.",
+      "see": "docs/forms.md#fields",
+      "css": [[".rk-input", "padding-inline"]]
+    },
+    "textarea-padding-block": {
+      "px": 10,
+      "rule": "A text area's inner room above and below.",
+      "see": "docs/forms.md#fields",
+      "css": [["textarea.rk-input", "padding"]]
+    },
+    "textarea-min-height": {
+      "px": 88,
+      "rule": "A text area is at least this tall: room for three lines.",
+      "see": "docs/forms.md#fields",
+      "css": [["textarea.rk-input", "min-height"]]
+    },
+    "field-button": {
+      "px": 36,
+      "rule": "The room at a select's or a combobox's end for its chevron, and the combobox's button.",
+      "see": "docs/forms.md#inputs",
+      "css": [["select.rk-input", "padding-right"], [".rk-combo-btn", "width"]]
+    },
+    "combo-padding-end": {
+      "px": 40,
+      "rule": "A combobox's text ends this far from its edge, before the button.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-combo > .rk-input", "padding-right"]]
+    },
+    "field-chevron-near": {
+      "px": 14,
+      "rule": "A field's chevron: its first arm, from the edge of its room.",
+      "see": "docs/forms.md#inputs",
+      "css": [["", "background-position"]]
+    },
+    "field-chevron-far": {
+      "px": 18,
+      "rule": "A field's chevron: its second arm, from the edge of its room.",
+      "see": "docs/forms.md#inputs",
+      "css": [["", "background-position"]]
+    },
+    "field-chevron-arm-width": {
+      "px": 4,
+      "rule": "A field's chevron: each arm's width.",
+      "see": "docs/forms.md#inputs",
+      "css": [["", "background-size"]]
+    },
+    "field-chevron-arm-height": {
+      "px": 6,
+      "rule": "A field's chevron: each arm's height.",
+      "see": "docs/forms.md#inputs",
+      "css": [["", "background-size"]]
+    },
+    "field-chevron-half-line": {
+      "px": 0.55,
+      "rule": "A field's chevron is drawn as a line this far either side of its middle.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-combo-btn", "--_rk-chevron"]]
+    },
+    "field-chevron-edge": {
+      "px": 1.05,
+      "derived": "field-chevron-half-line + 0.5",
+      "rule": "Where a field's chevron line has faded out, for an even edge.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-combo-btn", "--_rk-chevron"]]
+    },
+    "date-picker-padding": {
+      "px": 2,
+      "rule": "Room around a date field's picker icon.",
+      "see": "docs/forms.md#inputs",
+      "css": [["calendar-picker-indicator", "padding"]]
+    },
+    "toggle-width": {
+      "px": 46,
+      "rule": "A toggle's track.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-toggle-track", "width"]]
+    },
+    "toggle-height": {
+      "px": 22,
+      "rule": "A toggle's track.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-toggle-track", "height"]]
+    },
+    "toggle-inset": {
+      "px": 2,
+      "rule": "Between a toggle's frame and its fill; its thumb reaches over the frame by the same.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-toggle-track", ""]]
+    },
+    "toggle-thumb": {
+      "px": 12,
+      "rule": "A toggle's thumb, the full height of the track.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-toggle-track::after", "width"]]
+    },
+    "toggle-fill-gap": {
+      "px": 14,
+      "derived": "toggle-thumb + toggle-inset",
+      "rule": "An on toggle's fill stops short of the thumb by this much.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-toggle-track", "background-size"]]
+    },
+    "toggle-travel": {
+      "px": 34,
+      "derived": "toggle-width - toggle-thumb",
+      "rule": "How far the thumb moves when the toggle turns on.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-toggle-track::after", "transform"]]
+    },
+    "slider-track": {
+      "px": 6,
+      "rule": "A slider's track.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-range", "height"]]
+    },
+    "slider-thumb-width": {
+      "px": 10,
+      "rule": "A slider's thumb, an ink bar.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-range", "width"]]
+    },
+    "slider-thumb-height": {
+      "px": 24,
+      "rule": "A slider's thumb, an ink bar.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-range", "height"]]
+    },
+    "slider-thumb-raise": {
+      "px": 9,
+      "derived": "(slider-thumb-height - slider-track) / 2",
+      "rule": "The thumb is centred on the track.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-range", "margin-top"]]
+    },
+    "segment-overlap": {
+      "px": 2,
+      "derived": "stroke",
+      "rule": "Neighbouring segments share one frame.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-segments > label + label", "margin-left"]]
+    },
+    "cell-edit-inset": {
+      "px": 2,
+      "rule": "A table cell being edited keeps this much room above and below its field.",
+      "see": "docs/collections.md#columns-and-editing",
+      "css": [["td[data-rk-editing]", "padding-block"]]
+    },
+    "cell-edit-shrink": {
+      "px": 6,
+      "derived": "2 × cell-edit-inset + stroke",
+      "rule": "A cell's field is this much lower than the row, so the row keeps its height.",
+      "see": "docs/collections.md#columns-and-editing",
+      "css": [[".rk-cell-input", "min-height"]]
+    },
+    "cell-error-gap": {
+      "px": 2,
+      "rule": "A refusal under a cell stands this far below it.",
+      "see": "docs/collections.md#columns-and-editing",
+      "css": [[".rk-cell-error", "margin-top"]]
+    },
+    "handle-width": {
+      "px": 9,
+      "rule": "A column's or a split's handle: the target around its 1px line.",
+      "see": "docs/collections.md#split-view",
+      "css": [["-handle", "width"]]
+    },
+    "handle-half": {
+      "px": 4,
+      "derived": "(handle-width - hairline) / 2",
+      "rule": "A handle stands half over each side of its line.",
+      "see": "docs/collections.md#split-view",
+      "css": [[".rk-col-handle", "right"], [".rk-col-handle::after", "inset"], [".rk-split-handle", "margin-inline"]]
+    },
+    "progress": {
+      "px": 4,
+      "rule": "A progress bar, and the meter in a level indicator.",
+      "see": "docs/data.md#progress",
+      "css": [[".rk-progress", "height"], [".rk-toast--level > .rk-meter", "height"]]
+    },
+    "meter": {
+      "px": 6,
+      "rule": "A meter.",
+      "see": "docs/data.md#meters",
+      "css": [[".rk-meter", "height"]]
+    },
+    "share-gap": {
+      "px": 2,
+      "rule": "Between the parts of a bar of shares, and the narrowest a part gets.",
+      "see": "docs/data.md#shares-of-a-whole",
+      "css": [[".rk-shares", ""]]
+    },
+    "dot": {
+      "px": 4,
+      "rule": "One of the dots that run while a wait blocks the screen, and their line.",
+      "see": "docs/data.md#progress",
+      "css": [[".rk-dots", "height"], [".rk-dots > i", ""]]
+    },
+    "dots-rest-step": {
+      "px": 10,
+      "rule": "Under reduced motion the dots stand still in the middle, this far apart.",
+      "see": "docs/data.md#progress",
+      "css": [[".rk-dots > i", "left"]]
+    },
+    "dots-rest-start": {
+      "px": 22,
+      "derived": "(4 × dots-rest-step + dot) / 2",
+      "rule": "Under reduced motion the first dot stands this far before the middle.",
+      "see": "docs/data.md#progress",
+      "css": [[".rk-dots > i", "left"]]
+    },
+    "bead": {
+      "px": 6,
+      "rule": "One of the beads that cross the middle while a long wait holds the screen.",
+      "see": "docs/data.md#progress",
+      "css": [[".rk-dots--beads", ""], ["100%", "left"]]
+    },
+    "beads-rest-step": {
+      "px": 12,
+      "rule": "Under reduced motion the beads stand still in the middle, this far apart.",
+      "see": "docs/data.md#progress",
+      "css": [[".rk-dots--beads > i", "left"]]
+    },
+    "beads-rest-start": {
+      "px": 15,
+      "derived": "(2 × beads-rest-step + bead) / 2",
+      "rule": "Under reduced motion the first bead stands this far before the middle.",
+      "see": "docs/data.md#progress",
+      "css": [[".rk-dots--beads > i", "left"]]
+    },
+    "tile-padding": {
+      "px": 12,
+      "rule": "A tile's inner room, and its status word's distance from the trailing edge.",
+      "see": "docs/tiles.md#tile-content-patterns",
+      "css": [[".rk-tile", "padding"], [".rk-tile-word", "right"]]
+    },
+    "tile-word-top": {
+      "px": 10,
+      "rule": "A tile's status word stands this far from its top.",
+      "see": "docs/tiles.md#full-colour-status-tiles",
+      "css": [[".rk-tile-word", "top"]]
+    },
+    "appbar-control": {
+      "px": 48,
+      "rule": "A control in the app bar is at least this wide and tall.",
+      "see": "docs/navigation.md#app-bar",
+      "css": [[".rk-ab", "min-width"], [".rk-ab", "min-height"]]
+    },
+    "appbar-control-padding": {
+      "px": 10,
+      "rule": "A control in the app bar keeps this much room at its sides.",
+      "see": "docs/navigation.md#app-bar",
+      "css": [[".rk-ab", "padding"]]
+    },
+    "appbar-place-gap": {
+      "px": 2,
+      "rule": "A place in the compact bar stacks its icon and word this close, with this much room at its sides; “more” stacks the same.",
+      "see": "docs/navigation.md#places-in-the-bar-compact",
+      "css": [[".rk-ab-places > .rk-ab", ""], [".rk-ab-more", "gap"]]
+    },
+    "appbar-status-gap": {
+      "px": 4,
+      "rule": "The live state in the compact bar stacks its mark and word this far apart.",
+      "see": "docs/navigation.md#places-in-the-bar-compact",
+      "css": [[".rk-ab-status", "gap"]]
+    },
+    "glass-blur": {
+      "px": 12,
+      "rule": "How far glass blurs what lies behind it.",
+      "see": "docs/colour.md#text-on-glass",
+      "css": [[".rk-appbar", "backdrop-filter"], [".rk-appbar", "-webkit-backdrop-filter"]]
+    },
+    "shading-blur": {
+      "px": 4,
+      "rule": "How far the shading behind a sheet or the recent stack blurs what lies behind it.",
+      "see": "docs/states.md#layers",
+      "css": [["", "backdrop-filter"], ["", "-webkit-backdrop-filter"]]
+    },
+    "titlebar-height": {
+      "px": 36,
+      "rule": "A title bar drawn by the app, where the system says nothing.",
+      "see": "docs/shell.md#title-bar",
+      "css": [[".rk-titlebar", "height"], [".rk:has(> .rk-titlebar)", "padding-top"]]
+    },
+    "titlebar-control-width": {
+      "px": 32,
+      "rule": "A control in a title bar is at least this wide.",
+      "see": "docs/shell.md#title-bar",
+      "css": [[".rk-titlebar .rk-ab", "min-width"]]
+    },
+    "titlebar-control-height": {
+      "px": 28,
+      "rule": "A control in a title bar is at least this tall.",
+      "see": "docs/shell.md#title-bar",
+      "css": [[".rk-titlebar .rk-ab", "min-height"]]
+    },
+    "titlebar-buttons-room": {
+      "px": 140,
+      "rule": "Room at a title bar's end for the system's window buttons, until the system says how much (--rk-titlebar-controls).",
+      "see": "docs/shell.md#title-bar",
+      "css": [[".rk-titlebar", "padding-right"]]
+    },
+    "tip-padding-block": {
+      "px": 4,
+      "rule": "A tooltip's inner room above and below; a refusal under a cell is drawn the same.",
+      "see": "docs/navigation.md#tooltips",
+      "css": [[".rk-tip", "padding"], [".rk-cell-error", "padding"]]
+    },
+    "tip-max-width": {
+      "px": 320,
+      "rule": "A tooltip, or a refusal under a cell, is at most this wide.",
+      "see": "docs/navigation.md#tooltips",
+      "css": [[".rk-tip", "max-width"], [".rk-cell-error", "max-width"]]
+    },
+    "float-shift": {
+      "px": 4,
+      "rule": "A floating surface, a tooltip and a refusal arrive from this far towards their control.",
+      "see": "docs/motion.md",
+      "css": [["", "--_rk-from"], ["from", "transform"]]
+    },
+    "float-min-width": {
+      "px": 192,
+      "rule": "A floating surface is at least this wide.",
+      "see": "docs/states.md#floating-surfaces",
+      "css": [[".rk-float", "min-width"]]
+    },
+    "float-max": {
+      "px": 384,
+      "rule": "A floating surface is at most this wide and this tall.",
+      "see": "docs/states.md#floating-surfaces",
+      "css": [[".rk-float", "max-width"], [".rk-float", "max-height"]]
+    },
+    "menu-check": {
+      "px": 10,
+      "rule": "A menu's check or radio box, with a hairline; beside icons it keeps an icon's room, the box and as much again after it.",
+      "see": "docs/states.md#floating-surfaces",
+      "css": [[".rk-menu-item", ""]]
+    },
+    "palette-width": {
+      "px": 640,
+      "rule": "The palette is at most this wide.",
+      "see": "docs/navigation.md#go-to",
+      "css": [[".rk-palette", "width"]]
+    },
+    "palette-max-height": {
+      "px": 448,
+      "rule": "The palette is at most this tall.",
+      "see": "docs/navigation.md#go-to",
+      "css": [[".rk-palette", "max-height"]]
+    },
+    "sheet-width": {
+      "px": 512,
+      "rule": "A sheet is at most this wide.",
+      "see": "docs/forms.md#a-form-in-a-sheet",
+      "css": [[".rk-sheet", "width"]]
+    },
+    "toast-max-width": {
+      "px": 512,
+      "rule": "A toast is at most this wide in a sideways window.",
+      "see": "docs/states.md#pending-actions",
+      "css": [[".rk-toast", "max-width"]]
+    },
+    "key-padding": {
+      "px": 4,
+      "rule": "A key hint's inner room at its sides.",
+      "see": "docs/navigation.md#writing-a-key",
+      "css": [[".rk-key", "padding"]]
+    },
+    "soft-tag-padding": {
+      "px": 2,
+      "rule": "A soft tag's tint reaches this far around its words.",
+      "see": "docs/colour.md#status-vocabulary",
+      "css": [[".rk-tag--soft", "padding"]]
+    },
+    "live-more-padding": {
+      "px": 2,
+      "rule": "The quiet button that says how many updates wait keeps this much room above and below.",
+      "see": "docs/live.md#the-live-contract",
+      "css": [[".rk-live-more", "padding"]]
+    },
+    "stacked-cell-gap": {
+      "px": 2,
+      "rule": "A table row stacked in a narrow window keeps its cells this close.",
+      "see": "docs/collections.md#table",
+      "css": [[".rk-table tr", "gap"]]
+    },
+    "grip": {
+      "px": 24,
+      "rule": "A grip to order by hand is this wide.",
+      "see": "docs/collections.md#ordering-by-hand",
+      "css": [[".rk-grip", "width"]]
+    },
+    "search-icon-start": {
+      "px": 10,
+      "rule": "The search field's icon stands this far from its start.",
+      "see": "docs/collections.md#search-and-filters",
+      "css": [[".rk-search > svg", "left"]]
+    },
+    "search-text-start": {
+      "px": 32,
+      "derived": "search-icon-start + icon-small + mark-gap",
+      "rule": "The search field's text starts after its icon.",
+      "see": "docs/collections.md#search-and-filters",
+      "css": [[".rk-search > .rk-input", "padding-left"]]
+    },
+    "search-basis": {
+      "px": 224,
+      "rule": "A search field starts from this width in a row of filters.",
+      "see": "docs/collections.md#search-and-filters",
+      "css": [[".rk-search", "flex"]]
+    },
+    "search-max-width": {
+      "px": 384,
+      "rule": "A search field is at most this wide.",
+      "see": "docs/collections.md#search-and-filters",
+      "css": [[".rk-search", "max-width"]]
+    },
+    "reason-basis": {
+      "px": 192,
+      "rule": "A disabled control's reason, beside its actions, starts from this width and wraps below them when there is less.",
+      "see": "docs/forms.md#disabled-controls-say-why",
+      "css": [[".rk-why", "flex"]]
+    },
+    "drop-min-height": {
+      "px": 120,
+      "rule": "A drop area is at least this tall.",
+      "see": "docs/forms.md#inputs",
+      "css": [[".rk-drop", "min-height"]]
+    },
+    "visually-hidden": {
+      "px": 1,
+      "rule": "What only a screen reader reads keeps a box this small, never none.",
+      "see": "docs/accessibility.md#keyboard-first",
+      "css": [[".rk-sr", ""], [".rk-toast-sr", ""], [".rk-place-name", ""], [".rk-ab-k", ""], [".rk-toggle > input", ""], [".rk-drop > input", ""]]
+    },
+    "row-arrive": {
+      "px": 6,
+      "js": ["translateY(-6px)", "translateY(6px) scale(0.96)"],
+      "rule": "A new row arrives from this far above; a new tile rises this far.",
+      "see": "docs/motion.md"
+    },
+    "row-leave": {
+      "px": 12,
+      "js": ["translateX(12px)"],
+      "rule": "A leaving row drifts this far towards its trailing edge.",
+      "see": "docs/motion.md"
+    },
+    "toast-travel": {
+      "px": 12,
+      "rule": "A toast arrives from this far towards its edge.",
+      "see": "docs/motion.md",
+      "css": [[".rk-toasts", "--_rk-from"]]
+    },
+    "mode-change-rise": {
+      "px": 12,
+      "rule": "The app bar's commands rise this far when it acts on a selection, and back.",
+      "see": "docs/motion.md",
+      "css": [["from", "transform"]]
+    },
+    "message-drop": {
+      "px": 8,
+      "rule": "A message in place and a banner arrive from this far above.",
+      "see": "docs/motion.md",
+      "css": [["from", "transform"]]
+    },
+    "sheet-drop": {
+      "px": 16,
+      "js": ["translateY(-16px)"],
+      "rule": "A sheet arrives from this far above, and leaves back up the same way.",
+      "see": "docs/motion.md",
+      "css": [["from", "transform"]]
+    },
+    "press-slop-mouse": {
+      "px": 4,
+      "js": ["(start.touch ? 8 : 4)"],
+      "rule": "A press by mouse is given up once the pointer moves further.",
+      "see": "docs/tiles.md#press"
+    },
+    "press-slop-touch": {
+      "px": 8,
+      "js": ["(start.touch ? 8 : 4)", "start.y) > 8)", "Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)"],
+      "rule": "A press by finger is given up once it moves further; a long press and a row dragged away the same.",
+      "see": "docs/tiles.md#press"
+    },
+    "drag-start": {
+      "px": 4,
+      "js": ["Math.abs(dy) < 4) return"],
+      "rule": "A grip's drag starts once the pointer has moved this far up or down.",
+      "see": "docs/collections.md#ordering-by-hand"
+    },
+    "menu-follow-slop": {
+      "px": 2,
+      "js": ["Math.abs(r.left - at.left) > 2"],
+      "rule": "A context menu closes once what it belongs to moves further than this.",
+      "see": "docs/collections.md#context-menus"
+    },
+    "menu-from-keys-x": {
+      "px": 24,
+      "js": ["r.left + Math.min(24, r.width / 2)"],
+      "rule": "A context menu opened by the keys stands this far into its item, or at its middle if narrower.",
+      "see": "docs/collections.md#context-menus"
+    },
+    "menu-from-keys-y": {
+      "px": 32,
+      "js": ["r.top + Math.min(r.height, 32)"],
+      "rule": "A context menu opened by the keys stands this far below its item's top, or at its foot if lower.",
+      "see": "docs/collections.md#context-menus"
+    },
+    "wheel-line": {
+      "px": 16,
+      "js": ["e.deltaMode === 1 ? 16"],
+      "rule": "A wheel that counts in lines moves this far per line.",
+      "see": "docs/layout.md#sideways-scrolling-by-mouse-wheel"
+    },
+    "column-min-width": {
+      "px": 48,
+      "js": ["Math.max(48, w)"],
+      "rule": "A column dragged narrower stops here.",
+      "see": "docs/collections.md#columns-and-editing"
+    }
+  },
+  "writtenOut": {
+    "sideways": {
+      "px": 760,
+      "token": "breakpoint.bp-sideways-scroll-min",
+      "css": [["@", ""]]
+    },
+    "below-sideways": {
+      "px": 759.98,
+      "token": "breakpoint.bp-sideways-scroll-min",
+      "offset": -0.02,
+      "css": [["@", ""]]
+    },
+    "short": {
+      "px": 480,
+      "token": "breakpoint.bp-short-height",
+      "css": [["@", ""]]
+    },
+    "above-short": {
+      "px": 481,
+      "token": "breakpoint.bp-short-height",
+      "offset": 1,
+      "css": [["@", ""]]
+    },
+    "ultrawide": {
+      "px": 2560,
+      "token": "breakpoint.bp-ultrawide",
+      "css": [["@", ""]]
+    }
+  }
+}

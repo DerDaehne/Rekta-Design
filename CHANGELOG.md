@@ -179,6 +179,17 @@ with a reason, and every rule with a reason of its own.
 
 ### Added
 
+- **Own elements** (own-elements.md, `tokens/rekta.fixed.json`): how a
+  product builds an element Rekta does not have, as twelve decisions in
+  order, each with its rule; how to leave a default without losing the
+  whole, and when Rekta changes one instead; and one element worked
+  through, a run's timeline, which the showcase draws beside the program
+  at work. The fixed measures (a hairline, the focus ring, a mark's
+  square, an icon's box and the rest of the lengths that are the same in
+  every theme and density) are listed with their rules and ship as
+  `fixed` in `rekta.tokens.json` and as `RK_FIX_*` in rekta-core's
+  header. `--check` fails on a length in `rekta.css` that no entry
+  names.
 - **What matters** (typography.md, `.rk-hero`): the one thing a screen
   is there for (a number, a state word, a short sentence) takes the new
   `hero` size, twice the title: light, tabular figures, primary text,
