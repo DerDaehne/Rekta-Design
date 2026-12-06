@@ -1862,11 +1862,11 @@ const lineGoes = await p.evaluate(async () => {
   const b = document.createElement('button'); b.className = 'rk-btn'; b.type = 'button'; b.textContent = 'save';
   document.querySelector('#forms').append(b);
   const line = () => { const a = getComputedStyle(b, '::after'); return a.content !== 'none' && a.visibility === 'visible'; };
-  let release; const t0 = performance.now(); const run = Rekta.pending(b, new Promise((r) => { release = r; }));
+  let release; const t0 = performance.now(), anim0 = document.timeline.currentTime; const run = Rekta.pending(b, new Promise((r) => { release = r; }));
   const early = line();
-  // The line is shown by a CSS animation that starts with the next frame: a busy runner shows it late, never early.
+  // The line is shown by a CSS animation whose delay counts on the document timeline, which lags the clock after a busy thread: measure on the timeline.
   while (!line() && performance.now() - t0 < 5000) await new Promise((r) => requestAnimationFrame(r));
-  const delay = Rekta.tokens.ms('--rk-duration-busy-delay'), shown = line() && performance.now() - t0 >= delay - 20, during = b.textContent;
+  const delay = Rekta.tokens.ms('--rk-duration-busy-delay'), shown = line() && document.timeline.currentTime - anim0 >= delay - 20, during = b.textContent;
   release(); await run;
   const out = { early, shown, during, after: line(), label: b.textContent };
   b.remove();
