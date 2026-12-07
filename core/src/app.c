@@ -424,12 +424,14 @@ static double display_rate(void) {
   if (e && atof(e) > 0) return atof(e);
   const rk_platform *p = rk__platform();
   double best = 0;
-  if (p->refresh_hz) for (rk_window *w = rk__windows(); w; w = w->next) best = RK_MAX(best, p->refresh_hz(w->native));
+  if (p->refresh_hz) for (rk_window *w = rk__windows(); w; w = w->next) best = fmax(best, p->refresh_hz(w->native));
   return best > 0 ? best : 60;
 }
 
 static double period(void) {
-  if (!hz) hz = RK_CLAMP(display_rate(), 24.0, 480.0);
+  if (hz) return 1000.0 / hz;
+  double rate = display_rate();                            /* once: RK_CLAMP reads its value more than once */
+  hz = RK_CLAMP(rate, 24.0, 480.0);
   return 1000.0 / hz;
 }
 
