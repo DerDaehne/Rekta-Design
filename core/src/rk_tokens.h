@@ -342,6 +342,7 @@ static const float rk_tok_durations[RK__DURATION_COUNT] = { 100.0f, 250.0f, 400.
 #define RK_FIX_CHART_BAR_MAX 24.0f
 #define RK_FIX_CHART_BAR_GAP 2.0f
 #define RK_FIX_CHART_BAND_GAP 4.0f
+#define RK_FIX_CHART_BAR_MIN_HEIGHT 1.0f
 #define RK_FIX_CHART_PEAK_LABEL_GAP 6.0f
 #define RK_FIX_CHART_MARKER 4.0f
 

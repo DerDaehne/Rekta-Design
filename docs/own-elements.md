@@ -117,8 +117,9 @@ the stylesheet.
   of the same value at a place the entry names, or it is a token written
   out where a query cannot read a property (`writtenOut`, the
   breakpoints). A place is a selector the entry is written in today and
-  a property or one of its longhands; a name in the selector counts
-  only whole (`from` is no part of `.rk-from-here`). Only three rules
+  a property or one of its longhands. The selector's subject, what it
+  ends in, is the place: `.rk-tile .rk-newthing` is `.rk-newthing`, not
+  `.rk-tile`, and each selector of a list needs its own place. Only three rules
   hold on every element and name no selector: a border is a hairline or
   a stroke, an outline a hairline or the focus ring, and an outline
   offset of 2px the ring's distance. A new length fails until it has
@@ -281,6 +282,7 @@ measures, and `--check` holds them to each other.
 | `chart-bar-max` | 24 | A bar is never wider. ([data](data.md#charts)) |
 | `chart-bar-gap` | 2 | Between bars of one category. ([data](data.md#charts)) |
 | `chart-band-gap` | 4 | Between the bars of neighbouring categories, at the least. ([data](data.md#charts)) |
+| `chart-bar-min-height` | 1 | A bar is never lower, so a value of nearly nothing still shows. ([data](data.md#charts)) |
 | `chart-peak-label-gap` | 6 | A bar chart's peak value stands this far above its bar. ([data](data.md#charts)) |
 | `chart-marker` | 4 | The marker on a line under the pointer, as a radius: 8px across. ([data](data.md#charts)) |
 

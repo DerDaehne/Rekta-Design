@@ -589,15 +589,22 @@ export function cssLengths(css) {
 }
 // Where an empty selector part may stand: the line and the ring hold on every element.
 const ANYWHERE = new Set(['border', 'outline', 'outline-offset']);
-// A selector part stands in a selector on a boundary: a name in it is never part of a longer name ('from' is no
-// part of '.rk-from-x'). The empty part stands everywhere.
-export function inSelector(sel, part) {
-  const word = (c) => /[\w-]/.test(c || '');
-  for (let i = part ? sel.indexOf(part) : 0; i >= 0; i = sel.indexOf(part, i + 1)) {
-    if (!part) return true;
-    if (!(word(part[0]) && word(sel[i - 1])) && !(word(part.at(-1)) && word(sel[i + part.length]))) return true;
+// A selector list is told apart at its top-level commas; a keyframe's name and a query's at-rule stay with each piece.
+export function subjects(sel) {
+  const [, head = '', list] = sel.match(/^(@keyframes [\w-]+ |@media |@container [\w-]+ )?(.*)$/), out = [];
+  let depth = 0, from = 0;
+  for (let i = 0; i < list.length; i++) {
+    if ('([' .includes(list[i])) depth++;
+    else if (')]'.includes(list[i])) depth--;
+    else if (list[i] === ',' && !depth) { out.push(head + list.slice(from, i).trim()); from = i + 1; }
   }
-  return false;
+  return [...out, head + list.slice(from).trim()];
+}
+// A part names what a selector ends in (its subject), after a combinator or at its start: '.rk-a' is not the end of
+// '.rk-b .rk-a-x', and what a descendant selector adds is a place of its own. The empty part is any.
+export function endsInPart(subject, part) {
+  if (!part) return true;
+  return subject.endsWith(part) && !/[^\s>+~]/.test(subject.at(-part.length - 1) || ' ');
 }
 // What the list says against the stylesheet and the script: each length in css is claimed by an entry of the same
 // value at a [selector part, property] it names (the property or one of its longhands), and each entry with places
@@ -607,12 +614,12 @@ export function fixedProblems(css, js, list, tokensJson, anchors) {
   const problems = [], all = [...Object.entries(list.fixed), ...Object.entries(list.writtenOut)];
   // outline-offset is no longhand of outline.
   const prop = (want, have) => have === want || (!!want && have.startsWith(`${want}-`) && have !== 'outline-offset');
-  const claims = (e, l) => Math.abs(e.px - l.px) < 1e-9 && (e.css || []).some(([part, p]) => inSelector(l.sel, part) && prop(p, l.prop));
+  const claims = (e, l, subject) => Math.abs(e.px - l.px) < 1e-9 && (e.css || []).some(([part, p]) => endsInPart(subject, part) && prop(p, l.prop));
   const lengths = cssLengths(css), used = new Set();
   for (const l of lengths) {
-    const by = all.filter(([, e]) => claims(e, l));
-    if (!by.length) problems.push(`rekta.css:${l.line} writes ${l.text} (${l.prop || l.sel}) in ${l.sel.slice(0, 80)}: no fixed measure says it (tokens/rekta.fixed.json); read a token, or add the measure with its rule`);
-    for (const [id] of by) used.add(id);
+    const by = subjects(l.sel).map((subject) => all.filter(([, e]) => claims(e, l, subject)));
+    if (by.some((b) => !b.length)) problems.push(`rekta.css:${l.line} writes ${l.text} (${l.prop || l.sel}) in ${l.sel.slice(0, 80)}: no fixed measure says it (tokens/rekta.fixed.json); read a token, or add the measure with its rule`);
+    for (const [id] of by.flat()) used.add(id);
   }
   for (const [id, e] of all) {
     if (!/^[a-z][a-z0-9-]*$/.test(id)) problems.push(`tokens/rekta.fixed.json: "${id}" is not a lowercase name`);
@@ -870,13 +877,23 @@ function check(tokens) {
       ['a common measure in a new rule\'s ::before', '.rk-planted', { css: '.rk-planted::before { width: 8px; }' }],
       ['a listed length at another property', '(margin) in .rk-toggle-track', { css: '.rk-toggle-track { margin: 46px; }' }],
       ['a listed length at another selector', '.rk-planted', { css: '.rk-planted { width: 46px; }' }],
-      ['a name that only contains a listed part', '.rk-from', { css: '.rk-from { transform: translateY(16px); }' }],
+      ['a name that only starts like a listed part', '.rk-toggle-track-wide', { css: '.rk-toggle-track-wide { width: 46px; }' }],
+      ['a keyframe of another name', 'rk-ab-in-alt', { css: '@keyframes rk-ab-in-alt { from { transform: translateY(12px); } }' }],
+      ['an outline offset counted as an outline', '.rk-planted', { css: '.rk-planted { outline-offset: -1px; }' }],
+      ['a listed length in a descendant of a listed place', '.rk-toggle-track .rk-planted', { css: '.rk-toggle-track .rk-planted { width: 46px; }' }],
+      ['a listed length in a list that holds a listed place', '.rk-planted, .rk-toggle-track', { css: '.rk-planted, .rk-toggle-track { width: 46px; }' }],
+      ['an outline offset in a descendant of a listed place', '.rk-tile .rk-planted', { css: '.rk-tile .rk-planted { outline-offset: -1px; }' }],
       ['a length next to a listed one', '47px', { css: '.rk-toggle-track { width: 47px; }' }],
       ['an entry written nowhere', 'planted (3px) is written nowhere', { list: edit((l) => { l.fixed.planted = { ...l.fixed['toggle-width'], px: 3 }; }), doc: withRow }],
       ['a js text that is gone', 'planted expects rekta.js', { list: edit((l) => { l.fixed.planted = { px: 3, rule: 'x', see: 'docs/principles.md', js: ['rk-planted-text'] }; }), doc: withRow }],
       ['a link to a missing heading', 'no such heading', { list: edit((l) => { l.fixed.hairline.see = 'docs/principles.md#rk-planted'; }) }],
       ['a token written out with another value', 'planted writes 761px', { list: edit((l) => { l.writtenOut.planted = { ...l.writtenOut.sideways, css: undefined, js: l.writtenOut['above-short'].js, px: 761 }; }) }],
       ['an entry claiming a property under any selector', 'mark-gap claims gap under any selector', { list: edit((l) => { l.fixed['mark-gap'].css.push(['', 'gap']); }) }],
+      ['an entry with no rule', 'hairline names no rule', { list: edit((l) => { l.fixed.hairline.rule = ''; }) }],
+      ['a link to something that is no docs page', 'README.md, which is no page of docs/', { list: edit((l) => { l.fixed.hairline.see = 'README.md'; }) }],
+      ['a name that is not lowercase', '"Sideways" is not a lowercase name', { list: edit((l) => { l.writtenOut.Sideways = l.writtenOut.sideways; delete l.writtenOut.sideways; }) }],
+      ['an entry with no length', 'planted has no length in px', { list: edit((l) => { l.writtenOut.planted = { ...l.writtenOut['above-short'], css: undefined, px: 'x' }; }) }],
+      ['an entry that names no place and is not derived', 'planted names no place', { list: edit((l) => { l.writtenOut.planted = { ...l.writtenOut['above-short'], css: undefined, js: undefined }; }) }],
       ['a table row with another length', 'says 3px for hairline', { doc: doc.replace('| `hairline` | 1 |', '| `hairline` | 3 |') }],
       ['a table row the list lacks', 'names planted', { doc: withRow }],
     ];

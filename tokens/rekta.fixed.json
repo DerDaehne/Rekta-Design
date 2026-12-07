@@ -5,13 +5,13 @@
       "px": 1,
       "rule": "Parts rows, sections and a surface's edge from what lies beside it, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too.",
       "see": "docs/principles.md#glossary",
-      "css": [["", "border"], ["", "outline"], [".rk-split", "grid-template-columns"], [".rk-col-handle::after", "width"], [".rk-split-handle::after", "width"], ["img.rk-row-pic::after", "inset"], [".rk-combo-btn", "inset"], [".rk-row-pic", "outline-offset"], ["[data-rk-dragging]", "outline-offset"], [".rk-toast", "outline-offset"], [".rk-banner", "outline-offset"], [".rk-tile", "outline-offset"]]
+      "css": [["", "border"], ["", "outline"], [".rk-split", "grid-template-columns"], [".rk-col-handle::after", "width"], [".rk-split-handle::after", "width"], ["img.rk-row-pic::after", "inset"], [".rk-combo-btn", "inset"], [".rk-row-pic", "outline-offset"], ["[data-rk-dragging]", "outline-offset"], [".rk-toast", "outline-offset"], [".rk-banner", "outline-offset"], [".rk-tile", "outline-offset"], ["[data-rk-grabbed]", "outline-offset"], [".rk-accent-surface", "outline-offset"]]
     },
     "stroke": {
       "px": 2,
       "rule": "The heavier line that is a control's own shape: a button's frame, a check box, a toggle's track, a segment, an error's frame, a tick, a handle in use, a status tile's frame under more contrast, a legend's line.",
       "see": "docs/principles.md#words-shapes-and-motion-are-the-controls",
-      "css": [["", "border"], [".rk-col-handle:focus-visible::after", "width"], [".rk-split-handle:hover::after", "width"], [".rk-col-handle:hover::after", "width"], [".rk-split-handle:focus-visible::after", "width"], [":root:not([data-contrast='normal']) .rk-tile[data-status]", "box-shadow"], [":root[data-contrast='more'] .rk-tile[data-status]", "box-shadow"], [".rk-key-line", "height"]]
+      "css": [["", "border"], [".rk-col-handle:focus-visible::after", "width"], [".rk-split-handle:hover::after", "width"], [".rk-col-handle:hover::after", "width"], [".rk-split-handle:focus-visible::after", "width"], [":root:not([data-contrast='normal']) .rk-tile[data-status]", "box-shadow"], [":root[data-contrast='more'] .rk-tile[data-status]", "box-shadow"], [".rk-key-line", "height"], [".rk-col-handle[data-rk-dragging]::after", "width"], [".rk-split-handle[data-rk-dragging]::after", "width"]]
     },
     "focus-ring": {
       "px": 2,
@@ -77,7 +77,7 @@
       "px": 2,
       "rule": "The working line along a region's top or under a pending button.",
       "see": "docs/states.md#pending-actions",
-      "css": [[".rk-combo-list[aria-busy='true']::before", "height"], [".rk-region[aria-busy='true']::before", "height"]]
+      "css": [[".rk-combo-list[aria-busy='true']::before", "height"], [".rk-region[aria-busy='true']::before", "height"], [".rk-btn[data-rk-pending]::after", "height"]]
     },
     "pending-line-below": {
       "px": 6,
@@ -101,7 +101,7 @@
       "px": 8,
       "rule": "The square before a status word: a tag, a field's error, an error summary, an age gone stale, a failed empty state, the live pulse, a refusal under a cell.",
       "see": "docs/colour.md#status-vocabulary",
-      "css": [[".rk-field[data-status='error'] .rk-hint::before", "width"], [".rk-errors > p::before", "width"], [".rk-cell-error::before", "width"], ["[data-rk-live='stale'] .rk-age::before", "width"], [".rk-tag::before", "width"], [".rk-empty[data-status='error'] > :first-child::before", "width"], [".rk-field[data-status='error'] .rk-hint::before", "height"], [".rk-errors > p::before", "height"], [".rk-cell-error::before", "height"], ["[data-rk-live='stale'] .rk-age::before", "height"], [".rk-tag::before", "height"], [".rk-empty[data-status='error'] > :first-child::before", "height"], [".rk-pulse", "width"], [".rk-pulse", "height"]]
+      "css": [[".rk-field[data-status='error'] .rk-hint::before", "width"], [".rk-errors > p::before", "width"], [".rk-cell-error::before", "width"], ["[data-rk-live='stale'] .rk-age::before", "width"], [".rk-tag::before", "width"], [".rk-empty[data-status='error'] > :first-child::before", "width"], [".rk-field[data-status='error'] .rk-hint::before", "height"], [".rk-errors > p::before", "height"], [".rk-cell-error::before", "height"], ["[data-rk-live='stale'] .rk-age::before", "height"], [".rk-tag::before", "height"], [".rk-empty[data-status='error'] > :first-child::before", "height"], [".rk-pulse", "width"], [".rk-pulse", "height"], [".rk-hint[data-status='error']::before", "width"], [".rk-hint[data-status='error']::before", "height"], ["[data-rk-live='offline'] .rk-age::before", "width"], ["[data-rk-live='offline'] .rk-age::before", "height"]]
     },
     "tag-square-edge": {
       "px": 1,
@@ -113,7 +113,7 @@
       "px": 6,
       "rule": "Between a mark or an icon and its word: a tag, a legend key, a sort arrow, a control in the app bar.",
       "see": "docs/colour.md#status-vocabulary",
-      "css": [[".rk-legend > li", "gap"], [".rk-tag", "gap"], [".rk-ab", "gap"], [".rk-sort", "gap"], [".rk-field[data-status='error'] .rk-hint::before", "margin-right"], [".rk-errors > p::before", "margin-right"], [".rk-cell-error::before", "margin-right"], ["[data-rk-live='stale'] .rk-age::before", "margin-right"], [".rk-empty[data-status='error'] > :first-child::before", "margin-right"]]
+      "css": [[".rk-legend > li", "gap"], [".rk-tag", "gap"], [".rk-ab", "gap"], [".rk-sort", "gap"], [".rk-field[data-status='error'] .rk-hint::before", "margin-right"], [".rk-errors > p::before", "margin-right"], [".rk-cell-error::before", "margin-right"], ["[data-rk-live='stale'] .rk-age::before", "margin-right"], [".rk-empty[data-status='error'] > :first-child::before", "margin-right"], [".rk-hint[data-status='error']::before", "margin-right"], ["[data-rk-live='offline'] .rk-age::before", "margin-right"]]
     },
     "icon": {
       "px": 20,
@@ -157,13 +157,13 @@
       "px": 6,
       "rule": "A chevron drawn from two lines: a menu item with a second level, a back row, a tree's twisty; set in the twisty's box this far from its corner.",
       "see": "docs/collections.md#tree",
-      "css": [["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "left"], ["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "top"], ["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "width"], ["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "height"], [".rk-menu-back::before", "width"], [".rk-menu-back::before", "height"]]
+      "css": [["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "left"], ["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "top"], ["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "width"], ["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "height"], [".rk-menu-back::before", "width"], [".rk-menu-back::before", "height"], [".rk-menu-item[aria-haspopup='menu']::after", "width"], [".rk-menu-item[aria-haspopup='menu']::after", "height"]]
     },
     "chevron-stroke": {
       "px": 1.6,
       "rule": "A drawn chevron's line, the icons' stroke.",
       "see": "docs/shell.md#icons",
-      "css": [["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "border-width"], [".rk-menu-item[aria-haspopup='menu']::after", "border-width"]]
+      "css": [["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "border-width"], [".rk-menu-item[aria-haspopup='menu']::after", "border-width"], [".rk-menu-back::before", "border-width"]]
     },
     "chevron-nudge": {
       "px": 2,
@@ -254,7 +254,7 @@
       "px": 4,
       "rule": "A sorted column's triangle, drawn by borders so forced colours keep it.",
       "see": "docs/collections.md#table",
-      "css": [[".rk-table th[aria-sort='ascending'] .rk-sort::after", "border"]]
+      "css": [[".rk-table th[aria-sort='ascending'] .rk-sort::after", "border"], [".rk-table th[aria-sort='descending'] .rk-sort::after", "border"]]
     },
     "field-text-floor": {
       "px": 16,
@@ -327,14 +327,14 @@
       "px": 0.55,
       "rule": "A field's chevron is drawn as a line this far either side of its middle.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-combo-btn", "--_rk-chevron"]]
+      "css": [[".rk-combo-btn", "--_rk-chevron"], [".rk-input", "--_rk-chevron"]]
     },
     "field-chevron-edge": {
       "px": 1.05,
       "derived": "field-chevron-half-line + 0.5",
       "rule": "Where a field's chevron line has faded out, for an even edge.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-combo-btn", "--_rk-chevron"]]
+      "css": [[".rk-combo-btn", "--_rk-chevron"], [".rk-input", "--_rk-chevron"]]
     },
     "date-picker-padding": {
       "px": 2,
@@ -606,7 +606,7 @@
       "px": 10,
       "rule": "A menu's check or radio box, with a hairline; beside icons it keeps an icon's room, the box and as much again after it.",
       "see": "docs/states.md#floating-surfaces",
-      "css": [[".rk-menu-item[role='menuitemcheckbox']::before", "width"], [".rk-menu-item[role='menuitemcheckbox']::before", "height"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item > :is(.rk-icon, .rk-picture)) > .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']):not(:has(> :is(.rk-icon, .rk-picture)))::before", "margin-right"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), .rk-menu-back)", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), :has(> :is(.rk-icon, .rk-picture)), .rk-menu-back)", "padding-left"]]
+      "css": [[".rk-menu-item[role='menuitemcheckbox']::before", "width"], [".rk-menu-item[role='menuitemcheckbox']::before", "height"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item > :is(.rk-icon, .rk-picture)) > .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']):not(:has(> :is(.rk-icon, .rk-picture)))::before", "margin-right"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), .rk-menu-back)", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), :has(> :is(.rk-icon, .rk-picture)), .rk-menu-back)", "padding-left"], [".rk-menu-item[role='menuitemradio']::before", "width"], [".rk-menu-item[role='menuitemradio']::before", "height"]]
     },
     "palette-width": {
       "px": 640,
@@ -886,6 +886,12 @@
       "rule": "Between the bars of neighbouring categories, at the least.",
       "see": "docs/data.md#charts"
     },
+    "chart-bar-min-height": {
+      "px": 1,
+      "js": ["Math.max(1, Math.abs(y0 - y(v)))"],
+      "rule": "A bar is never lower, so a value of nearly nothing still shows.",
+      "see": "docs/data.md#charts"
+    },
     "chart-peak-label-gap": {
       "px": 6,
       "js": ["y: peak.y - 6"],
@@ -909,12 +915,12 @@
       "px": 759.98,
       "token": "breakpoint.bp-sideways-scroll-min",
       "offset": -0.02,
-      "css": [["@media (max-width: 759.98px)", ""], ["@container rk-appbar (max-width: 759.98px)", ""], ["@container rk (max-width: 759.98px)", ""]]
+      "css": [["@media (max-width: 759.98px)", ""], ["@container rk-appbar (max-width: 759.98px)", ""], ["@container rk (max-width: 759.98px)", ""], ["@media (max-height: 480px)", ""]]
     },
     "short": {
       "px": 480,
       "token": "breakpoint.bp-short-height",
-      "css": [["(max-height: 480px)", ""]]
+      "css": [["(max-height: 480px)", ""], ["@media (max-width: 759.98px)", ""]]
     },
     "above-short": {
       "px": 481,
