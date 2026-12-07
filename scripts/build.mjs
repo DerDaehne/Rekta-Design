@@ -514,12 +514,21 @@ const TYPE_RULES = [
   ['font-weight', (v) => /^var\(--rk-font-weight-[\w-]+\)$/.test(v) || v === 'inherit', 'a weight is a typography.weight token'],
   ['font', (v) => v === 'inherit', 'the shorthand only inherits: size and weight come from their tokens'],
 ];
-export function stylesheetType(css) {
-  const plain = css.replace(/\/\*[\s\S]*?\*\//g, ''), problems = [];
-  for (const [prop, fine, why] of TYPE_RULES) {
-    for (const m of plain.matchAll(new RegExp(`(?:^|[\\s;{])${prop}\\s*:\\s*([^;}]+)`, 'g'))) if (!fine(m[1].trim())) problems.push(`rekta.css sets ${prop}: ${m[1].trim()}: ${why}`);
+// Every declaration of a stylesheet as [selector, property, value, blocks], comments left out. The selector is the
+// innermost block's, and blocks names every block around it from the outside in, so a rule inside @media or @container
+// keeps its condition, and a declaration beside a nested block is still read.
+export function* declarations(css) {
+  const open = [];
+  for (const [, text, brace] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)([{}])/g)) {
+    const parts = text.split(';'), head = brace === '{' ? parts.pop().trim().replace(/\s+/g, ' ') : undefined;
+    for (const m of parts.map((d) => /^\s*([\w-]+)\s*:([\s\S]*)$/.exec(d)).filter(Boolean)) yield [open.at(-1) ?? '', m[1], m[2].trim(), [...open]];
+    if (head === undefined) open.pop(); else open.push(head);
   }
-  return problems;
+}
+export function stylesheetType(css) {
+  const rules = new Map(TYPE_RULES.map(([prop, fine, why]) => [prop, { fine, why }]));
+  return [...declarations(css)].filter(([, prop, v]) => rules.has(prop) && !rules.get(prop).fine(v))
+    .map(([, prop, v]) => `rekta.css sets ${prop}: ${v}: ${rules.get(prop).why}`);
 }
 
 // The colour roles (docs/colour.md): these 26 in light and dark, and no other. A role that left stays for one release
@@ -532,20 +541,21 @@ function rolesOf(tokens, set) {
   walk(tokens.color[set], ['color', set], (p, t) => (t.$deprecated ? gone : live).push({ name: tokenName(p), value: t.$value }));
   return { live, gone };
 }
+function aliasOfOwnRole(set, value) {
+  const to = /^\{color\.([\w-]+)\.([\w.-]+)\}$/.exec(value);
+  return !!to && to[1] === set && ROLES.includes(tokenName(['color', set, ...to[2].split('.')]));
+}
+function setRoles(tokens, set) {
+  const { live, gone } = rolesOf(tokens, set), names = new Set(live.map((r) => r.name)), base = ['light', 'dark'].includes(set);
+  return [
+    ...live.filter((r) => !ROLES.includes(r.name)).map((r) => `color.${set} sets ${r.name}, which is not one of the ${ROLES.length} roles (docs/colour.md): a role that left carries $deprecated in light and dark only`),
+    ...(base ? ROLES.filter((n) => !names.has(n)).map((n) => `color.${set} lacks the role ${n}`) : []),
+    ...(!base && gone.length ? [`color.${set} sets ${gone.map((r) => r.name).join(', ')}, which left the roles: only light and dark keep it, as an alias`] : []),
+    ...gone.filter((r) => !aliasOfOwnRole(set, r.value)).map((r) => `color.${set}.${r.name} is deprecated, so it is an alias of a role of color.${set}, not ${JSON.stringify(r.value)}`),
+  ];
+}
 export function colourRoles(tokens) {
-  const problems = [], want = new Set(ROLES);
-  for (const set of Object.keys(tokens.color).filter((k) => !k.startsWith('$'))) {
-    const { live, gone } = rolesOf(tokens, set), names = new Set(live.map((r) => r.name));
-    for (const r of live) if (!want.has(r.name)) problems.push(`color.${set} sets ${r.name}, which is not one of the ${ROLES.length} roles (docs/colour.md): a role that left carries $deprecated in light and dark only`);
-    const base = ['light', 'dark'].includes(set);
-    if (base) for (const n of ROLES.filter((x) => !names.has(x))) problems.push(`color.${set} lacks the role ${n}`);
-    if (!base && gone.length) problems.push(`color.${set} sets ${gone.map((r) => r.name).join(', ')}, which left the roles: only light and dark keep it, as an alias`);
-    for (const r of gone) {
-      const to = /^\{color\.([\w-]+)\.([\w.-]+)\}$/.exec(r.value);
-      if (!to || to[1] !== set || !want.has(tokenName(['color', set, ...to[2].split('.')]))) problems.push(`color.${set}.${r.name} is deprecated, so it is an alias of a role of color.${set}, not ${JSON.stringify(r.value)}`);
-    }
-  }
-  return problems;
+  return Object.keys(tokens.color).filter((k) => !k.startsWith('$')).flatMap((set) => setRoles(tokens, set));
 }
 // One radius (docs/tiles.md): radius.tile, 0 to 2px, for tiles; everything else is square and needs no token. A radius
 // that left stays for one release at 0.
@@ -574,20 +584,32 @@ export function densities(tokens) {
 // rows and head, a list's rows and a menu's groups, and nothing else; space and type part the rest. Corners are square
 // but a tile's (radius.tile) and a round mark's (50%).
 const HAIRLINES = ['.rk-rows > li { border-top }', '.rk-rows > li:last-child { border-bottom }', '.rk-virtual { border-top }', '.rk-virtual-row { border-bottom }',
-  '.rk-table thead th { border-bottom }', '.rk-table tbody tr { border-top }', '.rk-table tbody tr:last-child { border-bottom }', '.rk-table thead tr { border-bottom }',
+  '.rk-table thead th { border-bottom }', '.rk-table tbody tr { border-top }', '.rk-table tbody tr:last-child { border-bottom }', '@container rk (max-width: 759.98px) { .rk-table thead tr { border-bottom }',
   '.rk-menu-sep { border-top }'];
+// The colour is read by more than lines, so every read of it in any property is held, not only a border's: these are
+// the reads that draw no edge (a track, a meter, a scrollbar, a chart's grid, a row picture's frame).
+const NOT_LINES = [':root { scrollbar-color }', '[data-rk-wide]:not(.rk-pivot) { scrollbar-color }', '@container rk-facets (min-width: var(--rk-pivot-wide)) { .rk-facets > :not([data-rk-wide], [data-rk-narrow]) { scrollbar-color }',
+  '.rk-virtual { scrollbar-color }', '@container rk (min-width: 760px) { @media (min-height: 481px) { .rk-panorama { scrollbar-color }', '.rk-range::-webkit-slider-runnable-track { background }', '.rk-range::-moz-range-track { background }',
+  ".rk-range:is(:disabled, [aria-disabled='true'])::-webkit-slider-runnable-track { background }", '.rk-meter { background }', '.rk-chart-grid line { stroke }', '.rk-row-pic { outline }'];
+// The one conditional line: where glass is the ground (more contrast, less transparency, the black ground), the app
+// bar keeps a hairline on its edge toward the page; on glass it has none. Each state is asked for by the system and by
+// the root's switch.
+const APPBAR_EDGE = ["@media (prefers-contrast: more) { :root:not([data-contrast='normal']) .rk-appbar { box-shadow }", ":root[data-contrast='more'] .rk-appbar { box-shadow }",
+  "@media (prefers-reduced-transparency: reduce) { :root:not([data-transparency='normal']) .rk-appbar { box-shadow }", ":root[data-transparency='reduce'] .rk-appbar { box-shadow }",
+  "@media (prefers-color-scheme: dark) { :root[data-ground='black']:not([data-theme='light']) .rk-appbar { box-shadow }", ":root[data-ground='black'][data-theme='dark'] .rk-appbar { box-shadow }"];
+function contrastLowReads(css) {
+  return [...declarations(css)].filter(([, , v]) => v.includes('var(--rk-text-contrast-low)')).map(([, prop, , blocks]) => `${blocks.join(' { ')} { ${prop} }`);
+}
+function roundings(css) {
+  return [...declarations(css)].filter(([, prop, v]) => /^border(?:-[a-z]+)*-radius$/.test(prop) && !['0', '50%', 'var(--rk-radius-tile)'].includes(v))
+    .map(([sel, prop, v]) => `rekta.css rounds ${sel} by ${prop}: ${v}: corners are square, a tile's radius.tile, a round mark's 50%`);
+}
 export function stylesheetSurfaces(css) {
-  const problems = [], found = [];
-  for (const [, sel, body] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    for (const m of body.matchAll(/(?:^|;)\s*(border(?:-[a-z-]+)?)\s*:\s*([^;]*)/g)) {
-      const prop = m[1], v = m[2].trim();
-      if (prop !== 'border-radius' && /var\(--rk-text-contrast-low\)/.test(v)) found.push(`${sel.trim()} { ${prop} }`);
-      if (prop === 'border-radius' && !['0', '50%', 'var(--rk-radius-tile)'].includes(v)) problems.push(`rekta.css rounds ${sel.trim()} by ${v}: corners are square, a tile's radius.tile, a round mark's 50%`);
-    }
-  }
-  for (const h of found) if (!HAIRLINES.includes(h)) problems.push(`rekta.css draws a hairline at ${h}: lines only where they structure data (docs/layout.md), the ${HAIRLINES.length} of HAIRLINES in scripts/build.mjs`);
-  for (const h of HAIRLINES) if (!found.includes(h)) problems.push(`rekta.css draws no hairline at ${h}: a table's, a list's and a menu's rows keep theirs`);
-  return problems;
+  const reads = contrastLowReads(css);
+  return [...roundings(css),
+    ...reads.filter((r) => ![...HAIRLINES, ...APPBAR_EDGE, ...NOT_LINES].includes(r)).map((r) => `rekta.css reads text-contrast-low at ${r}: lines only where they structure data (docs/layout.md), the ${HAIRLINES.length} HAIRLINES and the app bar's edge where glass is the ground (APPBAR_EDGE) in scripts/build.mjs; a read that draws no edge belongs in NOT_LINES`),
+    ...HAIRLINES.filter((h) => !reads.includes(h)).map((h) => `rekta.css draws no hairline at ${h}: a table's, a list's and a menu's rows keep theirs`),
+    ...APPBAR_EDGE.filter((h) => !reads.includes(h)).map((h) => `rekta.css draws no hairline at ${h}: where glass is the ground, the app bar keeps its edge`)];
 }
 
 // What of Rekta's own reads a deprecated token: files is { path: text }. A product may read one for a release; Rekta's
@@ -761,6 +783,9 @@ export function fixedTableProblems(doc, list) {
 }
 
 function check(tokens) {
+  // A theme without a role cannot be resolved: name the role before anything resolves it.
+  const roles = colourRoles(tokens);
+  if (roles.length) return roles;
   const problems = [];
   const t = buildTokensJson(tokens, 'check');
   problems.push(...groupsMissingFromOutputs(tokens, buildTokensCss(tokens), t));
@@ -923,7 +948,7 @@ function check(tokens) {
   for (const m of css.matchAll(/var\(--rk-([\w-]+)/g)) {
     if (!defined.has(m[1]) && !HOOKS.has(m[1])) problems.push(`rekta.css reads --rk-${m[1]}, which is neither a token nor a public hook`);
   }
-  problems.push(...typeScale(tokens), ...colourRoles(tokens), ...radii(tokens), ...densities(tokens), ...stylesheetSurfaces(css));
+  problems.push(...typeScale(tokens), ...radii(tokens), ...densities(tokens), ...stylesheetSurfaces(css));
   {
     const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html', 'scripts/build-site.mjs'];
     problems.push(...deprecatedReads(tokens, Object.fromEntries(own.map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
@@ -1323,6 +1348,25 @@ function foreignReasonsSelfTest() {
   return problems;
 }
 
+// The role check, checked: a base theme without a role gets the sentence naming it, not a failure to resolve the theme.
+function rolesSelfTest(tokens) {
+  const without = structuredClone(tokens);
+  delete without.color.dark.glass;
+  try {
+    const got = check(without);
+    return got.includes('color.dark lacks the role glass') ? [] : [`check() of the tokens without color.dark.glass does not say "color.dark lacks the role glass": ${got.join(' | ') || 'none'}`];
+  } catch (e) { return [`check() of the tokens without color.dark.glass fails with "${e.message}" instead of naming the role`]; }
+}
+// The surface check, checked: a line drawn by a shadow, an outline or a fill, and a corner rounded by a longhand, each
+// planted in a copy of the stylesheet, is reported once.
+function surfacesSelfTest(css) {
+  const planted = ['.rk-sheet { box-shadow: 0 1px 0 var(--rk-text-contrast-low) }', '@media (min-width: 1px) { .rk-sec + .rk-sec { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) } }',
+    '.rk-appbar { outline: 1px solid var(--rk-text-contrast-low) }', '.rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) }',
+    "@media (prefers-contrast: more) { .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) } }", '.rk-split-handle::before { background: var(--rk-text-contrast-low) }', '.rk-sheet { border-bottom-left-radius: 8px }'];
+  const before = stylesheetSurfaces(css).length;
+  return planted.filter((p) => stylesheetSurfaces(`${css}\n${p}`).length !== before + 1).map((p) => `stylesheetSurfaces does not report ${p} planted in rekta.css`);
+}
+
 // A heading's anchor as a page of headings links to it: lower case, punctuation dropped, spaces to hyphens; a second
 // heading of the same words takes -1, a third -2.
 function headingAnchors(text) {
@@ -1353,7 +1397,11 @@ export function brokenAnchors(files) {
 }
 
 export function checkAll() {
-  const tokens = loadTokens(), problems = check(tokens), icons = loadIcons();
+  const tokens = loadTokens(), roles = colourRoles(tokens);
+  // The checks after check() resolve the themes too.
+  if (roles.length) return roles;
+  const problems = check(tokens), icons = loadIcons();
+  problems.push(...rolesSelfTest(tokens), ...surfacesSelfTest(readFileSync(join(root, 'src', 'css', 'rekta.css'), 'utf8')));
   try {
     const texts = sourceTexts();
     for (const known of ['README.md', 'docs/principles.md', 'src/css/rekta.css']) if (texts[known] === undefined) problems.push(`the own-reasons check does not read ${known}: git ls-files lists ${Object.keys(texts).length} files`);

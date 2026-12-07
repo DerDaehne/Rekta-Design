@@ -622,7 +622,7 @@ const geo = await p.evaluate(async () => {
     + '<div class="rk-tiles" style="width:600px">' + ['', 'rk-w2'].map((w) => `<div class="rk-tile ${w}"><span class="rk-stat"><b>1</b><span>x</span></span><svg class="rk-spark rk-spark--static" viewBox="0 0 200 28"><polyline points="1,14 199,14"/></svg></div>`).join('') + '</div>'
     + '<section class="rk-region rk-status-region" aria-label="job"><p class="rk-kicker">nightly build</p><div class="rk-figures"><span class="rk-stat"><b>412</b><span>tests run</span></span></div><p class="rk-actions"><button class="rk-btn">pause</button></p></section>';
   document.querySelector('.rk').append(host);
-  const pv = Rekta.pivot(host.querySelector('.rk-pivot')); await frames(); await new Promise((r) => setTimeout(r, 500));
+  const pv = Rekta.pivot(host.querySelector('.rk-pivot')); await frames(); await Promise.all(host.getAnimations({ subtree: true }).map((a) => a.finished));
   const feet = [...host.querySelectorAll('[role=tab]')].map((t) => { const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0'; t.append(m); const b = m.getBoundingClientRect().bottom; m.remove(); return b; });
   const strokes = [...host.querySelectorAll('.rk-spark')].map((svg) => {
     const l = svg.querySelector('polyline'), k = svg.getScreenCTM().a, pt = svg.createSVGPoint(); pt.x = 100; let half = 0;
@@ -1745,6 +1745,19 @@ ok(pb.pal <= pb.bar + 1, 'the palette rises from the app bar', JSON.stringify(pb
 await p.keyboard.type('release'); await p.waitForTimeout(150);
 const activeOpt = () => p.evaluate(() => { const id = document.activeElement.getAttribute('aria-activedescendant'); return id ? document.getElementById(id).textContent : null; });
 ok((await activeOpt()) === 'Release notes', 'typing filters', await activeOpt());
+// One thing looks focused: the active option while there is one, else the field, its ring inside its own edge.
+const paletteRings = () => p.evaluate(() => {
+  const pal = document.querySelector('#palette'), field = pal.querySelector('input');
+  const ringed = (el) => { const cs = getComputedStyle(el); return cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && cs.outlineColor !== 'rgba(0, 0, 0, 0)'; };
+  const f = field.getBoundingClientRect(), box = pal.getBoundingClientRect(), cs = getComputedStyle(field);
+  return { rings: [field, ...pal.querySelectorAll('[role=option]')].filter(ringed).map((el) => (el === field ? 'field' : 'option')),
+    inside: parseFloat(cs.outlineOffset) <= -parseFloat(cs.outlineWidth) && f.left >= box.left && f.right <= box.right && f.top >= box.top };
+});
+const withOption = await paletteRings();
+ok(withOption.rings.join() === 'option', 'with an option active only the option looks focused, not the field', JSON.stringify(withOption));
+await p.keyboard.press('Escape'); await p.keyboard.type('qqzzxxnothing'); await p.waitForTimeout(150);
+const noMatch = await paletteRings();
+ok(noMatch.rings.join() === 'field' && noMatch.inside, 'with no match the field shows its ring, inside its edge within the palette', JSON.stringify(noMatch));
 await p.keyboard.press('Escape');
 ok((await p.inputValue('#palette input')) === '' && await isOpen(p, '#palette'), 'Escape clears first');
 await p.keyboard.type('--rk-accent'); await p.waitForTimeout(150);
@@ -3450,7 +3463,8 @@ for (const scheme of ['light', 'dark']) {
 }
 // Lines, corners and surfaces (layout.md, tiles.md, colour.md): a hairline parts only a table's, a list's and a menu's
 // rows; stacked sections stand space-xl apart with no line; nothing is rounded but a tile (and a radio's dot); a sheet
-// has no edge and square corners; the neutral banner is its surface alone; a tag in running text is its square and word.
+// has no edge and square corners; the neutral banner is its surface alone; a tag in running text is its square and word;
+// the app bar has a hairline toward the page only where glass is the ground (more contrast and black here).
 // Light, dark, black and more contrast, a desktop and a phone.
 for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'dark', 'black', 'more']) {
   const t = await open({ viewport: { width: w, height: h }, colorScheme: look === 'light' || look === 'more' ? 'light' : 'dark', ...(look === 'more' ? { contrast: 'more' } : {}) });
@@ -3462,11 +3476,17 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     probe.remove();
     const label = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''}${el.id ? '#' + el.id : ''}`;
     const sides = ['Top', 'Right', 'Bottom', 'Left'];
-    const hairline = (el) => { const cs = getComputedStyle(el); return sides.some((s) => cs[`border${s}Style`] !== 'none' && parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Color`] === low); };
-    // The showcase's own pictures of a device (.phone, .screen) and its icon list are not Rekta's components.
-    const data = '.rk-rows > li, .rk-virtual, .rk-virtual-row, .rk-table thead th, .rk-table tbody tr, .rk-table thead tr, .rk-menu-sep, .icon-gallery > li, .phone, .screen';
+    // A line in text-contrast-low may be a border, an outline, a shadow or a thin fill, on the element or its ::before or ::after.
+    const lowLine = (cs) => sides.some((s) => cs[`border${s}Style`] !== 'none' && parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Color`] === low)
+      || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && cs.outlineColor === low) || cs.boxShadow.includes(low)
+      || (cs.backgroundColor === low && Math.min(parseFloat(cs.width), parseFloat(cs.height)) <= 2);
+    const hairline = (el) => [null, '::before', '::after'].some((pe) => { const cs = getComputedStyle(el, pe); return (!pe || cs.content !== 'none') && lowLine(cs); });
+    // The showcase's own pictures of a device (.phone, .screen), its swatches and its icon list are not Rekta's components; a row
+    // picture's frame is the picture's edge, not a line between things.
+    const data = '.swatch, .token-swatches > span, .rk-row-pic, .rk-rows > li, .rk-virtual, .rk-virtual-row, .rk-table thead th, .rk-table tbody tr, .rk-table thead tr, .rk-menu-sep, .icon-gallery > li, .phone, .screen';
     const all = [...document.querySelectorAll('body *')];
-    const lines = all.filter(hairline).filter((el) => !el.matches(data)).map(label);
+    const lines = all.filter(hairline).filter((el) => !el.matches(data) && !el.matches('.rk-appbar')).map(label);
+    const appbar = document.querySelector('#bar'), appbarEdge = { shadow: getComputedStyle(appbar).boxShadow, line: hairline(appbar), low };
     const rows = [...document.querySelectorAll('#lists .rk-rows > li')].filter((li) => li.getClientRects().length);
     const rowLines = rows.length > 1 && rows.every((li) => getComputedStyle(li).borderTopColor === low && getComputedStyle(li).borderTopWidth === '1px');
     const round = all.filter((el) => { const cs = getComputedStyle(el); return ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].some((c) => parseFloat(cs[`border${c}Radius`]) > 0); })
@@ -3485,11 +3505,13 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     const ss = getComputedStyle(sheet), edge = sides.some((s) => ss[`border${s}Style`] !== 'none' && parseFloat(ss[`border${s}Width`]) > 0);
     const sheetLook = { edge, radius: ss.borderBottomLeftRadius, rr: ss.borderBottomRightRadius };
     sheet.close();
-    return { lines, rowLines, rows: rows.length, round, tiles, stacked, gap, xl, tags, banner, sheet: sheetLook };
+    return { lines, appbarEdge, rowLines, rows: rows.length, round, tiles, stacked, gap, xl, tags, banner, sheet: sheetLook };
   });
   const tag = `${w}px ${look}`;
   ok(r.lines.length === 0, `${tag}: a hairline parts only a table's, a list's and a menu's rows`, r.lines.slice(0, 8).join(', '));
   ok(r.rowLines, `${tag}: the rows of a list keep their hairline`, String(r.rows));
+  const glassIsGround = look === 'more' || look === 'black';
+  ok(glassIsGround ? r.appbarEdge.line && r.appbarEdge.shadow === `${r.appbarEdge.low} 0px 1px 0px 0px inset` : !r.appbarEdge.line, `${tag}: the app bar has a hairline on its edge toward the page ${glassIsGround ? 'where glass is the ground' : 'only where glass is the ground, not on glass'}`, JSON.stringify(r.appbarEdge));
   ok(r.round.length === 0 && r.tiles.length > 0 && r.tiles.every((x) => x === '2px'), `${tag}: square corners everywhere but a tile's (radius.tile) and a radio's dot`, `${r.round.slice(0, 8).join(', ')} | tiles ${[...new Set(r.tiles)].join(' ')}`);
   ok(w > 760 || (r.stacked && Math.abs(r.gap - r.xl) < 0.5), `${tag}: stacked sections stand space-xl apart, with no line between them`, JSON.stringify({ stacked: r.stacked, gap: r.gap, xl: r.xl }));
   ok(r.tags.length >= 2 && r.tags.every((b) => b === 'rgba(0, 0, 0, 0)'), `${tag}: a tag in running text is its square and word, with no fill`, r.tags.join(' '));

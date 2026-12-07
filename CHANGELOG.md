@@ -31,8 +31,12 @@ but a tile's is square, and controls and rows share one height.
   an empty region, a menu level's and a panel level's back row, the
   title bar, the app bar, a sheet's bottom edge, a side panel's leading
   edge, the palette's field, the compact sticky strip under a place and
-  the neutral banner lose theirs. The palette's field shows the focus
-  ring inside its edge.
+  the neutral banner lose theirs, and a split's divider draws nothing
+  at rest, like a table column's (it shows while hovered, focused or
+  dragged). Where glass is the ground (more contrast, less transparency,
+  the black ground) the app bar keeps a hairline on its edge toward the
+  page; on glass it has none. The palette's field shows the focus ring inside its edge
+  while no option is active; an active option holds the ring alone.
 - **Colour roles:** 26 instead of 31 in each theme. `surface-2`, which
   nothing drew, and the four `status.<name>.soft` tints leave; they stay
   for this release as deprecated aliases, `surface-2` of `surface` and
@@ -54,8 +58,12 @@ but a tile's is square, and controls and rows share one height.
   a role of its own theme and set nowhere else; one live radius
   (`tile`, 0 to 2px) and the ones that left at 0; a density of
   `control-height` and `control-padding` with `row-height` its alias;
-  a hairline in `rekta.css` only at the nine places above, every one of
-  them still there; every `border-radius` 0, `radius.tile` or a round
+  every read of `text-contrast-low` in `rekta.css`, in any property,
+  one of the nine lines above (every one of them still there), the app
+  bar's edge under those three states only, or a read
+  that draws no edge (a track, a meter, a scrollbar, a chart's grid, a
+  row picture's frame);
+  every `border-radius` and its longhands 0, `radius.tile` or a round
   mark's 50%. `deprecatedTokens` (and `deprecated` in
   `rekta.tokens.json`) now lists colours and densities too, so nothing
   of Rekta's own reads `--rk-surface-2`, a soft tint, `--rk-radius-s`

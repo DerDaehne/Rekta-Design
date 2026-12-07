@@ -101,13 +101,22 @@ else:
 - a list's rows (`rk-rows`, a long list `rk-virtual`),
 - a menu's groups (`rk-menu-sep`).
 
+One more line stands only where glass is the ground, under more
+contrast, less transparency and on the black ground: the app bar's edge
+toward the page, so the page does not pass under it unseen. On glass
+the bar has none; its blur parts it from the page.
+
 Everywhere else space and type part things: sections, statements, a
 form's error summary, an empty region, a back row, a title bar, the app
-bar, a sheet's edge, a side panel's edge, a palette's field, a sticky
+bar on glass, a sheet's edge, a side panel's edge, a palette's field, a sticky
 strip, the neutral banner. The line is quiet on purpose (1.44:1 on the
 light ground, 1.87:1 on the dark), so it is never the only edge of a
-control. `node scripts/build.mjs --check` holds the stylesheet to this
-list. A table's head that
+control. A resizable divider draws nothing at rest; it shows while it is
+hovered, focused or dragged. `node scripts/build.mjs --check` holds the
+stylesheet to this list: every read of `text-contrast-low`, in a
+border, an outline, a shadow, a fill or any other property, is one of
+these lines, the app bar's edge in those three states only, or draws no edge at all (a track, a meter, a scrollbar, a
+chart's grid, a row picture's frame). A table's head that
 sticks in a section sticks to the section's top edge, above the
 `space-xl`. The title is the section's own, one of its direct children.
 On the web: `.rk-sec`, its title a `.rk-group`. rekta-core: a
