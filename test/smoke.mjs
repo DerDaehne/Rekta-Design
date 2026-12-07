@@ -2275,6 +2275,9 @@ ok(await visible(p, 'tokens'), 'Escape ends the selection before it goes back');
 await p.click('#tok-group'); await p.waitForTimeout(200); await p.click('#tok-group-menu [data-v=motion]'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 ok((await p.evaluate(() => location.hash)).includes('group=motion') && (await p.evaluate(() => [...document.querySelectorAll('#tok-body tr')].every((r) => r.hidden || r.dataset.group === 'motion'))), 'filters keep motion tokens, in the address', await p.evaluate(() => location.hash));
 await p.click('#tok-clear'); await p.waitForTimeout(200);
+await p.mouse.move(0, 0);
+const restDivider = await p.evaluate(() => getComputedStyle(document.querySelector('#tokens-split .rk-split-handle'), '::after').backgroundColor);
+ok(restDivider === 'rgba(0, 0, 0, 0)', 'at rest the divider draws nothing: the panes part by space', restDivider);
 const w0 = await p.evaluate(() => document.querySelector('#tokens-list').getBoundingClientRect().width);
 await p.focus('#tokens-split .rk-split-handle'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(100);
 ok(Math.round((await p.evaluate(() => document.querySelector('#tokens-list').getBoundingClientRect().width)) - w0) === 16, 'the divider moves with the keyboard');
@@ -3476,10 +3479,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     probe.remove();
     const label = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''}${el.id ? '#' + el.id : ''}`;
     const sides = ['Top', 'Right', 'Bottom', 'Left'];
-    // A line in text-contrast-low may be a border, an outline, a shadow or a thin fill, on the element or its ::before or ::after.
+    // A line in text-contrast-low may be a border, an outline, a shadow or a thin fill, on the element or its ::before or
+    // ::after; in a place not shown a side set by inset reads auto, so the side that has a length decides.
     const lowLine = (cs) => sides.some((s) => cs[`border${s}Style`] !== 'none' && parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Color`] === low)
       || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && cs.outlineColor === low) || cs.boxShadow.includes(low)
-      || (cs.backgroundColor === low && Math.min(parseFloat(cs.width), parseFloat(cs.height)) <= 2);
+      || (cs.backgroundColor === low && Math.min(...[cs.width, cs.height].map(parseFloat).filter(Number.isFinite)) <= 2);
     const hairline = (el) => [null, '::before', '::after'].some((pe) => { const cs = getComputedStyle(el, pe); return (!pe || cs.content !== 'none') && lowLine(cs); });
     // The showcase's own pictures of a device (.phone, .screen), its swatches and its icon list are not Rekta's components; a row
     // picture's frame is the picture's edge, not a line between things.
