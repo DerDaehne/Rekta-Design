@@ -362,7 +362,8 @@ element. Taken through the twelve decisions:
 11. **What a screen reader hears.** The strip is a toolbar named for the
     run ("steps of the last run"); each segment says its step, its words
     and its state: "step 4, checked the links, failed, 12 seconds". A new
-    step is said by the log, not by the strip.
+    step is said by the log, not by the strip; the step a press shows
+    is said politely, by the line under the strip.
 12. **The person's settings.** Under reduced motion the running segment
     stands at its new length at once. Under more contrast the marks keep
     3:1 on the ground (measured by `--check` for every status). Under

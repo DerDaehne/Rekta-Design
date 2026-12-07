@@ -117,7 +117,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 .agent-steps > li { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 /* A run's timeline, an element of the page's own (docs/own-elements.md). Its lengths are fixed measures:
    share-gap 2px between segments, meter 6px for a segment, stroke 2px under the one shown. */
-.run-strip { display: flex; gap: 2px; max-width: 36rem; }
+.run-strip { display: flex; gap: 2px; }
 .run-seg {
   position: relative; flex: var(--run-v) 1 0; min-width: var(--rk-space-m); min-height: var(--rk-control-height); padding: 0; border: 0;
   background: none; color: inherit; cursor: pointer; transition: background-color var(--rk-duration-short) var(--rk-ease-base);
@@ -128,7 +128,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 .run-seg[aria-current]::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--rk-text-primary); }
 @media (hover: hover) { .run-seg:hover { background-color: var(--rk-hover); } }
 @media (pointer: coarse) { .run-seg { min-width: var(--rk-touch-target); } }
-@media (forced-colors: active) { .run-seg::before, .run-seg[aria-current]::after { forced-color-adjust: none; background: CanvasText; } }
+@media (forced-colors: active) { .run-seg::before, .run-seg[data-status]::before, .run-seg[aria-current]::after { forced-color-adjust: none; background: CanvasText; } }
 .run-said { margin-top: var(--rk-space-xs); }
 .run-log > li[aria-current] { font-weight: var(--rk-font-weight-semibold); }
 .history > li[data-undone] { color: var(--rk-text-contrast-medium); }
