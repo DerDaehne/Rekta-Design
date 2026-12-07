@@ -1043,11 +1043,12 @@ Moves the app bar's controls that do not fit into the menu of `more` (a
 - **Running things** (`.rk-ab.rk-ab-run`, `aria-current="true"` on the
   one in front) move into "more" before any command, whatever its
   priority: the latest started first, the one in front last. In a bar
-  marked `data-rk-runs="recent"` the page keeps them in their order of
-  use, so the one used longest ago goes first.
+  marked `data-rk-runs="recent"` the page shows at most three, in their
+  order of use, so the one used longest ago goes first; a `.rk-ab-mid`
+  comes before the first of them.
 - **Stepping aside.** A centred control marked `data-rk-give="aside"`
   lends the leading side the room the trailing side leaves free, with
-  "more" counted, and leaves the centre towards the trailing side by as
+  "more" counted (a pinned `.rk-ab-mid` keeps its words with it), and leaves the centre towards the trailing side by as
   much as the leading side then needs; only what still does not fit
   moves into "more". To show it gliding, call `layout()` inside
   `reflow()` around the change that sets it off.

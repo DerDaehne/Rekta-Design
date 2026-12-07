@@ -371,15 +371,21 @@ bar" holds.
   middle (a clock), the few stand as one group against its leading
   edge, `space-xs` apart, and the state words keep the bar's leading
   edge: what is running and what time it is are read in one glance, and
-  the group moves with the clock. Without a control in the middle they
-  stand after the live state, as above.
+  the group moves with the clock. The [middle line](#the-middle-of-the-bar),
+  if any, stands between the state words and the group, so the order
+  on the leading side is state words, middle line, group, clock.
+  Without a control in the middle they stand after the live state, as
+  above.
 - **The program may name it.** Each may show its program's icon and
   name instead of its window's: three short names that do not change
   under the person read at a glance, where a window's title changes as
   they work. Two windows of one program then look alike in the bar, so
   each still has its own name where it is read: the window's name is
   its tooltip, and its accessible name is "‹program›, ‹window›", which
-  "more" lists too.
+  "more" lists too. While the running things name programs, the middle
+  line may name the window in front: the control says "Notes", the
+  middle line "week plan", so the bar says what runs and what it shows
+  without saying anything twice.
 - **They give way first,** as all running things do: the one used
   longest ago first, the one in front last. The product keeps them in
   their order of use, and `appbar()` gives way from the end.
@@ -473,8 +479,9 @@ Its floating surface is centred on it ([states.md](states.md#floating-surfaces))
   other side would not help. "more" ends the trailing side whichever
   side gave the controls.
 - **The middle line** cuts before the centred control, pinned or not (a
-  pinned one keeps up to half the bar, but always ends before it), and
-  is gone only while the leading side has given controls away; a full
+  pinned one keeps up to half the bar, but always ends before it; a
+  centred control that may step aside steps aside for it too, so a
+  pinned line keeps its words), and is gone only while the leading side has given controls away; a full
   trailing side leaves it alone.
 
 ### A short indicator in place of a control
