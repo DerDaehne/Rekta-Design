@@ -3274,6 +3274,75 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const scheme of ['light', '
   await t.close();
 }
 
+// An element of a product's own (own-elements.md): the run's timeline is a toolbar named for the run, one Tab stop; ← →
+// move and stop at the ends, Home End go there, Enter shows the step below; every segment says its step, its words, a
+// state where it has one and its time. The panorama never takes the arrows from it.
+for (const scheme of ['light', 'dark']) {
+  const p = await open({ colorScheme: scheme });
+  await go(p, 'live-undo');
+  await p.evaluate(() => document.querySelector('#run-strip').scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const strip = await p.evaluate(() => {
+    const el = document.querySelector('#run-strip'), segs = [...el.querySelectorAll('button')];
+    return { role: el.getAttribute('role'), name: el.getAttribute('aria-label'), names: segs.map((s) => s.getAttribute('aria-label')), stops: segs.filter((s) => s.tabIndex === 0).map((s) => s.dataset.step) };
+  });
+  const named = strip.names.every((n, i) => new RegExp(`^step ${i + 1}, [a-z ]+, (?:(?:failed|active), )?\\d+ seconds`).test(n));
+  ok(strip.role === 'toolbar' && strip.name === 'steps of the last run' && strip.names.length === 6 && named, `${scheme}: the run's timeline is a named toolbar whose segments say step, words, state and time`, JSON.stringify(strip));
+  ok(strip.names[3].includes(', failed, ') && strip.names[5].includes(', active, ') && JSON.stringify(strip.stops) === '["6"]', `${scheme}: the failed and the running step say their state, and the step shown is the one Tab stop`, JSON.stringify(strip));
+  const pan = () => p.evaluate(() => document.querySelector('#pan').scrollLeft);
+  const step = () => p.evaluate(() => document.activeElement.dataset.step || document.activeElement.id);
+  const before = await pan();
+  await p.focus('#run-strip [tabindex="0"]');
+  const path = [];
+  for (const k of ['Home', 'ArrowLeft', 'ArrowRight', 'End', 'ArrowRight', 'Home', 'ArrowRight', 'ArrowRight', 'ArrowRight']) { await p.keyboard.press(k); path.push(await step()); }
+  ok(path.join(' ') === '1 1 2 6 6 1 2 3 4', `${scheme}: ← → move between segments and stop at the ends, Home and End go there`, path.join(' '));
+  ok(Math.abs((await pan()) - before) < 1, `${scheme}: the arrows in the timeline never move the panorama`, `${before} → ${await pan()}`);
+  await p.keyboard.press('Tab'); await p.keyboard.press('Shift+Tab');
+  ok((await step()) === '4', `${scheme}: the Tab stop follows the arrows: Tab out and Shift+Tab back land on the segment arrowed to`, await step());
+  await p.keyboard.press('Enter');
+  const shown = await p.evaluate(() => ({
+    said: document.querySelector('#run-said').textContent, status: document.querySelector('#run-said').dataset.status,
+    current: [...document.querySelectorAll('#run-strip [aria-current], #run-log [aria-current]')].map((x) => x.dataset.step).join(' '),
+    stop: document.querySelector('#run-strip [tabindex="0"]').dataset.step, focus: document.activeElement.dataset.step,
+    ring: getComputedStyle(document.activeElement).outlineWidth,
+  }));
+  ok(shown.said === 'step 4 · failed · 12 s' && shown.status === 'error' && shown.current === '4 4' && shown.stop === '4' && shown.focus === '4', `${scheme}: Enter shows the step: its word under the strip, the segment and its row marked, focus stays`, JSON.stringify(shown));
+  ok(shown.ring === '2px', `${scheme}: a focused segment shows the 2px ring`, shown.ring);
+  const said = () => p.evaluate(() => document.querySelector('#run-said').textContent);
+  ok(await p.evaluate(() => document.querySelector('#run-said').closest('[role="status"]') !== null), `${scheme}: the step shown is said politely, from a status line under the strip`);
+  await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press(' ');
+  ok((await said()) === 'step 2 · 8 s', `${scheme}: Space shows the step too`, await said());
+  await p.click('#run-strip [data-step="1"]');
+  await p.keyboard.press('Tab'); await p.keyboard.press('Shift+Tab');
+  ok((await said()) === 'step 1 · 3 s' && (await step()) === '1', `${scheme}: a click shows the step and makes it the Tab stop: Tab out and Shift+Tab back land on it`, `${await said()} / ${await step()}`);
+  const widths = await p.evaluate(() => ['#run-strip', '#run-log'].map((x) => document.querySelector(x).getBoundingClientRect().width));
+  ok(Math.abs(widths[0] - widths[1]) < 1, `${scheme}: the strip is as wide as the log`, widths.join(' / '));
+  await p.keyboard.press('Tab');
+  ok(!(await p.evaluate(() => !!document.activeElement.closest('#run-strip'))), `${scheme}: Tab leaves the timeline`);
+  await (await p.$('#run-strip')).screenshot({ path: join(shots, `run-timeline-${scheme}.png`) });
+  await p.close();
+}
+// Under forced colours every segment, the failed and the running one too, is drawn in the text colour.
+{
+  const p = await open({ forcedColors: 'active' });
+  const seg = await p.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'CanvasText';
+    const text = getComputedStyle(probe).color; probe.remove();
+    return { text, marks: [...document.querySelectorAll('#run-strip .run-seg')].map((b) => getComputedStyle(b, '::before').backgroundColor) };
+  });
+  ok(seg.marks.length === 6 && seg.marks.every((c) => c === seg.text), 'forced colours: every segment of the run\'s timeline is drawn in the text colour', JSON.stringify(seg));
+  await p.close();
+}
+// A finger tap on a segment shows its step, and each segment's target is the touch target wide.
+{
+  const p = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await p.evaluate(() => document.querySelector('#run-strip').scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await p.tap('#run-strip [data-step="3"]');
+  const tapped = await p.evaluate(() => ({ said: document.querySelector('#run-said').textContent, narrowest: Math.min(...[...document.querySelectorAll('#run-strip .run-seg')].map((b) => b.getBoundingClientRect().width)), target: Rekta.tokens.px('--rk-touch-target') }));
+  ok(tapped.said === 'step 3 · 2 s', 'touch: a tap on a segment shows its step', tapped.said);
+  ok(tapped.narrowest >= tapped.target - 0.5, 'touch: every segment is at least the touch target wide', JSON.stringify(tapped));
+  await p.close();
+}
+
 await browser.close();
 server.close();
 console.log(`${passed} checks passed`);

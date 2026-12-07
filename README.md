@@ -52,7 +52,8 @@ Full write-ups: [docs/principles.md](docs/principles.md),
 [docs/accessibility.md](docs/accessibility.md),
 [docs/platforms.md](docs/platforms.md),
 [docs/behaviour.md](docs/behaviour.md), [docs/states.md](docs/states.md),
-[docs/collections.md](docs/collections.md), [docs/forms.md](docs/forms.md).
+[docs/collections.md](docs/collections.md), [docs/forms.md](docs/forms.md),
+[docs/own-elements.md](docs/own-elements.md) (building what Rekta does not have).
 
 ## What's in the box
 

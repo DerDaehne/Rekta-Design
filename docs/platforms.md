@@ -16,6 +16,7 @@ the same sources without reading a line of CSS. This page is the guide.
 | `dist/rekta.tokens.json` | The same values **resolved** for a platform: no aliases, plain numbers in logical px and ms, colours as `#rrggbb` or `#rrggbbaa`, easings as four numbers, grouped by theme (`light`, `dark`, and `light-contrast`, `dark-contrast` for more contrast, `black`, `black-contrast` for the black ground, `dusk-light`, `dusk-dark`, `dusk-light-contrast`, `dusk-dark-contrast`, `dusk-black`, `dusk-black-contrast` for dusk, each complete) and density. | Native implementations. Start here. |
 | `dist/rekta.tokens.css` | The resolved values as `--rk-` custom properties, with theme, density and reduced-motion switching. | Web projects. |
 | `tokens/rekta.accents.json` | The named accents: an accent and the text on it per theme and contrast set, checked ([colour.md](colour.md#named-accents)). Resolved as `accents` in `dist/rekta.tokens.json`. | Anyone offering an accent by name. |
+| `tokens/rekta.fixed.json` | The fixed measures: the lengths that are the same in every theme and density (a hairline, the focus ring, a mark's square, an icon's box), each with its rule ([own-elements.md](own-elements.md#fixed-measures)). Resolved as `fixed` in `dist/rekta.tokens.json`, and as `RK_FIX_*` in rekta-core. | Native implementations, and anyone drawing an element of their own. |
 | `dist/rekta.color.js` | The colour rules as a module without dependencies: contrast, OKLab distance and colour blindness, apart from status, an accent's check and derivation, the advice on a workspace's ground. | A product that checks or derives colours at run time; the reference for porting them. |
 | `docs/*.md` | Rules: what each part means, how it behaves, what it must never do. The [glossary](#glossary) at the end of this page says what their words mean on each platform. | Everyone. |
 
@@ -249,7 +250,8 @@ implementation needs the same:
 ## What stays identical
 
 Colour values, the type scale, spacing, radius, durations, easing
-curves, angles, the status vocabulary and the behaviours. A native
+curves, angles, the fixed measures, the status vocabulary and the
+behaviours. A native
 implementation never invents a colour or a curve; it only feeds the same
 numbers into its own rendering and event system. If something is
 missing for a platform, add a token to the source, not a constant to the
