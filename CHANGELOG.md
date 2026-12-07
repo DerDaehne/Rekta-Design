@@ -366,6 +366,25 @@ with a reason, and every rule with a reason of its own.
   `.rk-ab[aria-expanded="true"]`, which `menu()`, `palette()` and
   `appbar()`'s "more" already write. The showcase's clock and quick
   settings write it for their month and side panel.
+- **A few running things, by last use** (navigation.md, behaviour.md,
+  rekta.css, rekta.js): a bar with little room may show at most three
+  running things, the one used last first, instead of all of them in
+  the order of start: with three, the bar is the recent stack left
+  standing, and the rest are reached in the overview and the recent
+  stack. On a switch they reorder with the reorder motion. Next to a
+  control in the middle (a clock) they stand as one group against its
+  leading edge and move with it; the state words keep the bar's
+  leading edge. Each may name its program instead of its window, with
+  the window's name as its tooltip and in its accessible name. On the
+  web: `data-rk-runs="recent"` on `.rk-appbar`; the page keeps the
+  controls in their order of use, and `appbar()` gives way from the
+  end. The showcase's desktop bar shows it.
+- **The control in the middle may step aside** (navigation.md,
+  behaviour.md, rekta.js): marked `data-rk-give="aside"`, a clock leaves
+  the centre towards the trailing side, by as much room as that side
+  leaves free, before a running thing moves into "more". It stays in
+  the bar and never moves into "more", and is back in the centre once
+  there is room. Without the attribute nothing changes.
 - **Hiding a lasting state the person knows** (states.md, behaviour.md,
   shell.md, motion.md, platforms.md): a product may mark, per state,
   that the person may hide it. A quiet × ("hide") after the banner's
@@ -415,6 +434,12 @@ with a reason, and every rule with a reason of its own.
 
 ### Fixed
 
+- **A pinned middle line measured while the bar is full** (`rekta.js`):
+  next to a control in the middle, `appbar()` read how much room a
+  pinned `.rk-ab-mid` needs from its width while the full bar shrank
+  it, so it gave too few controls away and cut the line's last words,
+  though the line was far below half the bar. It is measured unshrunk
+  now.
 - **A strip measured while its place turns in** (`rekta.js`): whether a
   pivot or place strip fits was read from its titles' boxes on screen,
   which are narrower while the place is rotated. A strip too long for

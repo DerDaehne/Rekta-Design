@@ -2762,6 +2762,88 @@ const run = await sp.evaluate(async () => {
 });
 ok(run.front && run.back && run.end === 0, 'running things: the one in front in the primary colour, the others stepped back; with no live state the commands still stand at the end', JSON.stringify(run));
 ok(run.moved === '1011' || run.moved === '1010' || run.moved === '0010', 'a full bar moves running things into "more" first, the latest started first, the one in front last', JSON.stringify(run));
+// A few running things by last use next to a clock: one group against the clock's leading edge, the state words at the
+// bar's edge, the clock centred. Narrower, the one used longest ago goes into "more"; a clock that may step aside
+// moves towards the trailing side instead, overlapping nothing, and comes back to the centre when there is room.
+const recent = await sp.evaluate(async () => {
+  const wait = (t) => new Promise((res) => setTimeout(res, t));
+  const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
+  const ab = (id, word, more = '') => `<button class="rk-ab${more}" id="${id}" type="button">${icon}<span>${word}</span></button>`;
+  const el = document.createElement('div'); el.className = 'rk-appbar'; el.dataset.rkRuns = 'recent'; el.style.cssText = 'width:1000px;left:0;right:auto;bottom:200px';
+  el.innerHTML = '<span class="rk-ab-status" id="r-st"><span>offline</span></span>' + ab('r-1', 'terminal', ' rk-ab-run') + ab('r-2', 'notes', ' rk-ab-run') + ab('r-3', 'files', ' rk-ab-run')
+    + '<button class="rk-ab" id="r-clock" type="button" data-rk-align="center"><span>12:45</span></button>' + ab('r-cmd', 'notifications') + ab('r-more', 'more', ' rk-ab-more');
+  el.querySelector('#r-1').setAttribute('aria-current', 'true'); el.querySelector('#r-more').hidden = true;
+  document.querySelector('.rk').append(el);
+  const a = Rekta.appbar(el); await wait(100);
+  const q = (s) => el.querySelector(s).getBoundingClientRect(), gap = parseFloat(getComputedStyle(el).columnGap);
+  const shape = () => {
+    const b = el.getBoundingClientRect(), c = q('#r-clock'), last = [...el.querySelectorAll('.rk-ab-run')].filter((x) => x.getClientRects().length).pop().getBoundingClientRect();
+    return { off: Math.round(c.left + c.width / 2 - (b.left + b.width / 2)), flush: Math.round(c.left - last.right - gap), clear: Math.round(q('#r-cmd').left - c.right),
+      edge: Math.round(q('#r-st').left - b.left - parseFloat(getComputedStyle(el).paddingLeft)),
+      moved: ['#r-1', '#r-2', '#r-3'].map((s) => (el.querySelector(s).hasAttribute('data-rk-overflow') ? 1 : 0)).join('') };
+  };
+  const r = { wide: shape() };
+  // Just too narrow for the leading side's half; the trailing side leaves room.
+  const half = q('#r-st').width + q('#r-1').width + q('#r-2').width + q('#r-3').width + 4 * gap;
+  el.style.width = `${Math.round(2 * half + q('#r-clock').width + 2 * parseFloat(getComputedStyle(el).paddingLeft) - 20)}px`; a.layout(); await wait(50);
+  r.narrow = shape();
+  el.querySelector('#r-clock').dataset.rkGive = 'aside'; a.layout(); await wait(50);
+  r.aside = shape();
+  el.style.width = '1000px'; a.layout(); await wait(50);
+  r.back = shape();
+  a.destroy(); el.remove();
+  return r;
+});
+ok(Math.abs(recent.wide.off) <= 1 && Math.abs(recent.wide.flush) <= 1 && recent.wide.edge === 0 && recent.wide.moved === '000', 'a few running things by last use stand against the centred clock\'s leading edge, the state words at the bar\'s edge', JSON.stringify(recent.wide));
+ok(recent.narrow.moved === '001' && Math.abs(recent.narrow.off) <= 1, 'too narrow: the one used longest ago goes into "more" first, the clock stays in the middle', JSON.stringify(recent.narrow));
+ok(recent.aside.moved === '000' && recent.aside.off > 1 && Math.abs(recent.aside.flush) <= 1 && recent.aside.clear >= 0, 'a clock marked data-rk-give="aside" steps towards the trailing side instead, overlapping nothing', JSON.stringify(recent.aside));
+ok(Math.abs(recent.back.off) <= 1 && recent.back.moved === '000', 'with room again it is back in the middle', JSON.stringify(recent.back));
+// The same bar with a clock that may step aside, one short command after it, both writing directions, without a middle
+// line, with one and with a pinned one (before the group), from wide to narrow: nothing leaves the bar or overlaps.
+const aside = await sp.evaluate(() => {
+  const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
+  const ab = (id, word, more = '') => `<button class="rk-ab${more}" id="${id}" type="button">${icon}<span>${word}</span></button>`;
+  const res = {};
+  for (const dir of ['ltr', 'rtl']) for (const mid of ['none', 'plain', 'pinned']) {
+    const el = document.createElement('div'); el.className = 'rk-appbar'; el.dataset.rkRuns = 'recent'; el.dir = dir; el.style.cssText = 'width:1200px;left:0;right:auto;bottom:200px';
+    el.innerHTML = '<span class="rk-ab-status" id="s-st"><span>offline</span></span>'
+      + (mid === 'none' ? '' : `<span class="rk-ab-mid" id="s-mid"${mid === 'pinned' ? ' data-rk-priority="pinned"' : ''}><span>go to</span><kbd class="rk-key">g</kbd><span>then a place</span></span>`)
+      + ab('s-1', 'Terminal', ' rk-ab-run') + ab('s-2', 'Notes', ' rk-ab-run') + ab('s-3', 'Files', ' rk-ab-run')
+      + '<button class="rk-ab" id="s-clock" type="button" data-rk-align="center" data-rk-give="aside"><span>12:45</span></button>' + ab('s-cmd', 'bell') + ab('s-more', 'more', ' rk-ab-more');
+    el.querySelector('#s-1').setAttribute('aria-current', 'true'); el.querySelector('#s-more').hidden = true;
+    document.querySelector('.rk').append(el);
+    const a = Rekta.appbar(el), gap = parseFloat(getComputedStyle(el).columnGap), toEnd = dir === 'rtl' ? -1 : 1;
+    const r = { overlaps: [], cut: [], loose: [], asideAt: 0, wrongWay: 0, midBeforeGroup: true };
+    for (let w = 1200; w >= 300; w -= 5) {
+      el.style.width = `${w}px`; a.layout();
+      const cs = getComputedStyle(el), b = el.getBoundingClientRect(), lo = b.left + parseFloat(cs.paddingLeft) - 0.5, hi = b.right - parseFloat(cs.paddingRight) + 0.5;
+      const kids = [...el.children].filter((k) => !k.classList.contains('rk-float') && k.getClientRects().length && k.getBoundingClientRect().width > 0);
+      for (const k of kids) { const x = k.getBoundingClientRect(); if (x.left < lo || x.right > hi) r.overlaps.push(`${w}:${k.id} out`); }
+      kids.forEach((k, i) => kids.slice(i + 1).forEach((l) => {
+        const x = k.getBoundingClientRect(), y = l.getBoundingClientRect();
+        if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 0.5) r.overlaps.push(`${w}:${k.id}x${l.id}`);
+      }));
+      const m = el.querySelector('#s-mid');
+      const c = el.querySelector('#s-clock').getBoundingClientRect(), runs = ['#s-1', '#s-2', '#s-3'].map((s) => el.querySelector(s)).filter((k) => k.getClientRects().length);
+      const last = runs.length && runs[runs.length - 1].getBoundingClientRect(), first = runs.length && runs[0].getBoundingClientRect();
+      // While a running thing still stands, the pinned line was worth more than it: it is whole.
+      if (mid === 'pinned' && runs.length && m.getClientRects().length && [m, ...m.children].some((k) => k.scrollWidth > k.clientWidth + 1)) r.cut.push(w);
+      if (runs.length && Math.abs((dir === 'rtl' ? last.left - c.right : c.left - last.right) - gap) > 1) r.loose.push(w);
+      if (runs.length && m && m.getClientRects().length && (dir === 'rtl' ? m.getBoundingClientRect().left < first.right - 0.5 : m.getBoundingClientRect().right > first.left + 0.5)) r.midBeforeGroup = false;
+      const off = (c.left + c.width / 2 - (b.left + b.width / 2)) * toEnd;
+      if (off > 1 && !runs.some((k) => k.hasAttribute('data-rk-overflow')) && el.querySelector('#s-3').getClientRects().length) r.asideAt++;
+      if (off < -1) r.wrongWay++;
+    }
+    a.destroy(); el.remove();
+    res[`${dir} ${mid}`] = r;
+  }
+  return res;
+});
+for (const [k, r] of Object.entries(aside)) {
+  ok(!r.overlaps.length && !r.loose.length && r.midBeforeGroup, `a clock that may step aside (${k}): over every width nothing leaves the bar or overlaps, "more" counted, the group stays against the clock and the middle line before it`, JSON.stringify(r).slice(0, 400));
+  ok(r.asideAt > 0 && r.wrongWay === 0, `a clock that may step aside (${k}) leaves the centre towards the trailing side only, keeping all three running things`, JSON.stringify({ asideAt: r.asideAt, wrongWay: r.wrongWay }));
+  if (k.endsWith('pinned')) ok(!r.cut.length, `a pinned middle line keeps its words while a running thing stands beside it, the clock stepping aside for it (${k})`, JSON.stringify(r.cut));
+}
 await sp.close();
 
 // The showcase shows what the reports on 0.5.0 added, each demo where it belongs and working: a status region, a
@@ -3049,6 +3131,22 @@ const sy = await open();
   ok((await sy.evaluate(() => document.activeElement.dataset.app)) === 'terminal', 'a letter jumps to the program that starts with it');
   await sy.keyboard.press('Enter'); await sy.waitForTimeout(2200);
   ok(await sy.evaluate(() => !document.querySelector('[data-rk-place="home"]').hidden && document.querySelector('#win-name').textContent === 'Terminal' && document.querySelector('#screen-bar .rk-ab-run[data-app="terminal"]').getAttribute('aria-current') === 'true'), 'a launch tile opens its program on the desktop, in front, in the bar');
+  for (const id of ['files', 'music']) {
+    await sy.evaluate(() => window.site.router.navigate('apps')); await sy.waitForTimeout(900);
+    await sy.click(`#apps-grid [data-app="${id}"]`); await sy.waitForTimeout(1500);
+  }
+  const few = await sy.evaluate(() => {
+    const d = window.site.desk(), runs = [...document.querySelectorAll('#screen-bar .rk-ab-run')];
+    return { bar: runs.map((b) => b.dataset.app).join(), want: d.used.filter((x) => d.running.includes(x)).slice(0, 3).join(), running: d.running.length,
+      named: runs[0].getAttribute('aria-label') + '|' + runs[0].dataset.rkTip, flush: Math.round(document.querySelector('#clock').getBoundingClientRect().left - runs[runs.length - 1].getBoundingClientRect().right) };
+  });
+  ok(few.running > 3 && few.bar === few.want && few.bar.startsWith('music,files') && few.named === 'Music, Calm, side B|Calm, side B' && few.flush >= 0 && few.flush <= 8,
+    'the desktop\'s bar shows the three programs used last, the last one first, by program name with the window\'s name read and as its tooltip, against the clock', JSON.stringify(few));
+  await sy.focus('#screen-bar .rk-ab-run[data-app="music"]'); await sy.keyboard.press('Tab');
+  const chosen = await sy.evaluate(() => document.activeElement.dataset.app);
+  await sy.keyboard.press('Enter'); await sy.waitForTimeout(1500);
+  const kept = await sy.evaluate(() => { const f = document.activeElement; return { app: f.dataset.app, first: document.querySelector('#screen-bar .rk-ab-run') === f, ring: f.matches(':focus-visible') }; });
+  ok(chosen === 'files' && kept.app === 'files' && kept.first && kept.ring, 'Enter on a running thing brings it to the front of the bar with the focus and its ring still on it', JSON.stringify({ chosen, ...kept }));
 }
 await sy.close();
 

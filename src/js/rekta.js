@@ -2820,7 +2820,9 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
   // the bar less half that control. A side that does not fit gives its own controls away, least important first:
   // giving away one of the other side's would not help. "more" ends the trailing side. The middle line cuts before
   // the centred control, pinned (up to half the bar) or not, and is gone only while the leading side has given
-  // controls away (data-rk-full="start"). The centred control stands at the bar's centre (--_rk-shift).
+  // controls away (data-rk-full="start"). The centred control stands at the bar's centre (--_rk-shift). Marked
+  // data-rk-give="aside", it lends the leading side the room the trailing side leaves free ("more" counted), a pinned
+  // middle line included, and leaves the centre towards the trailing side by as much as the leading side then needs.
   function twoSides(c) {
     const cs = getComputedStyle(el), gap = parseFloat(cs.columnGap) || 0;
     const inner = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -2828,17 +2830,26 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
     const mid = el.querySelector(':scope > .rk-ab-mid');
     const kidsOf = (lead) => [...el.children].filter((k) => k !== pop && k !== c && k !== mid && !!(k.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) === lead);
     const width = (list) => { const v = list.filter((k) => k.getClientRects().length); return v.reduce((sum, k) => sum + k.getBoundingClientRect().width, 0) + Math.max(0, v.length - 1) * gap; };
+    // A full bar shrinks the middle line, and its last part hides what no longer fits: measure it unshrunk.
+    const ownWidth = (x) => { x.style.flexShrink = '0'; const w = x.scrollWidth; x.style.removeProperty('flex-shrink'); return w; };
     const lead = kidsOf(true), trail = kidsOf(false), full = [];
     el.style.removeProperty('--_rk-mid-max');
     const pinned = mid && mid.dataset.rkPriority === 'pinned';
-    const midNeed = pinned ? Math.min(mid.scrollWidth, inner / 2) + gap : 0;
-    for (const x of candidates().filter((k) => lead.includes(k))) { if (width(lead) + midNeed <= room) break; x.setAttribute('data-rk-overflow', ''); full.push('start'); }
-    if (mid) el.style.setProperty('--_rk-mid-max', `${Math.max(0, Math.floor(room - width(lead) - (lead.some((k) => k.getClientRects().length) ? gap : 0)))}px`);
+    const midNeed = pinned ? Math.min(ownWidth(mid), inner / 2) + gap : 0, give = c.dataset.rkGive === 'aside';
+    let lent = 0;
+    if (give) { more.hidden = false; lent = Math.max(0, room - width(trail)); more.hidden = true; }
+    for (const x of candidates().filter((k) => lead.includes(k))) { if (width(lead) + midNeed <= room + lent) break; x.setAttribute('data-rk-overflow', ''); full.push('start'); }
+    if (mid) el.style.setProperty('--_rk-mid-max', `${Math.max(0, Math.floor(room + (pinned ? lent : 0) - width(lead) - (lead.some((k) => k.getClientRects().length) ? gap : 0)))}px`);
     if (full.length || width(trail) > room) more.hidden = false;
     for (const x of candidates().filter((k) => trail.includes(k))) { if (width(trail) <= room) break; x.setAttribute('data-rk-overflow', ''); full.push('end'); }
     if (full.length) el.setAttribute('data-rk-full', [...new Set(full)].join(' ')); else el.removeAttribute('data-rk-full');
     const b = el.getBoundingClientRect(), r = c.getBoundingClientRect(), was = parseFloat(el.style.getPropertyValue('--_rk-shift')) || 0;
-    el.style.setProperty('--_rk-shift', `${Math.round(b.left + b.width / 2 - (r.left - was + r.width / 2))}px`);
+    let centre = b.left + b.width / 2;
+    if (give) {
+      const need = width(mid ? [...lead, mid] : lead) + gap + r.width / 2;
+      centre = cs.direction === 'rtl' ? Math.min(centre, b.right - parseFloat(cs.paddingRight) - need) : Math.max(centre, b.left + parseFloat(cs.paddingLeft) + need);
+    }
+    el.style.setProperty('--_rk-shift', `${Math.round(centre - (r.left - was + r.width / 2))}px`);
   }
   function layout() {
     if (el.hasAttribute('data-rk-selecting')) return;
