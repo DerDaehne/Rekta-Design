@@ -3312,7 +3312,8 @@ for (const scheme of ['light', 'dark']) {
   await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press(' ');
   ok((await said()) === 'step 2 · 8 s', `${scheme}: Space shows the step too`, await said());
   await p.click('#run-strip [data-step="1"]');
-  ok((await said()) === 'step 1 · 3 s' && (await step()) === '1', `${scheme}: a click shows the step and makes it the Tab stop`, `${await said()} / ${await step()}`);
+  await p.keyboard.press('Tab'); await p.keyboard.press('Shift+Tab');
+  ok((await said()) === 'step 1 · 3 s' && (await step()) === '1', `${scheme}: a click shows the step and makes it the Tab stop: Tab out and Shift+Tab back land on it`, `${await said()} / ${await step()}`);
   const widths = await p.evaluate(() => ['#run-strip', '#run-log'].map((x) => document.querySelector(x).getBoundingClientRect().width));
   ok(Math.abs(widths[0] - widths[1]) < 1, `${scheme}: the strip is as wide as the log`, widths.join(' / '));
   await p.keyboard.press('Tab');
