@@ -60,8 +60,9 @@ with a reason, and every rule with a reason of its own.
 
 - **rekta-core's frames follow the display** (core.md): while something
   moves, frames come at the rate of the display that shows the window,
-  60, 120, 144 or 240 a second, no longer at a guessed 60 under X11 or
-  the primary monitor's rate under Windows and macOS. The
+  60, 120, 144 or 240 a second, no longer at a guessed 60 under X11,
+  the primary monitor's rate under Windows or the rate of the key
+  window's screen under macOS. The
   rate is asked again as each motion starts, so a window moved to
   another display moves at that display's rate. X11 reads it from
   RandR, loaded at run time; Wayland from the outputs that show the
