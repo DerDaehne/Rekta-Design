@@ -950,7 +950,11 @@
     await Promise.all(going.map(async (b) => { const a = await Rekta.leave(b); b.remove(); if (a) a.cancel(); }));
     const fresh = [], focused = document.activeElement;
     await Rekta.reflow(bar, () => {
-      bar.prepend(...want.map((id) => runOf(id) || fresh[fresh.push(runButton(id)) - 1]));
+      bar.prepend(...want.map((id) => {
+        const b = runOf(id) || runButton(id);
+        if (!b.isConnected) fresh.push(b);
+        return b;
+      }));
       if (focused.isConnected && bar.contains(focused) && document.activeElement !== focused) focused.focus({ preventScroll: true });
       fresh.forEach((b) => { b.style.opacity = '0'; });
       markRuns(); screenBar.layout();
