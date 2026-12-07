@@ -64,8 +64,8 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
-      - name: Install Wayland and X11 headers, a headless compositor and a virtual display
-        run: sudo apt-get update -q && sudo apt-get install -y -q pkg-config libwayland-dev libxkbcommon-dev libx11-dev libxext-dev weston xvfb mandoc dbus
+      - name: Install Wayland and X11 headers, a headless compositor, virtual displays and RandR
+        run: sudo apt-get update -q && sudo apt-get install -y -q pkg-config libwayland-dev libxkbcommon-dev libx11-dev libxext-dev weston xvfb mandoc dbus xserver-xorg-core xserver-xorg-video-dummy x11-xserver-utils libxrandr2
       - name: The generated C sources are up to date
         run: node scripts/build.mjs --check
       - name: Each module compiles on its own (Wayland and X11 alone)
@@ -88,6 +88,8 @@ jobs:
         run: cd core && sh test/platform/x11.sh
       - name: The file chooser asks the desktop portal (zenity without one); notifications reach the server
         run: cd core && sh test/platform/desktop.sh
+      - name: Frames follow the display's rate (X11 at 144 Hz, then 60, then 60 beside a 144 Hz monitor; Wayland at 144 Hz)
+        run: cd core && sh test/platform/refresh.sh
       - name: X11 follows Xft.dpi while a window is open
         run: cd core && sh test/platform/scale.sh
       - name: The demo opens a window and runs (X11)

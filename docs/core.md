@@ -42,13 +42,20 @@ app code ──────────────── rekta.h (the ABI)
 The platform layer is the only part that differs per OS. It opens a window,
 hands the core input and a pixel buffer, and puts the pixels on screen:
 
-| OS | window, input, text input | present | system settings |
-|---|---|---|---|
-| Windows | Win32, `WM_IME_*` | `StretchDIBits` | registry (dark mode), `SPI_GETCLIENTAREAANIMATION` |
-| macOS | Cocoa (`NSWindow`, `NSTextInputClient`) | `CALayer` contents | `effectiveAppearance`, `accessibilityDisplayShouldReduceMotion` |
-| Linux | Wayland: xdg-shell, xdg-decoration, fractional-scale, cursor-shape, xkbcommon | `wl_shm` buffers, damage, frame callbacks; resizes acknowledged and drawn in one commit | GNOME and KDE settings |
-| Linux (fallback) | Xlib, XIM | MIT-SHM (`XPutImage` without it) | XSETTINGS |
-| headless | none | memory, PNG | fixed |
+| OS | window, input, text input | present | frame rate | system settings |
+|---|---|---|---|---|
+| Windows | Win32, `WM_IME_*` | `SetDIBitsToDevice`, only the changed parts | the monitor's mode (`EnumDisplaySettingsW`) | registry (dark mode), `SPI_GETCLIENTAREAANIMATION` |
+| macOS | Cocoa (`NSWindow`, `NSTextInputClient`) | `CALayer` contents, the whole frame | the screen's `maximumFramesPerSecond` | `effectiveAppearance`, `accessibilityDisplayShouldReduceMotion` |
+| Linux | Wayland: xdg-shell, xdg-decoration, fractional-scale, cursor-shape, xkbcommon | `wl_shm` buffers, damage, frame callbacks; resizes acknowledged and drawn in one commit | frame callbacks; the current mode of the outputs showing the window | GNOME and KDE settings |
+| Linux (fallback) | Xlib, XIM | MIT-SHM (`XPutImage` without it), only the changed parts | the RandR mode of the monitor under the window | XSETTINGS |
+| headless | none | memory, PNG | virtual | fixed |
+
+While something moves, frames follow the rate of the display that shows the
+window (the fastest, when windows are on several displays). The rate is asked
+again as each motion starts, so a window moved to another display, or a display
+switched to another mode, moves at the new rate from its next motion; where the
+system cannot say, 60. At rest nothing is drawn or presented: the loop sleeps
+until an event or a timer.
 
 The headless platform runs on a virtual clock: frames advance at 60 per second
 without waiting, so a test is deterministic and a screenshot is the same on every

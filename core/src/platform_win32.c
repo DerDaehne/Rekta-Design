@@ -1,5 +1,6 @@
 /* platform_win32.c: Windows through Win32. Rekta's own title bar replaces the caption (WM_NCCALCSIZE), keeping the
-   system's resize edges, snapping and shadow; pixels go up with SetDIBitsToDevice; DPI is per monitor; the theme
+   system's resize edges, snapping and shadow; the parts of a frame that changed go up with SetDIBitsToDevice;
+   DPI and the frame rate are the monitor's that holds the window; the theme
    comes from the registry (AppsUseLightTheme) and the motion setting from SPI_GETCLIENTAREAANIMATION. Functions
    newer than Windows 7, and the input method's (imm32.dll), are looked up at run time, so the library links only
    against the DLLs it always did. */
@@ -101,16 +102,23 @@ static void send(wwin *x, rk_event_type type, LPARAM lp, int button) {
   rk__window_event(x->w, &e);
 }
 
-static void blit(wwin *x, HDC dc) {
+/* One part of the frame goes up: its rows, from its first, as a top-down image of their own, so the source never
+   counts rows from the bottom (as Windows does for an image's first scan line). */
+static void blit_part(wwin *x, HDC dc, rk_irect r) {
   const rk_bitmap *fb = x->last;
   if (!fb) return;
+  r = rk__irect_meet(r, (rk_irect){ 0, 0, fb->w, fb->h });
+  if (rk__irect_empty(r)) return;
+  int h = r.y1 - r.y0;
   BITMAPINFO bi;
   memset(&bi, 0, sizeof bi);
   bi.bmiHeader.biSize = sizeof bi.bmiHeader;
-  bi.bmiHeader.biWidth = fb->stride; bi.bmiHeader.biHeight = -fb->h;   /* top-down */
+  bi.bmiHeader.biWidth = fb->stride; bi.bmiHeader.biHeight = -h;
   bi.bmiHeader.biPlanes = 1; bi.bmiHeader.biBitCount = 32; bi.bmiHeader.biCompression = BI_RGB;
-  SetDIBitsToDevice(dc, 0, 0, (DWORD)fb->w, (DWORD)fb->h, 0, 0, 0, (UINT)fb->h, fb->px, &bi, DIB_RGB_COLORS);
+  SetDIBitsToDevice(dc, r.x0, r.y0, (DWORD)(r.x1 - r.x0), (DWORD)h, r.x0, 0, 0, (UINT)h, fb->px + (size_t)r.y0 * fb->stride, &bi, DIB_RGB_COLORS);
 }
+
+static void blit(wwin *x, HDC dc) { if (x->last) blit_part(x, dc, (rk_irect){ 0, 0, x->last->w, x->last->h }); }
 
 static void sync_size(wwin *x) {
   RECT r;
@@ -626,12 +634,11 @@ static void w_close(void *n) { wwin *x = n; if (x) { drop_detach(x); SetWindowLo
 static void w_show(void *n) { wwin *x = n; if (x) { ShowWindow(x->hwnd, SW_SHOW); UpdateWindow(x->hwnd); } }
 static void w_title(void *n, const char *t) { wwin *x = n; if (x) { wchar_t *s = wide(t); SetWindowTextW(x->hwnd, s); free(s); } }
 static void w_present(void *n, const rk_bitmap *fb, const rk_irect *changed, int nchanged) {
-  (void)changed; (void)nchanged;                                               /* a local blit: the whole frame is cheap */
   wwin *x = n;
   if (!x) return;
   x->last = fb;
   HDC dc = GetDC(x->hwnd);
-  blit(x, dc);
+  for (int i = 0; i < nchanged; i++) blit_part(x, dc, changed[i]);
   ReleaseDC(x->hwnd, dc);
 }
 static void w_move(void *n) { wwin *x = n; if (x) { ReleaseCapture(); SendMessageW(x->hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0); } }
@@ -688,11 +695,17 @@ static char *w_clip_get(void) {
   return out;
 }
 
-static double w_refresh(void) {
+/* The rate of the monitor that holds most of the window; 0 and 1 mean the hardware's default, which says nothing. */
+static double w_refresh(void *n) {
+  wwin *x = n;
+  MONITORINFOEXW mi;
+  memset(&mi, 0, sizeof mi);
+  mi.cbSize = sizeof mi;
+  if (!x || !GetMonitorInfoW(MonitorFromWindow(x->hwnd, MONITOR_DEFAULTTONEAREST), (MONITORINFO *)&mi)) return 0;
   DEVMODEW dm;
   memset(&dm, 0, sizeof dm);
   dm.dmSize = sizeof dm;
-  return EnumDisplaySettingsW(NULL, ENUM_CURRENT_SETTINGS, &dm) && dm.dmDisplayFrequency > 1 ? (double)dm.dmDisplayFrequency : 60;
+  return EnumDisplaySettingsW(mi.szDevice, ENUM_CURRENT_SETTINGS, &dm) && dm.dmDisplayFrequency > 1 ? (double)dm.dmDisplayFrequency : 0;
 }
 
 static void w_resize(void *n, float w, float h) {

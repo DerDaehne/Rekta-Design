@@ -383,10 +383,15 @@ static void c_text_input(void *n, bool on, rk_rect caret) {
   [x->view.inputContext invalidateCharacterCoordinates];
 }
 
-static double c_refresh(void) {
-  if (@available(macOS 12.0, *)) { NSInteger n = NSScreen.mainScreen.maximumFramesPerSecond; if (n > 1) return (double)n; }
-  return 60;
+/* The rate of the screen that holds most of the window (a ProMotion screen says its highest). */
+static double c_refresh(void *n) {
+  cwin *x = n;
+  NSScreen *s = x && x->win.screen ? x->win.screen : NSScreen.mainScreen;
+  if (@available(macOS 12.0, *)) { NSInteger hz = s.maximumFramesPerSecond; if (hz > 1) return (double)hz; }
+  return 0;
 }
+
+static bool c_maximized(void *n) { cwin *x = n; return x && x->win.zoomed; }
 
 /* The file chooser: an open panel as a sheet on the window; the extensions come from the filter. */
 static bool c_choose(void *n, const char *accept, bool multiple, void (*done)(void *, const char *const *, int), void *ctx) {
@@ -463,5 +468,5 @@ static void c_resize(void *n, float w, float h) { cwin *x = n; if (x && !x->win.
 const rk_platform rk__platform_native = {
   "cocoa", c_init, c_shutdown, c_open, c_close, c_show, c_title, c_present, c_move, c_minimize, c_zoom,
   c_wait, c_wake, c_now, c_settings, c_resize, NULL, c_refresh, NULL, c_clip_set, c_clip_get, c_text_input, c_cursor, c_choose, c_notify,
-  NULL
+  c_maximized
 };

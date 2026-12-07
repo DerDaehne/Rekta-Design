@@ -414,14 +414,24 @@ void rk__app_settings_changed(void) {
 
 /* The loop -------------------------------------------------------------------------------------------------------- */
 
-/* The display's frame period: its refresh rate (RK_FPS overrides), 60 where it cannot be asked. */
+/* The rate frames follow while something moves: the fastest display showing a window (RK_FPS overrides), 60 where
+   none can be asked. Asked again as each motion starts, so a window moved to another display, or a display switched
+   to another mode, sets the pace of the next motion, and the loop never asks on every frame. */
+static double hz;                                          /* 0: ask before the next frame */
+
+static double display_rate(void) {
+  const char *e = getenv("RK_FPS");
+  if (e && atof(e) > 0) return atof(e);
+  const rk_platform *p = rk__platform();
+  double best = 0;
+  if (p->refresh_hz) for (rk_window *w = rk__windows(); w; w = w->next) best = fmax(best, p->refresh_hz(w->native));
+  return best > 0 ? best : 60;
+}
+
 static double period(void) {
-  static double hz;
-  if (!hz) {
-    const char *e = getenv("RK_FPS");
-    hz = e && atof(e) > 0 ? atof(e) : plat && plat->refresh_hz ? plat->refresh_hz() : 60;
-    hz = RK_CLAMP(hz, 24.0, 480.0);
-  }
+  if (hz) return 1000.0 / hz;
+  double rate = display_rate();                            /* once: RK_CLAMP reads its value more than once */
+  hz = RK_CLAMP(rate, 24.0, 480.0);
   return 1000.0 / hz;
 }
 
@@ -432,13 +442,16 @@ static bool ready(rk_window *w) { return !rk__platform()->ready || rk__platform(
    moment it takes one, so motion is sampled for the frame that shows it; elsewhere on a steady grid - and at once
    when something changed while nothing moved. */
 static void step(double max_wait) {
-  const double P = period();
   static double last_tick;
+  static bool was_moving;
   double now = rk_app_now();
   run_posts();
   run_timers(now);
   rk__anim_close_blocks();
   rk__ui_settle();                                         /* anything left to build, before the frame shows it */
+  if (rk__anim_running() && !was_moving) hz = 0;           /* a motion starts: at the pace of the display it shows on */
+  was_moving = rk__anim_running();
+  const double P = period();
   bool paced = rk__platform()->ready != NULL, any_ready = false;
   for (rk_window *w = rk__windows(); w; w = w->next) any_ready |= ready(w);
   /* paced: when a window can take a frame (or none could for a while: motion still moves on, unseen) */
@@ -484,6 +497,7 @@ void rk__stats(rk_stats *s, bool reset) {
     o.frames = m->frames; o.animations = rk__anim_count(); o.views = (uint32_t)rk__live_views; o.glyphs = m->glyphs; o.slow = m->slow;
     o.draw_ms = m->draw_ms; o.last_ms = m->last_ms; o.max_ms = m->max_ms; o.pixels = m->pixels;
     o.latency_ms = m->latency_ms; o.max_latency_ms = m->max_latency_ms;
+    o.hz = 1000.0 / period();
     if (RK__SIZED(s, "rk_app_stats", "rk_stats")) memcpy(s, &o, RK_MIN((size_t)s->size, sizeof o));
   }
   if (reset) { double at = rk__meter.input_at; memset(&rk__meter, 0, sizeof rk__meter); rk__meter.input_at = at; }

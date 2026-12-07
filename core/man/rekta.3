@@ -1237,7 +1237,8 @@ Without a screen
 advances the virtual clock, running every frame.
 .It Fn rk_app_stats "rk_stats *stats" , Fn rk_app_stats_reset
 Frames drawn, time spent drawing, the slowest frame, input latency,
-glyphs rasterized, animations running; the reset starts the counts again.
+glyphs rasterized, animations running, and the display's rate frames follow
+while something moves; the reset starts the counts again.
 .El
 .Sh RETURN VALUES
 Constructors never return

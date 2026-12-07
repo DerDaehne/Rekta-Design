@@ -38,10 +38,10 @@
             runHook postInstall
           '';
           # fontconfig (for the characters Barlow lacks) and libdbus (the file chooser, notifications) are opened at run
-          # time; Nix keeps them off the default path
+          # time, and libXrandr (the display's frame rate under X11); Nix keeps them off the default path
           postFixup = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
             for f in $out/bin/rekta-demo $out/lib/librekta.so.*.*.*; do
-              patchelf --add-rpath ${pkgs.lib.getLib pkgs.fontconfig}/lib:${pkgs.lib.getLib pkgs.dbus}/lib "$f"
+              patchelf --add-rpath ${pkgs.lib.getLib pkgs.fontconfig}/lib:${pkgs.lib.getLib pkgs.dbus}/lib:${pkgs.lib.getLib (pkgs.libxrandr or pkgs.xorg.libXrandr)}/lib "$f"
             done
           '';
           meta = {
