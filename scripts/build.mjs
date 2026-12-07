@@ -560,7 +560,7 @@ function groupsMissingFromOutputs(tokens, css, json) {
 // The fixed measures (tokens/rekta.fixed.json): lengths the same in every theme and density, each with its rule.
 export function loadFixed() { return JSON.parse(readFileSync(join(root, 'tokens', 'rekta.fixed.json'), 'utf8')); }
 // Every length a stylesheet writes, in px (a rem is 16), with the selector and property it stands in; a query's are
-// under its at-rule (selector '@…', property ''). Zero is no measure.
+// under its at-rule (selector '@…', property ''), a keyframe's under '@keyframes name from'. Zero is no measure.
 export function cssLengths(css) {
   const src = css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')), lineAt = (i) => src.slice(0, i).split('\n').length;
   const out = [], lengths = (text, at, sel, prop) => {
@@ -570,8 +570,14 @@ export function cssLengths(css) {
     }
   };
   for (const m of src.matchAll(/@(?:media|container)[^{]*/g)) lengths(m[0], m.index, m[0].trim().replace(/\s+/g, ' '), '');
+  const frames = [...src.matchAll(/@keyframes\s+([\w-]+)\s*\{/g)].map((m) => {
+    let depth = 1, end = m.index + m[0].length;
+    for (; depth && end < src.length; end++) depth += src[end] === '{' ? 1 : src[end] === '}' ? -1 : 0;
+    return { name: m[1], start: m.index, end };
+  });
   for (const m of src.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    const sel = m[1].trim().replace(/\s+/g, ' ');
+    const frame = frames.find((k) => m.index > k.start && m.index < k.end);
+    const sel = `${frame ? `@keyframes ${frame.name} ` : ''}${m[1].trim().replace(/\s+/g, ' ')}`;
     let at = m.index + m[0].indexOf('{') + 1;
     for (const decl of m[2].split(';')) {
       const colon = decl.indexOf(':');
@@ -581,13 +587,27 @@ export function cssLengths(css) {
   }
   return out;
 }
+// Where an empty selector part may stand: the line and the ring hold on every element.
+const ANYWHERE = new Set(['border', 'outline', 'outline-offset']);
+// A selector part stands in a selector on a boundary: a name in it is never part of a longer name ('from' is no
+// part of '.rk-from-x'). The empty part stands everywhere.
+export function inSelector(sel, part) {
+  const word = (c) => /[\w-]/.test(c || '');
+  for (let i = part ? sel.indexOf(part) : 0; i >= 0; i = sel.indexOf(part, i + 1)) {
+    if (!part) return true;
+    if (!(word(part[0]) && word(sel[i - 1])) && !(word(part.at(-1)) && word(sel[i + part.length]))) return true;
+  }
+  return false;
+}
 // What the list says against the stylesheet and the script: each length in css is claimed by an entry of the same
-// value at a [selector part, property] it names, and each entry with places claims one; a js entry's text is in js;
-// a token written out has the token's value. anchors(file) gives a docs page's heading anchors.
+// value at a [selector part, property] it names (the property or one of its longhands), and each entry with places
+// claims one; a js entry's text is in js; a token written out has the token's value. anchors(file) gives a docs
+// page's heading anchors.
 export function fixedProblems(css, js, list, tokensJson, anchors) {
   const problems = [], all = [...Object.entries(list.fixed), ...Object.entries(list.writtenOut)];
-  const prop = (want, have) => !want || have === want || have.startsWith(`${want}-`);
-  const claims = (e, l) => Math.abs(e.px - l.px) < 1e-9 && (e.css || []).some(([part, p]) => l.sel.includes(part) && prop(p, l.prop));
+  // outline-offset is no longhand of outline.
+  const prop = (want, have) => have === want || (!!want && have.startsWith(`${want}-`) && have !== 'outline-offset');
+  const claims = (e, l) => Math.abs(e.px - l.px) < 1e-9 && (e.css || []).some(([part, p]) => inSelector(l.sel, part) && prop(p, l.prop));
   const lengths = cssLengths(css), used = new Set();
   for (const l of lengths) {
     const by = all.filter(([, e]) => claims(e, l));
@@ -600,6 +620,7 @@ export function fixedProblems(css, js, list, tokensJson, anchors) {
     if (e.css && !used.has(id)) problems.push(`tokens/rekta.fixed.json: ${id} (${e.px}px) is written nowhere it says in rekta.css`);
     for (const s of e.js || []) if (!js.includes(s)) problems.push(`tokens/rekta.fixed.json: ${id} expects rekta.js to say ${s}, and it does not`);
     if (!e.css && !e.js && !e.derived) problems.push(`tokens/rekta.fixed.json: ${id} names no place in rekta.css or rekta.js and is not derived`);
+    for (const [part, p] of e.css || []) if (!part && !ANYWHERE.has(p)) problems.push(`tokens/rekta.fixed.json: ${id} claims ${p || 'any property'} under any selector; name the selectors it is written in`);
   }
   for (const [id, e] of Object.entries(list.fixed)) {
     if (!e.rule) problems.push(`tokens/rekta.fixed.json: ${id} names no rule`);
@@ -611,6 +632,15 @@ export function fixedProblems(css, js, list, tokensJson, anchors) {
     const [g, k] = e.token.split('.'), v = tokensJson[g]?.[k];
     if (typeof v !== 'number' || Math.abs(v + (e.offset || 0) - e.px) > 1e-9) problems.push(`tokens/rekta.fixed.json: ${id} writes ${e.px}px for ${e.token}${e.offset ? ` ${e.offset > 0 ? '+' : '-'} ${Math.abs(e.offset)}` : ''}, which is ${v}`);
   }
+  return problems;
+}
+
+// docs/own-elements.md (The list) names the same measures as tokens/rekta.fixed.json, with the same lengths.
+export function fixedTableProblems(doc, list) {
+  const problems = [], from = doc.indexOf('### The list'), to = doc.indexOf('\n## ', from);
+  const table = new Map([...doc.slice(from, to).matchAll(/^\| `([a-z0-9-]+)` \| ([\d.]+) \|/gm)].map((m) => [m[1], +m[2]]));
+  for (const [id, e] of Object.entries(list.fixed)) if (table.get(id) !== e.px) problems.push(`docs/own-elements.md (The list) ${table.has(id) ? `says ${table.get(id)}px for` : 'lacks'} ${id}${table.has(id) ? `, tokens/rekta.fixed.json ${e.px}px` : ''}`);
+  for (const id of table.keys()) if (!(id in list.fixed)) problems.push(`docs/own-elements.md (The list) names ${id}, which tokens/rekta.fixed.json does not`);
   return problems;
 }
 
@@ -827,16 +857,33 @@ function check(tokens) {
   // Every length rekta.css writes is a fixed measure with its rule, or a token written out (docs/own-elements.md).
   {
     const pages = (file) => (/^docs\/[\w-]+\.md$/.test(file) && existsSync(join(root, file)) ? headingAnchors(readFileSync(join(root, file), 'utf8')) : null);
-    const list = loadFixed(), now = fixedProblems(css, js, list, t, pages);
+    const list = loadFixed(), doc = readFileSync(join(root, 'docs', 'own-elements.md'), 'utf8');
+    const problemsOf = (c, j, l, d) => [...fixedProblems(c, j, l, t, pages), ...fixedTableProblems(d, l)];
+    const now = problemsOf(css, js, list, doc);
     problems.push(...now);
-    // docs/own-elements.md (The list) names the same measures with the same lengths.
-    const doc = readFileSync(join(root, 'docs', 'own-elements.md'), 'utf8'), from = doc.indexOf('### The list'), to = doc.indexOf('\n## ', from);
-    const table = new Map([...doc.slice(from, to).matchAll(/^\| `([a-z0-9-]+)` \| ([\d.]+) \|/gm)].map((m) => [m[1], +m[2]]));
-    for (const [id, e] of Object.entries(list.fixed)) if (table.get(id) !== e.px) problems.push(`docs/own-elements.md (The list) ${table.has(id) ? `says ${table.get(id)}px for` : 'lacks'} ${id}${table.has(id) ? `, tokens/rekta.fixed.json ${e.px}px` : ''}`);
-    for (const id of table.keys()) if (!(id in list.fixed)) problems.push(`docs/own-elements.md (The list) names ${id}, which tokens/rekta.fixed.json does not`);
-    // The check itself: a length the list does not name fails, and nothing else does.
-    const planted = fixedProblems(`${css}\n.rk-planted { margin: 7px; }`, js, list, t, pages).filter((p) => !now.includes(p));
-    if (planted.length !== 1 || !planted[0].includes('.rk-planted')) problems.push(`fixedProblems does not find exactly the planted length: ${planted.join(' | ') || 'none'}`);
+    // The check itself: each case planted fails with exactly one problem that names it, and nothing else fails.
+    const edit = (change) => { const l = structuredClone(list); change(l); return l; };
+    const withRow = doc.replace('| `hairline` |', '| `planted` | 3 | x |\n| `hairline` |');
+    const plants = [
+      ['a length no entry has', '.rk-planted', { css: '.rk-planted { margin: 7px; }' }],
+      ['a common measure in a new rule', '.rk-planted', { css: '.rk-planted { gap: 6px; }' }],
+      ['a common measure in a new rule\'s ::before', '.rk-planted', { css: '.rk-planted::before { width: 8px; }' }],
+      ['a listed length at another property', '(margin) in .rk-toggle-track', { css: '.rk-toggle-track { margin: 46px; }' }],
+      ['a listed length at another selector', '.rk-planted', { css: '.rk-planted { width: 46px; }' }],
+      ['a name that only contains a listed part', '.rk-from', { css: '.rk-from { transform: translateY(16px); }' }],
+      ['a length next to a listed one', '47px', { css: '.rk-toggle-track { width: 47px; }' }],
+      ['an entry written nowhere', 'planted (3px) is written nowhere', { list: edit((l) => { l.fixed.planted = { ...l.fixed['toggle-width'], px: 3 }; }), doc: withRow }],
+      ['a js text that is gone', 'planted expects rekta.js', { list: edit((l) => { l.fixed.planted = { px: 3, rule: 'x', see: 'docs/principles.md', js: ['rk-planted-text'] }; }), doc: withRow }],
+      ['a link to a missing heading', 'no such heading', { list: edit((l) => { l.fixed.hairline.see = 'docs/principles.md#rk-planted'; }) }],
+      ['a token written out with another value', 'planted writes 761px', { list: edit((l) => { l.writtenOut.planted = { ...l.writtenOut.sideways, css: undefined, js: l.writtenOut['above-short'].js, px: 761 }; }) }],
+      ['an entry claiming a property under any selector', 'mark-gap claims gap under any selector', { list: edit((l) => { l.fixed['mark-gap'].css.push(['', 'gap']); }) }],
+      ['a table row with another length', 'says 3px for hairline', { doc: doc.replace('| `hairline` | 1 |', '| `hairline` | 3 |') }],
+      ['a table row the list lacks', 'names planted', { doc: withRow }],
+    ];
+    for (const [what, names, p] of plants) {
+      const found = problemsOf(p.css ? `${css}\n${p.css}` : css, js, p.list || list, p.doc || doc).filter((x) => !now.includes(x));
+      if (found.length !== 1 || !found[0].includes(names)) problems.push(`the fixed-measure check misses ${what}: ${found.join(' | ') || 'nothing found'}`);
+    }
   }
   // The script reads tokens by name too.
   for (const m of js.matchAll(/'--rk-([\w-]*\w)'/g)) {

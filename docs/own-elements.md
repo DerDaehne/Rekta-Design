@@ -114,14 +114,19 @@ the stylesheet.
   length, it belongs in this list: report it.
 - **The check.** `node scripts/build.mjs --check` holds `rekta.css` to
   the list: every length it writes in px or rem is claimed by an entry
-  of the same value at a place the entry names (a part of the selector
-  and a property), or it is a token written out where a query cannot
-  read a property (`writtenOut`, the breakpoints). A new length fails
-  until it has its entry and its rule; an entry written nowhere it says
-  fails too. An entry that comes from `rekta.js` names the text the
-  script writes for it, and the check fails when that text is gone; a
-  new number in the script is not found by the check, so a change there
-  adds its entry by hand.
+  of the same value at a place the entry names, or it is a token written
+  out where a query cannot read a property (`writtenOut`, the
+  breakpoints). A place is a selector the entry is written in today and
+  a property or one of its longhands; a name in the selector counts
+  only whole (`from` is no part of `.rk-from-here`). Only three rules
+  hold on every element and name no selector: a border is a hairline or
+  a stroke, an outline a hairline or the focus ring, and an outline
+  offset of 2px the ring's distance. A new length fails until it has
+  its entry and its rule, also when its value is a common one; an entry
+  written nowhere it says fails too. An entry that comes from `rekta.js`
+  names the text the script writes for it, and the check fails when
+  that text is gone; a new number in the script is not found by the
+  check, so a change there adds its entry by hand.
 
 ### The list
 
@@ -260,6 +265,24 @@ measures, and `--check` holds them to each other.
 | `menu-from-keys-y` | 32 | A context menu opened by the keys stands this far below its item's top, or at its foot if lower. ([collections](collections.md#context-menus)) |
 | `wheel-line` | 16 | A wheel that counts in lines moves this far per line. ([layout](layout.md#sideways-scrolling-by-mouse-wheel)) |
 | `column-min-width` | 48 | A column dragged narrower stops here. ([collections](collections.md#columns-and-editing)) |
+| `chart-height` | 220 | A chart's height unless the product gives one. ([data](data.md#charts)) |
+| `chart-min-width` | 240 | A chart is never drawn narrower. ([data](data.md#charts)) |
+| `chart-ends-min-width` | 480 | Two lines and more carry their names at their ends only on a chart at least this wide. ([data](data.md#charts)) |
+| `chart-inset` | 8 | The room above the plot, and at its end where no line carries its name. ([data](data.md#charts)) |
+| `chart-axis-gap` | 10 | The room the value axis keeps beside its longest tick label. ([data](data.md#charts)) |
+| `chart-tick-label-gap` | 8 | A tick label ends this far before the plot. ([data](data.md#charts)) |
+| `chart-end-label-room` | 14 | The room beyond the longest end label, at the plot's end. ([data](data.md#charts)) |
+| `chart-end-label-gap` | 6 | A line's name stands this far past its end. ([data](data.md#charts)) |
+| `chart-end-label-clash` | 14 | End labels nearer to each other than this would collide; then no line carries its name and the legend names them. ([data](data.md#charts)) |
+| `chart-axis-room` | 24 | The room below the plot for the category labels. ([data](data.md#charts)) |
+| `chart-label-baseline` | 6 | The category labels stand this far above the chart's foot. ([data](data.md#charts)) |
+| `chart-label-gap` | 12 | The least room between two category labels; labels that would come nearer are thinned out. ([data](data.md#charts)) |
+| `chart-bar-min` | 2 | A bar is never narrower. ([data](data.md#charts)) |
+| `chart-bar-max` | 24 | A bar is never wider. ([data](data.md#charts)) |
+| `chart-bar-gap` | 2 | Between bars of one category. ([data](data.md#charts)) |
+| `chart-band-gap` | 4 | Between the bars of neighbouring categories, at the least. ([data](data.md#charts)) |
+| `chart-peak-label-gap` | 6 | A bar chart's peak value stands this far above its bar. ([data](data.md#charts)) |
+| `chart-marker` | 4 | The marker on a line under the pointer, as a radius: 8px across. ([data](data.md#charts)) |
 
 Tokens written out, in queries only: `sideways` (760, `breakpoint.bp-sideways-scroll-min`), `below-sideways` (759.98, `breakpoint.bp-sideways-scroll-min` − 0.02), `short` (480, `breakpoint.bp-short-height`), `above-short` (481, `breakpoint.bp-short-height` + 1), `ultrawide` (2560, `breakpoint.bp-ultrawide`).
 
@@ -271,9 +294,10 @@ that means status, the keyboard, reduced motion, the focus ring and the
 else is a default, and an element may leave one where its case is not
 the main one. Leaving one well keeps the whole recognisable:
 
-- **One default at a time, as little as the case needs.** Say which one
-  and why, where the element is described, in a sentence a reader can
-  check against the case.
+- **Each default on its own.** Name every
+  [default](principles.md#defaults) the element leaves, each with its
+  reason, where the element is described, in a sentence a
+  reader can check against the case; leave as little as the case needs.
 - **Build what it does instead from the same parts.** Its colours from
   the roles, its lengths from tokens and this list, its motion from a
   meaning of the table. An element that leaves the rule for where a

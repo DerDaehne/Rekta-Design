@@ -1,17 +1,17 @@
 {
-  "$description": "Rekta Design's fixed measures: the lengths, in logical px, that are the same in every theme and density and so are no tokens. Each names the rule it serves (rule) and where Rekta says it (see); derived says how one follows from others. css lists where rekta.css writes it, as [a part of the selector, a property] (empty: any), js what rekta.js writes for it. build.mjs ships id, px, rule, see and derived as `fixed` in rekta.tokens.json, and --check fails on a length in rekta.css that no entry, no token written out (writtenOut) and nothing derived accounts for (docs/own-elements.md).",
+  "$description": "Rekta Design's fixed measures: the lengths, in logical px, that are the same in every theme and density and so are no tokens. Each names the rule it serves (rule) and where Rekta says it (see); derived says how one follows from others. css lists where rekta.css writes it, as [a part of the selector, a property] (an empty part: any selector, only for a border, an outline and its offset), js what rekta.js writes for it. build.mjs ships id, px, rule, see and derived as `fixed` in rekta.tokens.json, and --check fails on a length in rekta.css that no entry, no token written out (writtenOut) and nothing derived accounts for (docs/own-elements.md).",
   "fixed": {
     "hairline": {
       "px": 1,
       "rule": "Parts rows, sections and a surface's edge from what lies beside it, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too.",
       "see": "docs/principles.md#glossary",
-      "css": [["", "border"], ["", "outline"], [".rk-split", "grid-template-columns"], ["-handle::after", "width"], ["img.rk-row-pic::after", "inset"], [".rk-combo-btn", "inset"]]
+      "css": [["", "border"], ["", "outline"], [".rk-split", "grid-template-columns"], [".rk-col-handle::after", "width"], [".rk-split-handle::after", "width"], ["img.rk-row-pic::after", "inset"], [".rk-combo-btn", "inset"], [".rk-row-pic", "outline-offset"], ["[data-rk-dragging]", "outline-offset"], [".rk-toast", "outline-offset"], [".rk-banner", "outline-offset"], [".rk-tile", "outline-offset"]]
     },
     "stroke": {
       "px": 2,
       "rule": "The heavier line that is a control's own shape: a button's frame, a check box, a toggle's track, a segment, an error's frame, a tick, a handle in use, a status tile's frame under more contrast, a legend's line.",
       "see": "docs/principles.md#words-shapes-and-motion-are-the-controls",
-      "css": [["", "border"], ["-handle", "width"], [".rk-tile[data-status]", "box-shadow"], [".rk-key-line", "height"]]
+      "css": [["", "border"], [".rk-col-handle:focus-visible::after", "width"], [".rk-split-handle:hover::after", "width"], [".rk-col-handle:hover::after", "width"], [".rk-split-handle:focus-visible::after", "width"], [":root:not([data-contrast='normal']) .rk-tile[data-status]", "box-shadow"], [":root[data-contrast='more'] .rk-tile[data-status]", "box-shadow"], [".rk-key-line", "height"]]
     },
     "focus-ring": {
       "px": 2,
@@ -29,7 +29,7 @@
       "px": 4,
       "rule": "The ring's distance where the control's own edge or mark would touch it: an error summary, a chart, a selected row filled with the accent.",
       "see": "docs/accessibility.md#focus-on-fills",
-      "css": [["", "outline-offset"], [".rk-sec", "--_rk-ring-reach"]]
+      "css": [[".rk-errors:focus-visible", "outline-offset"], [".rk-tree [role='treeitem'][aria-selected='true']:focus-visible > .rk-tree-row", "outline-offset"], [".rk-chart-svg:focus-visible", "outline-offset"], ["[data-rk-select] > [aria-selected='true']:focus-visible", "outline-offset"], [".rk-sec", "--_rk-ring-reach"]]
     },
     "focus-ring-reach": {
       "px": 6,
@@ -53,31 +53,31 @@
       "px": 3,
       "rule": "Today's 1px frame stands inside its day's cell, so a focus ring on the cell stays apart from it.",
       "see": "docs/forms.md#a-month-to-look-at",
-      "css": [["td[aria-current='date']", "outline-offset"]]
+      "css": [[".rk-month td[aria-current='date']", "outline-offset"]]
     },
     "link-underline": {
       "px": 1,
       "rule": "A link's underline; it doubles while hovered.",
       "see": "docs/typography.md#weight-and-case",
-      "css": [["", "text-decoration-thickness"]]
+      "css": [[".rk :where(a)", "text-decoration-thickness"]]
     },
     "link-underline-hover": {
       "px": 2,
       "rule": "A hovered link's underline.",
       "see": "docs/typography.md#weight-and-case",
-      "css": [[":hover", "text-decoration-thickness"]]
+      "css": [[".rk :where(a):hover", "text-decoration-thickness"]]
     },
     "link-underline-offset": {
       "px": 3,
       "rule": "How far a link's underline stands below the text.",
       "see": "docs/typography.md#weight-and-case",
-      "css": [["", "text-underline-offset"]]
+      "css": [[".rk :where(a)", "text-underline-offset"], ["[data-rk-select] > * a[href]:hover", "text-underline-offset"], [".rk-table td[data-rk-edit]:hover:not([data-rk-editing])", "text-underline-offset"]]
     },
     "busy-line": {
       "px": 2,
       "rule": "The working line along a region's top or under a pending button.",
       "see": "docs/states.md#pending-actions",
-      "css": [["[aria-busy='true']::before", "height"]]
+      "css": [[".rk-combo-list[aria-busy='true']::before", "height"], [".rk-region[aria-busy='true']::before", "height"]]
     },
     "pending-line-below": {
       "px": 6,
@@ -95,135 +95,135 @@
       "px": 2,
       "rule": "A sparkline draws in under a wipe that reaches this far past its box, so the 2px stroke is never clipped.",
       "see": "docs/data.md#sparklines",
-      "css": [["from", "clip-path"], ["to", "clip-path"]]
+      "css": [["@keyframes rk-wipe from", "clip-path"], ["@keyframes rk-wipe to", "clip-path"]]
     },
     "tag-square": {
       "px": 8,
       "rule": "The square before a status word: a tag, a field's error, an error summary, an age gone stale, a failed empty state, the live pulse, a refusal under a cell.",
       "see": "docs/colour.md#status-vocabulary",
-      "css": [["::before", "width"], ["::before", "height"], [".rk-pulse", "width"], [".rk-pulse", "height"]]
+      "css": [[".rk-field[data-status='error'] .rk-hint::before", "width"], [".rk-errors > p::before", "width"], [".rk-cell-error::before", "width"], ["[data-rk-live='stale'] .rk-age::before", "width"], [".rk-tag::before", "width"], [".rk-empty[data-status='error'] > :first-child::before", "width"], [".rk-field[data-status='error'] .rk-hint::before", "height"], [".rk-errors > p::before", "height"], [".rk-cell-error::before", "height"], ["[data-rk-live='stale'] .rk-age::before", "height"], [".rk-tag::before", "height"], [".rk-empty[data-status='error'] > :first-child::before", "height"], [".rk-pulse", "width"], [".rk-pulse", "height"]]
     },
     "tag-square-edge": {
       "px": 1,
       "rule": "A tag's square keeps an edge in the words' colour where its fill could sink into the ground: in an ink toast, in a selected row.",
       "see": "docs/colour.md#status-vocabulary",
-      "css": [[".rk-tag", "box-shadow"]]
+      "css": [[":is([data-rk-select] > [aria-selected='true'], .rk-virtual-row[aria-selected='true'], .rk-tree [aria-selected='true'] > .rk-tree-row) .rk-tag::before", "box-shadow"], [".rk-toast:not([data-status]) .rk-tag:not(.rk-tag--soft)::before", "box-shadow"]]
     },
     "mark-gap": {
       "px": 6,
       "rule": "Between a mark or an icon and its word: a tag, a legend key, a sort arrow, a control in the app bar.",
       "see": "docs/colour.md#status-vocabulary",
-      "css": [["", "gap"], ["::before", "margin-right"]]
+      "css": [[".rk-legend > li", "gap"], [".rk-tag", "gap"], [".rk-ab", "gap"], [".rk-sort", "gap"], [".rk-field[data-status='error'] .rk-hint::before", "margin-right"], [".rk-errors > p::before", "margin-right"], [".rk-cell-error::before", "margin-right"], ["[data-rk-live='stale'] .rk-age::before", "margin-right"], [".rk-empty[data-status='error'] > :first-child::before", "margin-right"]]
     },
     "icon": {
       "px": 20,
       "rule": "An icon's box, on its 20 × 20 grid; a picture icon, a check box, a grip, a tree's twisty and the room an icon keeps in a menu take the same box.",
       "see": "docs/shell.md#icons",
-      "css": [["svg", ""], [".rk-icon", ""], [".rk-picture", ""], [".rk-toast-pic", ""], [".rk-tree-twisty", ""], [".rk-switch", ""], [".rk-grip::before", ""], [".rk-menu-item", "padding-left"], [".rk-menu-item", "margin-right"]]
+      "css": [[".rk-btn--icon > svg", "width"], [".rk-btn--icon > svg", "height"], [".rk-ab svg", "width"], [".rk-ab svg", "height"], [".rk-icon", "width"], [".rk-icon", "height"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:has(> :is(.rk-icon, .rk-picture)), .rk-menu-back, [role='menuitemcheckbox'], [role='menuitemradio'])", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), :has(> :is(.rk-icon, .rk-picture)), .rk-menu-back)", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']):not(:has(> :is(.rk-icon, .rk-picture)))::before", "margin-right"], [".rk-picture", "width"], [".rk-picture", "height"], [".rk-toast-pic", "width"], [".rk-toast-pic", "height"], [".rk-tree-twisty", "width"], [".rk-tree-twisty", "height"], [".rk-switch input", "width"], [".rk-switch input", "height"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "width"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "height"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "-webkit-mask"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "mask"], [".rk-grip::before", "-webkit-mask"], [".rk-grip::before", "mask"]]
     },
     "icon-small": {
       "px": 16,
       "rule": "A smaller icon box, where an icon stands inside a field or beside small words: search, a date field's picker, a crumb, a back row.",
       "see": "docs/shell.md#icons",
-      "css": [["svg", ""], [".rk-icon--16", ""], ["calendar-picker-indicator", ""]]
+      "css": [[".rk-search > svg", "width"], [".rk-search > svg", "height"], [".rk-crumb svg", "width"], [".rk-crumb svg", "height"], [".rk-in-back > svg", "width"], [".rk-in-back > svg", "height"], [".rk-icon--16", "width"], [".rk-icon--16", "height"], [".rk-input::-webkit-calendar-picker-indicator", "width"], [".rk-input::-webkit-calendar-picker-indicator", "height"], [".rk-input::-webkit-calendar-picker-indicator", "-webkit-mask"], [".rk-input::-webkit-calendar-picker-indicator", "mask"]]
     },
     "check-box-half": {
       "px": 10,
       "derived": "icon / 2",
       "rule": "Half the check box, to centre its tick on the label's line.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-switch", "margin-top"]]
+      "css": [[".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "margin-top"]]
     },
     "check-box-press": {
       "px": 4,
       "rule": "A check box or radio being pressed shows the hover tint this far around it.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-switch:active", "box-shadow"]]
+      "css": [[".rk-switch:active input:not(:disabled, [aria-disabled='true']):not(:checked)", "box-shadow"]]
     },
     "radio-dot": {
       "px": 4.5,
       "rule": "A chosen radio's dot, as a radius; its edge softens over the next pixel.",
       "see": "docs/forms.md#inputs",
-      "css": [["input[type='radio']", "background"]]
+      "css": [[".rk-switch input[type='radio']:checked", "background"], [".rk-switch input[type='radio']:is(:disabled, [aria-disabled='true']):checked", "background-image"]]
     },
     "radio-dot-edge": {
       "px": 5.5,
       "derived": "radio-dot + 1",
       "rule": "Where a chosen radio's dot has faded out.",
       "see": "docs/forms.md#inputs",
-      "css": [["input[type='radio']", "background"]]
+      "css": [[".rk-switch input[type='radio']:checked", "background"], [".rk-switch input[type='radio']:is(:disabled, [aria-disabled='true']):checked", "background-image"]]
     },
     "chevron": {
       "px": 6,
       "rule": "A chevron drawn from two lines: a menu item with a second level, a back row, a tree's twisty; set in the twisty's box this far from its corner.",
       "see": "docs/collections.md#tree",
-      "css": [[".rk-tree-twisty::before", ""], [".rk-menu-back::before", ""]]
+      "css": [["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "left"], ["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "top"], ["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "width"], ["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "height"], [".rk-menu-back::before", "width"], [".rk-menu-back::before", "height"]]
     },
     "chevron-stroke": {
       "px": 1.6,
       "rule": "A drawn chevron's line, the icons' stroke.",
       "see": "docs/shell.md#icons",
-      "css": [["", "border-width"]]
+      "css": [["[aria-expanded] > .rk-tree-row > .rk-tree-twisty::before", "border-width"], [".rk-menu-item[aria-haspopup='menu']::after", "border-width"]]
     },
     "chevron-nudge": {
       "px": 2,
       "rule": "A menu's chevron moves this far towards the side it points away from, so its point lines up with the words.",
       "see": "docs/states.md#floating-surfaces",
-      "css": [[".rk-menu", "transform"]]
+      "css": [[".rk-menu-item[aria-haspopup='menu']::after", "transform"], [".rk-menu-back::before", "transform"]]
     },
     "twisty-open-nudge": {
       "px": 1,
       "rule": "An open tree branch's chevron moves this far down and along as it turns, so it stays centred.",
       "see": "docs/collections.md#tree",
-      "css": [[".rk-tree-twisty::before", "transform"]]
+      "css": [["[aria-expanded='true'] > .rk-tree-row > .rk-tree-twisty::before", "transform"]]
     },
     "tick-width": {
       "px": 11,
       "rule": "A selection's checkmark: its long side, before it is turned 45°.",
       "see": "docs/collections.md#selection",
-      "css": [["::before", "width"]]
+      "css": [[".rk-virtual-row[aria-selected='true']::before", "width"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "width"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "width"]]
     },
     "tick-height": {
       "px": 6,
       "rule": "A checkmark's short side, before it is turned; a combobox option's tick the same.",
       "see": "docs/collections.md#selection",
-      "css": [["::before", "height"]]
+      "css": [[".rk-combo-list [role='option']::before", "height"], [".rk-virtual-row[aria-selected='true']::before", "height"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "height"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "height"]]
     },
     "tick-raise": {
       "px": 5,
       "rule": "A row's checkmark is raised this far from the middle of the row, so the turned mark sits on it.",
       "see": "docs/collections.md#selection",
-      "css": [["::before", "margin-top"]]
+      "css": [[".rk-virtual-row[aria-selected='true']::before", "margin-top"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "margin-top"]]
     },
     "tick-lift": {
       "px": 3,
       "rule": "In a check column the checkmark stands this far above the cell's foot.",
       "see": "docs/collections.md#selection",
-      "css": [[".rk-mark)::before", "margin"]]
+      "css": [["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "margin"]]
     },
     "option-tick-width": {
       "px": 10,
       "rule": "A combobox option's tick, its long side; it stands before the option's words.",
       "see": "docs/forms.md#inputs",
-      "css": [["[role='option']::before", "width"]]
+      "css": [[".rk-combo-list [role='option']::before", "width"]]
     },
     "option-tick-raise": {
       "px": 3,
       "rule": "A combobox option's tick is raised this far, so the turned mark sits on the line.",
       "see": "docs/forms.md#inputs",
-      "css": [["[role='option']::before", "margin"]]
+      "css": [[".rk-combo-list [role='option']::before", "margin"]]
     },
     "option-tick-gap": {
       "px": 2,
       "rule": "Between a combobox option's tick and its words, beside the gap of the row.",
       "see": "docs/forms.md#inputs",
-      "css": [["[role='option']::before", "margin"]]
+      "css": [[".rk-combo-list [role='option']::before", "margin"]]
     },
     "check-lead": {
       "px": 14,
       "rule": "The room before a selectable row's words for its checkmark, and a table's check column.",
       "see": "docs/collections.md#selection",
-      "css": [[".rk-virtual-row", "padding"], ["[data-rk-select] > li", "padding-left"], [".rk-check", "width"], [".rk-check", "padding-left"]]
+      "css": [[".rk-virtual-row", "padding"], [".rk-rows[data-rk-select] > li", "padding-left"], [".rk-table .rk-check", "width"], [".rk-table tr:has(> .rk-check)", "padding-left"]]
     },
     "error-list-indent": {
       "px": 14,
@@ -248,13 +248,13 @@
       "px": 10,
       "rule": "A chart legend's key for a bar or area series.",
       "see": "docs/data.md#charts",
-      "css": [[".rk-key-box", ""]]
+      "css": [[".rk-key-box", "width"], [".rk-key-box", "height"]]
     },
     "sort-arrow": {
       "px": 4,
       "rule": "A sorted column's triangle, drawn by borders so forced colours keep it.",
       "see": "docs/collections.md#table",
-      "css": [[".rk-sort::after", "border"]]
+      "css": [[".rk-table th[aria-sort='ascending'] .rk-sort::after", "border"]]
     },
     "field-text-floor": {
       "px": 16,
@@ -266,14 +266,14 @@
       "px": 12,
       "rule": "A field's inner room at its sides.",
       "see": "docs/forms.md#fields",
-      "css": [[".rk-input", "padding"]]
+      "css": [[".rk-input", "padding"], ["textarea.rk-input", "padding"]]
     },
     "field-padding-error": {
       "px": 11,
       "derived": "field-padding - (stroke - hairline)",
       "rule": "A field in error keeps its text in place while its frame grows from 1 to 2px.",
       "see": "docs/forms.md#fields",
-      "css": [[".rk-input", "padding-inline"]]
+      "css": [[".rk-field[data-status='error'] .rk-input", "padding-inline"]]
     },
     "textarea-padding-block": {
       "px": 10,
@@ -303,25 +303,25 @@
       "px": 14,
       "rule": "A field's chevron: its first arm, from the edge of its room.",
       "see": "docs/forms.md#inputs",
-      "css": [["", "background-position"]]
+      "css": [["select.rk-input", "background-position"], [".rk-combo-btn::before", "background-position"]]
     },
     "field-chevron-far": {
       "px": 18,
       "rule": "A field's chevron: its second arm, from the edge of its room.",
       "see": "docs/forms.md#inputs",
-      "css": [["", "background-position"]]
+      "css": [["select.rk-input", "background-position"], [".rk-combo-btn::before", "background-position"]]
     },
     "field-chevron-arm-width": {
       "px": 4,
       "rule": "A field's chevron: each arm's width.",
       "see": "docs/forms.md#inputs",
-      "css": [["", "background-size"]]
+      "css": [["select.rk-input", "background-size"], [".rk-combo-btn::before", "background-size"]]
     },
     "field-chevron-arm-height": {
       "px": 6,
       "rule": "A field's chevron: each arm's height.",
       "see": "docs/forms.md#inputs",
-      "css": [["", "background-size"]]
+      "css": [["select.rk-input", "background-size"], [".rk-combo-btn::before", "background-size"]]
     },
     "field-chevron-half-line": {
       "px": 0.55,
@@ -340,7 +340,7 @@
       "px": 2,
       "rule": "Room around a date field's picker icon.",
       "see": "docs/forms.md#inputs",
-      "css": [["calendar-picker-indicator", "padding"]]
+      "css": [[".rk-input::-webkit-calendar-picker-indicator", "padding"]]
     },
     "toggle-width": {
       "px": 46,
@@ -358,7 +358,7 @@
       "px": 2,
       "rule": "Between a toggle's frame and its fill; its thumb reaches over the frame by the same.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-toggle-track", ""]]
+      "css": [[".rk-toggle-track", "padding"], [".rk-toggle-track::after", "top"], [".rk-toggle-track::after", "bottom"], [".rk-toggle-track::after", "left"]]
     },
     "toggle-thumb": {
       "px": 12,
@@ -371,39 +371,39 @@
       "derived": "toggle-thumb + toggle-inset",
       "rule": "An on toggle's fill stops short of the thumb by this much.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-toggle-track", "background-size"]]
+      "css": [[".rk-toggle > input:checked + .rk-toggle-track", "background-size"]]
     },
     "toggle-travel": {
       "px": 34,
       "derived": "toggle-width - toggle-thumb",
       "rule": "How far the thumb moves when the toggle turns on.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-toggle-track::after", "transform"]]
+      "css": [[".rk-toggle > input:checked + .rk-toggle-track::after", "transform"]]
     },
     "slider-track": {
       "px": 6,
       "rule": "A slider's track.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-range", "height"]]
+      "css": [[".rk-range::-webkit-slider-runnable-track", "height"], [".rk-range::-moz-range-track", "height"], [".rk-range::-moz-range-progress", "height"]]
     },
     "slider-thumb-width": {
       "px": 10,
       "rule": "A slider's thumb, an ink bar.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-range", "width"]]
+      "css": [[".rk-range::-webkit-slider-thumb", "width"], [".rk-range::-moz-range-thumb", "width"]]
     },
     "slider-thumb-height": {
       "px": 24,
       "rule": "A slider's thumb, an ink bar.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-range", "height"]]
+      "css": [[".rk-range::-webkit-slider-thumb", "height"], [".rk-range::-moz-range-thumb", "height"]]
     },
     "slider-thumb-raise": {
       "px": 9,
       "derived": "(slider-thumb-height - slider-track) / 2",
       "rule": "The thumb is centred on the track.",
       "see": "docs/forms.md#inputs",
-      "css": [[".rk-range", "margin-top"]]
+      "css": [[".rk-range::-webkit-slider-thumb", "margin-top"]]
     },
     "segment-overlap": {
       "px": 2,
@@ -416,7 +416,7 @@
       "px": 2,
       "rule": "A table cell being edited keeps this much room above and below its field.",
       "see": "docs/collections.md#columns-and-editing",
-      "css": [["td[data-rk-editing]", "padding-block"]]
+      "css": [[".rk-table td[data-rk-editing]", "padding-block"]]
     },
     "cell-edit-shrink": {
       "px": 6,
@@ -435,7 +435,7 @@
       "px": 9,
       "rule": "A column's or a split's handle: the target around its 1px line.",
       "see": "docs/collections.md#split-view",
-      "css": [["-handle", "width"]]
+      "css": [[".rk-col-handle", "width"], [".rk-split-handle", "width"]]
     },
     "handle-half": {
       "px": 4,
@@ -460,51 +460,51 @@
       "px": 2,
       "rule": "Between the parts of a bar of shares, and the narrowest a part gets.",
       "see": "docs/data.md#shares-of-a-whole",
-      "css": [[".rk-shares", ""]]
+      "css": [[".rk-shares", "gap"], [".rk-shares > *", "min-width"]]
     },
     "dot": {
       "px": 4,
       "rule": "One of the dots that run while a wait blocks the screen, and their line.",
       "see": "docs/data.md#progress",
-      "css": [[".rk-dots", "height"], [".rk-dots > i", ""]]
+      "css": [[".rk-dots", "height"], [".rk-dots > i", "height"], [".rk-dots > i", "width"]]
     },
     "dots-rest-step": {
       "px": 10,
       "rule": "Under reduced motion the dots stand still in the middle, this far apart.",
       "see": "docs/data.md#progress",
-      "css": [[".rk-dots > i", "left"]]
+      "css": [[":root:not([data-motion='on']) .rk-dots > i", "left"], [":root[data-motion='off'] .rk-dots > i", "left"]]
     },
     "dots-rest-start": {
       "px": 22,
       "derived": "(4 × dots-rest-step + dot) / 2",
       "rule": "Under reduced motion the first dot stands this far before the middle.",
       "see": "docs/data.md#progress",
-      "css": [[".rk-dots > i", "left"]]
+      "css": [[":root:not([data-motion='on']) .rk-dots > i", "left"], [":root[data-motion='off'] .rk-dots > i", "left"]]
     },
     "bead": {
       "px": 6,
       "rule": "One of the beads that cross the middle while a long wait holds the screen.",
       "see": "docs/data.md#progress",
-      "css": [[".rk-dots--beads", ""], ["100%", "left"]]
+      "css": [[".rk-dots--beads", "height"], [".rk-dots--beads > i", "width"], [".rk-dots--beads > i", "height"], ["@keyframes rk-beads 100%", "left"]]
     },
     "beads-rest-step": {
       "px": 12,
       "rule": "Under reduced motion the beads stand still in the middle, this far apart.",
       "see": "docs/data.md#progress",
-      "css": [[".rk-dots--beads > i", "left"]]
+      "css": [[":root:not([data-motion='on']) .rk-dots--beads > i", "left"], [":root[data-motion='off'] .rk-dots--beads > i", "left"]]
     },
     "beads-rest-start": {
       "px": 15,
       "derived": "(2 × beads-rest-step + bead) / 2",
       "rule": "Under reduced motion the first bead stands this far before the middle.",
       "see": "docs/data.md#progress",
-      "css": [[".rk-dots--beads > i", "left"]]
+      "css": [[":root:not([data-motion='on']) .rk-dots--beads > i", "left"], [":root[data-motion='off'] .rk-dots--beads > i", "left"]]
     },
     "tile-padding": {
       "px": 12,
       "rule": "A tile's inner room, and its status word's distance from the trailing edge.",
       "see": "docs/tiles.md#tile-content-patterns",
-      "css": [[".rk-tile", "padding"], [".rk-tile-word", "right"]]
+      "css": [[".rk-tile", "padding"], [".rk-tile-foot", "padding"], [".rk-tile-word", "right"]]
     },
     "tile-word-top": {
       "px": 10,
@@ -516,7 +516,7 @@
       "px": 48,
       "rule": "A control in the app bar is at least this wide and tall.",
       "see": "docs/navigation.md#app-bar",
-      "css": [[".rk-ab", "min-width"], [".rk-ab", "min-height"]]
+      "css": [[".rk-ab", "min-width"], [".rk-appbar:has(> .rk-ab-places) > .rk-ab-status", "min-width"], [".rk-ab", "min-height"]]
     },
     "appbar-control-padding": {
       "px": 10,
@@ -528,13 +528,13 @@
       "px": 2,
       "rule": "A place in the compact bar stacks its icon and word this close, with this much room at its sides; “more” stacks the same.",
       "see": "docs/navigation.md#places-in-the-bar-compact",
-      "css": [[".rk-ab-places > .rk-ab", ""], [".rk-ab-more", "gap"]]
+      "css": [[".rk-ab-places > .rk-ab", "gap"], [".rk-ab-places > .rk-ab", "padding"], [".rk-appbar:has(> .rk-ab-places) > .rk-ab-more", "gap"]]
     },
     "appbar-status-gap": {
       "px": 4,
       "rule": "The live state in the compact bar stacks its mark and word this far apart.",
       "see": "docs/navigation.md#places-in-the-bar-compact",
-      "css": [[".rk-ab-status", "gap"]]
+      "css": [[".rk-appbar:has(> .rk-ab-places) > .rk-ab-status", "gap"]]
     },
     "glass-blur": {
       "px": 12,
@@ -546,13 +546,13 @@
       "px": 4,
       "rule": "How far the shading behind a sheet or the recent stack blurs what lies behind it.",
       "see": "docs/states.md#layers",
-      "css": [["", "backdrop-filter"], ["", "-webkit-backdrop-filter"]]
+      "css": [[".rk-recent::backdrop", "backdrop-filter"], [".rk-sheet::backdrop", "backdrop-filter"], [".rk-scrim", "backdrop-filter"], [".rk-recent::backdrop", "-webkit-backdrop-filter"], [".rk-sheet::backdrop", "-webkit-backdrop-filter"], [".rk-scrim", "-webkit-backdrop-filter"]]
     },
     "titlebar-height": {
       "px": 36,
       "rule": "A title bar drawn by the app, where the system says nothing.",
       "see": "docs/shell.md#title-bar",
-      "css": [[".rk-titlebar", "height"], [".rk:has(> .rk-titlebar)", "padding-top"]]
+      "css": [[".rk-titlebar", "height"], [".rk:has(> .rk-titlebar)", "padding-top"], [":root[data-rk-titlebar] .rk:has(> .rk-titlebar)", "padding-top"]]
     },
     "titlebar-control-width": {
       "px": 32,
@@ -570,7 +570,7 @@
       "px": 140,
       "rule": "Room at a title bar's end for the system's window buttons, until the system says how much (--rk-titlebar-controls).",
       "see": "docs/shell.md#title-bar",
-      "css": [[".rk-titlebar", "padding-right"]]
+      "css": [[":root[data-rk-titlebar] .rk-titlebar:not(.rk-titlebar--inline)", "padding-right"]]
     },
     "tip-padding-block": {
       "px": 4,
@@ -588,7 +588,7 @@
       "px": 4,
       "rule": "A floating surface, a tooltip and a refusal arrive from this far towards their control.",
       "see": "docs/motion.md",
-      "css": [["", "--_rk-from"], ["from", "transform"]]
+      "css": [[".rk-tip:is(:popover-open, [data-rk-open])", "--_rk-from"], [".rk-tip[data-rk-side='below']", "--_rk-from"], [".rk-cell-error", "--_rk-from"], [".rk-float.rk-ab-menu", "--_rk-from"], [".rk-float[data-rk-side='above']", "--_rk-from"], [".rk-palette", "--_rk-from"], ["@keyframes rk-float-in from", "transform"]]
     },
     "float-min-width": {
       "px": 192,
@@ -606,7 +606,7 @@
       "px": 10,
       "rule": "A menu's check or radio box, with a hairline; beside icons it keeps an icon's room, the box and as much again after it.",
       "see": "docs/states.md#floating-surfaces",
-      "css": [[".rk-menu-item", ""]]
+      "css": [[".rk-menu-item[role='menuitemcheckbox']::before", "width"], [".rk-menu-item[role='menuitemcheckbox']::before", "height"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item > :is(.rk-icon, .rk-picture)) > .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']):not(:has(> :is(.rk-icon, .rk-picture)))::before", "margin-right"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), .rk-menu-back)", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), :has(> :is(.rk-icon, .rk-picture)), .rk-menu-back)", "padding-left"]]
     },
     "palette-width": {
       "px": 640,
@@ -691,7 +691,7 @@
       "px": 192,
       "rule": "A disabled control's reason, beside its actions, starts from this width and wraps below them when there is less.",
       "see": "docs/forms.md#disabled-controls-say-why",
-      "css": [[".rk-why", "flex"]]
+      "css": [[".rk-actions > .rk-why", "flex"]]
     },
     "drop-min-height": {
       "px": 120,
@@ -703,7 +703,7 @@
       "px": 1,
       "rule": "What only a screen reader reads keeps a box this small, never none.",
       "see": "docs/accessibility.md#keyboard-first",
-      "css": [[".rk-sr", ""], [".rk-toast-sr", ""], [".rk-place-name", ""], [".rk-ab-k", ""], [".rk-toggle > input", ""], [".rk-drop > input", ""]]
+      "css": [[".rk-sr", "width"], [".rk-sr", "height"], [".rk-toast-sr", "width"], [".rk-toast-sr", "height"], [".rk-place-name", "width"], [".rk-place-name", "height"], [".rk-ab-k", "width"], [".rk-ab-k", "height"], [".rk-toggle > input", "width"], [".rk-toggle > input", "height"], [".rk-drop > input", "width"], [".rk-drop > input", "height"]]
     },
     "row-arrive": {
       "px": 6,
@@ -727,20 +727,20 @@
       "px": 12,
       "rule": "The app bar's commands rise this far when it acts on a selection, and back.",
       "see": "docs/motion.md",
-      "css": [["from", "transform"]]
+      "css": [["@keyframes rk-ab-in from", "transform"]]
     },
     "message-drop": {
       "px": 8,
       "rule": "A message in place and a banner arrive from this far above.",
       "see": "docs/motion.md",
-      "css": [["from", "transform"]]
+      "css": [["@keyframes rk-arrive from", "transform"], ["@keyframes rk-banner-in from", "transform"], ["@keyframes rk-banner-out from", "transform"]]
     },
     "sheet-drop": {
       "px": 16,
       "js": ["translateY(-16px)"],
       "rule": "A sheet arrives from this far above, and leaves back up the same way.",
       "see": "docs/motion.md",
-      "css": [["from", "transform"]]
+      "css": [["@keyframes rk-from-top from", "transform"]]
     },
     "press-slop-mouse": {
       "px": 4,
@@ -750,7 +750,7 @@
     },
     "press-slop-touch": {
       "px": 8,
-      "js": ["(start.touch ? 8 : 4)", "start.y) > 8)", "Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)"],
+      "js": ["(start.touch ? 8 : 4)", "start.y) > 8)", "Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)", "dx * away() < 8"],
       "rule": "A press by finger is given up once it moves further; a long press and a row dragged away the same.",
       "see": "docs/tiles.md#press"
     },
@@ -789,35 +789,144 @@
       "js": ["Math.max(48, w)"],
       "rule": "A column dragged narrower stops here.",
       "see": "docs/collections.md#columns-and-editing"
+    },
+    "chart-height": {
+      "px": 220,
+      "js": ["height: 220,"],
+      "rule": "A chart's height unless the product gives one.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-min-width": {
+      "px": 240,
+      "js": ["Math.max(240, el.clientWidth)"],
+      "rule": "A chart is never drawn narrower.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-ends-min-width": {
+      "px": 480,
+      "js": ["W >= 480"],
+      "rule": "Two lines and more carry their names at their ends only on a chart at least this wide.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-inset": {
+      "px": 8,
+      "js": ["charW) + 14 : 8", "top = 8,"],
+      "rule": "The room above the plot, and at its end where no line carries its name.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-axis-gap": {
+      "px": 10,
+      "js": ["charW) + 10;"],
+      "rule": "The room the value axis keeps beside its longest tick label.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-tick-label-gap": {
+      "px": 8,
+      "js": ["x: left - 8"],
+      "rule": "A tick label ends this far before the plot.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-end-label-room": {
+      "px": 14,
+      "js": ["charW) + 14 : 8"],
+      "rule": "The room beyond the longest end label, at the plot's end.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-end-label-gap": {
+      "px": 6,
+      "js": ["x: W - right + 6"],
+      "rule": "A line's name stands this far past its end.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-end-label-clash": {
+      "px": 14,
+      "js": ["Math.abs(a.y - b.y) < 14"],
+      "rule": "End labels nearer to each other than this would collide; then no line carries its name and the legend names them.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-axis-room": {
+      "px": 24,
+      "js": ["bottom = 24"],
+      "rule": "The room below the plot for the category labels.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-label-baseline": {
+      "px": 6,
+      "js": ["y: H - 6"],
+      "rule": "The category labels stand this far above the chart's foot.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-label-gap": {
+      "px": 12,
+      "js": ["charW + 12))"],
+      "rule": "The least room between two category labels; labels that would come nearer are thinned out.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-bar-min": {
+      "px": 2,
+      "js": ["Math.max(2, Math.min(24,"],
+      "rule": "A bar is never narrower.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-bar-max": {
+      "px": 24,
+      "js": ["Math.max(2, Math.min(24,"],
+      "rule": "A bar is never wider.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-bar-gap": {
+      "px": 2,
+      "js": ["/ k - 2)", "(k - 1) * 2", "si * (w + 2)"],
+      "rule": "Between bars of one category.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-band-gap": {
+      "px": 4,
+      "js": ["(band - 4)"],
+      "rule": "Between the bars of neighbouring categories, at the least.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-peak-label-gap": {
+      "px": 6,
+      "js": ["y: peak.y - 6"],
+      "rule": "A bar chart's peak value stands this far above its bar.",
+      "see": "docs/data.md#charts"
+    },
+    "chart-marker": {
+      "px": 4,
+      "js": ["r: 4,"],
+      "rule": "The marker on a line under the pointer, as a radius: 8px across.",
+      "see": "docs/data.md#charts"
     }
   },
   "writtenOut": {
     "sideways": {
       "px": 760,
       "token": "breakpoint.bp-sideways-scroll-min",
-      "css": [["@", ""]]
+      "css": [["@media (min-width: 760px) and (min-height: 481px)", ""], ["@container rk (min-width: 760px)", ""]]
     },
     "below-sideways": {
       "px": 759.98,
       "token": "breakpoint.bp-sideways-scroll-min",
       "offset": -0.02,
-      "css": [["@", ""]]
+      "css": [["@media (max-width: 759.98px)", ""], ["@container rk-appbar (max-width: 759.98px)", ""], ["@container rk (max-width: 759.98px)", ""]]
     },
     "short": {
       "px": 480,
       "token": "breakpoint.bp-short-height",
-      "css": [["@", ""]]
+      "css": [["(max-height: 480px)", ""]]
     },
     "above-short": {
       "px": 481,
       "token": "breakpoint.bp-short-height",
       "offset": 1,
-      "css": [["@", ""]]
+      "css": [["@media (min-width: 760px) and (min-height: 481px)", ""], ["@media (min-height: 481px)", ""]],
+      "js": ["(min-height: 481px)"]
     },
     "ultrawide": {
       "px": 2560,
       "token": "breakpoint.bp-ultrawide",
-      "css": [["@", ""]]
+      "css": [["@media (min-width: 2560px)", ""]]
     }
   }
 }

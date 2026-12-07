@@ -188,8 +188,9 @@ with a reason, and every rule with a reason of its own.
   square, an icon's box and the rest of the lengths that are the same in
   every theme and density) are listed with their rules and ship as
   `fixed` in `rekta.tokens.json` and as `RK_FIX_*` in rekta-core's
-  header. `--check` fails on a length in `rekta.css` that no entry
-  names.
+  header, the chart's drawing lengths in `rekta.js` with them. `--check`
+  fails on a length in `rekta.css` that no entry names at the selector
+  and property it is written in.
 - **What matters** (typography.md, `.rk-hero`): the one thing a screen
   is there for (a number, a state word, a short sentence) takes the new
   `hero` size, twice the title: light, tabular figures, primary text,
