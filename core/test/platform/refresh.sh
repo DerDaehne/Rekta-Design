@@ -1,8 +1,9 @@
 #!/bin/sh
 # refresh.sh: the frames follow the display's rate. Under an X server with the dummy video driver at 144 Hz, a window
-# moves at 144; the display switched to 60 Hz while it is open, its next motion moves at 60. Under a headless Weston at
-# 144 Hz, a window moves at 144. Needs Xorg with the dummy driver (XORG names the server, XORG_MODULES adds a module
-# path), xrandr, libXrandr, weston and the X11 and Wayland headers. Run from core/: sh test/platform/refresh.sh
+# moves at 144; the display switched to 60 Hz while it is open, its next motion moves at 60; a window on a 60 Hz monitor
+# beside a 144 Hz one moves at 60. Under a headless Weston at 144 Hz, a window moves at 144. Needs Xorg with the dummy
+# driver (XORG names the server, XORG_MODULES adds a module path), xrandr, libXrandr, weston and the X11 and Wayland
+# headers. Run from core/: sh test/platform/refresh.sh
 set -e
 out=$(mktemp -d "${TMPDIR:-/tmp}/rekta-refresh.XXXXXX")
 cc -std=c99 -O1 -Iinclude $(pkg-config --cflags wayland-client wayland-cursor xkbcommon) test/platform/refresh_test.c src/rekta.c -o "$out/refresh" \
@@ -11,7 +12,7 @@ cat > "$out/xorg.conf" <<'CONF'
 Section "Device"
   Identifier "card"
   Driver "dummy"
-  VideoRam 16000
+  VideoRam 64000
 EndSection
 Section "Monitor"
   Identifier "screen"
@@ -41,6 +42,12 @@ output=$(DISPLAY=:75 xrandr | awk '/ connected/ { print $1; exit }')
 DISPLAY=:75 RK_PLATFORM=x11 "$out/refresh" "xrandr --output $output --mode 800x600_60" > "$out/x11"
 grep -q "^before hz 144$" "$out/x11" && grep -q "^after hz 60$" "$out/x11" || { echo "x11 rate: wrong"; cat "$out/x11"; exit 1; }
 echo "x11 rate: 144 Hz, and 60 after the display switched while open"
+DISPLAY=:75 xrandr --fb 1600x600
+DISPLAY=:75 xrandr --addmode DUMMY1 800x600_60
+DISPLAY=:75 xrandr --output DUMMY1 --mode 800x600_60 --pos 0x0 --output "$output" --mode 800x600_144 --pos 800x0
+DISPLAY=:75 RK_PLATFORM=x11 "$out/refresh" > "$out/x11-two"
+grep -q "^before hz 60$" "$out/x11-two" || { echo "x11 rate on two monitors: wrong"; cat "$out/x11-two"; exit 1; }
+echo "x11 rate: 60 Hz on the 60 Hz monitor beside a 144 Hz one"
 env -u DISPLAY WAYLAND_DISPLAY=wl-rate "$out/refresh" > "$out/wayland"
 grep -q "^before hz 144$" "$out/wayland" || { echo "wayland rate: wrong"; cat "$out/wayland"; exit 1; }
 echo "wayland rate: 144 Hz from the output that shows the window"

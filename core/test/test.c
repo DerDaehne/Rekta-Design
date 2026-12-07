@@ -664,6 +664,7 @@ static void test_present(void) {
 static uint32_t frames_moving(rk_view *v, double ms, double *hz) {
   rk_app_run_for(1500);
   rk_app_stats_reset();
+  rk__headless_rate_asks = 0;
   rk_view_nudge(v, 1, 0);
   rk_app_run_for(ms);
   rk_stats st = { .size = sizeof st };
@@ -681,9 +682,14 @@ static void test_frame_rate(void) {
   rk__headless_hz = 144;
   uint32_t n = frames_moving(b, 200, &hz);
   CHECK(CLOSE_TO(hz, 144, 1e-6) && n >= 27 && n <= 30, "a display at 144 Hz: 144 frames a second (%u in 200 ms at %g)", n, hz);
+  int open = 0;
+  for (rk_window *o = rk__windows(); o; o = o->next) open++;
+  CHECK(rk__headless_rate_asks == open, "a motion asks each window's display once, not on every frame (%d times, %d windows)",
+        rk__headless_rate_asks, open);
   rk__headless_hz = 60;
   n = frames_moving(b, 200, &hz);
   CHECK(CLOSE_TO(hz, 60, 1e-6) && n >= 11 && n <= 13, "moved to a display at 60 Hz: the next motion at 60 (%u in 200 ms at %g)", n, hz);
+  CHECK(rk__headless_rate_asks == open, "the next motion asks once more (%d times, %d windows)", rk__headless_rate_asks, open);
   rk__headless_hz = 240;
   n = frames_moving(b, 200, &hz);
   CHECK(CLOSE_TO(hz, 240, 1e-6) && n >= 44 && n <= 49, "a display at 240 Hz: 240 (%u in 200 ms at %g)", n, hz);

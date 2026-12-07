@@ -88,7 +88,7 @@ jobs:
         run: cd core && sh test/platform/x11.sh
       - name: The file chooser asks the desktop portal (zenity without one); notifications reach the server
         run: cd core && sh test/platform/desktop.sh
-      - name: Frames follow the display's rate (X11 at 144 Hz, then 60; Wayland at 144 Hz)
+      - name: Frames follow the display's rate (X11 at 144 Hz, then 60, then 60 beside a 144 Hz monitor; Wayland at 144 Hz)
         run: cd core && sh test/platform/refresh.sh
       - name: X11 follows Xft.dpi while a window is open
         run: cd core && sh test/platform/scale.sh

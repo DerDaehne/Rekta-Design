@@ -501,6 +501,7 @@ typedef struct rk_platform {
 } rk_platform;
 extern const char *const *rk__headless_choice; extern int rk__headless_nchoice;   /* what the headless chooser answers */
 extern double rk__headless_hz;                              /* the rate the headless display reports (0: none) */
+extern int rk__headless_rate_asks;                          /* how often the loop asked that rate */
 extern int rk__headless_presents; extern double rk__headless_presented;   /* frames handed to it, device pixels in them */
 extern char rk__headless_note[512];                         /* the last notification, "title: body" */
 bool rk__desktop_choose_files(void *native, const char *accept, bool multiple, void (*done)(void *, const char *const *, int), void *ctx);   /* Linux */

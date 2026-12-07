@@ -16,14 +16,15 @@ static void *hl_open(rk_window *w, const rk_window_desc *d) {
 static void hl_close(void *n) { (void)n; }
 static void hl_show(void *n) { (void)n; }
 static void hl_title(void *n, const char *t) { (void)n; (void)t; }
-/* What reaches the screen and how fast it could, for tests: frames handed over and the device pixels in them. */
-double rk__headless_hz; int rk__headless_presents; double rk__headless_presented;
+/* What reaches the screen and how fast it could, for tests: frames handed over, the device pixels in them, and how
+   often the loop asked the rate. */
+double rk__headless_hz; int rk__headless_presents; double rk__headless_presented; int rk__headless_rate_asks;
 static void hl_present(void *n, const rk_bitmap *fb, const rk_irect *r, int k) {
   (void)n; (void)fb;
   rk__headless_presents++;
   for (int i = 0; i < k; i++) rk__headless_presented += (double)(r[i].x1 - r[i].x0) * (r[i].y1 - r[i].y0);
 }
-static double hl_refresh(void *n) { (void)n; return rk__headless_hz; }
+static double hl_refresh(void *n) { (void)n; rk__headless_rate_asks++; return rk__headless_hz; }
 static void hl_nop(void *n) { (void)n; }
 static bool hl_wait(double ms) { vclock += ms < 0 ? 1000.0 / 60.0 : ms; return true; }
 static void hl_wake(void) {}
