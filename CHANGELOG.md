@@ -434,6 +434,12 @@ with a reason, and every rule with a reason of its own.
 
 ### Fixed
 
+- **A pinned middle line measured while the bar is full** (`rekta.js`):
+  next to a control in the middle, `appbar()` read how much room a
+  pinned `.rk-ab-mid` needs from its width while the full bar shrank
+  it, so it gave too few controls away and cut the line's last words,
+  though the line was far below half the bar. It is measured unshrunk
+  now.
 - **A strip measured while its place turns in** (`rekta.js`): whether a
   pivot or place strip fits was read from its titles' boxes on screen,
   which are narrower while the place is rotated. A strip too long for
