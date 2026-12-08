@@ -27,7 +27,6 @@ is ordered by twelve verbs, each with one meaning.
   checkmark (check column, selectable list, virtual list) is 10 px long
   like a combobox option's, was 11 px. The fixed measure `tick-width`
   is one entry, `option-tick-width` is gone.
-
 - **Buttons are their words** (forms.md, navigation.md,
   accessibility.md, rekta.css): a control is known by its word, the hand
   pointer, the hover tint over its whole target and a sink to

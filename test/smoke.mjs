@@ -3652,7 +3652,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const FIX = '<p class="rk-actions"><button class="rk-btn" type="button">plain</button><button class="rk-btn rk-btn--quiet" type="button">quiet</button>'
     + '<button class="rk-btn rk-btn--primary" type="button">primary</button><button class="rk-btn" type="button" data-status="error">danger</button>'
     + '<button class="rk-btn" type="button" aria-pressed="true">pressed</button><button class="rk-btn" type="button" data-bk="off">disabled</button>'
-    + '<button class="rk-btn" type="button" data-status="error" data-bk="off">gone</button></p><p>press <kbd class="rk-key">Ctrl+K</kbd></p>';
+    + '<button class="rk-btn" type="button" data-status="error" data-bk="off">gone</button><button class="rk-btn rk-btn--primary" type="button" data-bk="off">nope</button></p><p>press <kbd class="rk-key">Ctrl+K</kbd></p>';
   const look = (p) => p.evaluate((fix) => {
     const rgb = (c) => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
     const host = document.createElement('div'); host.className = 'rk'; host.innerHTML = fix; document.querySelector('#forms').append(host);
@@ -3678,10 +3678,12 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     ok(r.pressed.fill === t.ink && r.pressed.color === t.bg, `${tag}: a pressed toggle button is an ink block with ground-coloured words`, JSON.stringify(r.pressed));
     ok(r.disabled.color === t.grey && r.disabled.cursor === 'not-allowed' && r.disabled.why && r.gone.square === `8px 8px ${t.grey}` && r.gone.color === t.grey, `${tag}: disabled with a reason, its word and a destructive one's square turn grey, the pointer says not allowed`, JSON.stringify([r.disabled, r.gone]));
     ok(r.key.frame === '0px' && r.key.fill === NONE && r.key.color === t.high && r.key.size === '12px' && r.key.weight === '600', `${scheme}: a key's name is written in meta, semibold, contrast-high, with no frame or fill`, JSON.stringify(r.key));
+    ok(r.nope.w === '2px' && r.nope.frame === NONE && r.nope.fill === NONE && r.nope.color === t.grey, `${scheme}: a disabled primary button has neither fill nor frame`, JSON.stringify(r.nope));
     await p.evaluate(() => Rekta.prefs.set('contrast', 'more', { remember: false })); await p.waitForTimeout(300);
     const m = await look(p), mt = m.t;
     ok(framed(m.plain, mt.ink) && framed(m.danger, mt.ink) && framed(m.quiet, mt.high) && framed(m.disabled, mt.grey) && framed(m.gone, mt.grey), `${scheme}, contrast "more": a button without a fill gets its 2px frame back in its word's colour`, JSON.stringify(m));
     ok(m.primary.fill === mt.accent && m.primary.frame === mt.accent && m.pressed.fill === mt.ink && m.pressed.frame === mt.ink && m.danger.color === mt.ink, `${scheme}, contrast "more": primary and pressed are their fill, with no frame of another colour; a destructive word stays ink`, JSON.stringify([m.primary, m.pressed, m.danger]));
+    ok(framed(m.nope, mt.grey) && m.nope.fill === NONE, `${scheme}, contrast "more": a disabled primary button is framed in the disabled grey`, JSON.stringify(m.nope));
     ok(m.key.frame === '0px' && m.key.color === mt.high, `${scheme}, contrast "more": a key's name gains no frame`, JSON.stringify(m.key));
     await p.close();
   }

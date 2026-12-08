@@ -16,9 +16,9 @@ A control is known by four things, never by a box drawn around it:
   `duration-press`, and back when let go. A disabled control does not
   sink.
 
-Its target is `control-height` high, and never under
+Its target is `control-height` high, and a button's never under
 `size.touch-target` (44px) under a coarse pointer, whatever the density
-and however small its visible shape. The focus ring goes around that
+(the other controls follow in later parts), and however small its visible shape. The focus ring goes around that
 whole target ([accessibility.md](accessibility.md#focus-on-fills)). A
 shape that carries a state (the primary button's block, a pressed
 toggle button's ink, a tile's fill) is the control's own; a frame that

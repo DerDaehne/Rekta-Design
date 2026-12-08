@@ -364,7 +364,7 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 .rk-btn[data-status='error']::before { content: ''; flex: none; width: 8px; height: 8px; background: var(--rk-status-error-full); }
 /* A running action (data-rk-pending) refuses clicks with aria-disabled but is not disabled: every variant keeps its
    colours by itself, and only the line and the cursor say it runs. */
-.rk-btn:disabled, .rk-btn[aria-disabled='true']:not([data-rk-pending]) { background: none; color: var(--rk-disabled); cursor: not-allowed; }
+.rk-btn:disabled, .rk-btn[aria-disabled='true']:not([data-rk-pending]) { border-color: transparent; background: none; color: var(--rk-disabled); cursor: not-allowed; }
 .rk-btn[data-status='error']:is(:disabled, [aria-disabled='true']:not([data-rk-pending]))::before { background: var(--rk-disabled); }
 /* A toggle button (aria-pressed): one state a press switches at once, for a compact row of them (quick settings).
    Pressed, an ink fill with ground-coloured words, like a chosen segment; not pressed, a quiet button. The icon sits
@@ -1623,10 +1623,12 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 @media (prefers-contrast: more) {
   :root:not([data-contrast='normal']) .rk-tile[data-status] { box-shadow: inset 0 0 0 2px var(--_rk-mark); }
   :root:not([data-contrast='normal']) .rk-btn:not(.rk-btn--primary, [aria-pressed='true']) { border-color: currentColor; }
+  :root:not([data-contrast='normal']) .rk-btn--primary:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: currentColor; }
   :root:not([data-contrast='normal']) .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low); }
 }
 :root[data-contrast='more'] .rk-tile[data-status] { box-shadow: inset 0 0 0 2px var(--_rk-mark); }
 :root[data-contrast='more'] .rk-btn:not(.rk-btn--primary, [aria-pressed='true']) { border-color: currentColor; }
+:root[data-contrast='more'] .rk-btn--primary:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: currentColor; }
 :root[data-contrast='more'] .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low); }
 
 /* The black ground (data-ground="black", a dark theme only: dark, or dusk under a dark system): glass is the ground
