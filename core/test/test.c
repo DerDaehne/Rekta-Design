@@ -113,6 +113,32 @@ static void test_text(void) {
   CHECK(CLOSE_TO(m.h, 13 * 1.35, 1e-3), "one line's height: %f", m.h);
 }
 
+
+static int measured;
+static float counted_width(const char *s, const rk_textfmt *f) { measured++; return rk__text_width(s, -1, f); }
+static int counted_int(int v) { measured++; return v; }
+static double counted_double(double v) { measured++; return v; }
+
+static void test_min_max_evaluate_once(void) {
+  rk_textfmt f = rk__textfmt(RK_TEXT_BODY, 0);
+  /* the shape of the toggle's word room: the widest of two measured words, at least a minimum */
+  measured = 0;
+  float room = RK_MAX(2.2f * f.size, RK_MAX(counted_width("on", &f), counted_width("off", &f)));
+  CHECK(measured == 2, "the widest of two words measures each once: %d", measured);
+  CHECK(room >= 2.2f * f.size, "the room keeps its minimum: %f", room);
+  measured = 0;
+  (void)RK_MAX(0.0f, counted_width("a", &f));
+  (void)RK_MIN(counted_width("a", &f), 1000.0f);
+  (void)RK_CLAMP(counted_width("a", &f), 0.0f, 1.0f);
+  CHECK(measured == 3, "max, min and clamp measure once each: %d", measured);
+  measured = 0;
+  CHECK(RK_MIN(counted_int(3), counted_int(5)) == 3 && RK_MAX(counted_int(3), 5) == 5 && RK_CLAMP(counted_int(9), 0, 4) == 4, "ints");
+  CHECK(measured == 4, "ints are evaluated once: %d", measured);
+  measured = 0;
+  CHECK(RK_MAX(0.0, counted_double(-2.0)) == 0.0 && RK_MIN(counted_double(1.5), 2.0) == 1.5, "doubles");
+  CHECK(measured == 2, "doubles are evaluated once: %d", measured);
+  CHECK(sizeof(RK_MAX(1.0f, 2)) == sizeof(float) && sizeof(RK_MAX(1, 2)) == sizeof(int) && sizeof(RK_MAX(1.0, 2.0f)) == sizeof(double), "the result keeps the type of the arguments");
+}
 /* Layout ---------------------------------------------------------------------------------------------------------- */
 
 static void test_layout(void) {
@@ -4082,6 +4108,7 @@ static void launch(void *user) {
   test_tokens();
   test_raster();
   test_text();
+  test_min_max_evaluate_once();
   test_layout();
   test_input();
   test_api();

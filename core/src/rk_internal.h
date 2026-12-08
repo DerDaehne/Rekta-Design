@@ -37,9 +37,25 @@
 #define M_PI 3.14159265358979323846
 #endif
 
-#define RK_MIN(a, b) ((a) < (b) ? (a) : (b))
-#define RK_MAX(a, b) ((a) > (b) ? (a) : (b))
-#define RK_CLAMP(v, lo, hi) ((v) < (lo) ? (lo) : (v) > (hi) ? (hi) : (v))
+/* min, max and clamp call one function per type, so an argument such as a text measurement is evaluated once.
+   _Generic picks the type of the arguments' sum (C11; gcc and clang accept it in C99 mode behind __extension__). */
+#if defined(__GNUC__)
+#define RK__GENERIC_EXT __extension__
+#else
+#define RK__GENERIC_EXT
+#endif
+#define RK__MINMAX_FNS(T, N) \
+  static inline T rk__min_##N(T a, T b) { return a < b ? a : b; } \
+  static inline T rk__max_##N(T a, T b) { return a > b ? a : b; } \
+  static inline T rk__clamp_##N(T v, T lo, T hi) { return v < lo ? lo : v > hi ? hi : v; }
+RK__MINMAX_FNS(int, i)
+RK__MINMAX_FNS(long long, ll)
+RK__MINMAX_FNS(float, f)
+RK__MINMAX_FNS(double, d)
+#define RK__BY_TYPE(sum, F) _Generic((sum), int: rk__##F##_i, float: rk__##F##_f, double: rk__##F##_d, default: rk__##F##_ll)
+#define RK_MIN(a, b) RK__GENERIC_EXT(RK__BY_TYPE((a) + (b), min)((a), (b)))
+#define RK_MAX(a, b) RK__GENERIC_EXT(RK__BY_TYPE((a) + (b), max)((a), (b)))
+#define RK_CLAMP(v, lo, hi) RK__GENERIC_EXT(RK__BY_TYPE((v) + (lo) + (hi), clamp)((v), (lo), (hi)))
 #define RK_COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
 /* how many there are of each token kind: ours, not the ABI's, so a new one breaks no app */
 #define RK__ROLE_COUNT (RK_ROLE_CONTENT_ROSE + 1)
