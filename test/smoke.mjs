@@ -2890,6 +2890,46 @@ for (const [k, r] of Object.entries(aside)) {
   ok(r.asideAt > 0 && r.wrongWay === 0, `a clock that may step aside (${k}) leaves the centre towards the trailing side only, keeping all three running things`, JSON.stringify({ asideAt: r.asideAt, wrongWay: r.wrongWay }));
   if (k.endsWith('pinned')) ok(!r.cut.length, `a pinned middle line keeps its words while a running thing stands beside it, the clock stepping aside for it (${k})`, JSON.stringify(r.cut));
 }
+// Mis-ordered markup (running things, then the middle line, the state word after them, the clock): the bar puts the
+// leading side in order itself, both writing directions, wide and narrow; the middle line overlaps nothing, a focused part
+// keeps the keyboard, a part added later is placed too.
+const misordered = await sp.evaluate(async () => {
+  const wait = (t) => new Promise((res) => setTimeout(res, t));
+  const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
+  const ab = (id, word, more = '') => `<button class="rk-ab${more}" id="${id}" type="button">${icon}<span>${word}</span></button>`;
+  const res = {};
+  for (const dir of ['ltr', 'rtl']) {
+    const el = document.createElement('div'); el.className = 'rk-appbar'; el.dir = dir; el.style.cssText = 'width:1200px;left:0;right:auto;bottom:200px';
+    el.innerHTML = ab('o-1', 'Terminal', ' rk-ab-run') + ab('o-2', 'Notes', ' rk-ab-run')
+      + '<span class="rk-ab-mid" id="o-mid"><span>go to</span><kbd class="rk-key">g</kbd><span>then a place</span></span><span class="rk-ab-status" id="o-st"><span>offline</span></span>'
+      + '<button class="rk-ab" id="o-clock" type="button" data-rk-align="center"><span>12:45</span></button>' + ab('o-cmd', 'bell') + ab('o-more', 'more', ' rk-ab-more');
+    el.querySelector('#o-more').hidden = true;
+    document.querySelector('.rk').append(el);
+    el.querySelector('#o-2').focus();
+    const a = Rekta.appbar(el);
+    const order = () => [...el.children].filter((k) => k.id && k.id !== 'o-more' && !k.classList.contains('rk-float')).map((k) => k.id).join();
+    const r = { order: order(), focus: document.activeElement.id, overlaps: [], late: '' };
+    for (let w = 1200; w >= 400; w -= 20) {
+      el.style.width = `${w}px`; a.layout(); await wait(0);
+      const m = el.querySelector('#o-mid'), c = el.querySelector('#o-clock').getBoundingClientRect();
+      if (!m.getClientRects().length) continue;
+      const x = m.getBoundingClientRect();
+      if (Math.min(x.right, c.right) - Math.max(x.left, c.left) > 0.5) r.overlaps.push(w);
+    }
+    el.style.width = '1200px';
+    el.querySelector('#o-1').insertAdjacentHTML('beforebegin', '<span class="rk-ab-status" id="o-st2"><span>paused</span></span>');
+    await wait(100);
+    r.late = order();
+    a.destroy(); el.remove();
+    res[dir] = r;
+  }
+  return res;
+});
+for (const [dir, r] of Object.entries(misordered)) {
+  ok(r.order === 'o-st,o-mid,o-1,o-2,o-clock,o-cmd' && r.focus === 'o-2', `mis-ordered markup (${dir}): the bar puts the state word, the middle line and the running things in order, and a focused one keeps the keyboard`, JSON.stringify(r));
+  ok(!r.overlaps.length, `mis-ordered markup (${dir}): over every width the middle line does not lie over the clock`, JSON.stringify(r.overlaps));
+  ok(r.late === 'o-st,o-st2,o-mid,o-1,o-2,o-clock,o-cmd', `a part added later is placed too (${dir})`, r.late);
+}
 await sp.close();
 
 // The showcase shows what the reports on 0.5.0 added, each demo where it belongs and working: a status region, a

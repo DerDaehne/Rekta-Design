@@ -499,6 +499,16 @@ but a tile's is square, and controls and rows share one height.
   its opacity and path as at that instant, with the duration and curve
   of leaving. It used to jump to full opacity first and then fade out.
   Under reduced motion it is gone at once, as before.
+
+- **The bar orders the leading side itself** (navigation.md, `rekta.js`):
+  next to a centred control the parts of the leading side stand as
+  state words, middle line, running things, whatever order the markup
+  writes them in. Before, only that order held; with the running things
+  before the middle line, the line lay over the clock (about 68 px), also
+  in a bar without `data-rk-runs`. `appbar()` sorts them before it
+  measures, again when parts are added, in both writing directions; parts
+  already in order and the keyboard focus are not touched. rekta-core
+  has no app bar yet, so it has no such gap.
 - **A pinned middle line measured while the bar is full** (`rekta.js`):
   next to a control in the middle, `appbar()` read how much room a
   pinned `.rk-ab-mid` needs from its width while the full bar shrank

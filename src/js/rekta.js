@@ -2851,12 +2851,24 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
     }
     el.style.setProperty('--_rk-shift', `${Math.round(centre - (r.left - was + r.width / 2))}px`);
   }
+  // The leading side of a bar with a centred control stands in one order whatever the markup writes: state words,
+  // middle line, running things. Parts already in order are not touched; a moved part keeps the keyboard focus.
+  const leadRank = (k) => (k.classList.contains('rk-ab-status') ? 0 : k.classList.contains('rk-ab-mid') ? 1 : k.classList.contains('rk-ab-run') ? 2 : -1);
+  function orderLeading(c) {
+    const lead = [...el.children].filter((k) => k !== pop && leadRank(k) >= 0 && !!(k.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const sorted = [...lead].sort((a, b) => leadRank(a) - leadRank(b));
+    if (sorted.every((k, i) => k === lead[i])) return;
+    const focused = document.activeElement;
+    lead[0].before(...sorted);
+    if (focused && focused !== document.activeElement && focused.isConnected) focused.focus({ preventScroll: true });
+  }
   function layout() {
     if (el.hasAttribute('data-rk-selecting')) return;
     el.querySelectorAll(':scope > [data-rk-overflow]').forEach((c) => c.removeAttribute('data-rk-overflow'));
     el.removeAttribute('data-rk-full');
     more.hidden = true;
     const withPlaces = placesShown(), centred = el.querySelector(':scope > .rk-ab[data-rk-align="center"]');
+    if (centred) orderLeading(centred);
     markPlaces(el, withPlaces);
     if (withPlaces) {                                 /* the places hold the bar: every command is in "more", pinned too */
       const all = candidates(true);

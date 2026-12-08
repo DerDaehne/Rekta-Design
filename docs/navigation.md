@@ -328,6 +328,13 @@ and before the product's commands.
   front last (`appbar()` does it); "more" lists them by name.
 - **Without a live state** the bar still holds: the last running thing
   pushes the commands to the trailing end.
+- **The leading side has one order:** the live state, the
+  [middle line](#the-middle-of-the-bar), the running things, then the
+  centred clock. The bar applies it itself (`appbar()` sorts what the
+  markup wrote, also what a framework renders later), so a product
+  cannot set it wrong and nothing lies over the clock. The order is
+  logical, so it follows the writing direction: the first part stands
+  at the leading edge. Parts already in order are not touched.
 - **Waiting for the person.** When its window asks for attention, a
   running thing carries a tag after its name, the `warning` square and
   "waiting"; when its program does not answer, "not answering". The tag
@@ -419,6 +426,9 @@ controls.
   (up to half the bar) and the controls move into "more" to make room;
   `appbar()` notices the change on its own. Take the attribute off when
   the sequence ends, and the controls come back.
+- **Its place** is after the live state and before the running things,
+  whatever order the markup writes them in (the bar orders them, see
+  [running things](#running-things-in-the-bar)).
 - **Several parts** (a state and its key hint, a count and a word) are
   elements side by side: the middle lays them out in a row, `space-s`
   apart on one baseline, and cuts the last one.
