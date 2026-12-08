@@ -2610,7 +2610,8 @@ const lastGone = async (how) => {
   if (how === 'button') { await sp.focus('#t-l-a [data-rk-remove]'); await sp.keyboard.press('Enter'); }
   if (how === 'swipe') await dragRow('#t-l-a', 280);
   if (how === 'all') { await sp.focus('#t-l-all'); await sp.keyboard.press('Enter'); }
-  await sp.waitForTimeout(400);
+  // The swipe's leave animation ends, then the entry goes and the focus moves in one step: wait for the entry, not a time.
+  await until(sp, () => sp.evaluate(() => !document.querySelector('#t-l-a')), 5000);
   const at = await sp.evaluate(() => document.activeElement.id);
   await sp.evaluate(() => document.querySelector('#t-last').remove());
   return at;
