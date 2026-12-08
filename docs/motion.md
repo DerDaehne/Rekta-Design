@@ -1,54 +1,68 @@
 # Motion
 
-Every transition in Rekta Design has one specific meaning. The table below
-is the full system — if a new transition is needed, it should map onto
-one of these meanings or extend the table with a new, equally specific
-one; it should never be "add some animation because it feels nice." A
-surface that shows other programs' windows maps their movements onto the
-same meanings ([below](#other-programs-windows)).
+Every motion in Rekta Design is one of twelve verbs, and each verb means
+one thing. A motion is a case of its verb: it moves the way its verb
+moves, so the same meaning looks the same wherever it appears. A new
+motion first finds its verb and joins it as a case; only a meaning that
+no verb has yet may become a new verb, as specific as these. A motion
+is never added "because it feels nice", and a motion that says nothing
+the change does not already say is left out. Each case keeps the
+numbers given with it. A surface that shows other programs' windows
+maps their movements onto the same verbs
+([below](#other-programs-windows)).
 
-| Transition | Duration · easing | Meaning |
+| Verb | Means | Cases |
+|---|---|---|
+| [Press](#press) | "This heard you." | a press, a gesture hint |
+| [Arrive and leave](#arrive-and-leave) | "This one is new; that one is gone." | tiles building in, a row or tile arriving or leaving, a row dragged away, the app bar's mode, a tree branch, a toast, a level indicator, a message in place, a status banner |
+| [Step sideways](#step-sideways) | "Same place, the next one beside it." | a facet change, the next item, choosing in place |
+| [Turn](#turn) | "You are now at a different place." | a place change, a place called up |
+| [Step back](#step-back) | "This takes all your attention; the rest waits behind it." | the windows behind a full-screen place |
+| [Glide](#glide) | "The same thing, moved; follow it." | a title picked down the side, the pivot strip, a panorama scroll, reordering, resize and re-flow, growing into a level, segments, a data morph |
+| [From the edge](#from-the-edge) | "From outside this page; everything behind it stays." | a sheet, a side panel |
+| [Float](#float) | "Options for this control, right here." | a floating surface |
+| [News](#news) | "Something in this tile is new." | live tile news |
+| [Draw](#draw) | "This is live, right now." | live indicators |
+| [Wait](#wait) | "Working on it." | loading, pending |
+| [State](#state) | "The same thing, in another state." | state changes, a whole-look change |
+
+## Press
+
+| Case | Duration · easing | Meaning |
 |---|---|---|
 | **Press** | `motion.duration.press` (100ms) in, `motion.duration.short` (250ms) out · tilt up to `motion.transform.tile-tilt` (8°) towards the pressed point, scale `tile-press-scale` | "This tile heard you." Only on tiles that open something; a quick tap still shows the whole sink. |
 | **Gesture hint** | `motion.transform.nudge-distance` (16px) the gesture's way and back, `motion.duration.short` (250ms) each way · `motion.easing.landing` | "Something goes this way here." Only on a part that answers a gesture nobody can see (a swipe), when someone taps it instead; it moves only after that tap, never on its own, and never on a part whose gesture shows itself. Words near it still name the gesture: the hint points at them, it does not replace them. Under reduced motion there is no hint; the words are enough. |
-| **Place change** | A page turned in a book. Leaving: each part of the place swings `motion.transform.turnstile-out-angle` (60°) toward the viewer around the leading edge of the box that clips it, gathering speed (`motion.easing.turn-out`), whole for the first `turn-out-whole` (40%) of its time, then fading; the pressed tile last. The next place starts when the last part is `turn-overlap` (75%) through. Arriving: each part swings in from `turnstile-in-angle` (70°) on the other side, quick at first, and lands with a trace of speed left (`motion.easing.turn-in`), whole after `turn-in-whole` (35%) of its time. The turn is the arrival: tiles do not build in again after it (sparklines still draw in). Each part's heft sets both when it starts and how long it takes, `motion.duration.short` (leaving) or `motion.duration.moderate` (arriving) × heft; [below](#place-change-in-detail) gives the rule, the rows and the pressed tile. A part is a tile, a control, a line of text, a row, or anything that shows something of its own; a plain layout box or a scroller lets its children turn one by one. A part with a title that opens a place carries it there: the title does not turn away but travels to the new place's title, and the new place arrives from the middle of the travel on ([below](#place-change-in-detail)) | "You are now at a different place." A carried title adds "and you went into this one." Light parts go first and quickest, heavy ones later and slower: the inertia everyone knows. A whole change takes about 0.8s; a carried title adds half its travel (0.2s). A part is let go in the frame it lands, already on the pixels it will rest on, so nothing shifts, sharpens or settles afterwards. Reserved for real navigation between places (a history entry, or the pivot that picks the place), never for a facet or section change. Back, or a title earlier in the order, runs it the other way round. While the places are in the app bar, the place's name (`.rk-place-name`, where the strip stood) turns together with the place: it belongs to the place, not to the bar. A framework router that turns only the area under the strip turns the whole place then. |
-| **Place called up** (a launcher, a start surface) | The place change at half the pace: every duration and the stagger halved (`motion.duration.short` × heft × 0.5 leaving, `motion.duration.moderate` × heft × 0.5 arriving, half of `duration-stagger` between starts); the curves, angles, fading and `turn-overlap` hand-over unchanged; both ways, to the place and back from it. About 0.4s for a whole change | "Here is your tool, and away again." Only for a place that is called up and left many times an hour (`data-rk-called`; `rk_controller_set_called` in rekta-core), never to make ordinary navigation quicker: there the full pace says how far you went. |
-| **Facet change (pivot)** | 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, travels `motion.slide-distance` (24px) from the trailing edge, with a fade | "Same place, different facet." The direction of travel matches the facet's position in the pivot's fixed order. A pivot that picks the place (the top-level strip or list) turns it instead. |
-| **Next item, same place** (a queue, a wizard's step, a split's detail) | as a facet change: 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, `motion.slide-distance` (24px) with a fade, from the trailing edge going forward, from the leading edge going back; compact, a split's panes turn like places instead | "The next one, where the last one was." Only after a real advance (next, previous, done, picking another item); never on the first display, and never when the same item only gets new data. |
-| **Title picked down the side** | `motion.duration.pivot-size` · `motion.easing.in-out`: the title in sight steps in by `space-m` and darkens; the one before steps back | "This one." The step says which was picked; the size stays, so the list never reflows. |
-| **Pivot strip** | `motion.duration.pivot-glide` (500ms) · `motion.easing.pivot-glide`: the strip glides by the new title's place in the order; the active title grows and the one before shrinks over `motion.duration.pivot-size` (220ms) · `motion.easing.in-out` | "Here, now." The glide shows where in the order you went; the size change, lighter and quicker, which title is in sight. |
-| **Panorama scroll** | by the keys or the strip: `motion.duration.pivot-glide` · `motion.easing.pivot-glide`; by wheel, touch or scrollbar: native scrolling; an active section indicator transitions over `motion.duration.short` (250ms) | "Same place, you're looking sideways." Not a place change and not a facet change — nothing about the current facet or place has changed, only the scroll position. |
+
+## Arrive and leave
+
+| Case | Duration · easing | Meaning |
+|---|---|---|
 | **Tiles building in** | Each tile rises `motion.transform.arrive-distance` (32px) over `motion.duration.long` (600ms) · `motion.easing.landing`, very quick at first and settling long; it is whole after `motion.duration.short` (250ms), on the same curve. Tiles follow one another in their order (`--rk-i`), `motion.duration.greet` (75ms) apart, four steps at most: the rest go with the fourth. Everything rests after 3 × 75 + 600 = 825ms | "This view is assembling itself from live data right now" — a first paint should not look like a static printed page. The travel is long enough to be seen arriving, not appearing, and it ends on the exact resting pixels, without overshoot. Only on arrival: the first paint, or a place a tile opened without a turn. After a place turn the turn was the arrival, and tiles do not rise again; sparklines draw in either way. A re-render of live data never replays it. The arrival lasts 3 × `duration-greet` + 2 × `duration-long` + 50ms (1.475s), the time the last tile and a sparkline after it need; it is `data-rk-arriving` on the place (`turned` after a turn), which `arrive(el)` sets and removes (a framework router calls it after a client navigation), and a page without `rekta.js` sets and removes itself ([behaviour.md](behaviour.md)). |
-| **Reordering (FLIP)** | `motion.duration.moderate` (400ms) · `motion.easing.base`, computed per-element (first/last/invert/play); dragged and keyboard-moved items alike | "Something just moved because of what you did" — an item leaving, arriving, or changing group should be *seen* moving, not just appear/disappear, so cause and effect stay visible. |
-| **Resize and re-flow** | `motion.duration.moderate` (400ms) · `motion.easing.base`, FLIP: the resized box scales from its old size while its content fades back in over the last 45%; the boxes around it glide to their new places. A box that grows without scaling (only its edge moves, as a control in a one-line bar does) keeps its content standing, with no fade; a count in it still peeks (live tile news) | "This grew (or shrank), and the rest made room." A tile changing size, a grid re-flowing around it. Content is never seen stretched. |
 | **Arriving, leaving** | Arriving: a row `motion.duration.short`, 6px from above with a fade; a tile `motion.duration.moderate`, 6px rise, from 96%. Leaving: 0.6 × `motion.duration.short` · `motion.easing.out`, a row drifts 12px towards its trailing edge, a tile shrinks to 90%, with a fade. Then the rest close the gap (reorder). A control in a one-line bar (the app bar, a toolbar, a row of tags) has no path: it arrives and leaves by the fade alone, with the same durations and curves. Leaving, it fades first and then its neighbours close the gap; arriving, the mirror: its neighbours glide apart first and it fades in once they have made room, so nothing lies over anything. A part that leaves while it is still arriving leaves from where it stands: its opacity and path as at that instant, with the duration and curve of leaving, so nothing jumps; under reduced motion it is gone at once | "This one is new; that one is gone." Filtering, archiving and undoing it, a live event, a pinned tile, a file dropped in. More than 60 changes at a time apply at once: motion is for a few things moving, not a whole list replaced. A path from above would lead out of a bar of fixed height, one towards the trailing edge into the next control. |
 | **A row dragged away** | the row follows the pointer sideways towards its trailing edge; let go past half its width, it goes on out of sight with a fade over 0.6 × `motion.duration.short` · `motion.easing.out` and the rest close the gap (reorder); let go before, it glides back over `motion.duration.short` · `motion.easing.base` | "Gone, the way you pushed it." The undo toast follows, as for every removal. |
-| **Live tile news** | `motion.duration.moderate`. Peek: the old content leaves upwards by `motion.transform.peek-travel` (40%) of its height with `motion.easing.out` (0.6×), while the new one rises from 40% below with `motion.easing.in` (0.8×, after 0.2×); the tile clips both. Flip: the tile turns `motion.transform.flip-angle` (90°) away around its horizontal axis with `easing.out` (half), changes, and turns back from 90° on the other side with `easing.in` (half), perspective `turnstile-perspective` | Peek: "a new number or line"; flip: "a new status." A continuous reading (frames a second, requests a second) is no news: it changes in place. Inside a live region the change waits while the region is held. Several tiles with news within `duration-moderate` show it one after another in reading order, `motion.duration.greet` (75ms) apart, four steps at most (the rest with the fourth), so the order stays legible; each piece of news moves as it would alone, and only real news is ordered, never invented. Under reduced motion all of it appears at once. |
-| **Data morph** | `motion.duration.long` (600ms) · `motion.easing.base`; the axis travels from the old extent to the new | "The same thing, measured again": new figures on the same labels bend the line or grow the bars to them. New labels redraw and draw in again. A sparkline moves its points the same way. |
 | **Mode change (app bar)** | `motion.duration.short` · `motion.easing.in`, 12px rise with a fade | "The bar now acts on your selection" — and back. Its commands change, the bar stays. |
-| **Checkmark** | `motion.duration.short`, after `motion.duration.press`, drawn short stroke first | "Selected." After the nudge, so the press reads first. Not on virtual rows, which are drawn again as they scroll. |
-| **Segments** | `motion.duration.short` · `motion.easing.base`: the ink block slides from the old choice to the new | "The choice moved here." The chosen label waits for the block; its text turns light halfway. |
 | **Tree branch** | open `motion.duration.short` · `motion.easing.in` to its height, with a fade; close 0.7 × that · `motion.easing.out` | "These belong to it." |
-| **Whole-look change** (theme, accent) | `motion.duration.short` · `motion.easing.base` cross-fade (on the web a view transition, where the browser has them) | "Same page, new light." Nothing moves. |
-| **Sheets (dialogs, command entry)** | `motion.duration.short` (250ms) · `motion.easing.in`, 16px from the top edge, its shaded + blurred backdrop fading in with it; leaving 0.8 × that · `motion.easing.out`, back up 16px, the shading fading out with it. A close request while it leaves ends the leaving at once | "A short question, from above; everything behind it stays exactly where it was." Sheets enter from the top edge, never scale in from the center, and leave the way they came. |
-| **Side panel** | `motion.duration.moderate` (400ms) · `motion.easing.in`: the panel slides in whole from the trailing edge, its shading fading in with it; leaving 0.8 × that · `motion.easing.out`, whole, the way it came. No fade: it travels its own width | "Settings and news for everything, from the side; everything behind it stays where it was." A sheet's meaning, from the side and for longer: a longer way takes a longer time. |
-| **Choosing in place** (a panel's group opens its list) | as the next item in a place: 0.75 × `motion.duration.moderate` · `motion.easing.out`, `motion.slide-distance` with a fade, the list from the trailing edge; back, the group from the leading edge | "One level down, in the same place." The panel and its width stay. |
-| **Growing into a level** (a panel's opener tile opens its level) | as resize and re-flow: `motion.duration.moderate` (400ms) · `motion.easing.base`, FLIP. The level starts on the tile's box and scales to its own, its fill turning from the tile's to the panel's ground and its content fading in over the last 45%; what it grows over stays where it was, covered. Back, the mirror: the tile starts on the level's box and scales to its own, the ground turning to its fill and its words fading in over the last 45%, over what stood there all along | "This area, opened where it stood." The tile does not go anywhere: the panel, its head and its width stay, and the level is the tile, grown. Under reduced motion the level stands at once, and the tile on the way back. |
 | **Toast** | `motion.duration.short` (250ms), 12px from the top | "Something happened"; a toast with an undo action shows a countdown rather than just vanishing, so the user can see their window closing. A notification from another program enters whole from the window's edge instead, without a fade, and leaves back out over 0.6 × that · `motion.easing.out`: "this came from outside". |
 | **Level indicator** | arrives as a toast, once; pressed again, it stays and its meter glides to the new value over `motion.duration.moderate` · `motion.easing.base` (as progress); it goes `timing.level` after the last change, as a toast leaves | "The key did this, and this is where it stands now." It never arrives twice for one run of presses. |
 | **A message in place** (error summary, a refusal under a cell, waiting updates) | `motion.duration.short` (a cell's refusal `motion.duration.float`), fade + 8px from above | "This needs you, here." Once on arrival; it does not move again. |
 | **Status banner** | `motion.duration.short` (250ms), fade + 8px; it leaves the same way in reverse, its room closing with it, whether its state ended or the person hid it | A persistent state change (e.g. "the system is halted") announces itself once via this fade-in, then stays static — its *colour* (not continued motion) carries which kind of halt it is. Hidden, it goes as an ended state goes: no motion of its own. |
-| **Live indicators** | lines draw in over `motion.duration.long` (600ms); bars grow over the same; the app bar's live pulse fades to a quarter and back over `motion.duration.pulse` (1400ms) · `motion.easing.in-out` | "This is updating right now." Reserved for genuinely live data — a finished/static item's charts render immediately, with no draw-in and no pulse, so stillness itself signals "done." |
-| **Loading, pending** | a segment (`motion.busy.segment`) passes along a 2px line over `motion.duration.busy` (1200ms), linear, after `timing.busy-delay`; stands still at full width under reduced motion. A wait that blocks the screen shows the dots instead, a long one the beads (`motion.dots`, `motion.beads`; [data.md](data.md#progress) gives every number) | "Working on it." Never a shimmer or a pulse on placeholders: they stand still. |
-| **Floating surface** | `motion.duration.float` (150ms) · `motion.easing.in`, fade + 4px away from its control; leaves at once | "Options for this control, right here." |
-| **State changes** (hover, border, colour, underline) | `motion.duration.short` (250ms) · `motion.easing.base` | The calm default for anything reacting to pointer/focus: nothing snaps, everything glides briefly. A column put back to its width, a value going stale, a progress bar's value glide the same way (progress over `motion.duration.moderate`). |
 
-**The end of a scroll** belongs to the platform: Rekta adds no give of
-its own there, for any input, and does not suppress the platform's own
-answer either, whether that is a bounce, a stretch, a glow or a plain
-stop.
+## Step sideways
 
-## Place change in detail
+| Case | Duration · easing | Meaning |
+|---|---|---|
+| **Facet change (pivot)** | 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, travels `motion.slide-distance` (24px) from the trailing edge, with a fade | "Same place, different facet." The direction of travel matches the facet's position in the pivot's fixed order. A pivot that picks the place (the top-level strip or list) turns it instead. |
+| **Next item, same place** (a queue, a wizard's step, a split's detail) | as a facet change: 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, `motion.slide-distance` (24px) with a fade, from the trailing edge going forward, from the leading edge going back; compact, a split's panes turn like places instead | "The next one, where the last one was." Only after a real advance (next, previous, done, picking another item); never on the first display, and never when the same item only gets new data. |
+| **Choosing in place** (a panel's group opens its list) | as the next item in a place: 0.75 × `motion.duration.moderate` · `motion.easing.out`, `motion.slide-distance` with a fade, the list from the trailing edge; back, the group from the leading edge | "One level down, in the same place." The panel and its width stay. |
+
+## Turn
+
+| Case | Duration · easing | Meaning |
+|---|---|---|
+| **Place change** | A page turned in a book. Leaving: each part of the place swings `motion.transform.turnstile-out-angle` (60°) toward the viewer around the leading edge of the box that clips it, gathering speed (`motion.easing.turn-out`), whole for the first `turn-out-whole` (40%) of its time, then fading; the pressed tile last. The next place starts when the last part is `turn-overlap` (75%) through. Arriving: each part swings in from `turnstile-in-angle` (70°) on the other side, quick at first, and lands with a trace of speed left (`motion.easing.turn-in`), whole after `turn-in-whole` (35%) of its time. The turn is the arrival: tiles do not build in again after it (sparklines still draw in). Each part's heft sets both when it starts and how long it takes, `motion.duration.short` (leaving) or `motion.duration.moderate` (arriving) × heft; [below](#place-change-in-detail) gives the rule, the rows and the pressed tile. A part is a tile, a control, a line of text, a row, or anything that shows something of its own; a plain layout box or a scroller lets its children turn one by one. A part with a title that opens a place carries it there: the title does not turn away but travels to the new place's title, and the new place arrives from the middle of the travel on ([below](#place-change-in-detail)) | "You are now at a different place." A carried title adds "and you went into this one." Light parts go first and quickest, heavy ones later and slower: the inertia everyone knows. A whole change takes about 0.8s; a carried title adds half its travel (0.2s). A part is let go in the frame it lands, already on the pixels it will rest on, so nothing shifts, sharpens or settles afterwards. Reserved for real navigation between places (a history entry, or the pivot that picks the place), never for a facet or section change. Back, or a title earlier in the order, runs it the other way round. While the places are in the app bar, the place's name (`.rk-place-name`, where the strip stood) turns together with the place: it belongs to the place, not to the bar. A framework router that turns only the area under the strip turns the whole place then. |
+| **Place called up** (a launcher, a start surface) | The place change at half the pace: every duration and the stagger halved (`motion.duration.short` × heft × 0.5 leaving, `motion.duration.moderate` × heft × 0.5 arriving, half of `duration-stagger` between starts); the curves, angles, fading and `turn-overlap` hand-over unchanged; both ways, to the place and back from it. About 0.4s for a whole change | "Here is your tool, and away again." Only for a place that is called up and left many times an hour (`data-rk-called`; `rk_controller_set_called` in rekta-core), never to make ordinary navigation quicker: there the full pace says how far you went. |
+
+### Place change in detail
 
 The numbers are tokens (`motion.transform.turnstile-*`, `motion.proportion.turn-*`,
 `motion.heft.*`, `motion.easing.turn-*`); a native implementation reads
@@ -102,60 +116,7 @@ them, never copies them.
   opened it. No overshoot, nothing settles after. Under reduced motion
   the title stands in the new place at once.
 
-## Other programs' windows
-
-A surface that shows other programs' windows (a desktop shell, a window
-manager, a remote desktop) gives each of their movements one of the
-meanings above. None of it is tied to a particular desktop, compositor or
-toolkit.
-
-| Movement | Is | Why |
-|---|---|---|
-| A program starting, before its first window | its running thing ([navigation.md](navigation.md#running-things-in-the-bar)) arrives in the app bar at once, as a control in a one-line bar does: its neighbours glide apart, then its icon and name fade in over `motion.duration.short`, in `text-primary`. After `timing.busy-delay` the loading line runs under its name ("Loading, pending") until the platform counts the start as over: when the first window comes, the line ends and the window arrives; when the program ends, or the platform's own wait for a start runs out with no window, the line ends and the running thing leaves as it came ("Arriving, leaving"). Rekta names no time of its own for that wait. A program that runs on without a window is then among the programs in the background ([navigation.md](navigation.md#programs-in-the-background)). A bar that holds no running things but names the window in front in its middle line names the program there, the same way | The press was heard and the program is on its way; the line says it is still coming, the window that it is here. |
-| A window opening | a tile arriving ("Arriving, leaving") | Something new is here. |
-| A window opened from a tile | a window opening, without a turn. Where the tile's place leaves with the press (a start screen), that place turns out as it always does, the pressed tile last, and the window starts arriving when the last part is `turn-overlap` (75%) out, with the windows coming forward; a window that comes later arrives when it comes | The turn of the place said where you went; the window is something new, like any other. |
-| A window closing | a tile leaving; windows tiled beside it then close the gap ("Resize and re-flow") | That one is gone. |
-| A window minimised | leaving as a tile leaves, towards what holds it: over 0.6 × `motion.duration.short` · `motion.easing.out` it shrinks about its centre to 90% and fades, travelling `motion.slide-distance` (24px) towards its running thing in the app bar; where the bar holds none, towards the edge that the place holding it comes from (a start screen called up from the bottom edge: down) | It is gone from sight, not gone: its way says where to find it. |
-| A window restored | the mirror, as a tile arrives: over `motion.duration.moderate` · `motion.easing.in` from 90% and 24px away on the same side, fading in | Back from where it was kept. |
-| A window brought to the front (by a choice, a click, a key) | no motion of its own: it is there at once; what changes with it (its title bar turning active, a see-through window turning opaque) changes as a state change | Nothing new arrived; the one you wanted is in front. |
-| Re-arranging: tiling, maximising, restoring | "Resize and re-flow" | It grew or shrank, and the rest made room. |
-| A new window beside one already there | the windows there first glide to their new places and sizes ("Resize and re-flow"), then the new one arrives as a tile, as any window opens | Room first, then the new one: both at once would be restless. |
-| Full screen, entered or left | "Resize and re-flow", with the app bar: the window's box grows from its frame to the whole screen over `motion.duration.moderate` · `motion.easing.base`, its picture hidden and fading in over the last 45%, while the bar glides out over its edge (`motion.duration.short` · `motion.easing.out`, [navigation.md](navigation.md#giving-way-to-full-screen)); leaving, the mirror, the bar gliding back in with `motion.easing.in` | It grew to the whole screen, and the bar made room. |
-| A window that opens in full screen (a game, a presentation) | a window opening; only a change to or from full screen is the movement above | Something new is here, already at its size. |
-| A window the person moves or resizes | no motion of its own: it follows the pointer or finger directly and keeps its look (no wobble, nothing see-through beyond the person's choice); let go, it stays where it was let go, unless it docks | The hand moves it; anything added would lag behind the hand. |
-| Docking: the preview of where a dragged window will go | when the pointer reaches an edge where the window would dock, the preview fades in at its target as a state change (`motion.duration.short` · `motion.easing.base`); a new target (an edge, then a corner) glides it there over `motion.duration.moderate` · `motion.easing.base`; let go, the preview goes at once and the window re-flows into its place ("Resize and re-flow"); leaving the edge, the preview fades out over `motion.duration.short` | Where it will go, shown where it will be. |
-| A window sent elsewhere by a key (a tile, the centre, another screen) | "Resize and re-flow": its box glides to the new place; on a screen with another scale it takes its size there | It moved, and the rest made room. |
-| A workspace | a place change; a window taken along stays where it stood while the rest of the place turns, as a carried title stays, and does not turn | A different place, with its own windows; the one you took is still the same. |
-| An overview of the windows | a full-screen place over them (below): the windows step back and its preview tiles arrive as a place called up, at half the pace; choosing one, its tile turns out last and the windows come forward, the chosen one in front. The windows never travel into their tiles. A start screen that shows the running windows as preview tiles is such an overview | All of them as a place of their own, then back to the one you chose. |
-| Showing the ground (every window aside for a moment) | not offered ([shell.md](shell.md#the-ground-of-a-workspace)) | The ground holds nothing to reach; the start screen does. |
-| A program's dialog that holds its window (modal) | a sheet over that window: from its top edge, its shading and blur over that window alone; the rest of the screen stays as it is | A short question about that window, from above; nothing else is asked. |
-| A dialog that leaves its window usable (find, a tool window) | a window: it opens and closes as one does | One more window to work in, not a question. |
-| A program's popup (a menu, a list, a tooltip) | a floating surface | For that control, right there. |
-| A [see-through window](shell.md#see-through-windows) becoming active or inactive, or turning opaque or see-through for another reason | a state change (`motion.duration.short` · `motion.easing.base`) | The same window where it was; only how much of what lies behind shows through changes. |
-| **The windows step back, a place comes forward** | see below | A full-screen place over the windows. |
-| From signing in to the first place | the loading screen fades to the ground over `motion.duration.moderate` · `motion.easing.in`; fixed bars glide in from their edges with `motion.easing.in`; the place's parts arrive as in a place change. Windows that come back with the session stand under the loading screen as it fades, with no opening motion of their own | The session is here; the place is the first thing in it. |
-| Locking or leaving the session, and coming back to it | the windows step back and the lock or sign-in screen comes as a sheet; back, the mirror ([shell.md](shell.md#the-session)) | You leave it as it was, and find it so. |
-| A question of the system itself (a permission, the system's password) | a sheet over every screen: its shading and blur fade in over all of them with it | The system asks, so everything waits for the answer. |
-| A screen turning off or on, or changing its resolution, scale or rotation | a whole-look change: the old picture cross-fades into the new over `motion.duration.short` · `motion.easing.base`; turning off fades to black over the same time, waking fades from black. Nothing turns or moves, a rotation neither | The same desktop, shown anew. |
-| A window asking for attention, or a program not answering | a state change on its running thing (`motion.duration.short` · `motion.easing.base`): the `warning` square and "waiting" or "not answering" ([navigation.md](navigation.md#running-things-in-the-bar)). Nothing blinks or pulses, and the window stays as it is | It needs you; it says so once, and goes on saying it quietly. |
-| An edge or corner that calls a surface | nothing as the pointer or a finger nears it: its answer is the surface it calls, following the finger | A hint never comes on its own ("Gesture hint"). |
-| A picture taken of the screen | no flash; its program says what it took, as a notification from another program ("Toast") | The picture is the program's news. |
-| Something dropped on another program and refused, or a drag between programs cancelled | it glides back to where it began over `motion.duration.short` · `motion.easing.base`, as a row let go before half its width does; a drop taken is the receiving program's arrival | Nothing moved; it is back where it was. |
-
-**Reduced motion:** every movement in this table reaches its end state
-at once ([below](#reduced-motion)); the loading line stands still at
-full width, as everywhere.
-
-**The pointer, magnifying the whole screen and a visible bell** belong
-to the platform, as the end of a scroll does: Rekta adds nothing to
-them and suppresses nothing. A magnification a key changes shows as a
-level indicator ([states.md](states.md#a-level-indicator)).
-
-**A window's box while it re-flows.** Only the program can draw its
-window at the new size, so while a window's picture is hidden in a
-resize and re-flow, its box takes the average colour along the edge of
-its last picture: a dark window stays dark as it grows. The picture is
-never shown scaled; the new one fades in over the last 45%.
+## Step back
 
 **The windows step back, a place comes forward.** A full-screen place
 (a start screen, an overview, a launcher, an editor of tiling areas, a
@@ -179,13 +140,135 @@ they are, as they do behind a sheet.
 rekta.css and rekta-core draw no other programs' windows; the two tokens
 are there for the surfaces that do.
 
+## Glide
+
+| Case | Duration · easing | Meaning |
+|---|---|---|
+| **Title picked down the side** | `motion.duration.pivot-size` · `motion.easing.in-out`: the title in sight steps in by `space-m` and darkens; the one before steps back | "This one." The step says which was picked; the size stays, so the list never reflows. |
+| **Pivot strip** | `motion.duration.pivot-glide` (500ms) · `motion.easing.pivot-glide`: the strip glides by the new title's place in the order; the active title grows and the one before shrinks over `motion.duration.pivot-size` (220ms) · `motion.easing.in-out` | "Here, now." The glide shows where in the order you went; the size change, lighter and quicker, which title is in sight. |
+| **Panorama scroll** | by the keys or the strip: `motion.duration.pivot-glide` · `motion.easing.pivot-glide`; by wheel, touch or scrollbar: native scrolling; an active section indicator transitions over `motion.duration.short` (250ms) | "Same place, you're looking sideways." Not a place change and not a facet change — nothing about the current facet or place has changed, only the scroll position. |
+| **Reordering (FLIP)** | `motion.duration.moderate` (400ms) · `motion.easing.base`, computed per-element (first/last/invert/play); dragged and keyboard-moved items alike | "Something just moved because of what you did" — an item leaving, arriving, or changing group should be *seen* moving, not just appear/disappear, so cause and effect stay visible. |
+| **Resize and re-flow** | `motion.duration.moderate` (400ms) · `motion.easing.base`, FLIP: the resized box scales from its old size while its content fades back in over the last 45%; the boxes around it glide to their new places. A box that grows without scaling (only its edge moves, as a control in a one-line bar does) keeps its content standing, with no fade; a count in it still peeks (live tile news) | "This grew (or shrank), and the rest made room." A tile changing size, a grid re-flowing around it. Content is never seen stretched. |
+| **Growing into a level** (a panel's opener tile opens its level) | as resize and re-flow: `motion.duration.moderate` (400ms) · `motion.easing.base`, FLIP. The level starts on the tile's box and scales to its own, its fill turning from the tile's to the panel's ground and its content fading in over the last 45%; what it grows over stays where it was, covered. Back, the mirror: the tile starts on the level's box and scales to its own, the ground turning to its fill and its words fading in over the last 45%, over what stood there all along | "This area, opened where it stood." The tile does not go anywhere: the panel, its head and its width stay, and the level is the tile, grown. Under reduced motion the level stands at once, and the tile on the way back. |
+| **Segments** | `motion.duration.short` · `motion.easing.base`: the ink block slides from the old choice to the new | "The choice moved here." The chosen label waits for the block; its text turns light halfway. |
+| **Data morph** | `motion.duration.long` (600ms) · `motion.easing.base`; the axis travels from the old extent to the new | "The same thing, measured again": new figures on the same labels bend the line or grow the bars to them. New labels redraw and draw in again. A sparkline moves its points the same way. |
+
+Layers of a place that move at different speeds while it scrolls (a
+parallax) are no case of any verb: the scroll already says "you're
+looking sideways", and a second speed would say nothing more.
+
+**The end of a scroll** belongs to the platform: Rekta adds no give of
+its own there, for any input, and does not suppress the platform's own
+answer either, whether that is a bounce, a stretch, a glow or a plain
+stop.
+
+## From the edge
+
+| Case | Duration · easing | Meaning |
+|---|---|---|
+| **Sheets (dialogs, command entry)** | `motion.duration.short` (250ms) · `motion.easing.in`, 16px from the top edge, its shaded + blurred backdrop fading in with it; leaving 0.8 × that · `motion.easing.out`, back up 16px, the shading fading out with it. A close request while it leaves ends the leaving at once | "A short question, from above; everything behind it stays exactly where it was." Sheets enter from the top edge, never scale in from the center, and leave the way they came. |
+| **Side panel** | `motion.duration.moderate` (400ms) · `motion.easing.in`: the panel slides in whole from the trailing edge, its shading fading in with it; leaving 0.8 × that · `motion.easing.out`, whole, the way it came. No fade: it travels its own width | "Settings and news for everything, from the side; everything behind it stays where it was." A sheet's meaning, from the side and for longer: a longer way takes a longer time. |
+
+A notification from another program enters from the window's edge too
+([toast](#arrive-and-leave)): it came from outside.
+
+## Float
+
+| Case | Duration · easing | Meaning |
+|---|---|---|
+| **Floating surface** | `motion.duration.float` (150ms) · `motion.easing.in`, fade + 4px away from its control; leaves at once | "Options for this control, right here." |
+
+## News
+
+| Case | Duration · easing | Meaning |
+|---|---|---|
+| **Live tile news** | `motion.duration.moderate`. Peek: the old content leaves upwards by `motion.transform.peek-travel` (40%) of its height with `motion.easing.out` (0.6×), while the new one rises from 40% below with `motion.easing.in` (0.8×, after 0.2×); the tile clips both. Flip: the tile turns `motion.transform.flip-angle` (90°) away around its horizontal axis with `easing.out` (half), changes, and turns back from 90° on the other side with `easing.in` (half), perspective `turnstile-perspective` | Peek: "a new number or line"; flip: "a new status." A continuous reading (frames a second, requests a second) is no news: it changes in place. Inside a live region the change waits while the region is held. Several tiles with news within `duration-moderate` show it one after another in reading order, `motion.duration.greet` (75ms) apart, four steps at most (the rest with the fourth), so the order stays legible; each piece of news moves as it would alone, and only real news is ordered, never invented. Under reduced motion all of it appears at once. |
+
+## Draw
+
+| Case | Duration · easing | Meaning |
+|---|---|---|
+| **Live indicators** | lines draw in over `motion.duration.long` (600ms); bars grow over the same; the app bar's live pulse fades to a quarter and back over `motion.duration.pulse` (1400ms) · `motion.easing.in-out` | "This is updating right now." Reserved for genuinely live data — a finished/static item's charts render immediately, with no draw-in and no pulse, so stillness itself signals "done." |
+
+## Wait
+
+| Case | Duration · easing | Meaning |
+|---|---|---|
+| **Loading, pending** | a segment (`motion.busy.segment`) passes along a 2px line over `motion.duration.busy` (1200ms), linear, after `timing.busy-delay`; stands still at full width under reduced motion. A wait that blocks the screen shows the dots instead, a long one the beads (`motion.dots`, `motion.beads`; [data.md](data.md#progress) gives every number) | "Working on it." Never a shimmer or a pulse on placeholders: they stand still. |
+
+## State
+
+| Case | Duration · easing | Meaning |
+|---|---|---|
+| **State changes** (hover, border, colour, underline) | `motion.duration.short` (250ms) · `motion.easing.base` | The calm default for anything reacting to pointer/focus: nothing snaps, everything glides briefly. A column put back to its width, a value going stale, a progress bar's value glide the same way (progress over `motion.duration.moderate`). |
+| **Whole-look change** (theme, accent) | `motion.duration.short` · `motion.easing.base` cross-fade (on the web a view transition, where the browser has them) | "Same page, new light." Nothing moves. |
+
+A selected item's checkmark has no motion of its own: it fades in with
+the item's fill, as a state change. Drawing it in would only repeat what
+the fill already says. Virtual rows do not animate it: they are drawn again as they scroll.
+
+## Other programs' windows
+
+A surface that shows other programs' windows (a desktop shell, a window
+manager, a remote desktop) gives each of their movements one of the
+verbs above. None of it is tied to a particular desktop, compositor or
+toolkit.
+
+| Movement | Verb | Is | Why |
+|---|---|---|---|
+| A program starting, before its first window | [arrive, leave](#arrive-and-leave) | its running thing ([navigation.md](navigation.md#running-things-in-the-bar)) arrives in the app bar at once, as a control in a one-line bar does: its neighbours glide apart, then its icon and name fade in over `motion.duration.short`, in `text-primary`. After `timing.busy-delay` the loading line runs under its name ("Loading, pending") until the platform counts the start as over: when the first window comes, the line ends and the window arrives; when the program ends, or the platform's own wait for a start runs out with no window, the line ends and the running thing leaves as it came ("Arriving, leaving"). Rekta names no time of its own for that wait. A program that runs on without a window is then among the programs in the background ([navigation.md](navigation.md#programs-in-the-background)). A bar that holds no running things but names the window in front in its middle line names the program there, the same way | The press was heard and the program is on its way; the line says it is still coming, the window that it is here. |
+| A window opening | [arrive, leave](#arrive-and-leave) | a tile arriving ("Arriving, leaving") | Something new is here. |
+| A window opened from a tile | [arrive, leave](#arrive-and-leave) | a window opening, without a turn. Where the tile's place leaves with the press (a start screen), that place turns out as it always does, the pressed tile last, and the window starts arriving when the last part is `turn-overlap` (75%) out, with the windows coming forward; a window that comes later arrives when it comes | The turn of the place said where you went; the window is something new, like any other. |
+| A window closing | [arrive, leave](#arrive-and-leave) | a tile leaving; windows tiled beside it then close the gap ("Resize and re-flow") | That one is gone. |
+| A window minimised | [arrive, leave](#arrive-and-leave) | leaving as a tile leaves, towards what holds it: over 0.6 × `motion.duration.short` · `motion.easing.out` it shrinks about its centre to 90% and fades, travelling `motion.slide-distance` (24px) towards its running thing in the app bar; where the bar holds none, towards the edge that the place holding it comes from (a start screen called up from the bottom edge: down) | It is gone from sight, not gone: its way says where to find it. |
+| A window restored | [arrive, leave](#arrive-and-leave) | the mirror, as a tile arrives: over `motion.duration.moderate` · `motion.easing.in` from 90% and 24px away on the same side, fading in | Back from where it was kept. |
+| A window brought to the front (by a choice, a click, a key) | [state](#state) | no motion of its own: it is there at once; what changes with it (its title bar turning active, a see-through window turning opaque) changes as a state change | Nothing new arrived; the one you wanted is in front. |
+| Re-arranging: tiling, maximising, restoring | [glide](#glide) | "Resize and re-flow" | It grew or shrank, and the rest made room. |
+| A new window beside one already there | [glide](#glide) | the windows there first glide to their new places and sizes ("Resize and re-flow"), then the new one arrives as a tile, as any window opens | Room first, then the new one: both at once would be restless. |
+| Full screen, entered or left | [glide](#glide) | "Resize and re-flow", with the app bar: the window's box grows from its frame to the whole screen over `motion.duration.moderate` · `motion.easing.base`, its picture hidden and fading in over the last 45%, while the bar glides out over its edge (`motion.duration.short` · `motion.easing.out`, [navigation.md](navigation.md#giving-way-to-full-screen)); leaving, the mirror, the bar gliding back in with `motion.easing.in` | It grew to the whole screen, and the bar made room. |
+| A window that opens in full screen (a game, a presentation) | [arrive, leave](#arrive-and-leave) | a window opening; only a change to or from full screen is the movement above | Something new is here, already at its size. |
+| A window the person moves or resizes | [glide](#glide) | no motion of its own: it follows the pointer or finger directly and keeps its look (no wobble, nothing see-through beyond the person's choice); let go, it stays where it was let go, unless it docks | The hand moves it; anything added would lag behind the hand. |
+| Docking: the preview of where a dragged window will go | [state](#state) | when the pointer reaches an edge where the window would dock, the preview fades in at its target as a state change (`motion.duration.short` · `motion.easing.base`); a new target (an edge, then a corner) glides it there over `motion.duration.moderate` · `motion.easing.base`; let go, the preview goes at once and the window re-flows into its place ("Resize and re-flow"); leaving the edge, the preview fades out over `motion.duration.short` | Where it will go, shown where it will be. |
+| A window sent elsewhere by a key (a tile, the centre, another screen) | [glide](#glide) | "Resize and re-flow": its box glides to the new place; on a screen with another scale it takes its size there | It moved, and the rest made room. |
+| A workspace | [turn](#turn) | a place change; a window taken along stays where it stood while the rest of the place turns, as a carried title stays, and does not turn | A different place, with its own windows; the one you took is still the same. |
+| An overview of the windows | [step back](#step-back) | a full-screen place over them ([step back](#step-back)): the windows step back and its preview tiles arrive as a place called up, at half the pace; choosing one, its tile turns out last and the windows come forward, the chosen one in front. The windows never travel into their tiles. A start screen that shows the running windows as preview tiles is such an overview | All of them as a place of their own, then back to the one you chose. |
+| Showing the ground (every window aside for a moment) | [step back](#step-back) | not offered ([shell.md](shell.md#the-ground-of-a-workspace)) | The ground holds nothing to reach; the start screen does. |
+| A program's dialog that holds its window (modal) | [from the edge](#from-the-edge) | a sheet over that window: from its top edge, its shading and blur over that window alone; the rest of the screen stays as it is | A short question about that window, from above; nothing else is asked. |
+| A dialog that leaves its window usable (find, a tool window) | [arrive, leave](#arrive-and-leave) | a window: it opens and closes as one does | One more window to work in, not a question. |
+| A program's popup (a menu, a list, a tooltip) | [float](#float) | a floating surface | For that control, right there. |
+| A [see-through window](shell.md#see-through-windows) becoming active or inactive, or turning opaque or see-through for another reason | [state](#state) | a state change (`motion.duration.short` · `motion.easing.base`) | The same window where it was; only how much of what lies behind shows through changes. |
+| **The windows step back, a place comes forward** | [step back](#step-back) | a verb of its own | A full-screen place over the windows. |
+| From signing in to the first place | [turn](#turn) | the loading screen fades to the ground over `motion.duration.moderate` · `motion.easing.in`; fixed bars glide in from their edges with `motion.easing.in`; the place's parts arrive as in a place change. Windows that come back with the session stand under the loading screen as it fades, with no opening motion of their own | The session is here; the place is the first thing in it. |
+| Locking or leaving the session, and coming back to it | [step back](#step-back) | the windows step back and the lock or sign-in screen comes as a sheet; back, the mirror ([shell.md](shell.md#the-session)) | You leave it as it was, and find it so. |
+| A question of the system itself (a permission, the system's password) | [from the edge](#from-the-edge) | a sheet over every screen: its shading and blur fade in over all of them with it | The system asks, so everything waits for the answer. |
+| A screen turning off or on, or changing its resolution, scale or rotation | [state](#state) | a whole-look change: the old picture cross-fades into the new over `motion.duration.short` · `motion.easing.base`; turning off fades to black over the same time, waking fades from black. Nothing turns or moves, a rotation neither | The same desktop, shown anew. |
+| A window asking for attention, or a program not answering | [state](#state) | a state change on its running thing (`motion.duration.short` · `motion.easing.base`): the `warning` square and "waiting" or "not answering" ([navigation.md](navigation.md#running-things-in-the-bar)). Nothing blinks or pulses, and the window stays as it is | It needs you; it says so once, and goes on saying it quietly. |
+| An edge or corner that calls a surface | [from the edge](#from-the-edge) | nothing as the pointer or a finger nears it: its answer is the surface it calls, following the finger | A hint never comes on its own ("Gesture hint"). |
+| A picture taken of the screen | [from the edge](#from-the-edge) | no flash; its program says what it took, as a notification from another program ("Toast") | The picture is the program's news. |
+| Something dropped on another program and refused, or a drag between programs cancelled | [glide](#glide) | it glides back to where it began over `motion.duration.short` · `motion.easing.base`, as a row let go before half its width does; a drop taken is the receiving program's arrival | Nothing moved; it is back where it was. |
+
+**Reduced motion:** every movement in this table reaches its end state
+at once ([below](#reduced-motion)); the loading line stands still at
+full width, as everywhere.
+
+**The pointer, magnifying the whole screen and a visible bell** belong
+to the platform, as the end of a scroll does: Rekta adds nothing to
+them and suppresses nothing. A magnification a key changes shows as a
+level indicator ([states.md](states.md#a-level-indicator)).
+
+**A window's box while it re-flows.** Only the program can draw its
+window at the new size, so while a window's picture is hidden in a
+resize and re-flow, its box takes the average colour along the edge of
+its last picture: a dark window stays dark as it grows. The picture is
+never shown scaled; the new one fades in over the last 45%.
+
 ## Reduced motion
 
 `prefers-reduced-motion: reduce` (or an explicit in-app motion-off
 setting) sets every `motion.duration.*` token to `0s`. The `timing.*`
 tokens stay: the toast's undo window is wall time the user needs, not
 motion. A press under reduced motion only shrinks; it does not tilt. This must make every
-transition in the table above instant, never skipped — the *end state*
+case of every verb above instant, never skipped — the *end state*
 each transition reaches (new place, new facet, reordered item, open
 sheet) must still be reachable and still happen; only the perceptible
 motion in between disappears. A build that hides content under reduced
