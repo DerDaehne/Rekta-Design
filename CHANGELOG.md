@@ -22,6 +22,10 @@ but a tile's is square, and controls and rows share one height.
 
 ### Changed (may need a change in an app)
 
+- **One size for the checkmark** (collections.md, rekta.css): a selection's
+  checkmark (check column, selectable list, virtual list) is 10 px long
+  like a combobox option's, was 11 px. The fixed measure `tick-width`
+  is one entry, `option-tick-width` is gone.
 - **Lines only where they structure data** (layout.md, rekta.css): a
   hairline parts a table's rows and head, a list's rows (`.rk-rows`,
   `.rk-virtual`) and a menu's groups (`.rk-menu-sep`), nine

@@ -166,11 +166,10 @@ measures, and `--check` holds them to each other.
 | `chevron-stroke` | 1.6 | A drawn chevron's line, the icons' stroke. ([shell](shell.md#icons)) |
 | `chevron-nudge` | 2 | A menu's chevron moves this far towards the side it points away from, so its point lines up with the words. ([states](states.md#floating-surfaces)) |
 | `twisty-open-nudge` | 1 | An open tree branch's chevron moves this far down and along as it turns, so it stays centred. ([collections](collections.md#tree)) |
-| `tick-width` | 11 | A selection's checkmark: its long side, before it is turned 45°. ([collections](collections.md#selection)) |
+| `tick-width` | 10 | A checkmark's long side, before it is turned 45°: one size for a selection's and a combobox option's. ([collections](collections.md#selection)) |
 | `tick-height` | 6 | A checkmark's short side, before it is turned; a combobox option's tick the same. ([collections](collections.md#selection)) |
 | `tick-raise` | 5 | A row's checkmark is raised this far from the middle of the row, so the turned mark sits on it. ([collections](collections.md#selection)) |
 | `tick-lift` | 3 | In a check column the checkmark stands this far above the cell's foot. ([collections](collections.md#selection)) |
-| `option-tick-width` | 10 | A combobox option's tick, its long side; it stands before the option's words. ([forms](forms.md#inputs)) |
 | `option-tick-raise` | 3 | A combobox option's tick is raised this far, so the turned mark sits on the line. ([forms](forms.md#inputs)) |
 | `option-tick-gap` | 2 | Between a combobox option's tick and its words, beside the gap of the row. ([forms](forms.md#inputs)) |
 | `check-lead` | 14 | The room before a selectable row's words for its checkmark, and a table's check column. ([collections](collections.md#selection)) |
