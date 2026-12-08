@@ -993,11 +993,11 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 /* The whole item is the target, so its title link reads as its title; it keeps the link for a new tab. */
 [data-rk-select] > * a[href] { color: inherit; text-decoration: none; }
 [data-rk-select] > * a[href]:hover { text-decoration: underline; text-underline-offset: 3px; }
-/* The checkmark draws in after the nudge, short stroke first. */
+/* The checkmark comes with the fill, as a state change: it is no motion of its own. */
 [data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before, .rk-rows[data-rk-select] > li[aria-selected='true']::before {
-  animation: rk-check var(--rk-duration-short) var(--rk-ease-in) var(--rk-duration-press) both;
+  animation: rk-check var(--rk-duration-short) var(--rk-ease-base) both;
 }
-@keyframes rk-check { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes rk-check { from { opacity: 0; } }
 [data-rk-select] > :focus-visible { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
 [data-rk-select] > [aria-selected='true']:focus-visible { outline-color: currentColor; outline-offset: -4px; }
 /* A selectable list: each entry starts with a slot for the checkmark. */

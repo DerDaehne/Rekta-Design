@@ -1067,6 +1067,7 @@ ok(await p.evaluate((s) => {
   return getComputedStyle(r).backgroundColor === c;
 }, row(2)), 'a selected row takes the accent');
 ok(await p.evaluate((s) => getComputedStyle(document.querySelector(`${s} .rk-check`), '::before').content !== 'none', row(2)), 'a selected row shows its checkmark');
+ok(await p.evaluate((s) => { const c = getComputedStyle(document.querySelector(`${s} .rk-check`), '::before'); return c.animationName === 'rk-check' && c.animationDelay === '0s' && c.clipPath === 'none'; }, row(2)), 'the checkmark fades in with the fill, not drawn in after the press');
 await p.screenshot({ path: join(shots, 'selected.png') });
 ok(!(await mode()), 'one selection is not the selection mode');
 await p.click(row(4), { modifiers: ['Control'] }); await p.waitForTimeout(200);

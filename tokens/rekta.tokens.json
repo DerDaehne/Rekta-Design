@@ -1160,7 +1160,7 @@
     }
   },
   "motion": {
-    "$description": "Every transition has one meaning (see the motion table in docs/motion.md). Under reduced motion every motion.duration becomes 0: transitions go instant, never skipped. timing.* is wall time and stays.",
+    "$description": "Every transition has one meaning (see the verbs in docs/motion.md). Under reduced motion every motion.duration becomes 0: transitions go instant, never skipped. timing.* is wall time and stays.",
     "duration": {
       "press": {
         "$type": "duration",

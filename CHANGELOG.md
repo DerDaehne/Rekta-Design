@@ -18,7 +18,8 @@ attention), all from existing tokens. The principles are new: seven of
 them, six promises that never give way, defaults a component may leave
 with a reason, and every rule with a reason of its own. Lines stand
 only where they structure data, the colour roles are 26, every corner
-but a tile's is square, and controls and rows share one height.
+but a tile's is square, and controls and rows share one height. Motion
+is ordered by twelve verbs, each with one meaning.
 
 ### Changed (may need a change in an app)
 
@@ -118,6 +119,10 @@ but a tile's is square, and controls and rows share one height.
 
 ### Changed
 
+- **The checkmark is no longer drawn in** (motion.md, rekta.css): a
+  selected item's checkmark fades in with its fill over `duration-short`
+  on `ease-base`, as a state change, instead of drawing in from its
+  short stroke after the press. It said nothing the fill did not.
 - **rekta-core's frames follow the display** (core.md): while something
   moves, frames come at the rate of the display that shows the window,
   60, 120, 144 or 240 a second, no longer at a guessed 60 under X11,
@@ -546,6 +551,17 @@ but a tile's is square, and controls and rows share one height.
 
 ### Documented
 
+- **Motion as twelve verbs** (motion.md, the showcase): press, arrive
+  and leave, step sideways, turn, step back, glide, from the edge,
+  float, news, draw, wait and state, each with one meaning. Every
+  motion the page described is now a case of its verb, with its numbers
+  unchanged, and other programs' windows name the verb of each of their
+  movements; a new motion finds its verb first. Layers that scroll at
+  different speeds (a parallax) are no case of any verb. The anchors
+  `#place-change-in-detail`, `#other-programs-windows` and
+  `#reduced-motion` stay; the verbs add `#press`, `#arrive-and-leave`,
+  `#step-sideways`, `#turn`, `#step-back`, `#glide`, `#from-the-edge`,
+  `#float`, `#news`, `#draw`, `#wait` and `#state`.
 - Attention and feedback (motion.md, navigation.md): a window asking for
   attention, or a program not answering, gives its running thing a tag,
   the `warning` square and "waiting" or "not answering", as a state
