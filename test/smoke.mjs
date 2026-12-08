@@ -3692,7 +3692,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const s1 = await look(sys);
   await sys.evaluate(() => Rekta.prefs.set('contrast', 'normal', { remember: false })); await sys.waitForTimeout(300);
   const s2 = await look(sys);
-  ok(framed(s1.plain, s1.t.ink) && framed(s1.quiet, s1.t.high) && s2.plain.frame === NONE && s2.quiet.frame === NONE, 'the system asks for more contrast: buttons are framed; contrast "normal" against it: no frames', JSON.stringify([s1.plain, s1.quiet, s2.plain, s2.quiet]));
+  ok(framed(s1.plain, s1.t.ink) && framed(s1.quiet, s1.t.high) && framed(s1.nope, s1.t.grey) && s2.plain.frame === NONE && s2.quiet.frame === NONE, 'the system asks for more contrast: buttons are framed; contrast "normal" against it: no frames', JSON.stringify([s1.plain, s1.quiet, s2.plain, s2.quiet]));
   await sys.close();
   const fc = await open({ forcedColors: 'active' });
   const f = await look(fc);
