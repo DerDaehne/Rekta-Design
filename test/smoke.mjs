@@ -762,7 +762,7 @@ const leaveMid = await p.evaluate(async () => {
     el.className = kind === 'tile' ? 'rk-tile' : kind === 'inline' ? 'rk-btn' : 'rk-row';
     box.append(el); document.querySelector('.rk').append(box);
     Rekta.enter(el);
-    await new Promise((r) => setTimeout(r, 60));
+    const arrival = el.getAnimations()[0]; arrival.pause(); arrival.currentTime = arrival.effect.getComputedTiming().activeDuration / 2;
     const start = parseFloat(getComputedStyle(el).opacity), samples = [];
     const a = Rekta.leave(el);
     for (let i = 0; i < 12; i++) { samples.push(parseFloat(getComputedStyle(el).opacity)); await frame(); }
