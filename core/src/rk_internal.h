@@ -38,7 +38,8 @@
 #endif
 
 /* min, max and clamp call one function per type, so an argument such as a text measurement is evaluated once.
-   _Generic picks the type of the arguments' sum (C11; gcc and clang accept it in C99 mode behind __extension__). */
+   _Generic picks the type of the arguments' sum (C11; gcc and clang accept it in C99 mode behind __extension__), which
+   is the type the usual arithmetic conversions give; any other type, such as long double, does not compile. */
 #if defined(__GNUC__)
 #define RK__GENERIC_EXT __extension__
 #else
@@ -49,10 +50,16 @@
   static inline T rk__max_##N(T a, T b) { return a > b ? a : b; } \
   static inline T rk__clamp_##N(T v, T lo, T hi) { return v < lo ? lo : v > hi ? hi : v; }
 RK__MINMAX_FNS(int, i)
+RK__MINMAX_FNS(unsigned int, u)
+RK__MINMAX_FNS(long, l)
+RK__MINMAX_FNS(unsigned long, ul)
 RK__MINMAX_FNS(long long, ll)
+RK__MINMAX_FNS(unsigned long long, ull)
 RK__MINMAX_FNS(float, f)
 RK__MINMAX_FNS(double, d)
-#define RK__BY_TYPE(sum, F) _Generic((sum), int: rk__##F##_i, float: rk__##F##_f, double: rk__##F##_d, default: rk__##F##_ll)
+#define RK__BY_TYPE(sum, F) _Generic((sum), int: rk__##F##_i, unsigned int: rk__##F##_u, long: rk__##F##_l, \
+  unsigned long: rk__##F##_ul, long long: rk__##F##_ll, unsigned long long: rk__##F##_ull, float: rk__##F##_f, \
+  double: rk__##F##_d)
 #define RK_MIN(a, b) RK__GENERIC_EXT(RK__BY_TYPE((a) + (b), min)((a), (b)))
 #define RK_MAX(a, b) RK__GENERIC_EXT(RK__BY_TYPE((a) + (b), max)((a), (b)))
 #define RK_CLAMP(v, lo, hi) RK__GENERIC_EXT(RK__BY_TYPE((v) + (lo) + (hi), clamp)((v), (lo), (hi)))

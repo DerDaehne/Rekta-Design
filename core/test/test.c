@@ -113,7 +113,6 @@ static void test_text(void) {
   CHECK(CLOSE_TO(m.h, 13 * 1.35, 1e-3), "one line's height: %f", m.h);
 }
 
-
 static int measured;
 static float counted_width(const char *s, const rk_textfmt *f) { measured++; return rk__text_width(s, -1, f); }
 static int counted_int(int v) { measured++; return v; }
@@ -138,8 +137,20 @@ static void test_min_max_evaluate_once(void) {
   CHECK(RK_MAX(0.0, counted_double(-2.0)) == 0.0 && RK_MIN(counted_double(1.5), 2.0) == 1.5, "doubles");
   CHECK(measured == 2, "doubles are evaluated once: %d", measured);
   CHECK(sizeof(RK_MAX(1.0f, 2)) == sizeof(float) && sizeof(RK_MAX(1, 2)) == sizeof(int) && sizeof(RK_MAX(1.0, 2.0f)) == sizeof(double), "the result keeps the type of the arguments");
+  CHECK(RK_MAX(0.5f, 0) == 0.5f && RK_MIN(-0.5f, 0) == -0.5f && RK_CLAMP(0.25f, 0, 1) == 0.25f, "a float mixed with an int stays a float");
 }
-/* Layout ---------------------------------------------------------------------------------------------------------- */
+
+static void test_min_max_unsigned(void) {
+  CHECK(RK_MIN((size_t)-1, (size_t)1) == 1 && RK_MAX((size_t)-1, (size_t)1) == (size_t)-1, "the largest size_t stays the largest");
+  CHECK(RK_MIN((unsigned)-1, 1u) == 1u && RK_CLAMP((unsigned)-1, 0u, 7u) == 7u, "the largest unsigned stays the largest");
+  CHECK(RK__GENERIC_EXT _Generic(RK_MIN((size_t)1, (size_t)2), size_t: 1, default: 0), "the minimum of two sizes is a size");
+  CHECK(RK__GENERIC_EXT _Generic(RK_MAX(1u, 2u), unsigned int: 1, default: 0), "the maximum of two unsigned is unsigned");
+  struct { char guard[8]; char out[16]; } b = { "GGGGGGG", "" };
+  size_t n = rk_format_number(b.out, SIZE_MAX, 1234.5, false);
+  CHECK(n == 7 && !strcmp(b.out, "1,234.5") && !strcmp(b.guard, "GGGGGGG"), "the largest size writes nothing before the text: %s %s", b.out, b.guard);
+}
+
+/* Layout---------------------------------------------------------------------------------------------------------- */
 
 static void test_layout(void) {
   rk_window *w = window(800, 600);
@@ -4109,6 +4120,7 @@ static void launch(void *user) {
   test_raster();
   test_text();
   test_min_max_evaluate_once();
+  test_min_max_unsigned();
   test_layout();
   test_input();
   test_api();
