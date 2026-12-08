@@ -752,6 +752,26 @@ const inline = await p.evaluate(async () => {
   return out;
 });
 ok(inline.waits === '0' && inline.glides && !inline.path && inline.after === '1' && !inline.leavePath, 'a bar control fades in after its neighbours make room, and leaves by a fade, without a path', JSON.stringify(inline));
+// A part that leaves while it still arrives starts from where it stands: the opacity never rises, the path does not jump.
+const leaveMid = await p.evaluate(async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  const out = {};
+  for (const kind of ['row', 'tile', 'inline']) {
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:400px;z-index:-1';
+    const el = document.createElement(kind === 'inline' ? 'button' : 'div'); el.textContent = 'x';
+    el.className = kind === 'tile' ? 'rk-tile' : kind === 'inline' ? 'rk-btn' : 'rk-row';
+    box.append(el); document.querySelector('.rk').append(box);
+    Rekta.enter(el);
+    await new Promise((r) => setTimeout(r, 60));
+    const start = parseFloat(getComputedStyle(el).opacity), samples = [];
+    const a = Rekta.leave(el);
+    for (let i = 0; i < 12; i++) { samples.push(parseFloat(getComputedStyle(el).opacity)); await frame(); }
+    (await a).cancel(); box.remove();
+    out[kind] = { start, max: Math.max(...samples), last: samples[samples.length - 1] };
+  }
+  return out;
+});
+ok(Object.values(leaveMid).every((m) => m.start > 0.05 && m.start < 0.95 && m.max <= m.start + 0.01 && m.last < m.start), 'a part that leaves while it still arrives fades out from where it stands, never up first', JSON.stringify(leaveMid));
 ok(stripped.arrive, 'arrive() is exported for framework routers', JSON.stringify(stripped));
 // Tiles building in (#144): each rises arrive-distance over duration-long on ease-landing and is whole after
 // duration-short on the same curve; they follow one another duration-greet apart, four steps at most.
@@ -3344,6 +3364,11 @@ const r = await open({ reducedMotion: 'reduce' });
 await r.click('#tile-notes'); await r.waitForTimeout(150);
 ok(await visible(r, 'notes') && !(await visible(r, 'home')), 'reduced motion: the place changes at once');
 await setSize(r, 'w2'); await filterComp(r, 'spark'); await r.waitForTimeout(20);
+ok(await r.evaluate(async () => {
+  const el = document.querySelector('#built');
+  const a = await Rekta.leave(el);
+  return a === null && el.getAnimations().length === 0;
+}), 'reduced motion: leaving a part that still arrives is at once, with nothing running');
 ok(await r.evaluate(() => document.querySelector('#built').getAnimations().length === 0 && document.querySelector('#built').classList.contains('rk-w2') && document.querySelectorAll('#comp-body tr:not([hidden])').length === 1), 'reduced motion: a resize and a filter apply at once');
 ok(await r.evaluate(() => {
   const box = document.createElement('div'); box.className = 'rk-dots rk-dots--beads'; box.style.cssText = 'position:fixed;left:0;top:0;width:500px';
