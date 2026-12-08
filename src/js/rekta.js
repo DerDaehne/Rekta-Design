@@ -4250,14 +4250,16 @@ function arrival(el) {
   return el.animate(frames, { duration: tile ? ms('--rk-duration-moderate') : d, easing: css('--rk-ease-in'), fill: 'backwards' });
 }
 // leave(el): something goes: a row fades and drifts 12px towards its trailing edge, a tile shrinks and fades, a bar
-// control fades. The animation holds its end until the caller hides or removes the element; resolves with it (cancel
-// it afterwards).
+// control fades. It starts from where the element stands (opacity and path as at that instant, so a part still arriving
+// does not jump to full), with the duration and curve of leaving; it lies over the arrival, which needs no cancelling.
+// The animation holds its end until the caller hides or removes the element; resolves with it (cancel it afterwards).
 export function leave(el) {
   const d = ms('--rk-duration-short') * 0.6;
   if (!d || !shown(el)) return Promise.resolve(null);
   const tile = el.classList.contains('rk-tile');
-  const frames = tile ? [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.9)' }]
-    : el.matches(INLINE) ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(12px)' }];
+  const now = getComputedStyle(el), at = { opacity: now.opacity, transform: now.transform };
+  const frames = tile ? [at, { opacity: 0, transform: 'scale(0.9)' }]
+    : el.matches(INLINE) ? [{ opacity: at.opacity }, { opacity: 0 }] : [at, { opacity: 0, transform: 'translateX(12px)' }];
   const a = el.animate(frames, { duration: d, easing: css('--rk-ease-out'), fill: 'forwards' });
   return a.finished.then(() => a, () => a);
 }

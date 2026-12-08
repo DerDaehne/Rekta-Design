@@ -494,6 +494,11 @@ but a tile's is square, and controls and rows share one height.
 
 ### Fixed
 
+- **A part that leaves while it still arrives** (motion.md "Arriving,
+  leaving", `leave()` in `rekta.js`): it leaves from where it stands,
+  its opacity and path as at that instant, with the duration and curve
+  of leaving. It used to jump to full opacity first and then fade out.
+  Under reduced motion it is gone at once, as before.
 - **A pinned middle line measured while the bar is full** (`rekta.js`):
   next to a control in the middle, `appbar()` read how much room a
   pinned `.rk-ab-mid` needs from its width while the full bar shrank
