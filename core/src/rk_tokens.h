@@ -226,11 +226,10 @@ static const float rk_tok_durations[RK__DURATION_COUNT] = { 100.0f, 250.0f, 400.
 #define RK_FIX_CHEVRON_STROKE 1.6f
 #define RK_FIX_CHEVRON_NUDGE 2.0f
 #define RK_FIX_TWISTY_OPEN_NUDGE 1.0f
-#define RK_FIX_TICK_WIDTH 11.0f
+#define RK_FIX_TICK_WIDTH 10.0f
 #define RK_FIX_TICK_HEIGHT 6.0f
 #define RK_FIX_TICK_RAISE 5.0f
 #define RK_FIX_TICK_LIFT 3.0f
-#define RK_FIX_OPTION_TICK_WIDTH 10.0f
 #define RK_FIX_OPTION_TICK_RAISE 3.0f
 #define RK_FIX_OPTION_TICK_GAP 2.0f
 #define RK_FIX_CHECK_LEAD 14.0f

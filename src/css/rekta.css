@@ -656,7 +656,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-virtual:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
 .rk-virtual:focus-visible .rk-virtual-row[data-rk-active] { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
 .rk-virtual-row[aria-selected='true']::before {
-  content: ''; position: absolute; left: var(--rk-space-xs); top: 50%; width: 11px; height: 6px; margin-top: -5px;
+  content: ''; position: absolute; left: var(--rk-space-xs); top: 50%; width: 10px; height: 6px; margin-top: -5px;
   border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
 }
 
@@ -987,7 +987,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 }
 :is([data-rk-select] > [aria-selected='true'], .rk-virtual-row[aria-selected='true'], .rk-tree [aria-selected='true'] > .rk-tree-row) .rk-tag::before { box-shadow: 0 0 0 1px var(--rk-on-accent); }
 [data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before {
-  content: ''; display: block; width: 11px; height: 6px; margin: 0 auto 3px;
+  content: ''; display: block; width: 10px; height: 6px; margin: 0 auto 3px;
   border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
 }
 /* The whole item is the target, so its title link reads as its title; it keeps the link for a new tab. */
@@ -1003,7 +1003,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 /* A selectable list: each entry starts with a slot for the checkmark. */
 .rk-rows[data-rk-select] > li { position: relative; padding-left: calc(14px + var(--rk-space-s)); padding-right: var(--rk-space-s); }
 .rk-rows[data-rk-select] > li[aria-selected='true']::before {
-  content: ''; position: absolute; left: var(--rk-space-xs); top: 50%; width: 11px; height: 6px; margin-top: -5px;
+  content: ''; position: absolute; left: var(--rk-space-xs); top: 50%; width: 10px; height: 6px; margin-top: -5px;
   border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
 }
 

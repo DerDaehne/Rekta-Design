@@ -178,10 +178,10 @@
       "css": [["[aria-expanded='true'] > .rk-tree-row > .rk-tree-twisty::before", "transform"]]
     },
     "tick-width": {
-      "px": 11,
-      "rule": "A selection's checkmark: its long side, before it is turned 45°.",
+      "px": 10,
+      "rule": "A checkmark's long side, before it is turned 45°: one size for a selection's and a combobox option's.",
       "see": "docs/collections.md#selection",
-      "css": [[".rk-virtual-row[aria-selected='true']::before", "width"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "width"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "width"]]
+      "css": [[".rk-combo-list [role='option']::before", "width"], [".rk-virtual-row[aria-selected='true']::before", "width"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "width"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "width"]]
     },
     "tick-height": {
       "px": 6,
@@ -200,12 +200,6 @@
       "rule": "In a check column the checkmark stands this far above the cell's foot.",
       "see": "docs/collections.md#selection",
       "css": [["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "margin"]]
-    },
-    "option-tick-width": {
-      "px": 10,
-      "rule": "A combobox option's tick, its long side; it stands before the option's words.",
-      "see": "docs/forms.md#inputs",
-      "css": [[".rk-combo-list [role='option']::before", "width"]]
     },
     "option-tick-raise": {
       "px": 3,
