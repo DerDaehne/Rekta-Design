@@ -1046,6 +1046,15 @@ Moves the app bar's controls that do not fit into the menu of `more` (a
   marked `data-rk-runs="recent"` the page shows at most three, in their
   order of use, so the one used longest ago goes first; a `.rk-ab-mid`
   comes before the first of them.
+- **Order of the leading side.** Next to a centred control, `appbar()`
+  puts the `.rk-ab-status`, `.rk-ab-mid` and `.rk-ab-run` before it in
+  that order (stable), whatever order they were written in, and again
+  when parts are added. It moves them in the DOM, so tab order follows;
+  a framework that renders these nodes should expect them to move, and
+  code listening for `focusout` sees none where the browser has
+  `Element.moveBefore()` (otherwise blur, focusout, focus and focusin
+  fire once, and the part is focused again). Parts already in order are
+  not touched.
 - **Stepping aside.** A centred control marked `data-rk-give="aside"`
   lends the leading side the room the trailing side leaves free, with
   "more" counted (a pinned `.rk-ab-mid` keeps its words with it), and leaves the centre towards the trailing side by as
