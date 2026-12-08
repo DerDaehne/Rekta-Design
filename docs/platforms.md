@@ -266,7 +266,7 @@ implementation.
   the text size like any other logical-pixel size.
 - **The title bar:** a desktop app that draws its own title bar (no
   system frame) follows `rk-titlebar`: the window's drag area on the
-  ground with a hairline below, back when the current place has a
+  ground with no line below, back when the current place has a
   parent, the app's name, the place's name in light weight, and room at
   the end for the system's window buttons. A web view inside a native
   shell gets the same by setting `data-rk-titlebar` on the root.

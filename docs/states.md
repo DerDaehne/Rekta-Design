@@ -7,16 +7,16 @@ of four states, and says which.
 
 | State | Looks | Words |
 |---|---|---|
-| **Loading** | After `timing.busy-delay` (300ms), a 2px line runs along the region's first hairline. What was there stays; on a first load, still placeholders (`rk-ghost`) hold the layout. Once shown, the line stays at least `timing.busy-min` (500ms), so it never flashes. | The kicker may say "loading". |
+| **Loading** | After `timing.busy-delay` (300ms), a 2px line runs along the region's top edge. What was there stays; on a first load, still placeholders (`rk-ghost`) hold the layout. Once shown, the line stays at least `timing.busy-min` (500ms), so it never flashes. | The kicker may say "loading". |
 | **Ready** | The data. | — |
-| **Empty** | A sentence in `rk-text-contrast-high` on the first hairline (`rk-empty`), and the way on if there is one. | Say what is empty and why, without blame: "Nothing open. Well done." "No jobs match 'deploy'." |
+| **Empty** | A sentence in `rk-text-contrast-high` where the content would start (`rk-empty`), and the way on if there is one. | Say what is empty and why, without blame: "Nothing open. Well done." "No jobs match 'deploy'." |
 | **Failed** | The same, in `rk-text-primary` with the error square (`rk-empty` with `data-status="error"`), and a retry. Data that was there stays, marked as from before. | Cause and remedy: "Could not load the jobs: the job server is offline. What you see is from before." |
 
 - **Nothing shimmers.** Movement in Rekta means live data or a
   transition; a placeholder that pulses or shimmers claims a meaning it
   does not have. Placeholders stand still.
-- **The region starts at its first hairline.** Put the kicker above the
-  region, so the line runs where the content will be.
+- **The region starts where its content does.** Put the kicker above
+  the region, so the line runs where the content will be.
 - Tell assistive technology the region is busy, so it waits for it. On
   the web: `aria-busy="true"`, which `Rekta.busy()` sets.
 - Under reduced motion the line stands still at full width, in
@@ -194,8 +194,8 @@ The words, in the languages Rekta ships its own words in
 Menus, the command palette, the places list and a combobox's list float
 next to the control that opened them.
 
-- **Look:** `rk-bg`, a 1px `rk-text-contrast-medium` edge, `rk-radius-s`,
-  no shadow. The edge parts them from what is below in both themes and in
+- **Look:** `rk-bg`, a 1px `rk-text-contrast-medium` edge, square
+  corners, no shadow. The edge parts them from what is below in both themes and in
   forced colours; a shadow would be the only one in the system.
 - **Place:** `space-xs` from the control, at least `space-m` from the
   window's edges (the same margin limits its width). Below the control
@@ -211,7 +211,7 @@ next to the control that opened them.
   and rekta-core's menus follow this one rule.
 - **Motion:** a fade and a 4px shift away from the control over
   `motion.duration.float` (150ms); it leaves at once.
-- **Rows:** one item per row at the density's row height, a lowercase
+- **Rows:** one item per row at the density's control height, a lowercase
   verb or option. In a menu, a chosen option (a checkbox or radio item,
   a setting the menu toggles) shows a filled square. In a list that
   picks a field's value (a select's, a combobox's), the chosen option
@@ -235,7 +235,7 @@ next to the control that opened them.
   touch, where a cascade has no room. The item that has one ends in a
   chevron pointing on, in place of a key hint; it opens with →, Enter,
   Space or a press. The level's rows replace the list under a back row
-  (a chevron pointing back and the level's name, a hairline below it);
+  (a chevron pointing back and the level's name);
   the surface keeps its width and its place (moved back inside the
   window only when the level does not fit there). ← and Escape go back
   one level, to the item that opened it; Tab or a click outside close
@@ -261,8 +261,8 @@ It is a sheet from the side: a modal surface, like every sheet
 `<dialog class="rk-sheet rk-sheet--side">`, opened with `showModal()`
 and run by `sheet()` like any sheet.
 
-- **Look:** `bg`, like a sheet, with a hairline on its leading edge; no
-  status fill. Two tile units wide plus its padding
+- **Look:** `bg`, like a sheet, with no line on its leading edge (the
+  shading parts it from the page); no status fill. Two tile units wide plus its padding
   (`2 × tile-unit + space-s + 2 × space-m`), never under `pane-min` and
   never wider than the window (a phone: the whole width). The width is
   the same on every facet, so the panel never jumps; a longer text is cut

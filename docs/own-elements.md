@@ -54,7 +54,7 @@ element decides and says why.
    density ([forms.md](forms.md#one-size-of-control)); a target of at
    least 44px on a side under touch, whatever its visible shape
    ([accessibility.md](accessibility.md#touch-targets)); tiles on the
-   tile unit; a radius of 0 to 2 for anything that fills
+   tile unit; square corners, a tile's eased by `radius.tile`
    ([tiles.md](tiles.md#radius-02)).
 7. **The fixed measures.** A hairline, a stroke, the focus ring, a
    mark's square, an icon's box: the lengths that are the same in every
@@ -137,14 +137,14 @@ measures, and `--check` holds them to each other.
 
 | Measure | px | Rule |
 |---|---|---|
-| `hairline` | 1 | Parts rows, sections and a surface's edge from what lies beside it, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too. ([principles](principles.md#glossary)) |
+| `hairline` | 1 | Parts the rows of data (a table's, a list's, a menu's groups) and, where glass is the ground, the app bar from the page, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too. ([principles](principles.md#glossary)) |
 | `stroke` | 2 | The heavier line that is a control's own shape: a button's frame, a check box, a toggle's track, a segment, an error's frame, a tick, a handle in use, a status tile's frame under more contrast, a legend's line. ([principles](principles.md#words-shapes-and-motion-are-the-controls)) |
 | `focus-ring` | 2 | The keyboard focus ring's width, in focus (the accent, ink by default), on every control. ([accessibility](accessibility.md#focus-on-fills)) |
 | `focus-ring-offset` | 2 | The ring stands this far off the control; inside a row, a list or anything clipped at its edge it stands as far inside instead. ([accessibility](accessibility.md#focus-on-fills)) |
 | `focus-ring-offset-wide` | 4 | The ring's distance where the control's own edge or mark would touch it: an error summary, a chart, a selected row filled with the accent. ([accessibility](accessibility.md#focus-on-fills)) |
 | `focus-ring-reach` | 6 | What a container that clips leaves free at its edge, so a child's ring is never cut. Derived: focus-ring + focus-ring-offset-wide. ([accessibility](accessibility.md#focus-on-fills)) |
 | `focus-ring-inset-tile` | 5 | On a tile the ring stands inside its fill, in the tile's text colour, so it shows on every fill and the gap between tiles stays clear. ([accessibility](accessibility.md#focus-on-fills)) |
-| `focus-ring-inset-toast-action` | 10 | On a toast's action the ring stands inside the action, clear of the toast's rounded edge. ([states](states.md#pending-actions)) |
+| `focus-ring-inset-toast-action` | 10 | On a toast's action the ring stands inside the action, clear of the toast's edge, which clips. ([states](states.md#pending-actions)) |
 | `month-today-inset` | 3 | Today's 1px frame stands inside its day's cell, so a focus ring on the cell stays apart from it. ([forms](forms.md#a-month-to-look-at)) |
 | `link-underline` | 1 | A link's underline; it doubles while hovered. ([typography](typography.md#weight-and-case)) |
 | `link-underline-hover` | 2 | A hovered link's underline. ([typography](typography.md#weight-and-case)) |
@@ -241,7 +241,6 @@ measures, and `--check` holds them to each other.
 | `sheet-width` | 512 | A sheet is at most this wide. ([forms](forms.md#a-form-in-a-sheet)) |
 | `toast-max-width` | 512 | A toast is at most this wide in a sideways window. ([states](states.md#pending-actions)) |
 | `key-padding` | 4 | A key hint's inner room at its sides. ([navigation](navigation.md#writing-a-key)) |
-| `soft-tag-padding` | 2 | A soft tag's tint reaches this far around its words. ([colour](colour.md#status-vocabulary)) |
 | `live-more-padding` | 2 | The quiet button that says how many updates wait keeps this much room above and below. ([live](live.md#the-live-contract)) |
 | `stacked-cell-gap` | 2 | A table row stacked in a narrow window keeps its cells this close. ([collections](collections.md#table)) |
 | `grip` | 24 | A grip to order by hand is this wide. ([collections](collections.md#ordering-by-hand)) |

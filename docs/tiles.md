@@ -81,11 +81,13 @@ and `.content_fills`.
 
 ## Radius 0–2
 
-Tiles use `radius.tile` (2px in the source tokens, deliberately in the
-0–2px range) — just enough to avoid a razor-sharp corner, nowhere near
-the rounder radii (`radius.s/m/l`, 4/8/12px) used elsewhere for buttons,
-fields and dialogs. A tile should read as *tile-shaped*: the small,
-nearly-square unit of an information grid, not a soft card.
+Rekta has one radius. Tiles use `radius.tile` (2px in the source
+tokens, deliberately in the 0–2px range): just enough to avoid a
+razor-sharp corner. Everything else is square and needs no token:
+controls, floating surfaces, toasts, tips and sheets. A tile should
+read as *tile-shaped*: the small, nearly-square unit of an information
+grid, not a soft card. `radius.s`, `m` and `l` (4, 8 and 12px) left;
+they stay for one release as deprecated tokens of 0.
 
 ## Tile content patterns
 

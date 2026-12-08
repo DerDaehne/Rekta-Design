@@ -75,7 +75,7 @@ draws minimise, maximise (restore while maximised) and close:
   the bar keeps its height and loses no part.
 - **Inactive** (another window is the active one): the app's name steps
   back to `text-contrast-high`, the colour of the place's name; the
-  hairline and the buttons stay. `titlebar()` writes `data-rk-inactive`
+  buttons stay. `titlebar()` writes `data-rk-inactive`
   on the bar; rekta-core does it from the platform's focus.
 - **A caption from elsewhere** ("Document — App", a program's own title):
   the part that names the thing (the document) takes the app's name's
@@ -88,7 +88,7 @@ draws minimise, maximise (restore while maximised) and close:
 ## Title bar
 
 An installed app has no browser around it, so Rekta draws its own title
-bar (`rk-titlebar`): the window's drag area, on the ground, a hairline
+bar (`rk-titlebar`): the window's drag area, on the ground, with no line
 below; a back button that follows the router, the app's name, and the
 current place's name in light weight. Its controls are not part of the
 drag area.
@@ -145,9 +145,7 @@ so Rekta holds what lies on it, not the ground:
   and over black, and a ground's colours lie between the two
   ([colour.md](colour.md#text-on-glass)): what holds there holds over
   every picture, and glass needs nothing of its own for one. Its blur
-  averages the ground under it, as it does a page. Hairlines on glass
-  vary with what lies under it, as over a page that scrolls under the
-  app bar.
+  averages the ground under it, as it does a page.
 - **Settings change what lies on it.** Under more contrast and less
   transparency, and on the black ground, glass is opaque (the ground's
   colour, or black), so nothing of the ground shows through it; the

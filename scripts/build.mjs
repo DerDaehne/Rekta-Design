@@ -327,7 +327,7 @@ export const BLACK = 'black';
 // Dusk, a theme the person picks (docs/colour.md): a set over light and one over dark, the system's setting picking the
 // variant, each with its own set for more contrast. It changes only the neutrals, glass and shading.
 export const DUSK = { light: 'dusk-light', dark: 'dusk-dark', 'light-contrast': 'dusk-light-contrast', 'dark-contrast': 'dusk-dark-contrast' };
-const NEUTRALS = ['bg', 'surface', 'surface-2', 'text-primary', 'text-contrast-low', 'text-contrast-medium', 'text-contrast-high'];
+const NEUTRALS = ['bg', 'surface', 'text-primary', 'text-contrast-low', 'text-contrast-medium', 'text-contrast-high'];
 // Every resolved theme of rekta.tokens.json: the theme it starts from and the sets laid over it, in order; the pair each
 // named accent takes there (its text contrast is that pair's, TEXT); under a black ground, the theme it lies over.
 const THEMES = {
@@ -442,43 +442,174 @@ export function buildTokensJson(tokens, version) {
     }])),
   };
 }
-// Every token that carries $deprecated, by name, with what it says to read instead.
+// Every token that carries $deprecated, by name, with what it says to read instead. A colour or a density's token
+// carries it in light and comfortable, under the name every theme and density shares.
 export function deprecatedTokens(tokens) {
-  const out = new Map();
-  for (const g of ['typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'window', 'breakpoint']) walk(tokens[g], [g], (p, t) => { if (t.$deprecated) out.set(tokenName(p), t.$deprecated); });
+  const out = new Map(), add = (p, t) => { if (t.$deprecated) out.set(tokenName(p), t.$deprecated); };
+  for (const g of ['typography', 'spacing', 'radius', 'size', 'motion', 'timing', 'layer', 'window', 'breakpoint']) walk(tokens[g], [g], add);
+  walk(tokens.color.light, ['color', 'light'], add);
+  walk(tokens.density.comfortable, ['density', 'comfortable'], add);
   return out;
 }
 
-// The type scale (docs/typography.md): these sizes and weights and no others. One that left stays for one release as a
-// deprecated alias of one that stayed; an inactive title's size is its active size × typography.scale.pivot.
+// The type scale (docs/typography.md): these sizes and weights and no others.
 const TYPE_SIZES = ['meta', 'small', 'body', 'sub', 'lead', 'title', 'nav', 'hero', 'display'];
 const TYPE_WEIGHTS = ['light', 'regular', 'medium', 'semibold'];
+// A name that left stays for one release as a deprecated alias of exactly the one that took its place.
+const TYPE_LEFT = {
+  size: { xxs: 'meta', xs: 'small', s: 'body', m: 'sub', l: 'lead', xl: 'lead', group: 'lead', xxl: 'title', 'pivot-active': 'title', 'nav-active': 'nav' },
+  weight: { bold: 'semibold' },
+};
+// An inactive title's size that left is its active size × typography.scale.pivot.
+const TYPE_INACTIVE = { 'pivot-inactive': 'title', 'nav-inactive': 'nav' };
 const TYPE_MIN = 12;   // px: nothing is set smaller
-export function typeScale(tokens) {
-  const problems = [], ty = tokens.typography;
-  const names = (node) => Object.keys(node).filter((k) => !k.startsWith('$'));
-  for (const [kind, want] of [['size', TYPE_SIZES], ['weight', TYPE_WEIGHTS]]) {
-    const live = names(ty[kind]).filter((k) => !ty[kind][k].$deprecated);
-    if (live.join(' ') !== want.join(' ')) problems.push(`typography.${kind} is ${live.join(', ')}; the scale is ${want.join(', ')} (docs/typography.md): a ${kind} that left carries $deprecated`);
-    for (const k of names(ty[kind]).filter((n) => ty[kind][n].$deprecated)) {
-      const v = ty[kind][k].$value, to = typeof v === 'string' ? (/^\{typography\.(\w+)\.([\w-]+)\}$/.exec(v) || []) : [];
-      const twin = { 'pivot-inactive': 'title', 'nav-inactive': 'nav' }[k];
-      if (kind === 'size' && twin && typeof v !== 'string') {
-        const a = ty.size[twin].$value, s = ty.scale.pivot.$value, near = (x, y) => Math.abs(x - y) < 1e-9;
-        if (!near(v.min.value, a.min.value * s) || !near(v.max.value, a.max.value * s) || !near(v.viewport, a.viewport * s)) problems.push(`typography.size.${k} is not typography.size.${twin} × typography.scale.pivot (min, max and viewport)`);
-      } else if (to[1] !== kind || !want.includes(to[2])) problems.push(`typography.${kind}.${k} is deprecated, so it is an alias of a ${kind} of the scale, not ${JSON.stringify(v)}`);
-    }
-  }
-  // hero and display are derived, not chosen: twice title and twice nav at every width.
-  for (const [big, base] of [['hero', 'title'], ['display', 'nav']]) {
-    const d = ty.size[big]?.$value, n = ty.size[base]?.$value;
-    if (!d || !n || d.min.value !== 2 * n.min.value || d.max.value !== 2 * n.max.value || Math.abs(d.viewport - 2 * n.viewport) > 1e-9) problems.push(`typography.size.${big} is not twice typography.size.${base} (min, max and viewport)`);
-  }
-  for (const k of names(ty.size)) {
-    const v = ty.size[k].$value, px = typeof v === 'string' ? TYPE_MIN : v.min ? v.min.value : v.value;
-    if (px < TYPE_MIN) problems.push(`typography.size.${k} is ${px}px: no size is under ${TYPE_MIN}px`);
+const tokenKeys = (node) => Object.keys(node).filter((k) => !k.startsWith('$'));
+const near = (x, y) => Math.abs(x - y) < 1e-9;
+const fluidTimes = (v, base, k) => near(v.min.value, base.min.value * k) && near(v.max.value, base.max.value * k) && near(v.viewport, base.viewport * k);
+
+function liveNames(ty, kind, want) {
+  const live = tokenKeys(ty[kind]).filter((k) => !ty[kind][k].$deprecated);
+  return live.join(' ') === want.join(' ') ? [] : [`typography.${kind} is ${live.join(', ')}; the scale is ${want.join(', ')} (docs/typography.md): a ${kind} that left carries $deprecated`];
+}
+function leftAliases(ty, kind) {
+  const problems = [], table = { ...TYPE_LEFT[kind], ...(kind === 'size' ? TYPE_INACTIVE : {}) };
+  const gone = tokenKeys(ty[kind]).filter((k) => ty[kind][k].$deprecated);
+  for (const k of gone) if (!(k in table)) problems.push(`typography.${kind}.${k} is deprecated, but scripts/build.mjs (TYPE_LEFT) does not say what took its place`);
+  for (const [k, to] of Object.entries(TYPE_LEFT[kind])) {
+    const v = ty[kind][k]?.$value, want = `{typography.${kind}.${to}}`;
+    if (!ty[kind][k]?.$deprecated) problems.push(`typography.${kind}.${k} left the scale: it stays for one release, deprecated`);
+    else if (v !== want) problems.push(`typography.${kind}.${k} is deprecated, so it is the alias ${want}, not ${JSON.stringify(v)}`);
   }
   return problems;
+}
+function inactiveSizes(ty) {
+  const problems = [];
+  for (const [k, active] of Object.entries(TYPE_INACTIVE)) {
+    const v = ty.size[k]?.$value;
+    if (!v || !fluidTimes(v, ty.size[active].$value, ty.scale.pivot.$value)) problems.push(`typography.size.${k} is not typography.size.${active} × typography.scale.pivot (min, max and viewport)`);
+  }
+  return problems;
+}
+// hero and display are derived, not chosen: twice title and twice nav at every width.
+function derivedSizes(ty) {
+  return [['hero', 'title'], ['display', 'nav']].filter(([big, base]) => !ty.size[big] || !ty.size[base] || !fluidTimes(ty.size[big].$value, ty.size[base].$value, 2))
+    .map(([big, base]) => `typography.size.${big} is not twice typography.size.${base} (min, max and viewport)`);
+}
+function sizeFloor(ty) {
+  const px = (v) => (typeof v === 'string' ? TYPE_MIN : v.min ? v.min.value : v.value);
+  return tokenKeys(ty.size).filter((k) => px(ty.size[k].$value) < TYPE_MIN).map((k) => `typography.size.${k} is ${px(ty.size[k].$value)}px: no size is under ${TYPE_MIN}px`);
+}
+export function typeScale(tokens) {
+  const ty = tokens.typography;
+  return [...liveNames(ty, 'size', TYPE_SIZES), ...liveNames(ty, 'weight', TYPE_WEIGHTS), ...leftAliases(ty, 'size'), ...leftAliases(ty, 'weight'),
+    ...inactiveSizes(ty), ...derivedSizes(ty), ...sizeFloor(ty)];
+}
+
+// The stylesheet sets no size or weight of its own: a font-size reads a size token (the pivot scales the active one,
+// itself a size token), a weight a weight token, and the shorthand only inherits. The one literal is the field's floor
+// against a phone's zoom, above the smallest size.
+const TYPE_RULES = [
+  ['font-size', (v) => /^var\(--rk-font-size-[\w-]+\)$/.test(v) || ['var(--_rk-active)', 'calc(var(--_rk-active) * var(--rk-pivot-scale))', 'max(16px, 1rem)'].includes(v), 'a size is a typography.size token'],
+  ['--_rk-active', (v) => /^var\(--rk-font-size-[\w-]+\)$/.test(v), 'the active title\'s size is a typography.size token'],
+  ['font-weight', (v) => /^var\(--rk-font-weight-[\w-]+\)$/.test(v) || v === 'inherit', 'a weight is a typography.weight token'],
+  ['font', (v) => v === 'inherit', 'the shorthand only inherits: size and weight come from their tokens'],
+];
+// Every declaration of a stylesheet as [selector, property, value, blocks], comments left out. The selector is the
+// innermost block's, and blocks names every block around it from the outside in, so a rule inside @media or @container
+// keeps its condition, and a declaration beside a nested block is still read.
+export function* declarations(css) {
+  const open = [];
+  for (const [, text, brace] of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]*)([{}])/g)) {
+    const parts = text.split(';'), head = brace === '{' ? parts.pop().trim().replace(/\s+/g, ' ') : undefined;
+    for (const m of parts.map((d) => /^\s*([\w-]+)\s*:([\s\S]*)$/.exec(d)).filter(Boolean)) yield [open.at(-1) ?? '', m[1], m[2].trim(), [...open]];
+    if (head === undefined) open.pop(); else open.push(head);
+  }
+}
+export function stylesheetType(css) {
+  const rules = new Map(TYPE_RULES.map(([prop, fine, why]) => [prop, { fine, why }]));
+  return [...declarations(css)].filter(([, prop, v]) => rules.has(prop) && !rules.get(prop).fine(v))
+    .map(([, prop, v]) => `rekta.css sets ${prop}: ${v}: ${rules.get(prop).why}`);
+}
+
+// The colour roles (docs/colour.md): these 26 in light and dark, and no other. A role that left stays for one release
+// there as a deprecated alias of a role of its own theme; no set laid over a theme gives it a value.
+const ROLES = ['bg', 'surface', 'text-primary', 'text-contrast-low', 'text-contrast-medium', 'text-contrast-high', 'accent', 'on-accent',
+  ...['info', 'success', 'warning', 'error'].flatMap((s) => [`status-${s}-full`, `status-${s}-tile`]),
+  'content-teal', 'content-steel', 'content-violet', 'content-plum', 'content-rose', 'focus', 'hover', 'disabled', 'shading', 'glass'];
+function rolesOf(tokens, set) {
+  const live = [], gone = [];
+  walk(tokens.color[set], ['color', set], (p, t) => (t.$deprecated ? gone : live).push({ name: tokenName(p), value: t.$value }));
+  return { live, gone };
+}
+function aliasOfOwnRole(set, value) {
+  const to = /^\{color\.([\w-]+)\.([\w.-]+)\}$/.exec(value);
+  return !!to && to[1] === set && ROLES.includes(tokenName(['color', set, ...to[2].split('.')]));
+}
+function setRoles(tokens, set) {
+  const { live, gone } = rolesOf(tokens, set), names = new Set(live.map((r) => r.name)), base = ['light', 'dark'].includes(set);
+  return [
+    ...live.filter((r) => !ROLES.includes(r.name)).map((r) => `color.${set} sets ${r.name}, which is not one of the ${ROLES.length} roles (docs/colour.md): a role that left carries $deprecated in light and dark only`),
+    ...(base ? ROLES.filter((n) => !names.has(n)).map((n) => `color.${set} lacks the role ${n}`) : []),
+    ...(!base && gone.length ? [`color.${set} sets ${gone.map((r) => r.name).join(', ')}, which left the roles: only light and dark keep it, as an alias`] : []),
+    ...gone.filter((r) => !aliasOfOwnRole(set, r.value)).map((r) => `color.${set}.${r.name} is deprecated, so it is an alias of a role of color.${set}, not ${JSON.stringify(r.value)}`),
+  ];
+}
+export function colourRoles(tokens) {
+  return Object.keys(tokens.color).filter((k) => !k.startsWith('$')).flatMap((set) => setRoles(tokens, set));
+}
+// One radius (docs/tiles.md): radius.tile, 0 to 2px, for tiles; everything else is square and needs no token. A radius
+// that left stays for one release at 0.
+const RADII = ['tile'];
+export function radii(tokens) {
+  const problems = [], keys = tokenKeys(tokens.radius), live = keys.filter((k) => !tokens.radius[k].$deprecated);
+  if (live.join(' ') !== RADII.join(' ')) problems.push(`radius is ${live.join(', ')}; Rekta has one radius, ${RADII.join(', ')} (docs/tiles.md): a radius that left carries $deprecated`);
+  const px = (k) => tokens.radius[k].$value.value;
+  if (tokens.radius.tile && !(px('tile') >= 0 && px('tile') <= 2)) problems.push(`radius.tile is ${px('tile')}px: a tile is eased by 0 to 2px`);
+  for (const k of keys.filter((n) => tokens.radius[n].$deprecated)) if (px(k) !== 0) problems.push(`radius.${k} left the radii, so it is 0 for its last release, not ${px(k)}px`);
+  return problems;
+}
+// Two heights, by pointer (docs/layout.md): a density holds the control height and the button's padding; a row is a
+// control's height, so row-height stays one release as its alias.
+const DENSITY = ['control-height', 'control-padding'];
+export function densities(tokens) {
+  const problems = [];
+  for (const d of ['comfortable', 'compact']) {
+    const n = tokens.density[d], keys = tokenKeys(n), live = keys.filter((k) => !n[k].$deprecated);
+    if (live.join(' ') !== DENSITY.join(' ')) problems.push(`density.${d} is ${live.join(', ')}; a density is ${DENSITY.join(', ')} (docs/layout.md): a token that left carries $deprecated`);
+    for (const k of keys.filter((x) => n[x].$deprecated)) if (n[k].$value !== `{density.${d}.control-height}`) problems.push(`density.${d}.${k} is deprecated, so it is the alias {density.${d}.control-height}, not ${JSON.stringify(n[k].$value)}`);
+  }
+  return problems;
+}
+// Lines only where they structure data (docs/layout.md): a hairline (1px text-contrast-low on an edge) parts a table's
+// rows and head, a list's rows and a menu's groups, and nothing else; space and type part the rest. Corners are square
+// but a tile's (radius.tile) and a round mark's (50%).
+const HAIRLINES = ['.rk-rows > li { border-top }', '.rk-rows > li:last-child { border-bottom }', '.rk-virtual { border-top }', '.rk-virtual-row { border-bottom }',
+  '.rk-table thead th { border-bottom }', '.rk-table tbody tr { border-top }', '.rk-table tbody tr:last-child { border-bottom }', '@container rk (max-width: 759.98px) { .rk-table thead tr { border-bottom }',
+  '.rk-menu-sep { border-top }'];
+// The colour is read by more than lines, so every read of it in any property is held, not only a border's: these are
+// the reads that draw no edge (a track, a meter, a scrollbar, a chart's grid, a row picture's frame).
+const NOT_LINES = [':root { scrollbar-color }', '[data-rk-wide]:not(.rk-pivot) { scrollbar-color }', '@container rk-facets (min-width: var(--rk-pivot-wide)) { .rk-facets > :not([data-rk-wide], [data-rk-narrow]) { scrollbar-color }',
+  '.rk-virtual { scrollbar-color }', '@container rk (min-width: 760px) { @media (min-height: 481px) { .rk-panorama { scrollbar-color }', '.rk-range::-webkit-slider-runnable-track { background }', '.rk-range::-moz-range-track { background }',
+  ".rk-range:is(:disabled, [aria-disabled='true'])::-webkit-slider-runnable-track { background }", '.rk-meter { background }', '.rk-chart-grid line { stroke }', '.rk-row-pic { outline }'];
+// The one conditional line: where glass is the ground (more contrast, less transparency, the black ground), the app
+// bar keeps a hairline on its edge toward the page; on glass it has none. Each state is asked for by the system and by
+// the root's switch.
+const APPBAR_EDGE = ["@media (prefers-contrast: more) { :root:not([data-contrast='normal']) .rk-appbar { box-shadow }", ":root[data-contrast='more'] .rk-appbar { box-shadow }",
+  "@media (prefers-reduced-transparency: reduce) { :root:not([data-transparency='normal']) .rk-appbar { box-shadow }", ":root[data-transparency='reduce'] .rk-appbar { box-shadow }",
+  "@media (prefers-color-scheme: dark) { :root[data-ground='black']:not([data-theme='light']) .rk-appbar { box-shadow }", ":root[data-ground='black'][data-theme='dark'] .rk-appbar { box-shadow }"];
+function contrastLowReads(css) {
+  return [...declarations(css)].filter(([, , v]) => v.includes('var(--rk-text-contrast-low)')).map(([, prop, , blocks]) => `${blocks.join(' { ')} { ${prop} }`);
+}
+function roundings(css) {
+  return [...declarations(css)].filter(([, prop, v]) => /^border(?:-[a-z]+)*-radius$/.test(prop) && !['0', '50%', 'var(--rk-radius-tile)'].includes(v))
+    .map(([sel, prop, v]) => `rekta.css rounds ${sel} by ${prop}: ${v}: corners are square, a tile's radius.tile, a round mark's 50%`);
+}
+export function stylesheetSurfaces(css) {
+  const reads = contrastLowReads(css);
+  return [...roundings(css),
+    ...reads.filter((r) => ![...HAIRLINES, ...APPBAR_EDGE, ...NOT_LINES].includes(r)).map((r) => `rekta.css reads text-contrast-low at ${r}: lines only where they structure data (docs/layout.md), the ${HAIRLINES.length} HAIRLINES and the app bar's edge where glass is the ground (APPBAR_EDGE) in scripts/build.mjs; a read that draws no edge belongs in NOT_LINES`),
+    ...HAIRLINES.filter((h) => !reads.includes(h)).map((h) => `rekta.css draws no hairline at ${h}: a table's, a list's and a menu's rows keep theirs`),
+    ...APPBAR_EDGE.filter((h) => !reads.includes(h)).map((h) => `rekta.css draws no hairline at ${h}: where glass is the ground, the app bar keeps its edge`)];
 }
 
 // What of Rekta's own reads a deprecated token: files is { path: text }. A product may read one for a release; Rekta's
@@ -652,6 +783,9 @@ export function fixedTableProblems(doc, list) {
 }
 
 function check(tokens) {
+  // A theme without a role cannot be resolved: name the role before anything resolves it.
+  const roles = colourRoles(tokens);
+  if (roles.length) return roles;
   const problems = [];
   const t = buildTokensJson(tokens, 'check');
   problems.push(...groupsMissingFromOutputs(tokens, buildTokensCss(tokens), t));
@@ -708,11 +842,7 @@ function check(tokens) {
     need('on-accent', 'accent', text, 'text');
     // The plain toast is ink with ground-coloured words; a neutral tag's square in it takes the words' colour (rekta.css).
     need('bg', 'text-primary', text, 'a tag\'s word and neutral square in an ink toast');
-    for (const s of STATUS) {
-      need('text-primary', `status-${s}-tile`, text, 'tile text');
-      need('text-primary', `status-${s}-soft`, text, 'soft label');
-      need(`status-${s}-full`, `status-${s}-soft`, 3, 'mark on its soft tint');
-    }
+    for (const s of STATUS) need('text-primary', `status-${s}-tile`, text, 'tile text');
     // On black, a surface and a hairline stand off the ground at least as far as on the dark ground (docs/colour.md).
     if (THEMES[theme].over) {
       const d = t.themes[THEMES[theme].over];
@@ -818,17 +948,12 @@ function check(tokens) {
   for (const m of css.matchAll(/var\(--rk-([\w-]+)/g)) {
     if (!defined.has(m[1]) && !HOOKS.has(m[1])) problems.push(`rekta.css reads --rk-${m[1]}, which is neither a token nor a public hook`);
   }
-  problems.push(...typeScale(tokens));
+  problems.push(...typeScale(tokens), ...radii(tokens), ...densities(tokens), ...stylesheetSurfaces(css));
   {
-    const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html'];
+    const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html', 'scripts/build-site.mjs'];
     problems.push(...deprecatedReads(tokens, Object.fromEntries(own.map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
   }
-  // The stylesheet sets no size of its own: a font-size reads a size token (the pivot scales one), and the one literal
-  // is the field's floor against a phone's zoom, above the smallest size.
-  for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/font-size\s*:\s*([^;}]+)/g)) {
-    const v = m[1].trim();
-    if (!/^var\(--rk-font-size-[\w-]+\)$/.test(v) && !['var(--_rk-active)', 'calc(var(--_rk-active) * var(--rk-pivot-scale))', 'max(16px, 1rem)'].includes(v)) problems.push(`rekta.css sets font-size: ${v}: a size is a typography.size token`);
-  }
+  problems.push(...stylesheetType(css));
   // Every curve is a token: a CSS keyword curve (ease, ease-in, ease-out, ease-in-out) has no value a native
   // implementation could read.
   for (const m of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/[\s:,](ease(?:-in-out|-in|-out)?)(?=[\s;,)])/g)) problems.push(`rekta.css uses the keyword curve ${m[1]}: read a --rk-ease-* token`);
@@ -1223,6 +1348,25 @@ function foreignReasonsSelfTest() {
   return problems;
 }
 
+// The role check, checked: a base theme without a role gets the sentence naming it, not a failure to resolve the theme.
+function rolesSelfTest(tokens) {
+  const without = structuredClone(tokens);
+  delete without.color.dark.glass;
+  try {
+    const got = check(without);
+    return got.includes('color.dark lacks the role glass') ? [] : [`check() of the tokens without color.dark.glass does not say "color.dark lacks the role glass": ${got.join(' | ') || 'none'}`];
+  } catch (e) { return [`check() of the tokens without color.dark.glass fails with "${e.message}" instead of naming the role`]; }
+}
+// The surface check, checked: a line drawn by a shadow, an outline or a fill, and a corner rounded by a longhand, each
+// planted in a copy of the stylesheet, is reported once.
+function surfacesSelfTest(css) {
+  const planted = ['.rk-sheet { box-shadow: 0 1px 0 var(--rk-text-contrast-low) }', '@media (min-width: 1px) { .rk-sec + .rk-sec { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) } }',
+    '.rk-appbar { outline: 1px solid var(--rk-text-contrast-low) }', '.rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) }',
+    "@media (prefers-contrast: more) { .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) } }", '.rk-split-handle::before { background: var(--rk-text-contrast-low) }', '.rk-sheet { border-bottom-left-radius: 8px }'];
+  const before = stylesheetSurfaces(css).length;
+  return planted.filter((p) => stylesheetSurfaces(`${css}\n${p}`).length !== before + 1).map((p) => `stylesheetSurfaces does not report ${p} planted in rekta.css`);
+}
+
 // A heading's anchor as a page of headings links to it: lower case, punctuation dropped, spaces to hyphens; a second
 // heading of the same words takes -1, a third -2.
 function headingAnchors(text) {
@@ -1253,12 +1397,17 @@ export function brokenAnchors(files) {
 }
 
 export function checkAll() {
-  const tokens = loadTokens(), problems = check(tokens), icons = loadIcons();
+  const tokens = loadTokens(), roles = colourRoles(tokens);
+  // The checks after check() resolve the themes too.
+  if (roles.length) return roles;
+  const problems = check(tokens), icons = loadIcons();
+  problems.push(...rolesSelfTest(tokens), ...surfacesSelfTest(readFileSync(join(root, 'src', 'css', 'rekta.css'), 'utf8')));
   try {
     const texts = sourceTexts();
     for (const known of ['README.md', 'docs/principles.md', 'src/css/rekta.css']) if (texts[known] === undefined) problems.push(`the own-reasons check does not read ${known}: git ls-files lists ${Object.keys(texts).length} files`);
     problems.push(...foreignReasons(texts), ...foreignReasonsSelfTest());
     const pages = Object.fromEntries(Object.entries(texts).filter(([f]) => f === 'README.md' || /^docs\/[^/]+\.md$/.test(f)));
+    for (const known of ['README.md', 'docs/principles.md', 'docs/typography.md', 'docs/layout.md']) if (pages[known] === undefined) problems.push(`the link check does not read ${known}: it reads ${Object.keys(pages).length} pages`);
     problems.push(...brokenAnchors(pages));
     const gone = brokenAnchors({ 'docs/a.md': '# One\n[x](b.md#two-words) [y](#one) [z](b.md#gone)\n[w](c.md#one)', 'docs/b.md': '## Two words\n## Two words' });
     if (gone.length !== 2 || !gone[0].startsWith('docs/a.md:2 links to b.md#gone') || !gone[1].startsWith('docs/a.md:3 links to c.md')) problems.push(`brokenAnchors does not find exactly the two planted links: ${gone.join(' | ') || 'none'}`);
@@ -1351,7 +1500,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (process.argv.includes('--check')) {
     const problems = checkAll();
     if (problems.length) { console.error(problems.map((p) => `✗ ${p}`).join('\n')); process.exit(1); }
-    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every length in rekta.css a fixed measure with its rule or a token written out, every icon on the grid, one version everywhere, every rule with its own reason (no other design system named outside README.md, NOTICE, CHANGELOG.md and scripts/build.mjs), every link to a heading in README.md and docs/ resolves');
+    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every length in rekta.css a fixed measure with its rule or a token written out, the type scale, the 26 colour roles, one radius, one height for controls and rows, hairlines only where they structure data, every icon on the grid, one version everywhere, every rule with its own reason (no other design system named outside README.md, NOTICE, CHANGELOG.md and scripts/build.mjs), every link to a heading in README.md and docs/ resolves');
     // A note that holds in several themes alike (dusk shares its statuses with light and dark) is said once.
     const once = new Map();
     for (const n of notes) { const [, theme, what] = /^([\w-]+): (.*)$/.exec(n) || [, '', n]; once.set(what, [...(once.get(what) || []), theme].filter(Boolean)); }

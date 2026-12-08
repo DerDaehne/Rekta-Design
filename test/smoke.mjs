@@ -119,10 +119,10 @@ for (const [w, h, scheme] of [[1440, 900, 'light'], [1440, 900, 'dark'], [390, 8
     host.className = 'rk';
     host.innerHTML = ['bg', 'surface'].map((g) => `<div style="background:var(--rk-${g})"><span class="rk-meta">m</span><span class="rk-facts">f</span><span class="rk-hint">h</span><span style="color:var(--rk-text-contrast-medium)">p</span><span class="rk-tag">t</span></div>`).join('')
       + ['info', 'success', 'warning', 'error'].map((st) => `<div class="rk-tile" data-status="${st}"><span class="rk-tile-word">w</span><span class="rk-meta">m</span></div>`).join('')
-      + '<div class="rk-tag rk-tag--soft" data-status="error">soft</div><button class="rk-btn rk-btn--primary">ok</button><button class="rk-btn" data-status="error">delete</button>';
+      + '<p>the import <span class="rk-tag" data-status="error">failed</span></p><button class="rk-btn rk-btn--primary">ok</button><button class="rk-btn" data-status="error">delete</button>';
     document.body.append(host);
     let low = { r: 99, what: '' };
-    for (const el of host.querySelectorAll('span, .rk-tag--soft, .rk-btn')) {
+    for (const el of host.querySelectorAll('span, .rk-btn')) {
       let fill = el; while (fill && rgba(getComputedStyle(fill).backgroundColor)[3] === 0) fill = fill.parentElement;
       const bgc = fill ? getComputedStyle(fill).backgroundColor : 'rgb(255,255,255)', r = ratio(getComputedStyle(el).color, bgc);
       if (r < low.r) low = { r, what: `${el.className || el.textContent} on ${fill ? fill.className || fill.getAttribute('style') : 'body'}` };
@@ -611,7 +611,8 @@ const fp = await p.evaluate(async () => {
 });
 ok(fp[900].before.split(',').length === 1 && !fp[900].wide && fp[900].after === fp[900].before, 'in a narrow container the first paint and pivot() both show one facet', JSON.stringify(fp[900]));
 ok(fp[1400].before.split(',').length === 3 && fp[1400].wide && fp[1400].after === fp[1400].before, 'in a wide container the first paint lays the facets out where pivot() does', JSON.stringify(fp[1400]));
-// Geometry the docs fix: inactive pivot titles stand on the active one's baseline; a sparkline's line is 2px at any
+// Geometry the docs fix: inactive pivot titles stand on the active one's baseline, drawn at the active size × the pivot
+// scale (typography.scale.pivot); a sparkline's line is 2px at any
 // tile width; a status region spaces its kicker, figures and actions.
 const geo = await p.evaluate(async () => {
   const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -621,7 +622,7 @@ const geo = await p.evaluate(async () => {
     + '<div class="rk-tiles" style="width:600px">' + ['', 'rk-w2'].map((w) => `<div class="rk-tile ${w}"><span class="rk-stat"><b>1</b><span>x</span></span><svg class="rk-spark rk-spark--static" viewBox="0 0 200 28"><polyline points="1,14 199,14"/></svg></div>`).join('') + '</div>'
     + '<section class="rk-region rk-status-region" aria-label="job"><p class="rk-kicker">nightly build</p><div class="rk-figures"><span class="rk-stat"><b>412</b><span>tests run</span></span></div><p class="rk-actions"><button class="rk-btn">pause</button></p></section>';
   document.querySelector('.rk').append(host);
-  const pv = Rekta.pivot(host.querySelector('.rk-pivot')); await frames(); await frames();
+  const pv = Rekta.pivot(host.querySelector('.rk-pivot')); await frames(); await Promise.all(host.getAnimations({ subtree: true }).map((a) => a.finished));
   const feet = [...host.querySelectorAll('[role=tab]')].map((t) => { const m = document.createElement('span'); m.style.cssText = 'display:inline-block;width:0;height:0'; t.append(m); const b = m.getBoundingClientRect().bottom; m.remove(); return b; });
   const strokes = [...host.querySelectorAll('.rk-spark')].map((svg) => {
     const l = svg.querySelector('polyline'), k = svg.getScreenCTM().a, pt = svg.createSVGPoint(); pt.x = 100; let half = 0;
@@ -629,12 +630,14 @@ const geo = await p.evaluate(async () => {
     return { width: Math.round(svg.getBoundingClientRect().width), stroke: +(2 * half).toFixed(2) };
   });
   const region = host.querySelector('.rk-status-region'), mt = (s) => parseFloat(getComputedStyle(region.querySelector(s)).marginTop);
-  const out = { feet, scaled: host.querySelector('#gt-all').getBoundingClientRect().height < host.querySelector('#gt-questions').getBoundingClientRect().height, strokes,
+  const h = (id) => host.querySelector(id).getBoundingClientRect().height;
+  const out = { feet, ratio: h('#gt-all') / h('#gt-questions'), scale: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-pivot-scale')), strokes,
     region: { figures: mt('.rk-figures'), actions: mt('.rk-actions'), s: Rekta.tokens.px('--rk-space-s'), m: Rekta.tokens.px('--rk-space-m') } };
   pv.destroy(); host.remove();
   return out;
 });
-ok(geo.scaled && Math.max(...geo.feet) - Math.min(...geo.feet) <= 0.5, 'inactive pivot titles scale about the baseline: one baseline for all', JSON.stringify(geo.feet));
+ok(Math.max(...geo.feet) - Math.min(...geo.feet) <= 0.5, 'inactive pivot titles scale about the baseline: one baseline for all', JSON.stringify(geo.feet));
+ok(geo.scale > 0 && geo.scale < 1 && Math.abs(geo.ratio - geo.scale) < 0.01, 'an inactive pivot title is drawn at the active one\'s size × typography.scale.pivot', JSON.stringify(geo));
 ok(geo.strokes[1].width > geo.strokes[0].width * 1.8 && geo.strokes.every((s) => Math.abs(s.stroke - 2) <= 0.2), 'a sparkline\'s line is 2px on a 1 × 1 and a 2 × 1 tile', JSON.stringify(geo.strokes));
 ok(geo.region.figures === geo.region.s && geo.region.actions === geo.region.m, 'a status region: space-s from kicker to figures, space-m to the actions', JSON.stringify(geo.region));
 // Data that renders after the navigation: restore() waits for the boxes to appear and grow; a user scroll first wins.
@@ -1366,7 +1369,7 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   ok(lv3.chosen === 't-m-office' && !lv3.open && lv3.level && lv3.focus === 't-menu-btn', 'a choice in the level closes every level, focus back to the control', JSON.stringify(lv3));
   await p.evaluate(() => { window.tMenu.destroy(); document.querySelector('#t-menu').remove(); });
 
-  // A place called up turns at half the pace; the display step is twice nav-active, light, tabular.
+  // A place called up turns at half the pace; the display step is twice nav, light, tabular.
   const called = await p.evaluate(async () => {
     const make = (name) => { const m = document.createElement('main'); m.className = 'rk-place'; m.dataset.rkPlace = name; m.style.cssText = 'position:fixed;inset:0;background:var(--rk-bg);z-index:5'; m.innerHTML = '<h1 class="rk-title">A place</h1><div class="rk-tiles"><a class="rk-tile" href="#">one</a><a class="rk-tile" href="#">two</a></div>'; document.body.append(m); return m; };
     // The pace is read from the durations the turn gives its parts, which a busy runner does not stretch; a wall-clock
@@ -1742,6 +1745,19 @@ ok(pb.pal <= pb.bar + 1, 'the palette rises from the app bar', JSON.stringify(pb
 await p.keyboard.type('release'); await p.waitForTimeout(150);
 const activeOpt = () => p.evaluate(() => { const id = document.activeElement.getAttribute('aria-activedescendant'); return id ? document.getElementById(id).textContent : null; });
 ok((await activeOpt()) === 'Release notes', 'typing filters', await activeOpt());
+// One thing looks focused: the active option while there is one, else the field, its ring inside its own edge.
+const paletteRings = () => p.evaluate(() => {
+  const pal = document.querySelector('#palette'), field = pal.querySelector('input');
+  const ringed = (el) => { const cs = getComputedStyle(el); return cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && cs.outlineColor !== 'rgba(0, 0, 0, 0)'; };
+  const f = field.getBoundingClientRect(), box = pal.getBoundingClientRect(), cs = getComputedStyle(field);
+  return { rings: [field, ...pal.querySelectorAll('[role=option]')].filter(ringed).map((el) => (el === field ? 'field' : 'option')),
+    inside: parseFloat(cs.outlineOffset) <= -parseFloat(cs.outlineWidth) && f.left >= box.left && f.right <= box.right && f.top >= box.top };
+});
+const withOption = await paletteRings();
+ok(withOption.rings.join() === 'option', 'with an option active only the option looks focused, not the field', JSON.stringify(withOption));
+await p.keyboard.press('Escape'); await p.keyboard.type('qqzzxxnothing'); await p.waitForTimeout(150);
+const noMatch = await paletteRings();
+ok(noMatch.rings.join() === 'field' && noMatch.inside, 'with no match the field shows its ring, inside its edge within the palette', JSON.stringify(noMatch));
 await p.keyboard.press('Escape');
 ok((await p.inputValue('#palette input')) === '' && await isOpen(p, '#palette'), 'Escape clears first');
 await p.keyboard.type('--rk-accent'); await p.waitForTimeout(150);
@@ -2259,6 +2275,9 @@ ok(await visible(p, 'tokens'), 'Escape ends the selection before it goes back');
 await p.click('#tok-group'); await p.waitForTimeout(200); await p.click('#tok-group-menu [data-v=motion]'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 ok((await p.evaluate(() => location.hash)).includes('group=motion') && (await p.evaluate(() => [...document.querySelectorAll('#tok-body tr')].every((r) => r.hidden || r.dataset.group === 'motion'))), 'filters keep motion tokens, in the address', await p.evaluate(() => location.hash));
 await p.click('#tok-clear'); await p.waitForTimeout(200);
+await p.mouse.move(0, 0);
+const restDivider = await p.evaluate(() => getComputedStyle(document.querySelector('#tokens-split .rk-split-handle'), '::after').backgroundColor);
+ok(restDivider === 'rgba(0, 0, 0, 0)', 'at rest the divider draws nothing: the panes part by space', restDivider);
 const w0 = await p.evaluate(() => document.querySelector('#tokens-list').getBoundingClientRect().width);
 await p.focus('#tokens-split .rk-split-handle'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(100);
 ok(Math.round((await p.evaluate(() => document.querySelector('#tokens-list').getBoundingClientRect().width)) - w0) === 16, 'the divider moves with the keyboard');
@@ -2979,14 +2998,14 @@ const sy = await open();
   ok(lost.hiddenAll && lost.tag !== 'BODY' && !lost.inList && !lost.after, 'dismiss all by keyboard hides itself with the list, and focus goes to the control before the list, not to the page', JSON.stringify(lost));
   await sy.click('.rk-toast:not([data-rk-phase]) .rk-toast-act'); await sy.waitForTimeout(700);
   ok(await sy.evaluate(() => document.querySelectorAll('#centre > li').length === 5), 'undo of dismiss all brings the notifications back');
-  // A picture in a row (docs/collections.md): a square at the density's row height, cropped about its centre, square
+  // A picture in a row (docs/collections.md): a square at the density's control height, cropped about its centre, square
   // corners, the rows' hairline inside its edge, the words space-m after it and centred on it; the surface while it
   // loads and when it cannot be shown; hidden from assistive technology, the words name the row.
   const rowPic = (density) => sy.evaluate(async (d) => {
     document.documentElement.dataset.density = d;
     const probe = document.body.appendChild(document.createElement('i'));
     const col = (name) => { probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(name); return getComputedStyle(probe).color; };
-    const rowH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-row-height')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const rowH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-control-height')) * parseFloat(getComputedStyle(document.documentElement).fontSize);
     const [shown, gone] = document.querySelectorAll('#copied .rk-row-pic');
     if (!shown.complete) await new Promise((r) => shown.addEventListener('load', r, { once: true }));
     const box = (el) => el.getBoundingClientRect(), cs = (el) => getComputedStyle(el), p = box(shown), words = box(shown.nextElementSibling);
@@ -3004,7 +3023,7 @@ const sy = await open();
   }, density);
   for (const d of ['compact', 'comfortable']) {
     const r = await rowPic(d);
-    ok(Math.abs(r.w - r.rowH) < 0.5 && Math.abs(r.h - r.rowH) < 0.5 && r.fit === 'cover' && r.pos === '50% 50%' && r.radius === '0px', `a picture in a row, ${d}: a square at row-height, cropped about its centre, square corners`, JSON.stringify(r));
+    ok(Math.abs(r.w - r.rowH) < 0.5 && Math.abs(r.h - r.rowH) < 0.5 && r.fit === 'cover' && r.pos === '50% 50%' && r.radius === '0px', `a picture in a row, ${d}: a square at control-height, cropped about its centre, square corners`, JSON.stringify(r));
     ok(r.line === '1px solid -1px' && r.lineOk && r.ground, `a picture in a row, ${d}: the rows' hairline inside its edge, on the surface`, JSON.stringify(r));
     ok(r.gap === 16 && r.centred && r.edge === 0, `a picture in a row, ${d}: its words space-m after it, centred on it; a row without one starts at its edge`, JSON.stringify(r));
     ok(r.gone.blank && Math.abs(r.gone.w - r.rowH) < 0.5 && Math.abs(r.gone.h - r.rowH) < 0.5 && r.gone.ground && r.alt, `a picture in a row, ${d}: one that cannot be shown gets a transparent pixel from start() and keeps its square in the surface; none is named`, JSON.stringify(r));
@@ -3343,8 +3362,8 @@ ok(await r.evaluate(async () => {
 await r.close();
 
 // The type scale (typography.md): the showcase lists the nine sizes in order and none that left; one thing takes the
-// hero size, twice the title, light, in primary text, inside its section; no text of the section is under 12px. Light
-// and dark, a phone and a desktop.
+// hero size, twice the title, light, in primary text, inside its section. No text of the page is under 12px, and every
+// text has one of the four weights. Light and dark, a phone and a desktop.
 for (const [w, h] of [[1440, 900], [375, 812]]) for (const scheme of ['light', 'dark']) {
   const t = await open({ viewport: { width: w, height: h }, colorScheme: scheme });
   await t.evaluate(() => document.querySelector('#typography').scrollIntoView({ block: 'start', behavior: 'instant' }));
@@ -3355,19 +3374,24 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const scheme of ['light', '
     const hero = [...document.querySelectorAll('.rk-hero')], s = hero[0] && getComputedStyle(hero[0]);
     const probe = document.createElement('p'); probe.className = 'rk-title'; probe.textContent = 'x'; hero[0]?.after(probe);
     const title = px(probe); probe.remove();
-    const texts = [...sec.querySelectorAll('*')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+    const textOf = (scope) => [...scope.querySelectorAll('*')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
+    const texts = textOf(sec), all = textOf(document.body).filter((el) => !el.closest('script, style, template'));
+    const label = (el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : ''} "${el.textContent.trim().slice(0, 20)}"`;
+    const under = all.filter((el) => px(el) < 12).map((el) => `${label(el)} ${px(el)}px`);
+    const weights = all.filter((el) => !['300', '400', '500', '600'].includes(getComputedStyle(el).fontWeight)).map((el) => `${label(el)} ${getComputedStyle(el).fontWeight}`);
     const root = getComputedStyle(document.documentElement);
     return { rows, heroes: hero.length, hero: s && px(hero[0]), title, weight: s?.fontWeight, nums: s?.fontVariantNumeric, ink: s?.color,
       primary: (() => { const d = document.createElement('i'); d.style.color = 'var(--rk-text-primary)'; sec.append(d); const c = getComputedStyle(d).color; d.remove(); return c; })(),
       fits: hero[0] && hero[0].getBoundingClientRect().right <= sec.getBoundingClientRect().right + 0.5 && hero[0].scrollWidth <= hero[0].clientWidth + 1,
-      smallest: Math.min(...texts.map(px)), biggest: Math.max(...texts.filter((el) => !el.closest('.scale')).map(px)), theme: root.colorScheme };
+      under, weights, smallest: Math.min(...texts.map(px)), biggest: Math.max(...texts.filter((el) => !el.closest('.scale')).map(px)), theme: root.colorScheme };
   });
   const tag = `${w}px ${scheme}`, names = type.rows.map((r) => r.name).join(' ');
   ok(names === 'meta small body sub lead title nav hero display', `${tag}: the showcase lists the nine sizes of the scale, in order, and none that left`, names);
   ok(type.rows.every((r, i) => i === 0 || r.size > type.rows[i - 1].size), `${tag}: each size of the scale is larger than the one before`, JSON.stringify(type.rows.map((r) => r.size)));
   ok(type.heroes === 1 && Math.abs(type.hero - 2 * type.title) < 0.5 && type.weight === '300' && type.nums === 'tabular-nums' && type.ink === type.primary, `${tag}: one thing takes the hero size: twice the title, light, tabular figures, primary text`, JSON.stringify(type));
   ok(type.fits && Math.abs(type.biggest - type.hero) < 0.01, `${tag}: the hero fits its section and is the largest text beside the scale`, JSON.stringify(type));
-  ok(type.smallest >= 12, `${tag}: no text of the typography section is under 12px`, String(type.smallest));
+  ok(type.smallest >= 12 && type.under.length === 0, `${tag}: no text of the page is under 12px`, type.under.slice(0, 8).join(', ') || String(type.smallest));
+  ok(type.weights.length === 0, `${tag}: every text of the page has one of the four weights (300, 400, 500, 600)`, type.weights.slice(0, 8).join(', '));
   await (await t.$('#typography')).screenshot({ path: join(shots, `typography-${w}-${scheme}.png`) });
   await t.close();
 }
@@ -3439,6 +3463,68 @@ for (const scheme of ['light', 'dark']) {
   ok(tapped.said === 'step 3 · 2 s', 'touch: a tap on a segment shows its step', tapped.said);
   ok(tapped.narrowest >= tapped.target - 0.5, 'touch: every segment is at least the touch target wide', JSON.stringify(tapped));
   await p.close();
+}
+// Lines, corners and surfaces (layout.md, tiles.md, colour.md): a hairline parts only a table's, a list's and a menu's
+// rows; stacked sections stand space-xl apart with no line; nothing is rounded but a tile (and a radio's dot); a sheet
+// has no edge and square corners; the neutral banner is its surface alone; a tag in running text is its square and word;
+// the app bar has a hairline toward the page only where glass is the ground (more contrast and black here).
+// Light, dark, black and more contrast, a desktop and a phone.
+for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'dark', 'black', 'more']) {
+  const t = await open({ viewport: { width: w, height: h }, colorScheme: look === 'light' || look === 'more' ? 'light' : 'dark', ...(look === 'more' ? { contrast: 'more' } : {}) });
+  if (look === 'black') await t.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.ground = 'black'; });
+  const r = await t.evaluate(async () => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    const col = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
+    const low = col('--rk-text-contrast-low'), surface = col('--rk-surface'), xl = Rekta.tokens.px('--rk-space-xl');
+    probe.remove();
+    const label = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''}${el.id ? '#' + el.id : ''}`;
+    const sides = ['Top', 'Right', 'Bottom', 'Left'];
+    // A line in text-contrast-low may be a border, an outline, a shadow or a thin fill, on the element or its ::before or
+    // ::after; in a place not shown a side set by inset reads auto, so the side that has a length decides.
+    const lowLine = (cs) => sides.some((s) => cs[`border${s}Style`] !== 'none' && parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Color`] === low)
+      || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && cs.outlineColor === low) || cs.boxShadow.includes(low)
+      || (cs.backgroundColor === low && Math.min(...[cs.width, cs.height].map(parseFloat).filter(Number.isFinite)) <= 2);
+    const hairline = (el) => [null, '::before', '::after'].some((pe) => { const cs = getComputedStyle(el, pe); return (!pe || cs.content !== 'none') && lowLine(cs); });
+    // The showcase's own pictures of a device (.phone, .screen), its swatches and its icon list are not Rekta's components; a row
+    // picture's frame is the picture's edge, not a line between things.
+    const data = '.swatch, .token-swatches > span, .rk-row-pic, .rk-rows > li, .rk-virtual, .rk-virtual-row, .rk-table thead th, .rk-table tbody tr, .rk-table thead tr, .rk-menu-sep, .icon-gallery > li, .phone, .screen';
+    const all = [...document.querySelectorAll('body *')];
+    const lines = all.filter(hairline).filter((el) => !el.matches(data) && !el.matches('.rk-appbar')).map(label);
+    const appbar = document.querySelector('#bar'), appbarEdge = { shadow: getComputedStyle(appbar).boxShadow, line: hairline(appbar), low };
+    const rows = [...document.querySelectorAll('#lists .rk-rows > li')].filter((li) => li.getClientRects().length);
+    const rowLines = rows.length > 1 && rows.every((li) => getComputedStyle(li).borderTopColor === low && getComputedStyle(li).borderTopWidth === '1px');
+    const round = all.filter((el) => { const cs = getComputedStyle(el); return ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].some((c) => parseFloat(cs[`border${c}Radius`]) > 0); })
+      .filter((el) => !el.matches('.rk-tile, input[type=radio]')).map(label);
+    const tiles = [...document.querySelectorAll('.rk-tile')].filter((el) => el.getClientRects().length).map((el) => getComputedStyle(el).borderTopLeftRadius);
+    // Stacked sections (compact): the next one's title stands space-xl below the last line of the one before.
+    const secs = [...document.querySelectorAll('.rk-panorama > .rk-sec')].filter((s) => s.getClientRects().length);
+    const stacked = secs.length > 1 && secs[1].getBoundingClientRect().top >= secs[0].getBoundingClientRect().bottom - 1;
+    const gap = stacked ? parseFloat(getComputedStyle(secs[0]).paddingBottom) + parseFloat(getComputedStyle(secs[1]).paddingTop) : null;
+    const tags = [...document.querySelectorAll('p > .rk-tag[data-status]')].map((el) => getComputedStyle(el).backgroundColor);
+    const host = document.querySelector('.rk-place:not([hidden])') || document.querySelector('.rk');
+    const ban = host.appendChild(document.createElement('div')); ban.className = 'rk-banner'; ban.innerHTML = '<p>quiet</p>';
+    const bs = getComputedStyle(ban), banner = { fill: bs.backgroundColor === surface, line: bs.borderBottomStyle !== 'none' && parseFloat(bs.borderBottomWidth) > 0 };
+    ban.remove();
+    const sheet = document.querySelector('#sheet'); sheet.showModal(); await new Promise((res) => setTimeout(res, 400));
+    const ss = getComputedStyle(sheet), edge = sides.some((s) => ss[`border${s}Style`] !== 'none' && parseFloat(ss[`border${s}Width`]) > 0);
+    const sheetLook = { edge, radius: ss.borderBottomLeftRadius, rr: ss.borderBottomRightRadius };
+    sheet.close();
+    return { lines, appbarEdge, rowLines, rows: rows.length, round, tiles, stacked, gap, xl, tags, banner, sheet: sheetLook };
+  });
+  const tag = `${w}px ${look}`;
+  ok(r.lines.length === 0, `${tag}: a hairline parts only a table's, a list's and a menu's rows`, r.lines.slice(0, 8).join(', '));
+  ok(r.rowLines, `${tag}: the rows of a list keep their hairline`, String(r.rows));
+  const glassIsGround = look === 'more' || look === 'black';
+  ok(glassIsGround ? r.appbarEdge.line && r.appbarEdge.shadow === `${r.appbarEdge.low} 0px 1px 0px 0px inset` : !r.appbarEdge.line, `${tag}: the app bar has a hairline on its edge toward the page ${glassIsGround ? 'where glass is the ground' : 'only where glass is the ground, not on glass'}`, JSON.stringify(r.appbarEdge));
+  ok(r.round.length === 0 && r.tiles.length > 0 && r.tiles.every((x) => x === '2px'), `${tag}: square corners everywhere but a tile's (radius.tile) and a radio's dot`, `${r.round.slice(0, 8).join(', ')} | tiles ${[...new Set(r.tiles)].join(' ')}`);
+  ok(w > 760 || (r.stacked && Math.abs(r.gap - r.xl) < 0.5), `${tag}: stacked sections stand space-xl apart, with no line between them`, JSON.stringify({ stacked: r.stacked, gap: r.gap, xl: r.xl }));
+  ok(r.tags.length >= 2 && r.tags.every((b) => b === 'rgba(0, 0, 0, 0)'), `${tag}: a tag in running text is its square and word, with no fill`, r.tags.join(' '));
+  ok(r.banner.fill && !r.banner.line, `${tag}: the neutral banner is its surface, with no line below`, JSON.stringify(r.banner));
+  ok(!r.sheet.edge && r.sheet.radius === '0px' && r.sheet.rr === '0px', `${tag}: a sheet has no edge and square corners`, JSON.stringify(r.sheet));
+  await t.evaluate(() => document.querySelector('#lists').scrollIntoView({ block: 'start', behavior: 'instant' }));
+  await t.waitForTimeout(600);
+  await (await t.$('#lists')).screenshot({ path: join(shots, `surfaces-${w}-${look}.png`) });
+  await t.close();
 }
 
 await browser.close();

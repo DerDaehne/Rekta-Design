@@ -16,9 +16,59 @@ movements that had no meaning yet (a program starting, minimising,
 full screen, docking, the overview, unlocking, a screen changing,
 attention), all from existing tokens. The principles are new: seven of
 them, six promises that never give way, defaults a component may leave
-with a reason, and every rule with a reason of its own.
+with a reason, and every rule with a reason of its own. Lines stand
+only where they structure data, the colour roles are 26, every corner
+but a tile's is square, and controls and rows share one height.
 
 ### Changed (may need a change in an app)
+
+- **Lines only where they structure data** (layout.md, rekta.css): a
+  hairline parts a table's rows and head, a list's rows (`.rk-rows`,
+  `.rk-virtual`) and a menu's groups (`.rk-menu-sep`), nine
+  declarations instead of 23. Space and type part the rest: stacked
+  sections now stand `space-xl` apart with no line (`.rk-sec + .rk-sec`
+  loses its top padding instead), and the error summary, a statement,
+  an empty region, a menu level's and a panel level's back row, the
+  title bar, the app bar, a sheet's bottom edge, a side panel's leading
+  edge, the palette's field, the compact sticky strip under a place and
+  the neutral banner lose theirs, and a split's divider draws nothing
+  at rest, like a table column's (it shows while hovered, focused or
+  dragged). Where glass is the ground (more contrast, less transparency,
+  the black ground) the app bar keeps a hairline on its edge toward the
+  page; on glass it has none. The palette's field shows the focus ring inside its edge
+  while no option is active; an active option holds the ring alone.
+- **Colour roles:** 26 instead of 31 in each theme. `surface-2`, which
+  nothing drew, and the four `status.<name>.soft` tints leave; they stay
+  for this release as deprecated aliases, `surface-2` of `surface` and
+  each soft tint of `bg`. A status in running text is its square and
+  word like every tag: `.rk-tag--soft` no longer draws a tint or a
+  padding (the class does nothing now; drop it), and `[data-status]` no
+  longer sets `--_rk-soft`. rekta-core keeps its `RK_ROLE_SURFACE_2` and
+  `RK_ROLE_*_SOFT` for this release, with the aliases' values.
+- **One radius:** `radius.tile` (2px) for tiles; every control,
+  floating surface, toast, tip and sheet is square. `radius.s`, `m` and
+  `l` (4, 8 and 12px) are deprecated tokens of 0 for this release, so
+  anything that reads one, rekta-core included, draws square corners
+  now.
+- **One height for controls and rows:** `density.*.row-height` was
+  always `control-height`'s value; it is a deprecated alias of it for
+  this release. Read `control-height` (44px comfortable, 32px compact).
+- **`build.mjs --check`** holds them: the 26 roles in light and dark and
+  no other in any of the nine colour sets, a role that left an alias of
+  a role of its own theme and set nowhere else; one live radius
+  (`tile`, 0 to 2px) and the ones that left at 0; a density of
+  `control-height` and `control-padding` with `row-height` its alias;
+  every read of `text-contrast-low` in `rekta.css`, in any property,
+  one of the nine lines above (every one of them still there), the app
+  bar's edge under those three states only, or a read
+  that draws no edge (a track, a meter, a scrollbar, a chart's grid, a
+  row picture's frame);
+  every `border-radius` and its longhands 0, `radius.tile` or a round
+  mark's 50%. `deprecatedTokens` (and `deprecated` in
+  `rekta.tokens.json`) now lists colours and densities too, so nothing
+  of Rekta's own reads `--rk-surface-2`, a soft tint, `--rk-radius-s`
+  or `--rk-row-height`. The smoke test measures the showcase light,
+  dark, black and under more contrast, on a desktop and a phone.
 
 - **Type scale** (typography.md, tokens, rekta.css, rekta.js): nine
   sizes instead of fourteen, each far enough from the next to read as a
@@ -46,15 +96,21 @@ with a reason, and every rule with a reason of its own.
   `rekta.hooks.json`. A native implementation multiplies instead of
   reading a second size.
 - **Weights:** four instead of five: light 300, regular 400, medium 500,
-  semibold 600. `typography.weight.bold` (700), which nothing of Rekta
-  used, is a deprecated alias of `semibold` for this release: text that
-  read it is drawn at 600.
+  semibold 600. `typography.weight.bold` (700), which no rule of
+  Rekta's asked for, is a deprecated alias of `semibold` for this
+  release: text that read it is drawn at 600. `<b>` and `<strong>`
+  inside `.rk`, which kept the browser's 700, are semibold too.
 - **`build.mjs --check`** holds the scale: exactly these sizes and
-  weights, a deprecated one an alias of one that stayed, `hero` twice
-  `title` and `display` twice `nav`, an inactive size its active size
-  times the scale, nothing under 12px, every `font-size` in
-  `rekta.css` a size token, and no deprecated token read by Rekta's
-  own stylesheet, script or showcase.
+  weights, a deprecated one the alias of exactly the one that took its
+  place (the list above), `hero` twice `title` and `display` twice
+  `nav`, an inactive size its active size times the scale, nothing
+  under 12px, every `font-size` and the pivot's active size in
+  `rekta.css` a size token, every `font-weight` a weight token, the
+  `font` shorthand only `inherit`, and no deprecated token read by
+  Rekta's own stylesheet, script, showcase or its generator. The smoke
+  test holds every text of the showcase at 12px or more and at one of
+  the four weights, and an inactive pivot title at the active size
+  times the scale.
 
 ### Changed
 
@@ -445,7 +501,9 @@ with a reason, and every rule with a reason of its own.
   which are narrower while the place is rotated. A strip too long for
   its window then counted as fitting and stopped gliding to the active
   title after a way to another place and back. It is measured in layout
-  now.
+  now. A strip whose last title ends inside its end space no longer
+  counts as fitting either: it glides by up to that space, so the last
+  title stands clear of it.
 - A sideways section's clip cut the focus ring of a control flush with
   its leading edge (a tile, a row, a field, a button, a block). `.rk-sec`
   now leaves the ring's reach (6px, the ring's width plus the largest offset)

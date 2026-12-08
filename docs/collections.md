@@ -149,7 +149,7 @@ indented `space-m` per level, a chevron that turns as an item opens.
 ## Long lists
 
 A list of any length in a bounded scroller (`rk-virtual`): only the rows
-in view and a few around them exist, at the density's row height, so ten
+in view and a few around them exist, at the density's control height, so ten
 thousand lines scroll like ten. It is one tab stop (a listbox; the active
 row by `aria-activedescendant`, each row its position and the list's
 size) and chosen like any list ([Selection](#selection)). ↑ ↓ PageUp
@@ -171,8 +171,8 @@ is.
   row's own gap. A row whose item is not a picture keeps its own start
   (its icon, or its words): the picture marks the rows that are
   pictures.
-- **Size:** a square at the density's row height (`row-height`: 44px
-  comfortable, 32px compact), as the quiet icon button at a row's end
+- **Size:** a square at the density's control height (`control-height`:
+  44px comfortable, 32px compact), as the quiet icon button at a row's end
   ([forms.md](forms.md#one-size-of-control)); the row keeps its
   `space-s` above and below it. The compact density makes it smaller
   with every control.
@@ -180,8 +180,8 @@ is.
   about its centre and never stretched, as a toast's picture is cropped
   square ([states.md](states.md#a-notification-from-another-program)).
   Every such row has the same box, so their words start at one edge.
-- **Edges:** square corners, as every picture in Rekta: a radius
-  belongs to controls, toasts and dialogs, and `radius.tile` to tiles. A
+- **Edges:** square corners, as everything in Rekta but a tile
+  (`radius.tile`). A
   hairline (1px `text-contrast-low`, the rows' own) lies inside its
   edge, so a picture as light or as dark as the ground keeps its box in
   both themes.

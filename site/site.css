@@ -14,7 +14,7 @@ html, body { margin: 0; background: var(--rk-bg); color: var(--rk-text-primary);
 .rk-sec .group-label, .detail .group-label { margin-top: var(--rk-space-l); }
 .group-label + * { margin-top: var(--rk-space-xs) !important; }
 .tag-row { gap: var(--rk-space-s) var(--rk-space-l); }
-code { font-family: var(--rk-font-mono); font-size: 0.9em; }
+code { font-family: var(--rk-font-mono); }
 kbd.rk-key { font-family: inherit; }
 .light { font-weight: var(--rk-font-weight-light); }
 
@@ -29,11 +29,11 @@ kbd.rk-key { font-family: inherit; }
 /* Colour: swatches; tiles that show their two fills. */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--rk-space-s) var(--rk-space-m); margin: 0; padding: 0; list-style: none; }
 .swatches li { display: grid; grid-template-columns: 28px 1fr; grid-template-rows: auto auto; column-gap: var(--rk-space-s); align-items: center; }
-.swatch { grid-row: 1 / span 2; width: 28px; height: 28px; border-radius: var(--rk-radius-tile); box-shadow: inset 0 0 0 1px var(--rk-text-contrast-low); }
+.swatch { grid-row: 1 / span 2; width: 28px; height: 28px; box-shadow: inset 0 0 0 1px var(--rk-text-contrast-low); }
 .pairs b { font-weight: var(--rk-font-weight-medium); }
 
 /* Typography. */
-.levels { padding: var(--rk-space-m) 0; border-block: 1px solid var(--rk-text-contrast-low); }
+.levels { padding: var(--rk-space-m) 0; }
 .levels > * + * { margin-top: var(--rk-space-xs); }
 .matters { padding: var(--rk-space-m) 0; }
 .matters > * + * { margin-top: var(--rk-space-xs); }
@@ -47,7 +47,7 @@ kbd.rk-key { font-family: inherit; }
 .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--rk-space-m); }
 .small-tiles { --rk-tile-unit: 5.5rem; }
 .small-tiles .rk-tile { min-height: 5.5rem; }
-pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-block: 1px solid var(--rk-text-contrast-low); font-size: var(--rk-font-size-small); line-height: var(--rk-line-height-body); }
+pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; font-size: var(--rk-font-size-small); line-height: var(--rk-line-height-body); }
 
 /* Places below the home: a detail column, and the tokens' split. */
 .detail { padding: 0 var(--rk-space-m) var(--rk-space-l); max-width: calc(4 * var(--rk-tile-unit) + 4 * var(--rk-space-s) + 2 * var(--rk-space-xl)); }
@@ -57,7 +57,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 .rk-split-detail > * + * { margin-top: var(--rk-space-m); }
 #token-detail > * + * { margin-top: var(--rk-space-m); }
 .token-swatches { display: flex; gap: var(--rk-space-s); }
-.token-swatches > span { width: 48px; height: 48px; border-radius: var(--rk-radius-tile); box-shadow: inset 0 0 0 1px var(--rk-text-contrast-low); }
+.token-swatches > span { width: 48px; height: 48px; box-shadow: inset 0 0 0 1px var(--rk-text-contrast-low); }
 .token-name { font-family: var(--rk-font-mono); font-size: var(--rk-font-size-sub); word-break: break-all; }
 #tok-body td:last-child { font-family: var(--rk-font-mono); font-size: var(--rk-font-size-small); word-break: break-all; }
 .keys-list > li { align-items: center; }
@@ -96,13 +96,13 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 
 /* Desktop: a tree beside its detail; a toolbar of icon buttons; the release steps; the long list. */
 .desk { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.2fr); gap: var(--rk-space-l); align-items: start; }
-.toolbar { display: flex; gap: 2px; margin-bottom: var(--rk-space-xs); border-bottom: 1px solid var(--rk-text-contrast-low); }
+.toolbar { display: flex; gap: 2px; margin-bottom: var(--rk-space-xs); }
 .toolbar .rk-ab { min-width: 40px; min-height: 40px; padding: 0; justify-content: center; }
 .desk-detail { padding-top: var(--rk-space-xs); }
 .desk-detail > * + * { margin-top: var(--rk-space-xs); }
 .sort-list > li { justify-content: flex-start; align-items: center; gap: var(--rk-space-s); padding-block: 0; padding-left: 0; }
 .sort-list > li > .rk-meta { margin-left: auto; }
-.log { height: calc(8 * var(--rk-row-height)); }
+.log { height: calc(8 * var(--rk-control-height)); }
 .log .rk-virtual-row > :last-child { margin-left: auto; }
 .log .rk-virtual-row > span:nth-child(3) { overflow: hidden; text-overflow: ellipsis; }
 .log .rk-virtual-row > .rk-meta:first-child { min-width: 4.5em; }
@@ -145,11 +145,11 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 
 /* Icons and the app shell. */
 .icon-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0 var(--rk-space-m); margin: 0; padding: 0; list-style: none; }
-.icon-gallery > li { display: flex; align-items: center; gap: var(--rk-space-s); min-height: var(--rk-row-height); border-top: 1px solid var(--rk-text-contrast-low); }
+.icon-gallery > li { display: flex; align-items: center; gap: var(--rk-space-s); min-height: var(--rk-control-height); border-top: 1px solid var(--rk-text-contrast-low); }
 .icon-gallery code { font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
-.window { max-width: 36rem; border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s); overflow: hidden; }
+.window { max-width: 36rem; border: 1px solid var(--rk-text-contrast-medium); border-radius: 0; overflow: hidden; }
 .window .window-controls { display: flex; gap: 0; margin-left: auto; align-self: stretch; }
-.window .window-controls > i { display: grid; place-items: center; width: 40px; border-left: 1px solid var(--rk-text-contrast-low); color: var(--rk-text-contrast-high); }
+.window .window-controls > i { display: grid; place-items: center; width: 40px; color: var(--rk-text-contrast-high); }
 .window-body { padding: var(--rk-space-m); }
 .window-body > * + * { margin-top: var(--rk-space-xs); }
 .rk-btn .rk-icon { margin-left: -4px; }
@@ -166,7 +166,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 .zone-meter { max-width: calc(3 * var(--rk-tile-unit) + 2 * var(--rk-space-s)); margin-top: var(--rk-space-m); }
 
 /* A phone, to show the places in the bar at its width (the bar decides by its own width). */
-.phone { position: relative; width: min(100%, 360px); height: 260px; margin: 0; overflow: hidden; border: 1px solid var(--rk-text-contrast-low); border-radius: var(--rk-radius-l); background: var(--rk-bg); }
+.phone { position: relative; width: min(100%, 360px); height: 260px; margin: 0; overflow: hidden; border: 1px solid var(--rk-text-contrast-low); border-radius: 0; background: var(--rk-bg); }
 .phone-screen { padding: var(--rk-space-s) var(--rk-space-m); }
 .phone-screen > * { margin: 0; }
 /* The place has no title of its own: with the places in the bar its name stands where the strip stood, as rekta.css
@@ -186,7 +186,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
    display type and its corners follow the screen, not the window. Its ground (docs/shell.md) is bg, or a picture
    covering it, cropped about its centre; no word stands on it bare, so the empty desk's note lies on glass as the bar
    does. Forced colours: the system's ground. */
-.screen { position: relative; isolation: isolate; height: 27rem; overflow: hidden; border: 1px solid var(--rk-text-contrast-low); border-radius: var(--rk-radius-s); background: var(--rk-bg) var(--screen-ground, none) center / cover no-repeat; container: screen / inline-size; }
+.screen { position: relative; isolation: isolate; height: 27rem; overflow: hidden; border: 1px solid var(--rk-text-contrast-low); border-radius: 0; background: var(--rk-bg) var(--screen-ground, none) center / cover no-repeat; container: screen / inline-size; }
 @media (forced-colors: active) { .screen { background-image: none; } }
 /* The accents that come with the picture sky (docs/colour.md, A picture's accents): the product's own, named here and
    not in Rekta's set. rose, muted, is the default; himmel the alternative. A pair per theme and contrast set; dusk
@@ -213,9 +213,8 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; border-blo
 :root:not([data-accent])[data-contrast="more"][data-theme="dark"] .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; }
 .screen-desk { position: absolute; inset: 0 0 var(--rk-appbar-height); }
 .screen-empty { position: absolute; inset: auto var(--rk-space-m) var(--rk-space-m); margin: 0; padding: var(--rk-space-xs) var(--rk-space-s); color: var(--rk-text-contrast-high); background: var(--rk-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.screen-win { position: absolute; top: var(--rk-space-m); left: var(--rk-space-m); width: min(24rem, calc(100% - 2 * var(--rk-space-m))); border: 1px solid var(--rk-text-contrast-medium); border-radius: var(--rk-radius-s); background: var(--rk-bg); overflow: hidden; }
+.screen-win { position: absolute; top: var(--rk-space-m); left: var(--rk-space-m); width: min(24rem, calc(100% - 2 * var(--rk-space-m))); border: 1px solid var(--rk-text-contrast-medium); border-radius: 0; background: var(--rk-bg); overflow: hidden; }
 .screen-win[data-max] { inset: 0; width: auto; border-width: 0; border-radius: 0; }
-.screen-win > .rk-titlebar { border-bottom: 1px solid var(--rk-text-contrast-low); }
 .screen .screen-bar { position: absolute; z-index: auto; padding-inline: var(--rk-space-s); }
 .clock-face { display: grid; justify-items: center; line-height: var(--rk-line-height-compact); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .clock-face > span { font-weight: var(--rk-font-weight-regular); color: var(--rk-text-contrast-high); }
