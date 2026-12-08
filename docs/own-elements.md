@@ -241,7 +241,6 @@ measures, and `--check` holds them to each other.
 | `sheet-width` | 512 | A sheet is at most this wide. ([forms](forms.md#a-form-in-a-sheet)) |
 | `toast-max-width` | 512 | A toast is at most this wide in a sideways window. ([states](states.md#pending-actions)) |
 | `key-padding` | 4 | A key hint's inner room at its sides. ([navigation](navigation.md#writing-a-key)) |
-| `soft-tag-padding` | 2 | A soft tag's tint reaches this far around its words. ([colour](colour.md#status-vocabulary)) |
 | `live-more-padding` | 2 | The quiet button that says how many updates wait keeps this much room above and below. ([live](live.md#the-live-contract)) |
 | `stacked-cell-gap` | 2 | A table row stacked in a narrow window keeps its cells this close. ([collections](collections.md#table)) |
 | `grip` | 24 | A grip to order by hand is this wide. ([collections](collections.md#ordering-by-hand)) |
