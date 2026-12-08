@@ -2855,7 +2855,7 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
   // middle line, running things. Parts already in order are not touched; a moved part keeps the keyboard focus.
   const leadRank = (k) => (k.classList.contains('rk-ab-status') ? 0 : k.classList.contains('rk-ab-mid') ? 1 : k.classList.contains('rk-ab-run') ? 2 : -1);
   function orderLeading(c) {
-    const lead = [...el.children].filter((k) => k !== pop && leadRank(k) >= 0 && !!(k.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const lead = [...el.children].filter((k) => leadRank(k) >= 0 && !!(k.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING));
     const sorted = [...lead].sort((a, b) => leadRank(a) - leadRank(b));
     if (sorted.every((k, i) => k === lead[i])) return;
     const kids = [...el.children], ref = kids.slice(kids.indexOf(lead[0])).find((k) => !lead.includes(k)) || null;

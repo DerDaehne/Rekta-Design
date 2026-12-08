@@ -499,7 +499,6 @@ but a tile's is square, and controls and rows share one height.
   its opacity and path as at that instant, with the duration and curve
   of leaving. It used to jump to full opacity first and then fade out.
   Under reduced motion it is gone at once, as before.
-
 - **The bar orders the leading side itself** (navigation.md, `rekta.js`):
   next to a centred control the parts of the leading side stand as
   state words, middle line, running things, whatever order the markup

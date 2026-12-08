@@ -2937,6 +2937,30 @@ for (const [dir, r] of Object.entries(misordered)) {
   ok(!r.overlaps.length, `mis-ordered markup (${dir}): over every width the middle line does not lie over the clock`, JSON.stringify(r.overlaps));
   ok(r.late === 'o-st,o-st2,o-mid,o-1,o-2,o-clock,o-cmd', `a part added later is placed too (${dir})`, r.late);
 }
+// Where the browser cannot move a node in place, the sort inserts the parts again and the focused one gets the keyboard back;
+// a bar with no centred control is left as written, and a part written after the clock is not a leading part.
+const leadingEdges = await sp.evaluate(async () => {
+  const wait = (t) => new Promise((res) => setTimeout(res, t));
+  const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
+  const ab = (id, word, more = '') => `<button class="rk-ab${more}" id="${id}" type="button">${icon}<span>${word}</span></button>`;
+  const markup = (centred) => ab('o-1', 'Terminal', ' rk-ab-run') + ab('o-2', 'Notes', ' rk-ab-run')
+    + '<span class="rk-ab-mid" id="o-mid"><span>go to</span></span><span class="rk-ab-status" id="o-st"><span>offline</span></span>'
+    + `<button class="rk-ab" id="o-clock" type="button"${centred ? ' data-rk-align="center"' : ''}><span>12:45</span></button>` + ab('o-cmd', 'bell') + ab('o-late', 'Late', ' rk-ab-run') + ab('o-more', 'more', ' rk-ab-more');
+  const run = async (centred, noMove) => {
+    const el = document.createElement('div'); el.className = 'rk-appbar'; el.style.cssText = 'width:1200px;left:0;right:auto;bottom:200px';
+    el.innerHTML = markup(centred); el.querySelector('#o-more').hidden = true;
+    if (noMove) el.moveBefore = undefined;
+    document.querySelector('.rk').append(el);
+    el.querySelector('#o-2').focus();
+    const a = Rekta.appbar(el); await wait(100);
+    const r = { order: [...el.children].filter((k) => k.id && k.id !== 'o-more' && !k.classList.contains('rk-float')).map((k) => k.id).join(), focus: document.activeElement.id };
+    a.destroy(); el.remove();
+    return r;
+  };
+  return { inserted: await run(true, true), plain: await run(false, false) };
+});
+ok(leadingEdges.inserted.order === 'o-st,o-mid,o-1,o-2,o-clock,o-cmd,o-late' && leadingEdges.inserted.focus === 'o-2', 'without Element.moveBefore() the sort inserts the parts again, leaves a part written after the clock where it is, and the focused one gets the keyboard back', JSON.stringify(leadingEdges.inserted));
+ok(leadingEdges.plain.order === 'o-1,o-2,o-mid,o-st,o-clock,o-cmd,o-late', 'a bar with no centred control keeps its parts as written', JSON.stringify(leadingEdges.plain));
 await sp.close();
 
 // The showcase shows what the reports on 0.5.0 added, each demo where it belongs and working: a status region, a
