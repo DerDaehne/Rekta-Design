@@ -52,7 +52,20 @@ is ordered by twelve verbs, each with one meaning.
   contrast and under forced colours, the hover tint and the sink, the
   focus ring at 3:1 on every ground a button stands on, and 44px under a
   coarse pointer. Fields, switches and segments keep their frames for
-  now; rekta-core still draws framed buttons.
+  now.
+- **rekta-core's buttons are their words too** (widgets.c, menu.c,
+  window.c): `RK_BUTTON_DEFAULT` and `RK_BUTTON_QUIET` draw no frame,
+  `RK_BUTTON_DESTRUCTIVE` is its word in `RK_ROLE_TEXT` behind the error
+  square (`RK_FIX_TAG_SQUARE`) instead of frame and words in
+  `RK_ROLE_ERROR_FULL`, and `RK_BUTTON_PRIMARY` stays its fill. Under
+  `rk_app_set_contrast(true)` a button without a fill draws its 2px
+  frame in its word's colour. A pressed button sinks to
+  `row-press-scale` without a tilt, as on the web; bar buttons and a
+  toast's action do not. A menu item's key is semibold, as `.rk-key`.
+  A destructive button is wider by its square and gap. The reference
+  gallery holds the web's and core's buttons alike again, now with a
+  primary and a destructive specimen beside the plain one; six reference
+  images changed.
 
 - **Lines only where they structure data** (layout.md, rekta.css): a
   hairline parts a table's rows and head, a list's rows (`.rk-rows`,

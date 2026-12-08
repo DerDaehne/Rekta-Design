@@ -77,6 +77,10 @@ static rk_textfmt button_fmt(button *b) {
   f.line = 1;
   return f;
 }
+/* A destructive button's error square and its gap before the word (forms.md, "Buttons"). */
+static float button_mark(const button *b) { return b->kind == RK_BUTTON_DESTRUCTIVE ? RK_FIX_TAG_SQUARE + rk_metric_of(RK_SPACE_S) : 0; }
+static bool button_sinks(int kind) { return kind != RK_BUTTON_BAR && kind != BUTTON_TOAST; }
+
 static rk_size button_measure(rk_view *v, rk_size avail, void *st) {
   (void)v; (void)avail;
   button *b = st;
@@ -85,7 +89,7 @@ static rk_size button_measure(rk_view *v, rk_size avail, void *st) {
   if (b->kind == RK_BUTTON_BAR) return (rk_size){ RK_MAX(48.0f, 20 + iw + (tw && iw ? 6 : 0) + tw), 48 };
   if (b->kind == BUTTON_TOAST) return (rk_size){ RK_MAX(rk_metric_of(RK_CONTROL_HEIGHT), tw + 2 * rk_metric_of(RK_SPACE_M)), rk_metric_of(RK_CONTROL_HEIGHT) + 4 };
   float pad = rk_metric_of(RK_CONTROL_PADDING);
-  return (rk_size){ ceilf(tw + iw + (tw && iw ? 8 : 0) + 2 * pad + 4), rk_metric_of(RK_CONTROL_HEIGHT) };   /* the 2 px frame outside the padding */
+  return (rk_size){ ceilf(button_mark(b) + tw + iw + (tw && iw ? 8 : 0) + 2 * pad + 4), rk_metric_of(RK_CONTROL_HEIGHT) };   /* room for the 2 px frame more contrast draws */
 }
 static void button_draw(rk_view *v, rk_canvas *c, void *st) {
   button *b = st;
@@ -94,19 +98,20 @@ static void button_draw(rk_view *v, rk_canvas *c, void *st) {
   rk_color ink = rk_color_of(RK_ROLE_TEXT), bg = 0;
   if (b->kind == RK_BUTTON_PRIMARY && !off) { bg = rk_color_of(RK_ROLE_ACCENT); ink = rk_color_of(RK_ROLE_ON_ACCENT); }
   if (b->kind == RK_BUTTON_QUIET) ink = rk_color_of(RK_ROLE_TEXT_HIGH);
-  if (b->kind == RK_BUTTON_DESTRUCTIVE) ink = rk_color_of(RK_ROLE_ERROR_FULL);   /* frame and words; never filled */
   if (b->kind == BUTTON_TOAST) ink = rk_color_of(RK_ROLE_BG);
   if (off) ink = rk_color_of(RK_ROLE_DISABLED);
   if (bg) rk_canvas_fill_round_rect(c, r, rk_metric_of(RK_RADIUS_S), bg);
   if (v->pressed && !off) rk_canvas_fill_round_rect(c, r, b->kind == BUTTON_TOAST ? 0 : rk_metric_of(RK_RADIUS_S), rk_color_of(RK_ROLE_HOVER));
-  if (b->kind == RK_BUTTON_DEFAULT || b->kind == RK_BUTTON_PRIMARY || b->kind == RK_BUTTON_DESTRUCTIVE) {
-    rk_color border = b->kind == RK_BUTTON_PRIMARY && !off ? bg : ink;
-    rk__canvas_ring(c, r, rk_metric_of(RK_RADIUS_S), 2, border);
-  }
+  bool unfilled = b->kind == RK_BUTTON_DEFAULT || b->kind == RK_BUTTON_QUIET || b->kind == RK_BUTTON_DESTRUCTIVE || (b->kind == RK_BUTTON_PRIMARY && off);
+  if (rk__prefs.contrast && unfilled) rk__canvas_ring(c, r, 0, 2, ink);   /* a button is its word; more contrast brings its frame back */
   if (b->kind == BUTTON_TOAST) rk_canvas_fill_rect(c, (rk_rect){ 0, 12, 1, r.h - 24 }, with_alpha(ink, 0.2f));
   rk_textfmt f = button_fmt(b);
   float tw = b->label && *b->label ? rk__text_width(b->label, -1, &f) : 0, iw = b->icon ? 20 : 0;
-  float gap = tw && iw ? (b->kind == RK_BUTTON_BAR ? 6 : 8) : 0, x = (r.w - tw - iw - gap) / 2;
+  float gap = tw && iw ? (b->kind == RK_BUTTON_BAR ? 6 : 8) : 0, mark = button_mark(b), x = (r.w - mark - tw - iw - gap) / 2 + mark;
+  if (mark) {
+    rk_rect square = { x - mark, (r.h - RK_FIX_TAG_SQUARE) / 2, RK_FIX_TAG_SQUARE, RK_FIX_TAG_SQUARE };
+    rk_canvas_fill_rect(c, square, off ? ink : rk_color_of(RK_ROLE_ERROR_FULL));
+  }
   if (b->icon) rk_canvas_icon(c, b->icon, (rk_rect){ x, (r.h - 20) / 2, 20, 20 }, ink);
   if (tw) rk__text_draw(c, b->label, -1, x + iw + gap, (r.h - f.size) / 2, &f, ink);
 }
@@ -117,7 +122,7 @@ static rk_view *button_make(const char *text, const char *icon, int kind) {
   button *b = rk__alloc(sizeof *b);
   b->label = rk__strdup(text ? text : ""); b->icon = rk__strdup(icon); b->kind = kind;
   rk_view *v = rk__view_create(&button_class, b);
-  v->press = RK_PRESS_FLAT; v->focusable = true; v->hug = true;
+  v->press = RK_PRESS_FLAT; v->focusable = true; v->hug = true; v->sinks = button_sinks(kind);
   v->access = RK_ACCESS_BUTTON;
   rk__setstr(&v->access_label, text);
   if (text && *text) rk__setstr(&v->name, text);              /* found by its label until named otherwise */
@@ -143,6 +148,7 @@ void rk_button_set_label(rk_view *v, const char *text) {
 void rk_button_set_kind(rk_view *v, rk_button_kind kind) {
   if (!rk__expect(v && v->cls == &button_class ? v : NULL, v, __func__, "a button")) return;
   ((button *)v->state)->kind = kind;
+  v->sinks = button_sinks(kind);
   rk__view_relayout_up(v);
 }
 

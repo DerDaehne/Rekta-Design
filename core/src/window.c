@@ -545,12 +545,12 @@ static rk_view *focusable_up(rk_view *v) {
   return NULL;
 }
 
-/* The press: tiles and rows tilt toward where they were pressed and sink; it lands over duration-press. */
+/* The press: tiles and rows tilt toward where they were pressed and sink, a button only sinks; it lands over duration-press. */
 static rk_transform press_pose(rk_view *v) {
   rk_transform t = v->transform;
   bool tile = v->press == RK_PRESS_TILE;
   float tilt = tile ? RK_TOK_TILE_TILT : v->press == RK_PRESS_ROW ? RK_TOK_ROW_TILT : 0;
-  float s = tile ? RK_TOK_TILE_PRESS_SCALE : v->press == RK_PRESS_ROW ? RK_TOK_ROW_PRESS_SCALE : 1.0f;   /* a button only darkens */
+  float s = tile ? RK_TOK_TILE_PRESS_SCALE : v->press == RK_PRESS_ROW || v->sinks ? RK_TOK_ROW_PRESS_SCALE : 1.0f;
   if (!rk__reduced()) { t.rotate_x += v->press_y * -tilt; t.rotate_y += v->press_x * tilt; }
   t.scale_x *= s; t.scale_y *= s;
   t.origin_x = t.origin_y = 0.5f;

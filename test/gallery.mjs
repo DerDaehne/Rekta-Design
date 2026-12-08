@@ -21,6 +21,8 @@ const dist = join(root, 'dist');
 
 const specimens = {
   'button': '<button class="rk-btn" type="button">save</button>',
+  'button-primary': '<button class="rk-btn rk-btn--primary" type="button">save</button>',
+  'button-destructive': '<button class="rk-btn" type="button" data-status="error">delete</button>',
   'check-on': '<label class="rk-switch"><input type="checkbox" checked> done</label>',
   'check-off': '<label class="rk-switch"><input type="checkbox"> done</label>',
   'toggle-on': toggle(true),

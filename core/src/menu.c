@@ -14,6 +14,7 @@
    chosen option), the menu can be at least as wide as its opener and start at an item, and it can float without
    taking focus - the field it belongs to keeps typing and moves the active row itself. */
 #include "rk_internal.h"
+#include "rk_tokens.h"
 
 enum { ITEM, SEPARATOR, LABEL };
 
@@ -46,11 +47,13 @@ static float item_h(const menu_item *it) {
 }
 static bool choosable(const menu_item *it) { return it->kind == ITEM; }
 static float row_top(const menu *m, int i) { float y = pad_y(); for (int k = 0; k < i && k < m->n; k++) y += item_h(&m->items[k]); return y; }
+/* A key's name is written, semibold, never drawn as a keycap (navigation.md, "Writing a key"). */
+static rk_textfmt key_fmt(void) { rk_textfmt k = rk__textfmt(RK_TEXT_META, 0); k.weight = RK_TOK_WEIGHT_SEMIBOLD; return k; }
 
 static rk_size menu_measure(rk_view *v, rk_size avail, void *st) {
   (void)v; (void)avail;
   menu *m = st;
-  rk_textfmt f = rk__textfmt(RK_TEXT_BODY, 0), k = rk__textfmt(RK_TEXT_META, 0);
+  rk_textfmt f = rk__textfmt(RK_TEXT_BODY, 0), k = key_fmt();
   float w = 0, h = 2 * pad_y(), side = rk_metric_of(RK_SPACE_M);
   bool squares = false, icons = false;
   for (int i = 0; i < m->n; i++) { if (m->items[i].check >= 0) squares = true; if (m->items[i].icon) icons = true; }
@@ -75,7 +78,7 @@ static void menu_draw(rk_view *v, rk_canvas *c, void *st) {
   bool keys = (w && w->focus == v && w->focus_visible) || m->passive;
   bool squares = false, icons = false;
   for (int i = 0; i < m->n; i++) { if (m->items[i].check >= 0) squares = true; if (m->items[i].icon) icons = true; }
-  rk_textfmt f = rk__textfmt(RK_TEXT_BODY, 0), k = rk__textfmt(RK_TEXT_META, 0), l = rk__textfmt(RK_TEXT_LABEL, 0);
+  rk_textfmt f = rk__textfmt(RK_TEXT_BODY, 0), k = key_fmt(), l = rk__textfmt(RK_TEXT_LABEL, 0);
   float y = pad_y() - m->scroll;
   rk_canvas_push_clip(c, (rk_rect){ 1, 1, W - 2, H - 2 });
   for (int i = 0; i < m->n; i++) {

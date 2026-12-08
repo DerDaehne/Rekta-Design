@@ -13,6 +13,8 @@ static const char *out = "gallery-out";
 static FILE *frames;
 
 static rk_view *button(void) { return rk_button("save", NULL, NULL); }
+static rk_view *button_primary(void) { rk_view *b = rk_button("save", NULL, NULL); rk_button_set_kind(b, RK_BUTTON_PRIMARY); return b; }
+static rk_view *button_destructive(void) { rk_view *b = rk_button("delete", NULL, NULL); rk_button_set_kind(b, RK_BUTTON_DESTRUCTIVE); return b; }
 static rk_view *check_on(void) { return rk_check("done", true); }
 static rk_view *check_off(void) { return rk_check("done", false); }
 static rk_view *toggle_on(void) { return rk_toggle("feed", true); }
@@ -37,7 +39,8 @@ static rk_view *tile(void) {
 static rk_view *drop(void) { return rk_drop("Drop files here", "or choose them", NULL, NULL, NULL); }
 
 static const struct { const char *name; rk_view *(*make)(void); } specimens[] = {
-  { "button", button }, { "check-on", check_on }, { "check-off", check_off }, { "toggle-on", toggle_on },
+  { "button", button }, { "button-primary", button_primary }, { "button-destructive", button_destructive },
+  { "check-on", check_on }, { "check-off", check_off }, { "toggle-on", toggle_on },
   { "toggle-off", toggle_off }, { "segments", segments }, { "field", field }, { "field-filled", field_filled },
   { "slider", slider }, { "progress", progress }, { "rows", rows }, { "tile", tile }, { "drop", drop },
 };
