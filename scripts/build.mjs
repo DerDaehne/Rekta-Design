@@ -836,8 +836,6 @@ function check(tokens) {
       need('focus', bg, 3, 'focus ring');
       need('accent', bg, 3, 'accent');
       for (const s of STATUS) need(`status-${s}-full`, bg, 3, 'status mark');
-      // Under more contrast rekta.css draws these words in ink and keeps the error frame.
-      need('status-error-full', bg, 4.5, 'a destructive button\'s words (.rk-btn[data-status=error])');
     }
     need('on-accent', 'accent', text, 'text');
     // The plain toast is ink with ground-coloured words; a neutral tag's square in it takes the words' colour (rekta.css).

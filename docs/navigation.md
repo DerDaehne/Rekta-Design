@@ -635,6 +635,12 @@ other; an app shows the one for where it runs, from the keys it tells
 assistive technology (on the web `tips()` and the app bar's menu read
 `aria-keyshortcuts`, "Control+K Meta+K").
 
+A key's name is written, not drawn as a keycap: `meta` size, semibold,
+in `text-contrast-high`, with no frame and no fill (on the web
+`<kbd class="rk-key">`). In a tooltip it takes the tooltip's word
+colour; on a selected row, the row's. More contrast raises only its
+colour; it never gains a frame.
+
 ### Typing: filter or jump
 
 Where there is a field, typing filters; where there is none, typing

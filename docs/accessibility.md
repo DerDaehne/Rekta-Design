@@ -27,6 +27,10 @@ which clears ≥ 3:1 against both `bg` and `surface` in every theme by
 the accent's own rule. On a fill of the accent itself (a selected row,
 the accent surface) it takes the fill's text colour, as on any fill.
 
+The ring goes around a control's whole target, not around its visible
+shape: a button that is only its word shows a ring as large as the
+target it can be pressed in ([forms.md](forms.md#how-a-control-is-known)).
+
 A container that clips its content keeps its children's focus ring
 whole: a control flush with the container's edge shows its ring in
 full, so the container leaves the ring's reach (its width plus its
@@ -45,8 +49,10 @@ even on a platform/OS that doesn't expose the system setting.
 
 Someone who asks the system for more contrast gets it without forced
 colours: every text pair at 7:1, a frame in its full colour on every
-status tile (the word stays), opaque glass and opaque windows of other
-programs. Someone who asks for less transparency gets a solid app bar,
+status tile (the word stays), a 2px frame on every button without a
+fill ([forms.md](forms.md#buttons)), opaque glass and opaque windows of
+other programs. Forced colours frame every button in the system's
+button text colour. Someone who asks for less transparency gets a solid app bar,
 opaque windows and no blur. Both follow the system
 and an in-app override (`Rekta.prefs`: `contrast`, `transparency`),
 like reduced motion. The values are in [colour.md](colour.md#more-contrast-less-transparency).
@@ -59,6 +65,8 @@ in a thumb-reachable bottom bar on narrow viewports (see
 [navigation.md](navigation.md)) are sized at the upper end of that range
 rather than the minimum, since they're deliberately placed for one-handed
 reach.
+A control without a frame keeps its whole target: under a coarse
+pointer a button is never under 44px high, whatever the density.
 
 ## Pointer and touch
 
