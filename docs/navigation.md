@@ -328,7 +328,8 @@ and before the product's commands.
   front last (`appbar()` does it); "more" lists them by name.
 - **Without a live state** the bar still holds: the last running thing
   pushes the commands to the trailing end.
-- **The leading side has one order:** the live state, the
+- **The leading side has one order** (in a bar with a control in the
+  middle, the clock): the live state, the
   [middle line](#the-middle-of-the-bar), the running things, then the
   centred clock. The bar applies it itself (`appbar()` sorts what the
   markup wrote, also what a framework renders later), so a product
@@ -426,9 +427,11 @@ controls.
   (up to half the bar) and the controls move into "more" to make room;
   `appbar()` notices the change on its own. Take the attribute off when
   the sequence ends, and the controls come back.
-- **Its place** is after the live state and before the running things,
-  whatever order the markup writes them in (the bar orders them, see
-  [running things](#running-things-in-the-bar)).
+- **Its place** is after the live state and before the running things.
+  Next to a control in the middle the bar puts them there itself,
+  whatever order the markup writes them ([running
+  things](#running-things-in-the-bar)); without a control in the middle
+  there is no leading side to order.
 - **Several parts** (a state and its key hint, a count and a word) are
   elements side by side: the middle lays them out in a row, `space-s`
   apart on one baseline, and cuts the last one.

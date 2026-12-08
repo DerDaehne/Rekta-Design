@@ -2858,8 +2858,10 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
     const lead = [...el.children].filter((k) => k !== pop && leadRank(k) >= 0 && !!(k.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING));
     const sorted = [...lead].sort((a, b) => leadRank(a) - leadRank(b));
     if (sorted.every((k, i) => k === lead[i])) return;
+    const kids = [...el.children], ref = kids.slice(kids.indexOf(lead[0])).find((k) => !lead.includes(k)) || null;
     const focused = document.activeElement;
-    lead[0].before(...sorted);
+    // moveBefore keeps focus and running animations; without it the part is inserted and focused again.
+    for (const k of sorted) { if (el.moveBefore) el.moveBefore(k, ref); else el.insertBefore(k, ref); }
     if (focused && focused !== document.activeElement && focused.isConnected) focused.focus({ preventScroll: true });
   }
   function layout() {

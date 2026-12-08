@@ -2906,9 +2906,14 @@ const misordered = await sp.evaluate(async () => {
     el.querySelector('#o-more').hidden = true;
     document.querySelector('.rk').append(el);
     el.querySelector('#o-2').focus();
+    let focusouts = 0; el.addEventListener('focusout', () => { focusouts += 1; });
     const a = Rekta.appbar(el);
     const order = () => [...el.children].filter((k) => k.id && k.id !== 'o-more' && !k.classList.contains('rk-float')).map((k) => k.id).join();
-    const r = { order: order(), focus: document.activeElement.id, overlaps: [], late: '' };
+    const r = { order: order(), focus: document.activeElement.id, overlaps: [], late: '', focusouts, moveBefore: !!el.moveBefore };
+    const frames = (n) => new Promise((res) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : res()); f(); });
+    const moved = []; const watch = new MutationObserver((l) => moved.push(l.length)); watch.observe(el, { childList: true });
+    await frames(2); a.layout(); await frames(3);
+    watch.disconnect(); r.untouched = moved.length;
     for (let w = 1200; w >= 400; w -= 20) {
       el.style.width = `${w}px`; a.layout(); await wait(0);
       const m = el.querySelector('#o-mid'), c = el.querySelector('#o-clock').getBoundingClientRect();
@@ -2927,6 +2932,8 @@ const misordered = await sp.evaluate(async () => {
 });
 for (const [dir, r] of Object.entries(misordered)) {
   ok(r.order === 'o-st,o-mid,o-1,o-2,o-clock,o-cmd' && r.focus === 'o-2', `mis-ordered markup (${dir}): the bar puts the state word, the middle line and the running things in order, and a focused one keeps the keyboard`, JSON.stringify(r));
+  ok(r.untouched === 0, `a bar already in order is left alone: layout() moves nothing, and a sort does not set itself off again (${dir})`, String(r.untouched));
+  ok(!r.moveBefore || r.focusouts === 0, `sorting the leading side where the browser can move a node in place sends the focused part no focusout (${dir})`, String(r.focusouts));
   ok(!r.overlaps.length, `mis-ordered markup (${dir}): over every width the middle line does not lie over the clock`, JSON.stringify(r.overlaps));
   ok(r.late === 'o-st,o-st2,o-mid,o-1,o-2,o-clock,o-cmd', `a part added later is placed too (${dir})`, r.late);
 }

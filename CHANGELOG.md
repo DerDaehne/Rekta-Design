@@ -507,7 +507,10 @@ but a tile's is square, and controls and rows share one height.
   before the middle line, the line lay over the clock (about 68 px), also
   in a bar without `data-rk-runs`. `appbar()` sorts them before it
   measures, again when parts are added, in both writing directions; parts
-  already in order and the keyboard focus are not touched. rekta-core
+  already in order are not touched. Where the browser has
+  `Element.moveBefore()` a focused part moves in place and keeps its
+  focus without events; otherwise it is inserted again (blur, focusout,
+  focus and focusin fire) and focused again. rekta-core
   has no app bar yet, so it has no such gap.
 - **A pinned middle line measured while the bar is full** (`rekta.js`):
   next to a control in the middle, `appbar()` read how much room a
