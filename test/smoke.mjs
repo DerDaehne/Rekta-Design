@@ -3657,7 +3657,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     const rgb = (c) => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
     const host = document.createElement('div'); host.className = 'rk'; host.innerHTML = fix; document.querySelector('#forms').append(host);
     host.querySelectorAll('[data-bk=off]').forEach((b) => Rekta.disable(b, 'Nothing to act on yet.'));
-    const out = { t: { ink: rgb('var(--rk-text-primary)'), high: rgb('var(--rk-text-contrast-high)'), grey: rgb('var(--rk-disabled)'), accent: rgb('var(--rk-accent)'), on: rgb('var(--rk-on-accent)'), bg: rgb('var(--rk-bg)'), error: rgb('var(--rk-status-error-full)'), text: rgb('CanvasText'), canvas: rgb('Canvas') } };
+    const out = { t: { ink: rgb('var(--rk-text-primary)'), high: rgb('var(--rk-text-contrast-high)'), grey: rgb('var(--rk-disabled)'), accent: rgb('var(--rk-accent)'), on: rgb('var(--rk-on-accent)'), bg: rgb('var(--rk-bg)'), error: rgb('var(--rk-status-error-full)'), text: rgb('CanvasText'), canvas: rgb('Canvas'), greyText: rgb('GrayText') } };
     for (const b of host.querySelectorAll('.rk-btn')) {
       const s = getComputedStyle(b), q = getComputedStyle(b, '::before');
       out[b.textContent] = { w: s.borderTopWidth, frame: s.borderTopColor, color: s.color, fill: s.backgroundColor, cursor: s.cursor, why: !!b.getAttribute('aria-describedby'), square: q.content === 'none' ? null : `${q.width} ${q.height} ${q.backgroundColor}` };
@@ -3694,7 +3694,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await sys.close();
   const fc = await open({ forcedColors: 'active' });
   const f = await look(fc);
-  ok(['plain', 'quiet', 'primary', 'danger', 'pressed', 'disabled'].every((n) => f[n].w === '2px' && f[n].frame !== NONE && f[n].frame !== f.t.canvas), 'forced colours: every button has its 2px frame', JSON.stringify(f));
+  ok(['plain', 'quiet', 'primary', 'danger', 'pressed', 'disabled'].every((n) => f[n].w === '2px' && f[n].frame !== NONE && f[n].frame !== f.t.canvas) && f.disabled.frame === f.t.greyText && f.plain.frame !== f.t.greyText, 'forced colours: every button has its 2px frame, a disabled one in the system\'s grey', JSON.stringify(f));
   ok(f.danger.square === `8px 8px ${f.t.text}`, 'forced colours: a destructive button keeps its square, in the text colour', JSON.stringify([f.danger, f.t.text]));
   await fc.close();
 

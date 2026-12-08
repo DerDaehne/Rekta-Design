@@ -1426,7 +1426,6 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 @media (forced-colors: active) {
   .rk-tile, .rk-accent-surface { outline: 1px solid CanvasText; outline-offset: -1px; }
   .rk-tag::before, .rk-pulse, .rk-field[data-status='error'] .rk-hint::before, .rk-hint[data-status='error']::before, .rk-btn[data-status='error']::before { forced-color-adjust: none; background: CanvasText; }
-  .rk-btn { border-color: ButtonText; }
   .rk-btn:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: GrayText; }
   .rk-btn[data-status='error']:is(:disabled, [aria-disabled='true']:not([data-rk-pending]))::before { background: GrayText; }
   .rk-progress { forced-color-adjust: none; color: CanvasText; border: 1px solid CanvasText; }

@@ -39,8 +39,8 @@ is ordered by twelve verbs, each with one meaning.
   frame and words in `status-error-full`; disabled, the square turns
   grey with the word. Under more contrast every button without a fill
   gets its 2px frame back in its word's colour; under forced colours
-  every button is framed in `ButtonText` (`GrayText` when disabled) and
-  the square takes `CanvasText`. Under a coarse pointer every button is
+  every button is framed in the system's colours (`GrayText` when
+  disabled) and the square takes `CanvasText`. Under a coarse pointer every button is
   at least `touch-target` (44px) high, whatever the density, as the icon
   button already was. A key's name (`.rk-key`) is written in `meta`
   semibold `text-contrast-high`, with no frame and no padding; the fixed

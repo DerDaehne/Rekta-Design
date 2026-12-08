@@ -56,9 +56,10 @@ contrast every button without a fill gets a 2px frame in its word's
 colour: ink on a button and a destructive one, `text-contrast-high` on a
 quiet one, `disabled` on a disabled one. The primary block and a
 pressed toggle button are filled already and keep their fill. Under
-forced colours every button gets the 2px frame in the system's button
-text colour (on the web `ButtonText`, `GrayText` when disabled), and the
-destructive square takes the text colour, since the fills are gone.
+forced colours every button gets the 2px frame in the system's colours
+(the frame is there, transparent, and the platform colours it; a
+disabled one's in `GrayText`), and the destructive square takes the
+text colour, since the fills are gone.
 
 ```html
 <p class="rk-actions"><button class="rk-btn rk-btn--primary" type="button">save</button><button class="rk-btn" type="button">preview</button><button class="rk-btn rk-btn--quiet" type="button">reset</button></p>

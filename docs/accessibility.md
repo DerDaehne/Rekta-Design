@@ -52,7 +52,7 @@ colours: every text pair at 7:1, a frame in its full colour on every
 status tile (the word stays), a 2px frame on every button without a
 fill ([forms.md](forms.md#buttons)), opaque glass and opaque windows of
 other programs. Forced colours frame every button in the system's
-button text colour. Someone who asks for less transparency gets a solid app bar,
+colours. Someone who asks for less transparency gets a solid app bar,
 opaque windows and no blur. Both follow the system
 and an in-app override (`Rekta.prefs`: `contrast`, `transparency`),
 like reduced motion. The values are in [colour.md](colour.md#more-contrast-less-transparency).
