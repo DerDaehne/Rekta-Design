@@ -205,7 +205,7 @@ A notification from another program enters from the window's edge too
 
 A selected item's checkmark has no motion of its own: it fades in with
 the item's fill, as a state change. Drawing it in would only repeat what
-the fill already says.
+the fill already says. Virtual rows do not animate it: they are drawn again as they scroll.
 
 ## Other programs' windows
 

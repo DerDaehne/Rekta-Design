@@ -1058,7 +1058,19 @@ const mode = () => p.evaluate(() => document.querySelector('#bar').hasAttribute(
 const box = await p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + r.width * 0.8, y: r.top + r.height / 2 }; }, row(2));
 await p.mouse.move(box.x, box.y); await p.mouse.down(); await p.waitForTimeout(60);
 ok(await p.evaluate((s) => document.querySelector(s).hasAttribute('data-rk-pressed'), row(2)), 'a row nudges where it is pressed');
-await p.mouse.up(); await p.waitForTimeout(350);
+await p.mouse.up();
+// The checkmark runs now: read the running animation, not what is left of it afterwards.
+const checkRun = await p.evaluate((s) => {
+  const a = document.getAnimations().find((x) => x.animationName === 'rk-check' && x.effect.target === document.querySelector(`${s} .rk-check`));
+  if (!a) return null;
+  const t = a.effect.getTiming(), probe = document.createElement('i');
+  probe.style.cssText = 'transition-duration: var(--rk-duration-short); transition-timing-function: var(--rk-ease-base)';
+  document.body.appendChild(probe); const c = getComputedStyle(probe);
+  const want = { duration: parseFloat(c.transitionDuration) * 1000, easing: c.transitionTimingFunction }; probe.remove();
+  const kf = a.effect.getKeyframes(), op = kf.map((f) => +f.opacity);
+  return { durationOk: t.duration === want.duration, easingOk: kf[0].easing === want.easing, delay: t.delay, op };
+}, row(2));
+await p.waitForTimeout(350);
 ok(JSON.stringify(await sel()) === '["Sparkline"]' && (await text(p, '#comp-shown')).startsWith('Shown: Sparkline'), 'a click selects one row and shows it', `${await sel()} / ${await text(p, '#comp-shown')}`);
 ok(await p.evaluate((s) => {
   const r = document.querySelector(s), probe = document.createElement('i');
@@ -1067,7 +1079,7 @@ ok(await p.evaluate((s) => {
   return getComputedStyle(r).backgroundColor === c;
 }, row(2)), 'a selected row takes the accent');
 ok(await p.evaluate((s) => getComputedStyle(document.querySelector(`${s} .rk-check`), '::before').content !== 'none', row(2)), 'a selected row shows its checkmark');
-ok(await p.evaluate((s) => { const c = getComputedStyle(document.querySelector(`${s} .rk-check`), '::before'); return c.animationName === 'rk-check' && c.animationDelay === '0s' && c.clipPath === 'none'; }, row(2)), 'the checkmark fades in with the fill, not drawn in after the press');
+ok(checkRun && checkRun.durationOk && checkRun.easingOk && checkRun.delay === 0 && checkRun.op[0] === 0 && (checkRun.op.length === 1 || checkRun.op.at(-1) === 1), 'the checkmark fades in with the fill: the state change duration and easing, no delay, opacity from 0', JSON.stringify(checkRun));
 await p.screenshot({ path: join(shots, 'selected.png') });
 ok(!(await mode()), 'one selection is not the selection mode');
 await p.click(row(4), { modifiers: ['Control'] }); await p.waitForTimeout(200);
