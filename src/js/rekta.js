@@ -2870,40 +2870,64 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
   }
   const fits = () => el.scrollWidth <= el.clientWidth + 1;
   const placesShown = () => { const p = el.querySelector(':scope > .rk-ab-places'); return !!p && getComputedStyle(p).display !== 'none'; };
-  // Two sides around a control in the middle (a clock, data-rk-align="center"; docs/navigation.md). Each side has half
-  // the bar less half that control. A side that does not fit gives its own controls away, least important first:
-  // giving away one of the other side's would not help. "more" ends the trailing side. The middle line cuts before
-  // the centred control, pinned (up to half the bar) or not, and is gone only while the leading side has given
-  // controls away (data-rk-full="start"). The centred control stands at the bar's centre (--_rk-shift). Marked
-  // data-rk-give="aside", it lends the leading side the room the trailing side leaves free ("more" counted), a pinned
-  // middle line included, and leaves the centre towards the trailing side by as much as the leading side then needs.
+  // Two sides around a unit in the middle: the running things and the control in the middle (a clock,
+  // data-rk-align="center"; docs/navigation.md) stand against each other, and that unit stands at the bar's centre.
+  // Each side has half the bar less half the unit. A side that does not fit gives its own controls away, least
+  // important first, the running things before the leading side's commands; they also go when the unit leaves the
+  // trailing side less room than "more". "more" ends the trailing side. The middle line cuts before the unit,
+  // pinned (up to half the bar) or not, and is gone only while the leading side has given controls away
+  // (data-rk-full="start"). The unit's parts are moved by --_rk-shift. Marked data-rk-give="aside", the centred
+  // control lends the leading side the room the trailing side leaves free ("more" counted), a pinned middle line
+  // included, and the unit leaves the centre towards the trailing side by as much as the leading side then needs.
   function twoSides(c) {
-    const cs = getComputedStyle(el), gap = parseFloat(cs.columnGap) || 0;
-    const inner = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const room = (inner - c.offsetWidth) / 2 - gap;
+    const cs = getComputedStyle(el), gap = parseFloat(cs.columnGap) || 0, rtl = cs.direction === 'rtl';
+    const padL = parseFloat(cs.paddingLeft), padR = parseFloat(cs.paddingRight);
+    const inner = el.clientWidth - padL - padR;
     const mid = el.querySelector(':scope > .rk-ab-mid');
     const kidsOf = (lead) => [...el.children].filter((k) => k !== pop && k !== c && k !== mid && !!(k.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) === lead);
-    const width = (list) => { const v = list.filter((k) => k.getClientRects().length); return v.reduce((sum, k) => sum + k.getBoundingClientRect().width, 0) + Math.max(0, v.length - 1) * gap; };
+    const width = (list) => { const v = list.filter(shown); return v.reduce((sum, k) => sum + k.getBoundingClientRect().width, 0) + Math.max(0, v.length - 1) * gap; };
     // A full bar shrinks the middle line, and its last part hides what no longer fits: measure it unshrunk.
     const ownWidth = (x) => { x.style.flexShrink = '0'; const w = x.scrollWidth; x.style.removeProperty('flex-shrink'); return w; };
-    const lead = kidsOf(true), trail = kidsOf(false), full = [];
+    const ahead = kidsOf(true), runs = ahead.filter((k) => k.classList.contains('rk-ab-run')), lead = ahead.filter((k) => !runs.includes(k));
+    const trail = kidsOf(false), full = [];
+    const unit = () => (runs.some(shown) ? width(runs) + gap : 0);
+    const room = () => (inner - c.offsetWidth - unit()) / 2 - gap;
     el.style.removeProperty('--_rk-mid-max');
     const pinned = mid && mid.dataset.rkPriority === 'pinned';
     const midNeed = pinned ? Math.min(ownWidth(mid), inner / 2) + gap : 0, give = c.dataset.rkGive === 'aside';
-    let lent = 0;
-    if (give) { more.hidden = false; lent = Math.max(0, room - width(trail)); more.hidden = true; }
-    for (const x of candidates().filter((k) => lead.includes(k))) { if (width(lead) + midNeed <= room + lent) break; x.setAttribute('data-rk-overflow', ''); full.push('start'); }
-    if (mid) el.style.setProperty('--_rk-mid-max', `${Math.max(0, Math.floor(room + (pinned ? lent : 0) - width(lead) - (lead.some((k) => k.getClientRects().length) ? gap : 0)))}px`);
-    if (full.length || width(trail) > room) more.hidden = false;
-    for (const x of candidates().filter((k) => trail.includes(k))) { if (width(trail) <= room) break; x.setAttribute('data-rk-overflow', ''); full.push('end'); }
+    const lent = () => {
+      if (!give) return 0;
+      const hidden = more.hidden;
+      more.hidden = false;
+      const free = Math.max(0, room() - width(trail));
+      more.hidden = hidden;
+      return free;
+    };
+    const leadFits = () => width(lead) + midNeed <= room() + lent();
+    // The trailing side can always shrink to "more"; a unit that leaves less room than that gives running things away.
+    const floor = () => {
+      if (!trail.some((k) => k !== more && k.matches('.rk-ab'))) return 0;
+      const hidden = more.hidden;
+      more.hidden = false;
+      const w = more.getBoundingClientRect().width;
+      more.hidden = hidden;
+      return w;
+    };
+    const giveAway = (x, side) => { x.setAttribute('data-rk-overflow', ''); more.hidden = false; full.push(side); };
+    for (const x of candidates().filter((k) => runs.includes(k))) { if (leadFits() && floor() <= room()) break; giveAway(x, 'start'); }
+    for (const x of candidates().filter((k) => lead.includes(k))) { if (leadFits()) break; giveAway(x, 'start'); }
+    if (mid) el.style.setProperty('--_rk-mid-max', `${Math.max(0, Math.floor(room() + (pinned ? lent() : 0) - width(lead) - (lead.some(shown) ? gap : 0)))}px`);
+    if (width(trail) > room()) more.hidden = false;
+    for (const x of candidates().filter((k) => trail.includes(k))) { if (width(trail) <= room()) break; giveAway(x, 'end'); }
     if (full.length) el.setAttribute('data-rk-full', [...new Set(full)].join(' ')); else el.removeAttribute('data-rk-full');
-    const b = el.getBoundingClientRect(), r = c.getBoundingClientRect(), was = parseFloat(el.style.getPropertyValue('--_rk-shift')) || 0;
-    let centre = b.left + b.width / 2;
+    // The unit's centre stands at the bar's, whatever the running things before the clock; in the bar's own box, so a
+    // glide still under way does not count.
+    let centre = el.clientWidth / 2 + (rtl ? -1 : 1) * unit() / 2;
     if (give) {
-      const need = width(mid ? [...lead, mid] : lead) + gap + r.width / 2;
-      centre = cs.direction === 'rtl' ? Math.min(centre, b.right - parseFloat(cs.paddingRight) - need) : Math.max(centre, b.left + parseFloat(cs.paddingLeft) + need);
+      const need = width(mid ? [...lead, mid, ...runs] : [...lead, ...runs]) + gap + c.offsetWidth / 2;
+      centre = rtl ? Math.min(centre, el.clientWidth - padR - need) : Math.max(centre, padL + need);
     }
-    el.style.setProperty('--_rk-shift', `${Math.round(centre - (r.left - was + r.width / 2))}px`);
+    el.style.setProperty('--_rk-shift', `${Math.round(centre - (c.offsetLeft + c.offsetWidth / 2))}px`);
   }
   // The leading side of a bar with a centred control stands in one order whatever the markup writes: state words,
   // middle line, running things. Parts already in order are not touched; a moved part keeps the keyboard focus.
@@ -2918,8 +2942,38 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
     for (const k of sorted) { if (el.moveBefore) el.moveBefore(k, ref); else el.insertBefore(k, ref); }
     if (focused && focused !== document.activeElement && focused.isConnected) focused.focus({ preventScroll: true });
   }
-  function layout() {
+  // Where the unit's parts stand (in the bar's own box, a glide under way not counted), so a change of the unit's
+  // width moves them from where they were seen: the unit glides like anything that re-flows (docs/motion.md). Only
+  // the bar's own observers glide it; a page that moves things inside reflow() calls layout() there, and reflow()
+  // already glides every control of the bar.
+  let placed = new Map(), placedShift = 0, placedWidth = 0;
+  const translateX = (k) => parseFloat(getComputedStyle(k).translate) || 0;
+  function standing() {
+    const seen = new Map();
+    for (const [k, x] of placed) {
+      if (!k.isConnected) continue;
+      seen.set(k, x + translateX(k) - placedShift);
+      k.getAnimations().filter((a) => a.id === 'rk-unit').forEach((a) => a.cancel());
+    }
+    return seen;
+  }
+  function settle(c, seen, glide) {
+    const shift = parseFloat(el.style.getPropertyValue('--_rk-shift')) || 0;
+    const parts = c ? [...el.querySelectorAll(':scope > .rk-ab-run'), c].filter(shown) : [];
+    const now = new Map(parts.map((k) => [k, k.offsetLeft + shift]));
+    const d = ms('--rk-duration-moderate');
+    if (glide && d && el.clientWidth === placedWidth) {
+      for (const [k, x] of now) {
+        const dx = (seen.has(k) ? seen.get(k) : x) - x;
+        if (Math.abs(dx) < 1.5) continue;
+        k.animate([{ translate: `${shift + dx}px 0` }, { translate: `${shift}px 0` }], { duration: d, easing: css('--rk-ease-base'), id: 'rk-unit' });
+      }
+    }
+    placed = now; placedShift = shift; placedWidth = el.clientWidth;
+  }
+  function layout(glide = false) {
     if (el.hasAttribute('data-rk-selecting')) return;
+    const seen = standing();
     el.querySelectorAll(':scope > [data-rk-overflow]').forEach((c) => c.removeAttribute('data-rk-overflow'));
     el.removeAttribute('data-rk-full');
     more.hidden = true;
@@ -2935,6 +2989,7 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
       for (const c of candidates()) { if (fits()) break; c.setAttribute('data-rk-overflow', ''); }
     }
     build();
+    settle(centred && !withPlaces && shown(centred) ? centred : null, seen, glide);
   }
   const m = menu(more, pop, { onSelect: (item) => { if (item._rkFor) item._rkFor.click(); } });
   const rebuild = () => build();
@@ -2946,7 +3001,7 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
   const kids = () => [...el.children].filter((c) => c !== pop);
   const remember = () => { for (const c of kids()) sizes.set(c, Math.round(c.getBoundingClientRect().width)); };
   let frame = 0;
-  const relayout = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { layout(); remember(); }); };
+  const relayout = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { layout(true); remember(); }); };
   const ro = new ResizeObserver(relayout);
   ro.observe(el);
   const kro = new ResizeObserver((entries) => {

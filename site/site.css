@@ -78,6 +78,8 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; font-size:
   .detail { padding-inline: var(--rk-space-xl); }
   .rk-panorama { flex: 1 1 auto; }
   .sec-wide { --rk-sec-w: calc(4 * var(--rk-tile-unit) + 4 * var(--rk-space-s)); }
+  /* The small desktop's bar holds the running things, the clock and the commands side by side, with the clock in the middle of the unit they make. */
+  .sec-wide#system { --rk-sec-w: calc(5 * var(--rk-tile-unit) + 5 * var(--rk-space-s)); }
 }
 
 /* Inputs: the tile builder beside its tile; the other inputs in a grid. */
