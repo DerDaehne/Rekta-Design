@@ -1,5 +1,70 @@
 # Forms and decisions
 
+## How a control is known
+
+A control is known by four things, never by a box drawn around it:
+
+- **its word:** a UI word, lowercase and semibold
+  ([typography.md](typography.md#weight-and-case)), or, for an icon
+  alone, its glyph with a name for assistive technology;
+- **the hand pointer** over its whole target (on the web
+  `cursor: pointer`); "not allowed" while it is disabled, "progress"
+  while it runs;
+- **the hover tint** (`hover`) over its whole target, where a pointer
+  can rest;
+- **the sink** when it is pressed: it scales to `row-press-scale` over
+  `duration-press`, and back when let go. A disabled control does not
+  sink.
+
+Its target is `control-height` high, and a button's never under
+`size.touch-target` (44px) under a coarse pointer, whatever the density and
+however small its visible shape (the other controls follow in later parts).
+The focus ring goes around that whole target ([accessibility.md](accessibility.md#focus-on-fills)). A
+shape that carries a state (the primary button's block, a pressed
+toggle button's ink, a tile's fill) is the control's own; a frame that
+only encloses is not. Under more contrast and forced colours the frames
+come back ([below](#buttons)).
+
+## Buttons
+
+A button is its word. Size never ranks buttons; the kind does
+([one size of control](#one-size-of-control)).
+
+| Kind | How it looks | For |
+|---|---|---|
+| button (`.rk-btn`) | its word in `text-primary`, no frame | an action |
+| quiet (`.rk-btn--quiet`) | its word in `text-contrast-high`, no frame | a secondary action beside others, a row's action, a sheet's close |
+| primary (`.rk-btn--primary`) | the one filled block: `accent` with its word in `on-accent`, square corners | the action a group leads with; at most one in a group |
+| destructive (`.rk-btn[data-status="error"]`) | the error square (`status-error-full`, a tag's 8px square) before its word in `text-primary`; never filled, never primary | an action that cannot be undone ([dialog levels](#dialog-levels)) |
+| toggle button (`.rk-btn[aria-pressed]`) | pressed, an ink block with its word in `bg`; not pressed, a quiet button | a frequent state in a compact row ([inputs](#inputs)) |
+| icon button (`.rk-btn--icon`) | its glyph, square at the control's height | an action a glyph says ([below](#one-size-of-control)) |
+
+Every kind takes the hover tint and the sink of every control, and the
+focus ring around its target. Two states change it:
+
+- **Waiting:** a button whose action runs keeps its kind's look and its
+  width, says what it is doing ("saving…"), and after
+  `timing.busy-delay` the work line runs under it; the pointer says
+  progress. It refuses presses but is not disabled
+  ([states.md](states.md#pending-actions)).
+- **Disabled, with its reason:** its word, and a destructive one's
+  square, turn `disabled`; a fill goes; no tint, no sink. The reason
+  stands beside it ([disabled controls say why](#disabled-controls-say-why)).
+
+**More contrast and forced colours** bring the frame back. Under more
+contrast every button without a fill gets a 2px frame in its word's
+colour: ink on a button and a destructive one, `text-contrast-high` on a
+quiet one, `disabled` on a disabled one. The primary block and a
+pressed toggle button are filled already and keep their fill. Under
+forced colours every button gets the 2px frame in the system's colours
+(the frame is there, transparent, and the platform colours it; a
+disabled one's in `GrayText`), and the destructive square takes the
+text colour, since the fills are gone.
+
+```html
+<p class="rk-actions"><button class="rk-btn rk-btn--primary" type="button">save</button><button class="rk-btn" type="button">preview</button><button class="rk-btn rk-btn--quiet" type="button">reset</button></p>
+```
+
 ## Fields
 
 A label above, the control, a hint below that turns into the error when
@@ -224,13 +289,14 @@ asks "Are you sure?": it names the action and its consequence.
 
 **The destructive button.** The button that takes an action that cannot
 be undone (in that sheet, and the one that opens it) is
-`.rk-btn[data-status="error"]`: its frame and words in
-`status-error-full`, never filled and never primary, since the safe
-answer is primary. `confirm({ safe: 'cancel' })` and `rk_confirm()` with
+`.rk-btn[data-status="error"]`: the error square before its word, as
+a tag carries it, the word in `text-primary`; never filled and never
+primary, since the safe answer is primary. `confirm({ safe: 'cancel' })` and `rk_confirm()` with
 `cancel_is_safe` make their `ok` this button, and the questions about
-unsaved input make "discard changes" one. `--check` holds its words to 4.5:1 on the ground and
-the surface in both themes. It is a frame colour, not a warning sign:
-an undoable action (archive) never wears it.
+unsaved input make "discard changes" one. `--check` holds the square to 3:1 on the
+ground and the surface in every theme, as every status mark. It marks
+what cannot be taken back, not a warning: an undoable action (archive)
+never wears it.
 
 ```html
 <p class="rk-actions"><button class="rk-btn rk-btn--primary" value="cancel">keep the project</button><button class="rk-btn" data-status="error" value="ok">delete the project</button></p>
@@ -352,7 +418,7 @@ platform or with a reason (on the web `disabled` or
 
 | Control | What turns grey |
 |---|---|
-| button (`.rk-btn`) | its frame and words; a fill goes |
+| button (`.rk-btn`) | its word, a destructive one's square, and its frame where more contrast draws one; a fill goes |
 | checkbox, radio (`.rk-switch`) | the frame, the mark and the label |
 | toggle switch (`.rk-toggle`) | the frame, the fill, the thumb, the label and the state word |
 | field, select, date, time (`.rk-input`) | the frame and the text, a select's chevron with it |

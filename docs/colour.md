@@ -152,7 +152,8 @@ the normal case no value changes.
   red-green colour blindness and the error tile still the darkest. Each
   status tile gains a **2px frame in its full colour**, and its word
   stays: the frame and the word now carry the status, not the calm fill
-  alone. A destructive button's words take ink inside its error frame.
+  alone. A button without a fill gets its 2px frame back, in its word's
+  colour ([forms.md](forms.md#buttons)).
   Glass is opaque (the ground), and so are other programs' windows
   ([see-through windows](#text-in-see-through-windows)). The accent is
   the product's: the default (ink with `bg` on it) and every named

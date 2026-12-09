@@ -3777,6 +3777,77 @@ static void test_type_ahead(void) {
 }
 
 /* More contrast: the contrast colours (the tokens' light-contrast and dark-contrast) and a frame on status tiles. */
+/* Buttons are their words (docs/forms.md, "Buttons"): no frame at rest, a 2px frame in the word's colour under more
+   contrast while primary stays its fill, a destructive one's error square before its word in ink, and a sink to
+   row-press-scale, without a tilt, when pressed. */
+static rk_rect leading_edge(rk_view *b) { rk_rect r = rk__window_rect(b); return (rk_rect){ r.x, r.y + 4, 2, r.h - 8 }; }
+static void test_button_words(void) {
+  rk_window *w = window(400, 300);
+  rk_view *page = col(16, 16);
+  rk_view *plain = rk_add(page, rk_button("save", NULL, NULL));
+  rk_view *danger = rk_add(page, rk_button("delete", NULL, NULL));
+  rk_view *primary = rk_add(page, rk_button("send", NULL, NULL));
+  rk_button_set_kind(danger, RK_BUTTON_DESTRUCTIVE);
+  rk_button_set_kind(primary, RK_BUTTON_PRIMARY);
+  show(w, page, "button words");
+  rk_app_run_for(100);
+  rk_color ink = rk_color_of(RK_ROLE_TEXT), error = rk_color_of(RK_ROLE_ERROR_FULL);
+  CHECK(pixels_of(w, leading_edge(plain), ink) == 0 && pixels_of(w, leading_edge(danger), ink) == 0, "a button and a destructive one draw no frame");
+  CHECK(pixels_of(w, rk__window_rect(danger), error) == (int)(RK_FIX_TAG_SQUARE * RK_FIX_TAG_SQUARE), "a destructive button carries the 8px error square (%d pixels)", pixels_of(w, rk__window_rect(danger), error));
+  CHECK(pixels_of(w, rk__window_rect(danger), ink) > 20, "and its word in ink");
+  rk_app_set_contrast(true);
+  rk_app_run_for(400);
+  ink = rk_color_of(RK_ROLE_TEXT);
+  int edge = (int)(2 * (rk__window_rect(plain).h - 8));
+  CHECK(pixels_of(w, leading_edge(plain), ink) == edge && pixels_of(w, leading_edge(danger), ink) == edge, "more contrast: a 2px frame in the word's colour");
+  CHECK(pixels_of(w, leading_edge(primary), rk_color_of(RK_ROLE_ACCENT)) == edge, "primary stays its fill, with no frame of another colour");
+  rk_app_set_contrast(false);
+  rk_app_run_for(400);
+  rk_rect r = rk__window_rect(plain);
+  rk_event e = { sizeof e, RK_EVENT_POINTER_DOWN, 0, { r.x + 6, r.y + 6 }, 0, 0, 0, 0, 0, NULL, NULL, 0 };
+  rk_window_inject(w, &e);
+  rk_app_run_for(150);
+  CHECK(CLOSE_TO(plain->ptransform.scale_x, RK_TOK_ROW_PRESS_SCALE, 0.0001) && plain->ptransform.rotate_x == 0 && plain->ptransform.rotate_y == 0, "a pressed button sinks to row-press-scale, without a tilt (%g)", plain->ptransform.scale_x);
+  e.type = RK_EVENT_POINTER_UP;
+  rk_window_inject(w, &e);
+  rk_app_run_for(400);
+  CHECK(plain->ptransform.scale_x == 1, "and comes back");
+  done(w);
+}
+
+/* What a button is not (docs/forms.md, "Buttons"): a quiet one's word is text-high, a destructive one is wider by its
+   square and its gap, disabled it is grey with its square, a disabled primary has no fill and, under more contrast,
+   a grey frame, and a bar button does not sink when pressed. */
+static void test_button_words_edges(void) {
+  rk_window *w = window(400, 400);
+  rk_view *page = col(16, 16);
+  rk_view *plain = rk_add(page, rk_button("delete", NULL, NULL)), *danger = rk_add(page, rk_button("delete", NULL, NULL));
+  rk_view *quiet = rk_add(page, rk_button("later", NULL, NULL)), *gone = rk_add(page, rk_button("remove", NULL, NULL));
+  rk_view *nope = rk_add(page, rk_button("send", NULL, NULL)), *bar = rk_add(page, rk_button("more", NULL, NULL));
+  rk_button_set_kind(danger, RK_BUTTON_DESTRUCTIVE); rk_button_set_kind(gone, RK_BUTTON_DESTRUCTIVE);
+  rk_button_set_kind(quiet, RK_BUTTON_QUIET); rk_button_set_kind(nope, RK_BUTTON_PRIMARY); rk_button_set_kind(bar, RK_BUTTON_BAR);
+  rk_view_set_enabled(gone, false); rk_view_set_enabled(nope, false);
+  show(w, page, "button words, edges");
+  rk_app_run_for(100);
+  rk_color grey = rk_color_of(RK_ROLE_DISABLED);
+  CHECK(pixels_of(w, rk__window_rect(quiet), rk_color_of(RK_ROLE_TEXT_HIGH)) > 20, "a quiet button's word is text-high");
+  CHECK(CLOSE_TO(rk__window_rect(danger).w - rk__window_rect(plain).w, RK_FIX_TAG_SQUARE + rk_metric_of(RK_SPACE_S), 1.0f), "a destructive button is wider by its square and gap (%g)", rk__window_rect(danger).w - rk__window_rect(plain).w);
+  CHECK(pixels_of(w, rk__window_rect(gone), rk_color_of(RK_ROLE_ERROR_FULL)) == 0 && pixels_of(w, rk__window_rect(gone), grey) >= (int)(RK_FIX_TAG_SQUARE * RK_FIX_TAG_SQUARE), "a disabled destructive button's square is grey");
+  CHECK(pixels_of(w, leading_edge(nope), grey) == 0 && pixels_of(w, leading_edge(nope), rk_color_of(RK_ROLE_ACCENT)) == 0, "a disabled primary button has no fill and no frame");
+  rk_rect r = rk__window_rect(bar);
+  rk_event e = { sizeof e, RK_EVENT_POINTER_DOWN, 0, { r.x + 6, r.y + 6 }, 0, 0, 0, 0, 0, NULL, NULL, 0 };
+  rk_window_inject(w, &e);
+  rk_app_run_for(150);
+  CHECK(bar->ptransform.scale_x == 1, "a bar button does not sink (%g)", bar->ptransform.scale_x);
+  e.type = RK_EVENT_POINTER_UP;
+  rk_window_inject(w, &e);
+  rk_app_set_contrast(true);
+  rk_app_run_for(400);
+  CHECK(pixels_of(w, leading_edge(nope), grey) == (int)(2 * (rk__window_rect(nope).h - 8)), "under more contrast a disabled primary button has a grey frame");
+  rk_app_set_contrast(false);
+  done(w);
+}
+
 static void test_contrast(void) {
   rk_color high = rk_color_of(RK_ROLE_TEXT_HIGH), tile = rk_color_of(RK_ROLE_ERROR_TILE), bg = rk_color_of(RK_ROLE_BG);
   rk_window *w = window(400, 240);
@@ -4182,6 +4253,8 @@ static void launch(void *user) {
   test_product_overrides();
   test_product_codes();
   test_contrast();
+  test_button_words();
+  test_button_words_edges();
   test_black();
   test_section_space();
   test_checked_ink();

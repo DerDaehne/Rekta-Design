@@ -9,7 +9,7 @@
     },
     "stroke": {
       "px": 2,
-      "rule": "The heavier line that is a control's own shape: a button's frame, a check box, a toggle's track, a segment, an error's frame, a tick, a handle in use, a status tile's frame under more contrast, a legend's line.",
+      "rule": "The heavier line that is a control's own shape: a button's frame under more contrast, a check box, a toggle's track, a segment, an error's frame, a tick, a handle in use, a status tile's frame under more contrast, a legend's line.",
       "see": "docs/principles.md#words-shapes-and-motion-are-the-controls",
       "css": [["", "border"], [".rk-col-handle:focus-visible::after", "width"], [".rk-split-handle:hover::after", "width"], [".rk-col-handle:hover::after", "width"], [".rk-split-handle:focus-visible::after", "width"], [":root:not([data-contrast='normal']) .rk-tile[data-status]", "box-shadow"], [":root[data-contrast='more'] .rk-tile[data-status]", "box-shadow"], [".rk-key-line", "height"], [".rk-col-handle[data-rk-dragging]::after", "width"], [".rk-split-handle[data-rk-dragging]::after", "width"]]
     },
@@ -99,9 +99,9 @@
     },
     "tag-square": {
       "px": 8,
-      "rule": "The square before a status word: a tag, a field's error, an error summary, an age gone stale, a failed empty state, the live pulse, a refusal under a cell.",
+      "rule": "The square before a status word: a tag, a destructive button, a field's error, an error summary, an age gone stale, a failed empty state, the live pulse, a refusal under a cell.",
       "see": "docs/colour.md#status-vocabulary",
-      "css": [[".rk-field[data-status='error'] .rk-hint::before", "width"], [".rk-errors > p::before", "width"], [".rk-cell-error::before", "width"], ["[data-rk-live='stale'] .rk-age::before", "width"], [".rk-tag::before", "width"], [".rk-empty[data-status='error'] > :first-child::before", "width"], [".rk-field[data-status='error'] .rk-hint::before", "height"], [".rk-errors > p::before", "height"], [".rk-cell-error::before", "height"], ["[data-rk-live='stale'] .rk-age::before", "height"], [".rk-tag::before", "height"], [".rk-empty[data-status='error'] > :first-child::before", "height"], [".rk-pulse", "width"], [".rk-pulse", "height"], [".rk-hint[data-status='error']::before", "width"], [".rk-hint[data-status='error']::before", "height"], ["[data-rk-live='offline'] .rk-age::before", "width"], ["[data-rk-live='offline'] .rk-age::before", "height"]]
+      "css": [[".rk-field[data-status='error'] .rk-hint::before", "width"], [".rk-errors > p::before", "width"], [".rk-cell-error::before", "width"], ["[data-rk-live='stale'] .rk-age::before", "width"], [".rk-tag::before", "width"], [".rk-empty[data-status='error'] > :first-child::before", "width"], [".rk-field[data-status='error'] .rk-hint::before", "height"], [".rk-errors > p::before", "height"], [".rk-cell-error::before", "height"], ["[data-rk-live='stale'] .rk-age::before", "height"], [".rk-tag::before", "height"], [".rk-empty[data-status='error'] > :first-child::before", "height"], [".rk-pulse", "width"], [".rk-pulse", "height"], [".rk-hint[data-status='error']::before", "width"], [".rk-hint[data-status='error']::before", "height"], ["[data-rk-live='offline'] .rk-age::before", "width"], ["[data-rk-live='offline'] .rk-age::before", "height"], [".rk-btn[data-status='error']::before", "width"], [".rk-btn[data-status='error']::before", "height"]]
     },
     "tag-square-edge": {
       "px": 1,
@@ -625,12 +625,6 @@
       "rule": "A toast is at most this wide in a sideways window.",
       "see": "docs/states.md#pending-actions",
       "css": [[".rk-toast", "max-width"]]
-    },
-    "key-padding": {
-      "px": 4,
-      "rule": "A key hint's inner room at its sides.",
-      "see": "docs/navigation.md#writing-a-key",
-      "css": [[".rk-key", "padding"]]
     },
     "live-more-padding": {
       "px": 2,

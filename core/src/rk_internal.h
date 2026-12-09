@@ -268,6 +268,7 @@ struct rk_view {
   bool passthrough;                                        /* a layer: only its children take the pointer */
   bool carry;                                              /* the title of its part, carried into a place it opens */
   bool hug;                                                /* keeps its own width across a stack, as a button */
+  bool sinks;                                              /* sinks to row-press-scale when pressed, without a tilt: a button */
   bool scrolls;                                            /* scrolls its content: may shrink below it in a stack */
   bool draws_focus;                                        /* draws its own focus ring (a field: around its input) */
   bool disabled;                                           /* it and what it holds take no input (rk_view_set_enabled) */

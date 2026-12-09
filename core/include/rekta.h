@@ -468,7 +468,8 @@ RK_API void rk_label_set_style(rk_view *label, rk_text_style style);
 RK_API void rk_label_set_color(rk_view *label, rk_role role);
 
 /* RK_BUTTON_DESTRUCTIVE: the button that takes an action that cannot be undone (forms.md, "the destructive button"),
-   its frame and words in status-error-full, never filled; the safe answer beside it is the primary one. */
+   its word in ink behind the error square, never filled; the safe answer beside it is the primary one. A button is
+   its word: only the primary one is filled, and under more contrast one without a fill draws its 2px frame. */
 typedef enum rk_button_kind { RK_BUTTON_DEFAULT, RK_BUTTON_PRIMARY, RK_BUTTON_QUIET, RK_BUTTON_BAR, RK_BUTTON_DESTRUCTIVE, RK_BUTTON_FORCE32 = 0x7fffffff } rk_button_kind;
 /* A button keeps its own width, also in a column. */
 RK_API rk_view *rk_button(const char *label, void (*on_press)(rk_view *button, void *user), void *user);   /* on_press may be NULL */

@@ -481,6 +481,8 @@
     },
   });
   const accentGuard = Rekta.guard($('#accent-form'), { router, what: 'The accent' });
+  $('#btn-wait').addEventListener('click', (e) => Rekta.pending(e.currentTarget, wait(1500)));
+  Rekta.disable($('#btn-publish'), 'A draft needs a title before it can be published.');
   function paintAccent() {
     $('#accent-custom').disabled = !customAccent;
     Rekta.disable($('#a-remove'), customAccent ? null : 'There is no accent of yours to remove yet.');

@@ -27,6 +27,45 @@ is ordered by twelve verbs, each with one meaning.
   checkmark (check column, selectable list, virtual list) is 10 px long
   like a combobox option's, was 11 px. The fixed measure `tick-width`
   is one entry, `option-tick-width` is gone.
+- **Buttons are their words** (forms.md, navigation.md,
+  accessibility.md, rekta.css): a control is known by its word, the hand
+  pointer, the hover tint over its whole target and a sink to
+  `row-press-scale` when pressed, no longer by a frame. `.rk-btn` and
+  `.rk-btn--quiet` draw no frame (it stays, transparent, so nothing
+  moves when it comes back). The primary button is the one filled
+  block. A destructive button (`data-status="error"`) is its word in
+  `text-primary` behind the error square, a tag's 8px square, instead of
+  frame and words in `status-error-full`; disabled, the square turns
+  grey with the word. Under more contrast every button without a fill
+  gets its 2px frame back in its word's colour; under forced colours
+  every button is framed in the system's colours (`GrayText` when
+  disabled) and the square takes `CanvasText`. Under a coarse pointer every button is
+  at least `touch-target` (44px) high, whatever the density, as the icon
+  button already was. A key's name (`.rk-key`) is written in `meta`
+  semibold `text-contrast-high`, with no frame and no padding; the fixed
+  measure `key-padding` leaves, and with it rekta-core's
+  `RK_FIX_KEY_PADDING`. `build.mjs --check` no longer holds
+  `status-error-full` to 4.5:1 as a destructive button's words: it is a
+  mark now, held to 3:1 like every status mark. The smoke test measures
+  every kind and state of a button in light and dark, under more
+  contrast and under forced colours, the hover tint and the sink, the
+  focus ring at 3:1 on every ground a button stands on, and 44px under a
+  coarse pointer. Fields, switches and segments keep their frames for
+  now.
+- **rekta-core's buttons are their words too** (widgets.c, menu.c,
+  window.c): `RK_BUTTON_DEFAULT` and `RK_BUTTON_QUIET` draw no frame,
+  `RK_BUTTON_DESTRUCTIVE` is its word in `RK_ROLE_TEXT` behind the error
+  square (`RK_FIX_TAG_SQUARE`) instead of frame and words in
+  `RK_ROLE_ERROR_FULL`, and `RK_BUTTON_PRIMARY` stays its fill. Under
+  `rk_app_set_contrast(true)` a button without a fill draws its 2px
+  frame in its word's colour. A pressed button sinks to
+  `row-press-scale` without a tilt, as on the web; bar buttons and a
+  toast's action do not. A menu item's key is semibold, as `.rk-key`.
+  A destructive button is wider by its square and gap. The reference
+  gallery holds the web's and core's buttons alike again, now with a
+  primary and a destructive specimen beside the plain one; six reference
+  images changed.
+
 - **Lines only where they structure data** (layout.md, rekta.css): a
   hairline parts a table's rows and head, a list's rows (`.rk-rows`,
   `.rk-virtual`) and a menu's groups (`.rk-menu-sep`), nine
@@ -146,8 +185,8 @@ is ordered by twelve verbs, each with one meaning.
   reason. A glossary says what their words mean (what matters, chrome,
   box, hairline, shape, motion verb, pull-in, continuity, promise,
   default); platforms.md's glossary points to it. The README lists the
-  principles with links. The pages that still draw boxes (buttons,
-  fields, toggles, segments) and the type scale follow in later changes.
+  principles with links. The pages that still draw boxes (fields,
+  toggles, segments) and the type scale follow in later changes.
 - **Own reasons** (docs, README, showcase, rekta.css, rekta.js, tokens,
   rekta-core): every rule that was explained by another design system
   says its own reason now (an item is chosen by a press on itself, the
@@ -516,6 +555,10 @@ is ordered by twelve verbs, each with one meaning.
   focus without events; otherwise it is inserted again (blur, focusout,
   focus and focusin fire) and focused again. rekta-core
   has no app bar yet, so it has no such gap.
+- **The focus ring of a primary button on a fill** (`rekta.css`): on an
+  accent surface it took the turned-over button's words, the accent, and
+  sank into the surface (1:1); on a status banner it took on-accent, at
+  1.3:1 to 1.9:1. It takes the fill's text colour on both now.
 - **A pinned middle line measured while the bar is full** (`rekta.js`):
   next to a control in the middle, `appbar()` read how much room a
   pinned `.rk-ab-mid` needs from its width while the full bar shrank

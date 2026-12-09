@@ -1884,15 +1884,15 @@ await p.click('#a-remove'); await p.waitForTimeout(400);
 ok((await sheetTitle(p)) === 'Remove “sea”?' && (await p.evaluate(() => document.activeElement.textContent)) === 'keep it', 'confirm: the safe answer first');
 const okLook = await p.evaluate(() => {
   const rgb = (c) => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
-  const b = document.querySelector('dialog[open] button[value=ok]'), s = getComputedStyle(b), red = rgb('var(--rk-status-error-full)');
-  return { status: b.dataset.status, words: s.color === red, frame: s.borderTopColor === red, filled: s.backgroundColor !== 'rgba(0, 0, 0, 0)', primary: b.classList.contains('rk-btn--primary') };
+  const b = document.querySelector('dialog[open] button[value=ok]'), s = getComputedStyle(b), sq = getComputedStyle(b, '::before');
+  return { status: b.dataset.status, square: sq.backgroundColor === rgb('var(--rk-status-error-full)'), words: s.color === rgb('var(--rk-text-primary)'), frame: s.borderTopColor !== 'rgba(0, 0, 0, 0)', filled: s.backgroundColor !== 'rgba(0, 0, 0, 0)', primary: b.classList.contains('rk-btn--primary') };
 });
-ok(okLook.status === 'error' && okLook.words && okLook.frame && !okLook.filled && !okLook.primary, 'confirm({ safe: \'cancel\' }): ok is the destructive button, framed in the error colour (#101)', JSON.stringify(okLook));
+ok(okLook.status === 'error' && okLook.square && okLook.words && !okLook.frame && !okLook.filled && !okLook.primary, 'confirm({ safe: \'cancel\' }): ok is the destructive button, its word in ink behind the error square (#101)', JSON.stringify(okLook));
 await p.click('dialog[open] button[value=ok]');
 await until(p, () => p.evaluate(() => !document.querySelector('dialog[open]')), 3000);   /* the sheet leaves first; its answer counts once it has gone */
 ok((await p.evaluate(() => document.documentElement.dataset.accent)) === undefined && (await p.getAttribute('#a-remove', 'aria-disabled')) === 'true', 'removed, ink again', await p.evaluate(() => `accent ${document.documentElement.dataset.accent} remove ${document.querySelector('#a-remove').getAttribute('aria-disabled')} open ${!!document.querySelector('dialog[open]')} phase ${document.querySelector('dialog[open]')?.getAttribute('data-rk-phase')}`));
 
-// Buttons: a running one keeps its colours, a destructive one is framed in the error colour, an icon button is square.
+// Buttons: a running one keeps its colours, a destructive one carries the error square, an icon button is square.
 const btns = await p.evaluate(async () => {
   const rgb = (c) => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
   const row = document.createElement('p'); row.className = 'rk-actions';
@@ -1904,13 +1904,13 @@ const btns = await p.evaluate(async () => {
   await new Promise((r) => setTimeout(r, 50));
   const out = { before, during: getComputedStyle(save).backgroundColor, disabled: rgb('var(--rk-disabled)'), ad: save.getAttribute('aria-disabled'),
     pendingKeeps: save.getAttribute('aria-disabled') === 'true' && getComputedStyle(save).backgroundColor === before && getComputedStyle(save).color !== rgb('var(--rk-disabled)'),
-    danger: getComputedStyle(del).color === rgb('var(--rk-status-error-full)') && getComputedStyle(del).borderTopColor === rgb('var(--rk-status-error-full)') && getComputedStyle(del).backgroundColor === 'rgba(0, 0, 0, 0)',
+    danger: getComputedStyle(del).color === rgb('var(--rk-text-primary)') && getComputedStyle(del, '::before').backgroundColor === rgb('var(--rk-status-error-full)') && getComputedStyle(del).borderTopColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(del).backgroundColor === 'rgba(0, 0, 0, 0)',
     quiet: quiet.getAttribute('aria-disabled') === 'true' && getComputedStyle(quiet).borderTopColor === quietBefore[0] && getComputedStyle(quiet).color === quietBefore[1] };
   release(); release2(); await run; await run2; row.remove();
   return out;
 });
 ok(btns.pendingKeeps, 'a running button keeps its colours (it is not disabled)', JSON.stringify(btns));
-ok(btns.danger, 'a destructive button: frame and words in the error colour, not filled', JSON.stringify(btns));
+ok(btns.danger, 'a destructive button: its word in ink behind the error square, no frame, not filled', JSON.stringify(btns));
 ok(btns.quiet, 'a quiet button keeps its look while it runs (no frame appears)', JSON.stringify(btns));
 // A running button's line comes after busy-delay and goes with the label, in the same step: no busy-min (#110).
 const lineGoes = await p.evaluate(async () => {
@@ -3643,6 +3643,126 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await t.waitForTimeout(600);
   await (await t.$('#lists')).screenshot({ path: join(shots, `surfaces-${w}-${look}.png`) });
   await t.close();
+}
+
+// Buttons are their words (docs/forms.md#buttons): each kind and state at rest, under more contrast and under forced
+// colours; the hover tint, the sink and the pointer; key names written, not boxed; the focus ring on every ground; and
+// 44px under a coarse pointer whatever the density.
+{
+  const FIX = '<p class="rk-actions"><button class="rk-btn" type="button">plain</button><button class="rk-btn rk-btn--quiet" type="button">quiet</button>'
+    + '<button class="rk-btn rk-btn--primary" type="button">primary</button><button class="rk-btn" type="button" data-status="error">danger</button>'
+    + '<button class="rk-btn" type="button" aria-pressed="true">pressed</button><button class="rk-btn" type="button" data-bk="off">disabled</button>'
+    + '<button class="rk-btn" type="button" data-status="error" data-bk="off">gone</button><button class="rk-btn rk-btn--primary" type="button" data-bk="off">nope</button></p><p>press <kbd class="rk-key">Ctrl+K</kbd></p>';
+  const look = (p) => p.evaluate((fix) => {
+    const rgb = (c) => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
+    const host = document.createElement('div'); host.className = 'rk'; host.innerHTML = fix; document.querySelector('#forms').append(host);
+    host.querySelectorAll('[data-bk=off]').forEach((b) => Rekta.disable(b, 'Nothing to act on yet.'));
+    const out = { t: { ink: rgb('var(--rk-text-primary)'), high: rgb('var(--rk-text-contrast-high)'), grey: rgb('var(--rk-disabled)'), accent: rgb('var(--rk-accent)'), on: rgb('var(--rk-on-accent)'), bg: rgb('var(--rk-bg)'), error: rgb('var(--rk-status-error-full)'), text: rgb('CanvasText'), canvas: rgb('Canvas'), greyText: rgb('GrayText') } };
+    for (const b of host.querySelectorAll('.rk-btn')) {
+      const s = getComputedStyle(b), q = getComputedStyle(b, '::before');
+      out[b.textContent] = { w: s.borderTopWidth, frame: s.borderTopColor, color: s.color, fill: s.backgroundColor, cursor: s.cursor, why: !!b.getAttribute('aria-describedby'), square: q.content === 'none' ? null : `${q.width} ${q.height} ${q.backgroundColor}` };
+    }
+    const k = getComputedStyle(host.querySelector('.rk-key'));
+    out.key = { frame: k.borderTopWidth, fill: k.backgroundColor, color: k.color, size: k.fontSize, weight: k.fontWeight };
+    host.remove();
+    return out;
+  }, FIX);
+  const NONE = 'rgba(0, 0, 0, 0)', framed = (b, colour) => b.w === '2px' && b.frame === colour;
+  for (const scheme of ['light', 'dark']) {
+    const p = await open({ colorScheme: scheme });
+    const r = await look(p), t = r.t, tag = `${scheme}, buttons`;
+    ok(['plain', 'quiet', 'danger', 'disabled', 'gone'].every((n) => r[n].w === '2px' && r[n].frame === NONE && r[n].fill === NONE), `${tag}: a button, a quiet and a destructive one are their words, with no frame and no fill`, JSON.stringify(r));
+    ok(r.plain.color === t.ink && r.quiet.color === t.high && r.plain.cursor === 'pointer' && r.quiet.cursor === 'pointer', `${tag}: a button's word in ink, a quiet one's in contrast-high, the hand pointer`, JSON.stringify([r.plain, r.quiet]));
+    ok(r.primary.fill === t.accent && r.primary.color === t.on && r.primary.cursor === 'pointer', `${tag}: primary is the one filled block, its word in on-accent`, JSON.stringify(r.primary));
+    ok(r.danger.square === `8px 8px ${t.error}` && r.danger.color === t.ink && r.danger.fill === NONE, `${tag}: a destructive button is its word in ink behind the 8px error square, never filled`, JSON.stringify(r.danger));
+    ok(r.pressed.fill === t.ink && r.pressed.color === t.bg, `${tag}: a pressed toggle button is an ink block with ground-coloured words`, JSON.stringify(r.pressed));
+    ok(r.disabled.color === t.grey && r.disabled.cursor === 'not-allowed' && r.disabled.why && r.gone.square === `8px 8px ${t.grey}` && r.gone.color === t.grey, `${tag}: disabled with a reason, its word and a destructive one's square turn grey, the pointer says not allowed`, JSON.stringify([r.disabled, r.gone]));
+    ok(r.key.frame === '0px' && r.key.fill === NONE && r.key.color === t.high && r.key.size === '12px' && r.key.weight === '600', `${scheme}: a key's name is written in meta, semibold, contrast-high, with no frame or fill`, JSON.stringify(r.key));
+    ok(r.nope.w === '2px' && r.nope.frame === NONE && r.nope.fill === NONE && r.nope.color === t.grey, `${scheme}: a disabled primary button has neither fill nor frame`, JSON.stringify(r.nope));
+    await p.evaluate(() => Rekta.prefs.set('contrast', 'more', { remember: false })); await p.waitForTimeout(300);
+    const m = await look(p), mt = m.t;
+    ok(framed(m.plain, mt.ink) && framed(m.danger, mt.ink) && framed(m.quiet, mt.high) && framed(m.disabled, mt.grey) && framed(m.gone, mt.grey), `${scheme}, contrast "more": a button without a fill gets its 2px frame back in its word's colour`, JSON.stringify(m));
+    ok(m.primary.fill === mt.accent && m.primary.frame === mt.accent && m.pressed.fill === mt.ink && m.pressed.frame === mt.ink && m.danger.color === mt.ink, `${scheme}, contrast "more": primary and pressed are their fill, with no frame of another colour; a destructive word stays ink`, JSON.stringify([m.primary, m.pressed, m.danger]));
+    ok(framed(m.nope, mt.grey) && m.nope.fill === NONE, `${scheme}, contrast "more": a disabled primary button is framed in the disabled grey`, JSON.stringify(m.nope));
+    ok(m.key.frame === '0px' && m.key.color === mt.high, `${scheme}, contrast "more": a key's name gains no frame`, JSON.stringify(m.key));
+    await p.close();
+  }
+  // The system's own setting frames them too, and the person's "normal" takes the frames away again.
+  const sys = await open({ contrast: 'more' });
+  const s1 = await look(sys);
+  await sys.evaluate(() => Rekta.prefs.set('contrast', 'normal', { remember: false })); await sys.waitForTimeout(300);
+  const s2 = await look(sys);
+  ok(framed(s1.plain, s1.t.ink) && framed(s1.quiet, s1.t.high) && framed(s1.nope, s1.t.grey) && s2.plain.frame === NONE && s2.quiet.frame === NONE, 'the system asks for more contrast: buttons are framed; contrast "normal" against it: no frames', JSON.stringify([s1.plain, s1.quiet, s2.plain, s2.quiet]));
+  await sys.close();
+  const fc = await open({ forcedColors: 'active' });
+  const f = await look(fc);
+  ok(['plain', 'quiet', 'primary', 'danger', 'pressed', 'disabled'].every((n) => f[n].w === '2px' && f[n].frame !== NONE && f[n].frame !== f.t.canvas) && f.disabled.frame === f.t.greyText && f.plain.frame !== f.t.greyText, 'forced colours: every button has its 2px frame, a disabled one in the system\'s grey', JSON.stringify(f));
+  ok(f.danger.square === `8px 8px ${f.t.text}`, 'forced colours: a destructive button keeps its square, in the text colour', JSON.stringify([f.danger, f.t.text]));
+  await fc.close();
+
+  // Hover tint over the whole target, the sink while pressed, nothing on a disabled one.
+  const p = await open();
+  await p.evaluate((fix) => { const host = document.createElement('div'); host.className = 'rk'; host.id = 'bk'; host.style.cssText = 'position:fixed;left:40px;top:120px;z-index:9999;background:var(--rk-bg);padding:16px'; host.innerHTML = fix; document.body.append(host); host.querySelectorAll('[data-bk=off]').forEach((b) => Rekta.disable(b, 'Nothing to act on yet.')); }, FIX);
+  const state = (n) => p.evaluate((i) => { const b = document.querySelectorAll('#bk .rk-btn')[i], s = getComputedStyle(b); return { fill: s.backgroundColor, transform: s.transform, hover: getComputedStyle(document.documentElement).getPropertyValue('--rk-hover').trim() }; }, n);
+  const press = async (n) => {
+    const box = await (await p.$(`#bk .rk-btn:nth-child(${n + 1})`)).boundingBox();
+    await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(400);
+    const hovered = await state(n);
+    await p.mouse.down(); await p.waitForTimeout(300);
+    const down = await state(n);
+    await p.mouse.up(); await p.mouse.move(5, 5); await p.waitForTimeout(400);
+    return { hovered, down, after: await state(n) };
+  };
+  const scaleOf = (m) => (m === 'none' ? 1 : +m.match(/matrix\(([^,]+)/)[1]);
+  const plain = await press(0), hoverFill = await p.evaluate(() => { const e = document.createElement('i'); e.style.backgroundColor = 'var(--rk-hover)'; document.body.append(e); const v = getComputedStyle(e).backgroundColor; e.remove(); return v; });
+  const sink = await p.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-row-press-scale')));
+  ok(plain.hovered.fill === hoverFill, 'a button takes the hover tint where the pointer rests', JSON.stringify(plain));
+  ok(Math.abs(scaleOf(plain.down.transform) - sink) < 1e-6 && scaleOf(plain.after.transform) === 1, `a pressed button sinks to row-press-scale (${sink}) and comes back`, JSON.stringify(plain));
+  const off = await press(5);
+  ok(off.hovered.fill === NONE && scaleOf(off.down.transform) === 1, 'a disabled button takes no tint and does not sink', JSON.stringify(off));
+
+  // The focus ring: 2px, 2px outside the whole target, at 3:1 against the ground it lies on, on every ground a button stands on.
+  const ringsOn = (q) => q.evaluate(() => {
+    const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    const grounds = ['<div style="background:var(--rk-bg)">', '<div style="background:var(--rk-surface)">', '<div class="rk-accent-surface">', '<div class="rk-banner">']
+      .concat(['info', 'success', 'warning', 'error'].map((st) => `<div class="rk-banner" data-status="${st}">`));
+    const host = document.createElement('div'); host.className = 'rk';
+    host.innerHTML = grounds.map((g) => `${g}<p class="rk-actions" style="padding:8px"><button class="rk-btn" type="button">a</button><button class="rk-btn rk-btn--primary" type="button">b</button><button class="rk-btn rk-btn--quiet" type="button">c</button><button class="rk-btn" type="button" data-status="error">d</button></p></div>`).join('');
+    document.body.append(host);
+    let low = { r: 99, what: '' }, shape = true;
+    for (const b of host.querySelectorAll('.rk-btn')) {
+      b.focus({ focusVisible: true });
+      const s = getComputedStyle(b);
+      if (!b.matches(':focus-visible') || s.outlineStyle !== 'solid' || s.outlineWidth !== '2px' || s.outlineOffset !== '2px') shape = false;
+      let g = b.parentElement; while (getComputedStyle(g).backgroundColor === 'rgba(0, 0, 0, 0)' && g.parentElement) g = g.parentElement;
+      const r = ratio(s.outlineColor, getComputedStyle(g).backgroundColor);
+      if (r < low.r) low = { r, what: `${b.className} on ${g.className || g.getAttribute('style')}` };
+    }
+    host.remove();
+    return { low, shape };
+  });
+  const looks = [['light', {}], ['dark', {}], ['light', { contrast: 'more' }], ['dark', { contrast: 'more' }], ['dark', { ground: 'black' }], ['light', { accent: 'teal' }]];
+  for (const [scheme, prefs] of looks) {
+    const q = await open({ colorScheme: scheme });
+    await q.evaluate((ps) => Object.entries(ps).forEach(([k, v]) => Rekta.prefs.set(k, v, { remember: false })), prefs); await q.waitForTimeout(400);
+    const r = await ringsOn(q);
+    ok(r.shape && r.low.r >= 3, `${scheme} ${JSON.stringify(prefs)}: a focused button shows the 2px ring 2px outside its target, at 3:1 or more on every ground`, `${r.shape} ${r.low.what} ${r.low.r.toFixed(2)}:1`);
+    await q.close();
+  }
+  await p.close();
+
+  // A coarse pointer: 44px whatever the density, a compact one chosen too.
+  const m = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const tall = await m.evaluate((fix) => {
+    document.documentElement.dataset.density = 'compact';
+    const host = document.createElement('div'); host.className = 'rk'; host.innerHTML = `${fix}<button class="rk-btn rk-btn--icon rk-btn--quiet" type="button" aria-label="more">…</button>`; document.querySelector('#forms').append(host);
+    const out = { coarse: matchMedia('(pointer: coarse)').matches, control: (() => { const e = document.createElement('div'); e.style.height = 'var(--rk-control-height)'; document.body.append(e); const h = e.getBoundingClientRect().height; e.remove(); return h; })(), heights: [...host.querySelectorAll('.rk-btn')].map((b) => Math.round(b.getBoundingClientRect().height)) };
+    host.remove(); delete document.documentElement.dataset.density;
+    return out;
+  }, FIX);
+  ok(tall.coarse && tall.control === 32 && tall.heights.every((h) => h >= 44), 'a coarse pointer: every button stays 44px high under the compact density', JSON.stringify(tall));
+  await m.close();
 }
 
 await browser.close();

@@ -188,6 +188,8 @@ a.rk-tile, button.rk-tile { cursor: pointer; touch-action: manipulation; -webkit
 }
 .rk-accent-surface :focus-visible { outline-color: currentColor; }
 .rk-accent-surface .rk-btn--primary { background-color: var(--rk-on-accent); border-color: var(--rk-on-accent); color: var(--rk-accent); }
+/* Its words are the accent, which the ring outside it would lie on: the ring takes the surface's words. */
+.rk-accent-surface .rk-btn--primary:focus-visible { outline-color: var(--rk-on-accent); }
 
 /* Three and four units wide take the whole row of a compact grid, which may have only two columns; sideways they span
    their units (below), in a section at least that wide. */
@@ -343,29 +345,34 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 }
 
 /* Buttons and switches ------------------------------------------------------------------------------------------- */
-/* Primary takes the accent slot (ink by default). Height follows the density: 44px for touch, 32px for a fine pointer. */
+/* A button is its word (docs/forms.md#buttons): no frame, a hover tint over its whole target, a sink when pressed. The
+   frame is there, transparent, so more contrast and forced colours only colour it and nothing moves. Primary is the one
+   filled block, in the accent slot (ink by default). Height follows the density: 44px for touch, 32px for a fine
+   pointer, and never under touch-target under a coarse one. */
 .rk-btn {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--rk-space-s);
-  min-height: var(--rk-control-height); padding: 0 var(--rk-control-padding); border: 2px solid currentColor; border-radius: 0;
+  min-height: var(--rk-control-height); padding: 0 var(--rk-control-padding); border: 2px solid transparent; border-radius: 0;
   background-color: transparent; color: inherit; font: inherit; font-weight: var(--rk-font-weight-semibold); cursor: pointer;
-  transition: background-color var(--rk-duration-short) var(--rk-ease-base);
+  transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-press) var(--rk-ease-base);
 }
 .rk-btn:active, .rk-btn[aria-expanded='true'] { background-color: var(--rk-hover); }
+.rk-btn:active:not(:disabled, [aria-disabled='true']) { transform: scale(var(--rk-row-press-scale)); }
 .rk-btn--primary, .rk-btn--primary:active { background-color: var(--rk-accent); border-color: var(--rk-accent); color: var(--rk-on-accent); }
 .rk-btn--primary:active { background-image: linear-gradient(var(--rk-hover), var(--rk-hover)); }
-/* An action that cannot be undone (docs/forms.md): frame and words in the error colour, never filled, never primary. */
-.rk-btn[data-status='error'] { border-color: var(--rk-status-error-full); background-color: transparent; color: var(--rk-status-error-full); }
-.rk-btn[data-status='error']:active { background-color: var(--rk-hover); }
+/* An action that cannot be undone (docs/forms.md): its word in ink behind the error square, as a tag's; never filled,
+   never primary. */
+.rk-btn[data-status='error']::before { content: ''; flex: none; width: 8px; height: 8px; background: var(--rk-status-error-full); }
 /* A running action (data-rk-pending) refuses clicks with aria-disabled but is not disabled: every variant keeps its
    colours by itself, and only the line and the cursor say it runs. */
-.rk-btn:disabled, .rk-btn[aria-disabled='true']:not([data-rk-pending]) { border-color: var(--rk-disabled); background: none; color: var(--rk-disabled); cursor: not-allowed; }
+.rk-btn:disabled, .rk-btn[aria-disabled='true']:not([data-rk-pending]) { border-color: transparent; background: none; color: var(--rk-disabled); cursor: not-allowed; }
+.rk-btn[data-status='error']:is(:disabled, [aria-disabled='true']:not([data-rk-pending]))::before { background: var(--rk-disabled); }
 /* A toggle button (aria-pressed): one state a press switches at once, for a compact row of them (quick settings).
    Pressed, an ink fill with ground-coloured words, like a chosen segment; not pressed, a quiet button. The icon sits
    beside the word, a state word (.rk-btn-state: "on", a network's name) below it; with data-on and data-off it writes
    the one that holds, as the toggle switch does. Disabled, it keeps its state: pressed, a disabled fill. */
 .rk-btn[aria-pressed='true'], .rk-btn[aria-pressed='true']:active { border-color: var(--rk-text-primary); background-color: var(--rk-text-primary); color: var(--rk-bg); }
 .rk-btn[aria-pressed='true']:active { background-image: linear-gradient(var(--rk-hover), var(--rk-hover)); }
-.rk-btn[aria-pressed='false'] { border-color: transparent; color: var(--rk-text-contrast-high); }
+.rk-btn[aria-pressed='false'] { color: var(--rk-text-contrast-high); }
 .rk-btn[aria-pressed='true']:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: var(--rk-disabled); background-color: var(--rk-disabled); color: var(--rk-bg); }
 .rk-btn[aria-pressed] { justify-content: flex-start; text-align: start; }
 .rk-btn-state { display: block; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-regular); line-height: var(--rk-line-height-compact); }
@@ -376,7 +383,10 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 .rk-btn--icon { width: var(--rk-control-height); min-width: var(--rk-control-height); padding: 0; }
 .rk-btn--icon > svg { width: 20px; height: 20px; flex: none; }
 .rk-rows .rk-btn--icon, .rk-table .rk-btn--icon { width: var(--rk-control-height); min-width: var(--rk-control-height); min-height: var(--rk-control-height); }
-@media (pointer: coarse) { .rk-btn--icon, .rk-rows .rk-btn--icon, .rk-table .rk-btn--icon { min-width: var(--rk-touch-target); min-height: var(--rk-touch-target); } }
+@media (pointer: coarse) {
+  .rk-btn { min-height: var(--rk-touch-target); }
+  .rk-btn--icon, .rk-rows .rk-btn--icon, .rk-table .rk-btn--icon { min-width: var(--rk-touch-target); min-height: var(--rk-touch-target); }
+}
 .rk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rk-space-s); }
 /* A checkbox or radio with its label; a group of them goes in .rk-choices. */
 .rk-switch { display: inline-flex; align-items: center; gap: var(--rk-space-s); min-height: var(--rk-control-height); font-weight: var(--rk-font-weight-semibold); cursor: pointer; }
@@ -600,7 +610,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 }
 .rk-tip:is(:popover-open, [data-rk-open]) { animation: rk-float-in var(--rk-duration-float) var(--rk-ease-in) both; --_rk-from: 4px; }
 .rk-tip[data-rk-side='below'] { --_rk-from: -4px; }
-.rk-tip .rk-key { margin-left: var(--rk-space-xs); border-color: color-mix(in srgb, var(--rk-bg) 50%, transparent); color: inherit; }
+.rk-tip .rk-key { margin-left: var(--rk-space-xs); color: inherit; }
 /* Icons: 20px, stroke 1.6, square ends, in the text colour (rekta.icons.svg: <svg class="rk-icon"><use href="#rk-i-NAME"/>). */
 .rk-icon { display: inline-block; flex: none; width: 20px; height: 20px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.6; overflow: visible; }
 .rk-icon--16 { width: 16px; height: 16px; }
@@ -964,8 +974,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-search > svg { position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); fill: none; stroke: currentColor; stroke-width: 1.6; color: var(--rk-text-contrast-high); pointer-events: none; }
 .rk-search > .rk-input { padding-left: 32px; }
 .rk-search > .rk-input::-webkit-search-cancel-button { cursor: pointer; }
-/* A quiet button: same size, no frame, for a secondary action beside framed ones (clear filters). */
-.rk-btn--quiet { border-color: transparent; color: var(--rk-text-contrast-high); }
+/* A quiet button: same size, its word in contrast-high, for a secondary action (clear filters). */
+.rk-btn--quiet { color: var(--rk-text-contrast-high); }
 
 /* Selection by a press on the item itself: a selected row or entry takes the accent fill (ink unless the product
    sets an accent) with on-accent text and a checkmark at its leading edge, no box. It nudges where it is pressed
@@ -1086,8 +1096,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-palette > :is(ul, ol) { flex: 1 1 auto; margin: 0; padding: var(--rk-space-xs) 0; overflow-y: auto; list-style: none; }
 .rk-palette [role='option'][aria-selected='true'] { outline: 2px solid var(--rk-focus); outline-offset: -2px; background-color: var(--rk-hover); }
 .rk-palette-empty { margin: 0 var(--rk-space-m); }
-/* A key, as on the keyboard: in hints, the palette and the shortcut list. */
-.rk-key { display: inline-block; min-width: 1.6em; padding: 0 4px; border: 1px solid var(--rk-text-contrast-medium); border-radius: 0; font-size: var(--rk-font-size-meta); font-weight: var(--rk-font-weight-semibold); line-height: 1.5; text-align: center; color: var(--rk-text-primary); white-space: nowrap; }
+/* A key's name, in hints, the palette and the shortcut list: written, not drawn as a keycap (docs/navigation.md). */
+.rk-key { display: inline-block; font-size: var(--rk-font-size-meta); font-weight: var(--rk-font-weight-semibold); line-height: 1.5; color: var(--rk-text-contrast-high); white-space: nowrap; }
 .rk-menu-label { padding: var(--rk-space-s) var(--rk-space-m) var(--rk-space-xs); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); }
 
 /* Crumb: the way up from a place to its parent, first in the place's header. It is a link to the parent's address
@@ -1314,7 +1324,8 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 .rk-banner-word { display: block; font-size: var(--rk-font-size-lead); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-tight); }
 .rk-banner-time { display: block; margin-top: var(--rk-space-xs); font-size: var(--rk-font-size-small); font-variant-numeric: tabular-nums; }
 .rk-banner-msg { flex: 1 1 calc(2 * var(--rk-tile-unit) + var(--rk-space-s)); max-width: calc(4 * var(--rk-tile-unit) + 3 * var(--rk-space-s)); text-wrap: pretty; }
-.rk-banner[data-status] :focus-visible { outline-color: currentColor; }
+/* The ring takes the fill's text colour, which holds its contrast on it; a primary button's own words would not. */
+.rk-banner[data-status] :focus-visible { outline-color: var(--rk-text-primary); }
 @keyframes rk-banner-in { from { opacity: 0; transform: translateY(-8px); } }
 @keyframes rk-banner-out { from { opacity: 0; transform: translateY(-8px); } }
 @supports (interpolate-size: allow-keywords) {
@@ -1414,7 +1425,9 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 /* Forced colours drop fills: tiles keep an edge, marks keep their square, the meter keeps its track and value. */
 @media (forced-colors: active) {
   .rk-tile, .rk-accent-surface { outline: 1px solid CanvasText; outline-offset: -1px; }
-  .rk-tag::before, .rk-pulse, .rk-field[data-status='error'] .rk-hint::before, .rk-hint[data-status='error']::before { forced-color-adjust: none; background: CanvasText; }
+  .rk-tag::before, .rk-pulse, .rk-field[data-status='error'] .rk-hint::before, .rk-hint[data-status='error']::before, .rk-btn[data-status='error']::before { forced-color-adjust: none; background: CanvasText; }
+  .rk-btn:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: GrayText; }
+  .rk-btn[data-status='error']:is(:disabled, [aria-disabled='true']:not([data-rk-pending]))::before { background: GrayText; }
   .rk-progress { forced-color-adjust: none; color: CanvasText; border: 1px solid CanvasText; }
   .rk-region[aria-busy='true']::before, .rk-btn[data-rk-pending]::after, .rk-empty[data-status='error'] > :first-child::before { forced-color-adjust: none; background: CanvasText; }
   .rk-ghost { forced-color-adjust: none; background: GrayText; }
@@ -1605,15 +1618,17 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 
 /* More contrast (docs/colour.md): rekta.tokens.css switches to the contrast colours, every text pair at 7:1; these are
    the parts that are not colours. A status tile keeps its word and gains a 2px frame in its full colour, so the status
-   no longer rests on the calm fill alone; a destructive button's words take ink inside its error frame. Forced colours
-   stay as they are (they drop the frame with every shadow). */
+   no longer rests on the calm fill alone; a button without a fill gets its 2px frame back, in its word's colour. Forced
+   colours stay as they are (they drop the tile's frame with every shadow, and frame buttons by themselves). */
 @media (prefers-contrast: more) {
   :root:not([data-contrast='normal']) .rk-tile[data-status] { box-shadow: inset 0 0 0 2px var(--_rk-mark); }
-  :root:not([data-contrast='normal']) .rk-btn[data-status='error']:not(:disabled, [aria-disabled='true']) { color: var(--rk-text-primary); }
+  :root:not([data-contrast='normal']) .rk-btn:not(.rk-btn--primary, [aria-pressed='true']) { border-color: currentColor; }
+  :root:not([data-contrast='normal']) .rk-btn--primary:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: currentColor; }
   :root:not([data-contrast='normal']) .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low); }
 }
 :root[data-contrast='more'] .rk-tile[data-status] { box-shadow: inset 0 0 0 2px var(--_rk-mark); }
-:root[data-contrast='more'] .rk-btn[data-status='error']:not(:disabled, [aria-disabled='true']) { color: var(--rk-text-primary); }
+:root[data-contrast='more'] .rk-btn:not(.rk-btn--primary, [aria-pressed='true']) { border-color: currentColor; }
+:root[data-contrast='more'] .rk-btn--primary:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: currentColor; }
 :root[data-contrast='more'] .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low); }
 
 /* The black ground (data-ground="black", a dark theme only: dark, or dusk under a dark system): glass is the ground

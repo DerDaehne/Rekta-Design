@@ -239,8 +239,8 @@ its controls below.
   region.
 - **Controls** in `.rk-actions` under the figures, verbs that act on
   what the figures describe ("pause", "cancel the build"), the usual
-  rules: one primary at most, a destructive one framed in the error
-  colour ([forms.md](forms.md#dialog-levels)), a running one pending, one
+  rules: one primary at most, a destructive one with the error
+  square ([forms.md](forms.md#dialog-levels)), a running one pending, one
   that cannot act now disabled with its reason.
 - **Where it ends:** a region that opens something more is a tile (a
   link) without controls, and its controls live in the place it opens.

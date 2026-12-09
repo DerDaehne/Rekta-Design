@@ -299,7 +299,6 @@ static const float rk_tok_durations[RK__DURATION_COUNT] = { 100.0f, 250.0f, 400.
 #define RK_FIX_PALETTE_MAX_HEIGHT 448.0f
 #define RK_FIX_SHEET_WIDTH 512.0f
 #define RK_FIX_TOAST_MAX_WIDTH 512.0f
-#define RK_FIX_KEY_PADDING 4.0f
 #define RK_FIX_LIVE_MORE_PADDING 2.0f
 #define RK_FIX_STACKED_CELL_GAP 2.0f
 #define RK_FIX_GRIP 24.0f

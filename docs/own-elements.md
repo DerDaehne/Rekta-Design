@@ -138,7 +138,7 @@ measures, and `--check` holds them to each other.
 | Measure | px | Rule |
 |---|---|---|
 | `hairline` | 1 | Parts the rows of data (a table's, a list's, a menu's groups) and, where glass is the ground, the app bar from the page, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too. ([principles](principles.md#glossary)) |
-| `stroke` | 2 | The heavier line that is a control's own shape: a button's frame, a check box, a toggle's track, a segment, an error's frame, a tick, a handle in use, a status tile's frame under more contrast, a legend's line. ([principles](principles.md#words-shapes-and-motion-are-the-controls)) |
+| `stroke` | 2 | The heavier line that is a control's own shape: a button's frame under more contrast, a check box, a toggle's track, a segment, an error's frame, a tick, a handle in use, a status tile's frame under more contrast, a legend's line. ([principles](principles.md#words-shapes-and-motion-are-the-controls)) |
 | `focus-ring` | 2 | The keyboard focus ring's width, in focus (the accent, ink by default), on every control. ([accessibility](accessibility.md#focus-on-fills)) |
 | `focus-ring-offset` | 2 | The ring stands this far off the control; inside a row, a list or anything clipped at its edge it stands as far inside instead. ([accessibility](accessibility.md#focus-on-fills)) |
 | `focus-ring-offset-wide` | 4 | The ring's distance where the control's own edge or mark would touch it: an error summary, a chart, a selected row filled with the accent. ([accessibility](accessibility.md#focus-on-fills)) |
@@ -153,7 +153,7 @@ measures, and `--check` holds them to each other.
 | `pending-line-below` | 6 | A pending button's line runs this far below the button. ([states](states.md#pending-actions)) |
 | `toast-countdown-line` | 2 | The line along an undo toast's foot that shrinks as the undo window runs out. ([states](states.md#pending-actions)) |
 | `spark-wipe-overhang` | 2 | A sparkline draws in under a wipe that reaches this far past its box, so the 2px stroke is never clipped. ([data](data.md#sparklines)) |
-| `tag-square` | 8 | The square before a status word: a tag, a field's error, an error summary, an age gone stale, a failed empty state, the live pulse, a refusal under a cell. ([colour](colour.md#status-vocabulary)) |
+| `tag-square` | 8 | The square before a status word: a tag, a destructive button, a field's error, an error summary, an age gone stale, a failed empty state, the live pulse, a refusal under a cell. ([colour](colour.md#status-vocabulary)) |
 | `tag-square-edge` | 1 | A tag's square keeps an edge in the words' colour where its fill could sink into the ground: in an ink toast, in a selected row. ([colour](colour.md#status-vocabulary)) |
 | `mark-gap` | 6 | Between a mark or an icon and its word: a tag, a legend key, a sort arrow, a control in the app bar. ([colour](colour.md#status-vocabulary)) |
 | `icon` | 20 | An icon's box, on its 20 × 20 grid; a picture icon, a check box, a grip, a tree's twisty and the room an icon keeps in a menu take the same box. ([shell](shell.md#icons)) |
@@ -239,7 +239,6 @@ measures, and `--check` holds them to each other.
 | `palette-max-height` | 448 | The palette is at most this tall. ([navigation](navigation.md#go-to)) |
 | `sheet-width` | 512 | A sheet is at most this wide. ([forms](forms.md#a-form-in-a-sheet)) |
 | `toast-max-width` | 512 | A toast is at most this wide in a sideways window. ([states](states.md#pending-actions)) |
-| `key-padding` | 4 | A key hint's inner room at its sides. ([navigation](navigation.md#writing-a-key)) |
 | `live-more-padding` | 2 | The quiet button that says how many updates wait keeps this much room above and below. ([live](live.md#the-live-contract)) |
 | `stacked-cell-gap` | 2 | A table row stacked in a narrow window keeps its cells this close. ([collections](collections.md#table)) |
 | `grip` | 24 | A grip to order by hand is this wide. ([collections](collections.md#ordering-by-hand)) |
