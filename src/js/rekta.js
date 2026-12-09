@@ -1171,7 +1171,8 @@ function pivotScale(strip) {
     const line = document.createElement('span'), mark = document.createElement('span');
     line.dataset.rkProbe = '';
     line.style.cssText = 'position:absolute;visibility:hidden;display:block;white-space:nowrap';
-    line.style.font = getComputedStyle(item).font;
+    const look = getComputedStyle(item);
+    for (const k of ['font-family', 'font-size', 'font-weight', 'font-style', 'font-feature-settings', 'font-variant-numeric', 'line-height']) line.style.setProperty(k, look.getPropertyValue(k));   // a computed `font` is empty once font-feature-settings is set
     line.textContent = 'x';
     mark.style.cssText = 'display:inline-block;width:0;height:0';
     line.appendChild(mark);
