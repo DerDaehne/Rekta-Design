@@ -242,8 +242,9 @@ takes the `hero` size (`.rk-hero`):
 ## The family
 
 Rekta is drawn in Figtree (`font-sans`), a friendly, clear and free sans
-face (SIL OFL 1.1), which the build ships with `rekta.fonts.css`. A product may set a family of its own: it is a product
-slot ([platforms.md](platforms.md#product-overrides)), like the accent,
+face (SIL OFL 1.1), which the build ships with `rekta.fonts.css`. A
+product may set a family of its own: it is a product slot
+([platforms.md](platforms.md#product-overrides)), like the accent,
 with four conditions:
 
 - **The four weights of the roles:** light (300), regular (400), medium
