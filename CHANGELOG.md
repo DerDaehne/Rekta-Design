@@ -54,11 +54,15 @@ is ordered by twelve verbs, each with one meaning.
   `rk-unit`), at once under reduced motion, and never from where the clock
   was going: a change while a glide runs starts where the clock is seen. The
   glide is the bar's own when it notices a change; inside `reflow()`
-  `layout()` adds none, as before. The state words and the middle line stand
-  before the unit and give way first; the running things give way before
-  the leading side's commands, and when the unit leaves the trailing side
-  less room than "more", and each side has half the bar less half the unit. A clock marked `data-rk-give="aside"` moves
-  the unit. Before, only a bar marked `data-rk-runs="recent"` grouped the
+  `layout()` adds none, as before. A change the bar sees only through its
+  observers glides from the frame that shows it; new running things are
+  inserted with `presence()` or `reflow()`, as the showcase does. The state
+  words keep the bar's leading edge and the middle line stands between them
+  and the unit; neither goes into "more" (the middle line is cut before the
+  unit and goes once something has given way). The running things give way
+  before the leading side's commands, and when the unit leaves the trailing
+  side less room than "more"; each side has half the bar less half the
+  unit. A clock marked `data-rk-give="aside"` moves the unit. Before, only a bar marked `data-rk-runs="recent"` grouped the
   running things against the clock (the group is now the form of every bar
   with a centred control; the attribute still says the page shows at most
   three), and the clock alone stood in the middle. Tab and reading order

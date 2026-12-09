@@ -350,11 +350,15 @@ and before the product's commands.
   ("Resize and re-flow", [motion.md](motion.md#glide)):
   `motion.duration.moderate` · `motion.easing.base`, never a jump, and
   at once under reduced motion. The running things and the clock move
-  alike, so the gap between them stays. The state words and the middle
-  line stand before the unit and give way first when the bar is narrow
-  ("more"); the unit stays in the middle for as long as it and both
-  sides fit. In a language that reads towards the leading edge the
-  unit mirrors: the clock moves towards the left.
+  alike, so the gap between them stays. The state words keep the bar's
+  leading edge and the middle line stands between them and the unit;
+  both stand before the unit, and neither goes into "more" (the state
+  words are never cut, the middle line is cut before the unit's leading
+  edge and goes once something has given way). When the bar is narrow
+  the running things give way first ("more"); the unit stays in the
+  middle for as long as it and both sides fit. In a language that reads
+  towards the leading edge the unit mirrors: the clock moves towards the
+  left.
 - **Waiting for the person.** When its window asks for attention, a
   running thing carries a tag after its name, the `warning` square and
   "waiting"; when its program does not answer, "not answering". The tag

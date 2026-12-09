@@ -1041,8 +1041,9 @@ Moves the app bar's controls that do not fit into the menu of `more` (a
   with the running things before it does, below) and never moves into
   "more".
   The controls before it in the bar are the leading side, those after
-  it the trailing side; each side has half the bar less half the
-  centred control. A side that does not fit gives its own controls
+  it the trailing side; each side has half the bar less half the unit
+  (the centred control and the running things before it, with their
+  gap). A side that does not fit gives its own controls
   away, by the order above; "more", last in the bar, ends the trailing
   side. `.rk-ab-mid` cuts before the centred control (pinned, up to half
   the bar) and is gone only while the leading side has given controls
@@ -1060,17 +1061,23 @@ Moves the app bar's controls that do not fit into the menu of `more` (a
   it, written on the bar and read by the centred control and by each
   running thing, so they move alike; each side has half the bar less
   half the unit. The state words and the middle line stand before the
-  unit and give way first; the running things give way before the
-  leading side's commands, and when the unit leaves the trailing side
-  less room than "more". The unit moves with
-  the [glide of a re-flow](motion.md#glide) (`motion.duration.moderate`
+  unit; the state words never move into "more", and the middle line
+  cuts before the unit and goes once something has given way. The
+  running things give way before the leading side's commands, and when
+  the unit leaves the trailing side less room than "more". The unit
+  moves with the [glide of a re-flow](motion.md#glide) (`motion.duration.moderate`
   · `motion.easing.base`, a Web Animation on `translate` with the id
   `rk-unit`) when its place changes by an arrival, a departure or a move
   into "more" that `appbar()`'s own observers see; at once under reduced
   motion and when the bar's own width changed. Inside `reflow()`,
   `layout()` adds no glide of its own: `reflow()` glides the bar's
-  controls. Mirrored in a right-to-left bar; DOM order, so tab and
-  reading order, stays logical.
+  controls. A change the bar sees only through its observers (a width
+  that changes by itself) glides from the frame that shows it. Insert a
+  new running thing with `presence()` or `reflow()`, which keep it
+  unseen until the bar has made room: a button faded in at once with
+  `enter()` lies over the gliding clock. `layout()` called by hand
+  outside `reflow()` moves the unit at once. Mirrored in a
+  right-to-left bar; DOM order, so tab and reading order, stays logical.
 - **Order of the leading side.** Next to a centred control, `appbar()`
   puts the `.rk-ab-status`, `.rk-ab-mid` and `.rk-ab-run` before it in
   that order (stable), whatever order they were written in, and again

@@ -3002,10 +3002,13 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
   const remember = () => { for (const c of kids()) sizes.set(c, Math.round(c.getBoundingClientRect().width)); };
   let frame = 0;
   const relayout = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => { layout(true); remember(); }); };
-  const ro = new ResizeObserver(relayout);
+  // The observers lay out at once: they run after the frame's layout and before it is painted, so the unit's glide
+  // starts in the frame that shows the change, not one frame later.
+  const relayoutNow = () => { cancelAnimationFrame(frame); layout(true); remember(); };
+  const ro = new ResizeObserver(relayoutNow);
   ro.observe(el);
   const kro = new ResizeObserver((entries) => {
-    if (entries.some((e) => sizes.get(e.target) !== Math.round(e.target.getBoundingClientRect().width))) relayout();
+    if (entries.some((e) => sizes.get(e.target) !== Math.round(e.target.getBoundingClientRect().width))) relayoutNow();
   });
   const watch = () => kids().forEach((c) => kro.observe(c));
   const mo = new MutationObserver(() => { watch(); relayout(); });   // places or commands a framework renders later
