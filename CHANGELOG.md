@@ -176,6 +176,17 @@ is ordered by twelve verbs, each with one meaning.
 
 ### Changed
 
+- **A section sized in tile units grows by its scrollbar's gutter**
+  (layout.md, behaviour.md, rekta.css, rekta.js): a panorama section that
+  overflows used to get narrower by the thin scrollbar's gutter, so an
+  `auto-fill` tile grid could lose a column and every tile move. It now
+  grows by the gutter while it overflows (`panorama()` measures it and
+  writes the private `--_rk-sec-gutter`), so its content keeps its width
+  and its columns; only the sections after it move on, by the gutter, and
+  the panorama's end spacer allows for it. With an overlay scrollbar
+  there is no gutter and nothing grows. The smoke test checks the column
+  count, the content's width, the section's width, its neighbour's move
+  and that text crossing the overflow edge settles.
 - **The checkmark is no longer drawn in** (motion.md, rekta.css): a
   selected item's checkmark fades in with its fill over `duration-short`
   on `ease-base`, as a state change, instead of drawing in from its

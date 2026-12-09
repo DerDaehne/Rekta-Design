@@ -1092,10 +1092,20 @@ export function panorama(el, { pivot = null } = {}) {
     if (gap === xl) el.style.removeProperty('--_rk-sec-gap'); else el.style.setProperty('--_rk-sec-gap', `${gap}px`);
     return fitsWith(gap);
   }
+  // A section that scrolls grows by its scrollbar's gutter, the width the platform's bar takes (none for an overlay
+  // bar), so its content keeps the width it has without the bar and its tile columns stay. Growing changes neither the
+  // section's height nor, with the content's width, whether it overflows: nothing loops.
+  function grow(list) {
+    const widths = list.map((s) => s.offsetWidth - s.clientWidth);
+    list.forEach((s, i) => { if (widths[i]) s.style.setProperty('--_rk-sec-gutter', `${widths[i]}px`); else s.style.removeProperty('--_rk-sec-gutter'); });
+    const last = widths.length ? widths[widths.length - 1] : 0;
+    if (last) el.style.setProperty('--_rk-end-gutter', `${last}px`); else el.style.removeProperty('--_rk-end-gutter');
+  }
   function fit() {
     const list = sections();
     // A panorama in a place that is away keeps everything as it was; it is measured again when it shows.
     if (!list.length || !el.getClientRects().length) { stickyStrip(); return; }
+    grow(list.filter((s) => s.getClientRects().length));
     const was = el.style.getPropertyValue('--_rk-sec-gap');
     el.toggleAttribute('data-rk-fit', sideways() && spread(list.filter((s) => s.getClientRects().length)));
     if (pivot) { pivotScale(pivot); pivotFit(pivot); }
@@ -1119,6 +1129,13 @@ export function panorama(el, { pivot = null } = {}) {
   const ro = new ResizeObserver(fit);
   ro.observe(el);
   if (pivot) ro.observe(pivot);
+  // Whether a section overflows follows its height and its content's: both are watched, and a child that comes or goes.
+  const mo = new MutationObserver(() => { watch(); fit(); });
+  function watch() {
+    mo.observe(el, { childList: true });
+    for (const s of sections()) { mo.observe(s, { childList: true }); ro.observe(s); for (const c of s.children) ro.observe(c); }
+  }
+  watch();
   const short = matchMedia('(min-height: 481px)');
   short.addEventListener('change', fit);
   el.addEventListener('wheel', wheel, { passive: false });
@@ -1137,7 +1154,7 @@ export function panorama(el, { pivot = null } = {}) {
     goTo,
     get current() { return current; },
     destroy() {
-      ro.disconnect(); short.removeEventListener('change', fit); clearTimeout(letGo); release();
+      ro.disconnect(); mo.disconnect(); short.removeEventListener('change', fit); clearTimeout(letGo); release();
       el.removeEventListener('wheel', wheel); el.removeEventListener('keydown', key); el.removeEventListener('scroll', queue);
       removeEventListener('scroll', queue);
       if (pivot) { pivot.removeEventListener('click', pivotClick); pivot.removeEventListener('wheel', stripWheel); }
