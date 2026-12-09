@@ -260,6 +260,7 @@ them:
 | `--rk-toast-left` | `toaster()`, or the page | What is left of a toast's undo window, 1 to 0: the countdown line along the toast's foot. A page without the script sets it with the figure. |
 | `--rk-scrollbar` | `sheet()` | The root's right padding while a sheet is open: the scrollbar's room, so nothing behind shifts. |
 | `--rk-stage-top` | the page | Where a wide facet row starts below the fixed chrome and the place's title block; the row fills the height under it (`docs/layout.md`). |
+| `--rk-opener-h` | the product | The row height of a grid of opener tiles ([states.md](states.md#opener-tiles)): one tile unit when unset; a length below it, or `0`, lowers the rows to what the tiles show. |
 | `--rk-series-1` … `--rk-series-8` | the product | A domain colour code per theme (`docs/data.md`). |
 
 The list is machine-readable too: `tokens/rekta.hooks.json`, shipped as
@@ -879,10 +880,14 @@ back one level, with focus on the control that opened it; levels may
 nest. A control that is a tile (an opener tile,
 [states.md](states.md#opener-tiles)) grows into its level instead: the
 group stays where it is, `inert`, under the level (both in one
-`.rk-levels`), and the level scales from the tile's box to its own over
+`.rk-levels`), and the level, placed at the height all the panel's tile levels share (the
+tallest one's, at most the place) with its top edge at the tile's (moved up
+only as far as the place's foot needs), scales from the tile's box to its own over
 `duration-moderate` on `ease-base`, its fill from the tile's to its own,
 its content fading in over the last 45%; back, the tile does the same
-from the level's box. Returns `{ depth, back(), reset(), destroy }`.
+from the level's box. A press in the place outside the level goes back and
+nothing else, and nothing in the level acts on the second press of a double
+click on the tile. Returns `{ depth, back(), reset(), destroy }`.
 
 ### `busy(region, work)`
 

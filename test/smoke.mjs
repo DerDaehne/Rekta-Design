@@ -3201,7 +3201,7 @@ const sy = await open();
     const l = document.querySelector('#qs-bt-level'), t = document.querySelector('#qs-bt-tile'), content = document.querySelector('#quick-panel .rk-levels > [data-rk-group]');
     const at = t.getBoundingClientRect(); t.click();
     const a = l.getAnimations()[0], first = a ? a.effect.getKeyframes()[0] : {};
-    return { shown: !l.hidden, fromTile: /scale\(0\.\d+, 0\.\d+\)/.test(first.transform || '') && first.backgroundColor === getComputedStyle(t).backgroundColor, covers: l.offsetTop === content.offsetTop && l.offsetHeight === content.offsetHeight, stays: t.getBoundingClientRect().top === at.top, inert: content.inert, focus: document.activeElement.id, on: document.querySelector('#qs-bt').checked, back: (l.querySelector('.rk-in-back') || {}).textContent };
+    return { shown: !l.hidden, fromTile: /scale\(0\.\d+, 0\.\d+\)/.test(first.transform || '') && first.backgroundColor === getComputedStyle(t).backgroundColor, covers: l.offsetHeight < content.offsetHeight && l.getBoundingClientRect().bottom <= document.querySelector('#quick-panel .rk-levels').getBoundingClientRect().bottom + 0.5, stays: t.getBoundingClientRect().top === at.top, inert: content.inert, focus: document.activeElement.id, on: document.querySelector('#qs-bt').checked, back: (l.querySelector('.rk-in-back') || {}).textContent };
   });
   ok(grew.shown && grew.fromTile && grew.covers && grew.stays && grew.inert && grew.focus === 'qs-bt' && !grew.on && grew.back === 'back · bluetooth', 'a press grows the level out of the tile over the content, which stays put; focus in it; nothing switched', JSON.stringify(grew));
   await sy.keyboard.press('Space'); await sy.keyboard.press('Escape');
@@ -3236,6 +3236,133 @@ const sy = await open();
   ok(rec.open && rec.tiles.startsWith('notes,') && rec.focus === rec.tiles.split(',')[1] && rec.foot, 'the recent stack: preview tiles, the last used first, the one before has focus', JSON.stringify(rec));
   await sy.keyboard.press('Enter'); await sy.waitForTimeout(300);
   ok(await sy.evaluate((f) => !document.querySelector('#recent').open && window.site.desk().front === f, rec.focus), 'Enter brings it to the front');
+}
+{
+  // Opener tiles and their levels in a panel of its own: the tiles as low as what they show, one height for all the
+  // levels, each grown from its tile and ending at the panel's foot, scrolling inside, a press beside a level, a double
+  // click, the keys, and reduced motion.
+  const build = () => {
+    const tile = (id, name) => `<button class="rk-tile rk-opener" type="button" id="${id}" data-rk-in="${id}-level" aria-label="${name}, on"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-bluetooth"/></svg><span class="rk-opener-name">${name}</span><span class="rk-opener-state">on</span></button>`;
+    const d = document.createElement('dialog'); d.className = 'rk-sheet rk-sheet--side'; d.id = 'o-panel';
+    d.innerHTML = '<form method="dialog" style="--rk-opener-h: 0px"><button class="rk-btn rk-btn--icon rk-btn--quiet rk-sheet-close" value="cancel" aria-label="close">×</button><h2 class="rk-group">panel</h2>'
+      + '<div class="rk-levels"><div data-rk-group id="o-group"><div class="rk-tiles" id="o-tiles">' + tile('o-a', 'first') + tile('o-b', 'second') + '</div><div id="o-fill" style="height: 300px"></div></div>'
+      + '<section class="rk-region" id="o-a-level" aria-label="first" hidden><button class="rk-btn" type="button" id="o-big" style="display: flex; min-height: 120px">press</button></section>'
+      + '<section class="rk-region" id="o-b-level" aria-label="second" hidden>' + [1, 2, 3, 4, 5].map((n) => `<button class="rk-btn" type="button" style="display: flex; width: 100%" id="o-row${n}">row ${n}</button>`).join('') + '</section></div></form>';
+    document.querySelector('.rk').append(d);
+    Rekta.sheet(d); window.oIn = Rekta.inPlace(d); window.oBig = 0;
+    d.querySelector('#o-big').addEventListener('click', () => { window.oBig += 1; });
+    d.addEventListener('close', () => window.oIn.reset());
+    d.showModal();
+  };
+  const settle = (p) => p.evaluate(() => Promise.all(document.querySelector('#o-panel').getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
+  const box = (p, sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, height: r.height, width: r.width }; }, sel);
+  const level = (p, id) => p.evaluate((i) => { const l = document.querySelector(`#${i}-level`), t = document.querySelector(`#${i}`).getBoundingClientRect(), r = l.getBoundingClientRect(), room = document.querySelector('#o-panel .rk-levels').getBoundingClientRect(), d = document.querySelector('#o-panel');
+    return { top: r.top, bottom: r.bottom, height: r.height, tileTop: t.top, roomTop: room.top, roomBottom: d.getBoundingClientRect().bottom - parseFloat(getComputedStyle(d).paddingBottom), panelScrolls: d.scrollHeight > d.clientHeight, scroll: l.scrollHeight, client: l.clientHeight, end: l.lastElementChild.getBoundingClientRect().bottom, shown: !l.hidden }; }, id);
+  const press = (p, sel) => p.click(sel, { timeout: 3000 }).catch(() => ok(false, `levels: ${sel} could not be pressed`));   // a broken level fails a check, it does not hang the run
+  const close = async (p) => { await p.keyboard.press('Escape'); await settle(p); };
+  const ol = await open();
+  await ol.evaluate(build); await settle(ol);
+
+  const tiles = await ol.evaluate(() => {
+    const all = [...document.querySelectorAll('#o-tiles .rk-tile')], form = document.querySelector('#o-panel form'), name = all[0].querySelector('.rk-opener-name');
+    const low = all.map((t) => t.getBoundingClientRect().height);
+    const content = 2 * parseFloat(getComputedStyle(all[0]).paddingTop) + Rekta.tokens.px('--rk-tile-icon') + 2 * parseFloat(getComputedStyle(name).lineHeight);
+    form.style.removeProperty('--rk-opener-h');
+    const unit = all.map((t) => t.getBoundingClientRect().height);
+    form.style.setProperty('--rk-opener-h', '0px');
+    return { low, unit, content, tileUnit: Rekta.tokens.px('--rk-tile-unit') };
+  });
+  ok(tiles.low.every((h) => Math.abs(h - tiles.content) < 0.5) && tiles.content < tiles.tileUnit - 20, 'opener tiles: with --rk-opener-h 0 every tile is as high as what it shows, one height for the grid, lower than a tile unit', JSON.stringify(tiles));
+  ok(tiles.unit.every((h) => Math.abs(h - tiles.tileUnit) < 0.5), 'opener tiles: without --rk-opener-h they stay one tile unit high', JSON.stringify(tiles));
+
+  // The tiles at the top of the place, room below them: the level's top edge is the tile's.
+  await press(ol, '#o-a'); await settle(ol);
+  const a = await level(ol, 'o-a');
+  ok(await ol.evaluate(() => !!document.activeElement.closest('#o-a-level')), 'levels: a press on the tile puts focus in the level at once');
+  await close(ol);
+  await press(ol, '#o-b'); await settle(ol);
+  const b = await level(ol, 'o-b'); await close(ol);
+  ok(Math.abs(a.height - b.height) < 0.5 && Math.abs(b.scroll - b.client) <= 1 && a.end < a.bottom - 20 && b.height > a.height - 1, 'levels: all as tall as the tallest level\'s content, a shorter one fills that height', JSON.stringify({ a, b }));
+  ok(Math.abs(a.top - a.tileTop) < 0.5 && Math.abs(b.top - b.tileTop) < 0.5 && a.bottom < a.roomBottom - 20, 'levels: the top edge starts at the tile\'s top edge when the room below allows', JSON.stringify({ a, b }));
+
+  // The tiles at the foot: the level moves up only as far as it needs to end there.
+  await ol.evaluate(() => document.querySelector('#o-tiles').before(document.querySelector('#o-fill')));
+  await press(ol, '#o-a'); await settle(ol);
+  const foot = await level(ol, 'o-a'); await close(ol);
+  ok(Math.abs(foot.bottom - foot.roomBottom) < 0.5 && !foot.panelScrolls && foot.top < foot.tileTop - 20 && Math.abs(foot.height - b.height) < 0.5, 'levels: tiles at the foot, the level ends at the place\'s foot and moves up only as far as that needs', JSON.stringify(foot));
+
+  // The grow keeps its curve, only the target box differs: from the tile's box to the level's.
+  const flip = await ol.evaluate(() => {
+    const t = document.querySelector('#o-a'), l = document.querySelector('#o-a-level'), from = t.getBoundingClientRect();
+    t.click();
+    const an = l.getAnimations()[0], m = ((an && an.effect.getKeyframes()[0].transform) || '').match(/translate\((-?[\d.e-]+)px, (-?[\d.e-]+)px\) scale\(([\d.e-]+), ([\d.e-]+)\)/);
+    l.getAnimations().forEach((x) => x.finish());
+    const to = l.getBoundingClientRect();
+    return m ? { x: +m[1] - (from.left - to.left), y: +m[2] - (from.top - to.top), sx: +m[3] - from.width / to.width, sy: +m[4] - from.height / to.height } : null;
+  });
+  ok(flip && [flip.x, flip.y, flip.sx, flip.sy].every((v) => Math.abs(v) < 0.01), 'a level grows from its tile\'s box to its own', JSON.stringify(flip));
+  await close(ol);
+
+  // A level longer than the room fills it and scrolls inside itself, not with the panel.
+  await ol.evaluate(() => { const l = document.querySelector('#o-b-level'); for (let i = 6; i <= 40; i += 1) { const r = document.createElement('button'); r.type = 'button'; r.className = 'rk-btn'; r.style.cssText = 'display: flex; width: 100%'; r.id = `o-row${i}`; r.textContent = `row ${i}`; l.append(r); } });
+  await press(ol, '#o-b'); await settle(ol);
+  const long = await level(ol, 'o-b');
+  const lb = await box(ol, '#o-b-level');
+  await ol.mouse.move((lb.left + lb.right) / 2, (lb.top + lb.bottom) / 2); await ol.mouse.wheel(0, 300); await ol.waitForTimeout(200);
+  const scrolled = await ol.evaluate(() => { const l = document.querySelector('#o-b-level'), d = document.querySelector('#o-panel'); document.querySelector('#o-row40').focus(); const r = document.querySelector('#o-row40').getBoundingClientRect(), v = l.getBoundingClientRect();
+    return { top: l.scrollTop, panel: d.scrollTop, overflow: getComputedStyle(l).overflowY, seen: r.top >= v.top - 1 && r.bottom <= v.bottom + 1 }; });
+  ok(Math.abs(long.height - (long.roomBottom - long.roomTop)) < 0.5 && long.scroll > long.client + 100 && scrolled.overflow === 'auto' && scrolled.top > 100 && scrolled.panel === 0 && scrolled.seen, 'levels: one longer than the room fills it and scrolls inside itself; focus brings a row into view', JSON.stringify({ long, scrolled }));
+  await close(ol);
+  await ol.evaluate(() => { for (let i = 6; i <= 40; i += 1) document.querySelector(`#o-row${i}`).remove(); });
+
+  // Back to the tiles at the top: what the level does not cover is out of reach, and a press there goes back.
+  await ol.evaluate(() => document.querySelector('#o-tiles').after(document.querySelector('#o-fill')));
+  await press(ol, '#o-a'); await settle(ol);
+  const beside = await ol.evaluate(() => { const l = document.querySelector('#o-a-level').getBoundingClientRect(), x = (l.left + l.right) / 2, y = l.bottom + 20, hit = document.elementFromPoint(x, y);
+    const g = document.querySelector('#o-group'); return { x, y, hit: hit ? hit.className : '', inert: g.inert, visible: getComputedStyle(g).visibility === 'visible' && g.getBoundingClientRect().height > 0 }; });
+  ok(beside.hit === 'rk-levels' && beside.inert && beside.visible, 'levels: what a level does not cover stays visible and out of reach', JSON.stringify(beside));
+  await ol.mouse.click(beside.x, beside.y); await settle(ol);
+  const shrunk = await ol.evaluate(() => ({ hidden: document.querySelector('#o-a-level').hidden, focus: document.activeElement.id, depth: window.oIn.depth, big: window.oBig, inert: document.querySelector('#o-group').inert }));
+  ok(shrunk.hidden && shrunk.focus === 'o-a' && shrunk.depth === 0 && shrunk.big === 0 && !shrunk.inert, 'levels: a press beside the level shrinks it back into its tile and does nothing else', JSON.stringify(shrunk));
+  await press(ol, '#o-a'); await settle(ol);
+  await press(ol, '#o-panel .rk-sheet-close'); await settle(ol);
+  ok(await ol.evaluate(() => !document.querySelector('#o-panel').open && window.oIn.depth === 0), 'levels: the panel\'s own close button, outside the place, still closes the panel');
+  await ol.evaluate(() => document.querySelector('#o-panel').showModal()); await settle(ol);
+
+  // The second press of a double click on the tile lands in the level and acts on nothing there.
+  await ol.evaluate(() => { document.querySelector('#o-a-level').style.cssText = 'display: flex; flex-direction: column'; document.querySelector('#o-big').style.flex = '1'; });   // the first control fills the level, so any point of the growing level is on it
+  const tb = await box(ol, '#o-a');
+  await ol.mouse.dblclick((tb.left + tb.right) / 2, tb.top + 80); await settle(ol);
+  const dbl = await ol.evaluate(() => ({ open: !document.querySelector('#o-a-level').hidden, big: window.oBig, depth: window.oIn.depth, focus: document.activeElement.id }));
+  ok(dbl.open && dbl.big === 0 && dbl.depth === 1, 'levels: a double click on the tile opens the level and the second press acts on nothing in it', JSON.stringify(dbl));
+  const bb = await box(ol, '#o-big');
+  await ol.waitForTimeout(600); await ol.mouse.click((bb.left + bb.right) / 2, (bb.top + bb.bottom) / 2);
+  ok((await ol.evaluate(() => window.oBig)) === 1, 'levels: a later press in the level acts as usual');
+  await close(ol);
+  await ol.evaluate(() => { document.querySelector('#o-a-level').style.cssText = ''; document.querySelector('#o-big').style.flex = ''; });
+
+  // Escape and focus stay as they were: into the level at once, back to the tile; Escape on the tile closes the panel.
+  await ol.evaluate(() => document.querySelector('#o-b').focus()); await ol.keyboard.press('Enter');
+  const into = await ol.evaluate(() => ({ focus: document.activeElement.id, open: !document.querySelector('#o-b-level').hidden }));
+  ok(into.open && into.focus === 'o-row1', 'levels: Enter on the tile puts focus in the level at once', JSON.stringify(into));
+  await ol.keyboard.press('Escape'); await settle(ol);
+  ok(await ol.evaluate(() => document.querySelector('#o-b-level').hidden && document.activeElement.id === 'o-b'), 'levels: Escape shrinks the level back, focus on its tile');
+  await ol.keyboard.press('Enter'); await ol.keyboard.press('ArrowLeft'); await settle(ol);
+  ok(await ol.evaluate(() => document.querySelector('#o-b-level').hidden && document.activeElement.id === 'o-b'), 'levels: ← shrinks it back too');
+  await ol.keyboard.press('Escape');
+  ok(await until(ol, () => ol.evaluate(() => !document.querySelector('#o-panel').open)), 'levels: Escape on the tile closes the panel');
+  await ol.close();
+
+  // Reduced motion: the level stands at once, in the same box.
+  const rm = await open({ reducedMotion: 'reduce' });
+  await rm.evaluate(build); await settle(rm);
+  await press(rm, '#o-b');
+  const rmb = await level(rm, 'o-b'), moving = await rm.evaluate(() => document.querySelector('#o-b-level').getAnimations().length);
+  await rm.keyboard.press('Escape');
+  await press(rm, '#o-a');
+  const rma = await level(rm, 'o-a');
+  ok(moving === 0 && rma.shown && Math.abs(rma.height - rmb.height) < 0.5 && Math.abs(rma.top - rma.tileTop) < 0.5 && rma.end < rma.bottom - 20, 'levels: under reduced motion the level stands at once at the shared height, at its tile', JSON.stringify({ rma, rmb, moving }));
+  await rm.close();
 }
 {
   // All apps: a called place on its accent surface; launch tiles one to four units wide, content fills, the grid's

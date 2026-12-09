@@ -11,6 +11,7 @@
     "toast-left": { "writtenBy": "toaster(), or the page", "readBy": "What is left of a toast's undo window, 1 to 0: the countdown line along the toast's foot." },
     "scrollbar": { "writtenBy": "sheet()", "readBy": "The root's right padding while a sheet is open: the scrollbar's room, so nothing behind shifts." },
     "stage-top": { "writtenBy": "the page", "readBy": "Where a wide facet row starts below the fixed chrome and the place's title block; the row fills the height under it." },
+    "opener-h": { "writtenBy": "the product", "readBy": "The row height of a grid of opener tiles (docs/states.md): one tile unit when unset; a length below it, or 0, lowers the rows to what the tiles show." },
     "series-1": { "writtenBy": "the product", "readBy": "A domain colour code, 1 to 8, per theme (docs/data.md)." },
     "series-2": { "writtenBy": "the product", "readBy": "A domain colour code (docs/data.md)." },
     "series-3": { "writtenBy": "the product", "readBy": "A domain colour code (docs/data.md)." },

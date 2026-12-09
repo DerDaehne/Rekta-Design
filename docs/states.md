@@ -323,8 +323,12 @@ in the panel.
   opens, as a tile's press and turn do. Its name is read first, then
   its state: a button named "bluetooth, off".
 - **Sizes:** one tile unit (half the panel's width) or two units wide
-  (its whole width), the wider for an area that says more; one unit
-  high, so the panel keeps its room above the grid.
+  (its whole width), the wider for an area that says more. A tile is
+  one unit high or lower, down to what it shows: its padding, icon,
+  name and state word (107px at the default sizes: 12 + 48 + two lines
+  + 12). A product that is short of room lowers it, so the panel keeps
+  its room above the grid. There is one height for all the tiles of a
+  grid; only the width is one unit or two.
 - **At the foot.** The tiles are one grid at the panel's bottom edge,
   inside its padding, in a fixed order. What is not in a tile stands
   above it, from the top, and the free space lies between the two. A
@@ -340,14 +344,27 @@ in the panel.
   more to it, has no tile of its own: it is a toggle button, or a toggle
   switch in a level that holds it.
 - **The level grows out of the tile.** A press makes the tile grow in
-  place into its level. The level covers the panel below its head (the
-  title or the facet pivot, and the close button, stay), on the panel's
-  ground; what it covers stays where it was, out of reach. It starts
-  with the back row "back · name", then the area's groups with rows;
-  choosing in place works inside it. A level longer than that room
-  scrolls with the panel. The back row, Escape and ← shrink it back
+  place into its level, on the panel's ground. It starts with the back
+  row "back · name", then the area's groups with rows; choosing in
+  place works inside it. The back row, Escape and ← shrink it back
   into the tile; Escape on the tile closes the panel. The motion is
   "Growing into a level" ([motion.md](motion.md)).
+- **One height for all levels.** The levels of a panel are all as tall
+  as the tallest level's content, at most the room below the panel's
+  head (the title or the facet pivot, and the close button, stay), so
+  every tile leads to a box of the same size. A shorter level fills
+  that height on the panel's ground; a longer one scrolls inside itself, not with the
+  panel.
+- **Where the level stands.** Its top edge starts at its tile's top
+  edge and moves up only as far as it needs to end at the panel's foot,
+  so the way from the tile to the level's first control stays short.
+- **What the level does not cover** stays where it was, visible and out
+  of reach: no focus, hover or press gets to it. A press there shrinks
+  the level back into its tile and does nothing else, as a press
+  outside closes a floating surface.
+- **A double click** on the tile opens the level, and its second press
+  acts on nothing in it: the level stands under the tile's place, where
+  the first control may be.
 - **Focus** goes into the level as it opens (its chosen entry, else its
   first control) and back to the tile as it closes, at once: no key
   waits for the motion.
@@ -361,7 +378,10 @@ and `.rk-opener-state`, an `aria-label` ("bluetooth, off") and
 `data-rk-in` naming its level; its grid is a `.rk-tiles`, the last child
 of the panel's content. The content (`[data-rk-group]`) and the levels
 share one place, `.rk-levels`, in the panel's form after its head.
-`inPlace(scope)` grows the level out of the tile.
+`inPlace(scope)` grows the level out of the tile, measures the panel's
+tile levels when one opens and places it with its shared height and top
+edge; the product lowers the tiles with `--rk-opener-h` (a length, or 0
+for as low as the tiles' content).
 
 ```html
 <div class="rk-levels">

@@ -23,6 +23,24 @@ is ordered by twelve verbs, each with one meaning.
 
 ### Changed (may need a change in an app)
 
+- **Opener tiles: one height per grid, and one height for all levels**
+  (states.md, motion.md, behaviour.md, rekta.css, rekta.js): a tile is one
+  unit high or lower, down to what it shows (padding, icon, name and state
+  word, 107px at the default sizes), with one height for the whole grid;
+  the new public hook `--rk-opener-h` sets the rows (unset: one tile unit
+  as before, `0`: what the tiles show). A level no longer covers the whole
+  panel below its head: all the panel's levels share one height, the
+  tallest level's content (at most that room), its top edge starts at its
+  tile's and moves up only as far as it needs to end at the panel's foot;
+  a longer level scrolls inside itself, not with the panel. What it does
+  not cover stays visible and out of reach, and a press there shrinks it
+  back; the second press of a double click on the tile acts on nothing in
+  the level. The motion is the same ("Growing into a level"), only its
+  target box differs. `.rk-levels` places a level instead of filling the
+  room, and `inPlace()` measures the panel's tile levels and sets the
+  shared height and top edge on the level that opens (`--_rk-level-h`,
+  `--_rk-level-top`), so an app that styles `.rk-levels > *` itself checks
+  it. rekta-core has no opener tiles or levels and changes nothing.
 - **One size for the checkmark** (collections.md, rekta.css): a selection's
   checkmark (check column, selectable list, virtual list) is 10 px long
   like a combobox option's, was 11 px. The fixed measure `tick-width`
