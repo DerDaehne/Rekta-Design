@@ -350,11 +350,13 @@ in the panel.
   into the tile; Escape on the tile closes the panel. The motion is
   "Growing into a level" ([motion.md](motion.md)).
 - **One height for all levels.** The levels of a panel are all as tall
-  as the tallest level's content, at most the room below the panel's
-  head (the title or the facet pivot, and the close button, stay), so
+  as the tallest level's content of the tiles that show, at most the
+  room below the panel's head that shows (the title or the facet pivot,
+  and the close button, stay; a panel that scrolls shows less than it
+  holds), so
   every tile leads to a box of the same size. A shorter level fills
   that height on the panel's ground; a longer one scrolls inside itself, not with the
-  panel.
+  panel, and keeps its controls' focus ring whole at its edges.
 - **Where the level stands.** Its top edge starts at its tile's top
   edge and moves up only as far as it needs to end at the panel's foot,
   so the way from the tile to the level's first control stays short.

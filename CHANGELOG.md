@@ -30,7 +30,7 @@ is ordered by twelve verbs, each with one meaning.
   the new public hook `--rk-opener-h` sets the rows (unset: one tile unit
   as before, `0`: what the tiles show). A level no longer covers the whole
   panel below its head: all the panel's levels share one height, the
-  tallest level's content (at most that room), its top edge starts at its
+  tallest level's content (at most the room that shows), its top edge starts at its
   tile's and moves up only as far as it needs to end at the panel's foot;
   a longer level scrolls inside itself, not with the panel. What it does
   not cover stays visible and out of reach, and a press there shrinks it

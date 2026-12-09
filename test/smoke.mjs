@@ -3312,6 +3312,19 @@ const sy = await open();
   const scrolled = await ol.evaluate(() => { const l = document.querySelector('#o-b-level'), d = document.querySelector('#o-panel'); document.querySelector('#o-row40').focus(); const r = document.querySelector('#o-row40').getBoundingClientRect(), v = l.getBoundingClientRect();
     return { top: l.scrollTop, panel: d.scrollTop, overflow: getComputedStyle(l).overflowY, seen: r.top >= v.top - 1 && r.bottom <= v.bottom + 1 }; });
   ok(Math.abs(long.height - (long.roomBottom - long.roomTop)) < 0.5 && long.scroll > long.client + 100 && scrolled.overflow === 'auto' && scrolled.top > 100 && scrolled.panel === 0 && scrolled.seen, 'levels: one longer than the room fills it and scrolls inside itself; focus brings a row into view', JSON.stringify({ long, scrolled }));
+  const rings = await ol.evaluate(() => {
+    const l = document.querySelector('#o-b-level');
+    const over = (id) => {
+      const e = document.querySelector(`#${id}`); e.focus({ focusVisible: true });
+      const s = getComputedStyle(e), reach = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth), v = l.getBoundingClientRect(), r = e.getBoundingClientRect();
+      return { id, t: v.top - (r.top - reach), b: r.bottom + reach - v.bottom, l: v.left - (r.left - reach), r: r.right + reach - v.right };
+    };
+    // a row with only its edge showing is scrolled in by the least that shows it, so the ring's room must come from the level
+    const edge = (id, fromBelow) => { const r = document.querySelector(`#${id}`), top = r.getBoundingClientRect().top - l.getBoundingClientRect().top + l.scrollTop; l.scrollTop = fromBelow ? top - l.clientHeight + 20 : top + r.offsetHeight - 20; };
+    edge('o-row20', true); const below = over('o-row20');
+    edge('o-row5', false); return [below, over('o-row5')];
+  });
+  ok(rings.every((x) => x.t <= 0.01 && x.b <= 0.01 && x.l <= 0.01 && x.r <= 0.01), 'levels: a control scrolled into view in a long level shows its whole focus ring', JSON.stringify(rings));
   await close(ol);
   await ol.evaluate(() => { for (let i = 6; i <= 40; i += 1) document.querySelector(`#o-row${i}`).remove(); });
 
@@ -3363,6 +3376,108 @@ const sy = await open();
   const rma = await level(rm, 'o-a');
   ok(moving === 0 && rma.shown && Math.abs(rma.height - rmb.height) < 0.5 && Math.abs(rma.top - rma.tileTop) < 0.5 && rma.end < rma.bottom - 20, 'levels: under reduced motion the level stands at once at the shared height, at its tile', JSON.stringify({ rma, rmb, moving }));
   await rm.close();
+}
+{
+  // More opener-level cases in a panel of several tiles: a press on another tile beside the level, the wheel at the end of a
+  // level, the second press of a double click taking no focus, destroy(), a later press, ordinary tile grids, the focus ring
+  // of a level's controls, a level taller than the visible room, and a tile that is hidden.
+  const build = (p, { tiles = 6, rtl = false, hiddenTile = false, tall = false } = {}) => p.evaluate(({ tiles, rtl, hiddenTile, tall }) => {
+    const tile = (id, name) => `<button class="rk-tile rk-opener" type="button" id="${id}" data-rk-in="${id}-level" aria-label="${name}, on"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-bluetooth"/></svg><span class="rk-opener-name">${name}</span><span class="rk-opener-state">on</span></button>`;
+    const d = document.createElement('dialog'); d.className = 'rk-sheet rk-sheet--side'; d.id = 'o-panel'; if (rtl) d.dir = 'rtl';
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f'].slice(0, tiles).map((x) => 'o-' + x);
+    d.innerHTML = '<form method="dialog" style="--rk-opener-h: 0px"><button class="rk-btn rk-btn--icon rk-btn--quiet rk-sheet-close" value="cancel" aria-label="close">×</button><h2 class="rk-group">panel</h2>'
+      + '<div class="rk-levels"><div data-rk-group id="o-group"><div class="rk-tiles" id="o-tiles">' + ids.map((i) => tile(i, i)).join('') + '</div><div id="o-fill" style="height: 300px"></div></div>'
+      + ids.map((i, n) => `<section class="rk-region" id="${i}-level" aria-label="${i}" hidden><label class="rk-slider"><input class="rk-range" type="range" id="${i}-r" min="0" max="10" value="5" aria-label="r"></label><button class="rk-btn" type="button" id="${i}-btn" style="display:flex; min-height: ${n === 1 && tall ? 300 : 40}px">press ${i}</button></section>`).join('') + '</div></form>';
+    document.querySelector('.rk').append(d);
+    Rekta.sheet(d); window.oIn = Rekta.inPlace(d); window.clicks = {};
+    d.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) window.clicks[b.id] = (window.clicks[b.id] || 0) + 1; });
+    if (hiddenTile) document.querySelector('#o-b').hidden = true;
+    d.showModal();
+  }, { tiles, rtl, hiddenTile, tall });
+  const settle = (p) => p.evaluate(() => Promise.all(document.querySelector('#o-panel').getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
+  const r = (p, sel) => p.evaluate((s) => { const q = document.querySelector(s).getBoundingClientRect(); return { l: q.left, t: q.top, r: q.right, b: q.bottom, h: q.height, w: q.width }; }, sel);
+  const state = (p) => p.evaluate(() => ({ hidden: ['a', 'b', 'c', 'd', 'e', 'f'].map((x) => { const l = document.querySelector(`#o-${x}-level`); return l ? l.hidden : null; }), depth: window.oIn.depth, clicks: window.clicks, inert: document.querySelector('#o-group').inert }));
+
+  // T1: a press beside a level on a visible tile of the second row closes it and opens nothing
+  const a = await open(); await build(a); await settle(a);
+  await a.click('#o-a'); await settle(a);
+  const la = await r(a, '#o-a-level'), td = await r(a, '#o-f');
+  ok(td.t > la.b, 'x1 precondition: tile f lies below the level', JSON.stringify({ lb: la.b, td: td.t }));
+  await a.mouse.click((td.l + td.r) / 2, (td.t + td.b) / 2); await settle(a);
+  const s1 = await state(a);
+  ok(s1.hidden.every((h) => h) && s1.depth === 0, 'x1 a press on a visible tile beside the level only shrinks the level, no other level opens', JSON.stringify(s1));
+  await a.close();
+  // T10: a level at the end of its scroll does not hand the wheel to the panel
+  const w = await open(); await build(w, { tall: true });
+  await w.evaluate(() => { document.querySelector('#o-fill').style.height = '1200px'; document.querySelector('#o-b-level').style.minHeight = '0'; });
+  await settle(w);
+  await w.click('#o-b'); await settle(w);
+  await w.evaluate(() => { const l = document.querySelector('#o-b-level'); for (let i = 0; i < 40; i += 1) { const e = document.createElement('button'); e.type = 'button'; e.className = 'rk-btn'; e.style.cssText = 'display:flex;width:100%'; e.textContent = 'x' + i; l.append(e); } document.querySelector('#o-b-level').scrollTop = 1e6; });
+  const wl = await r(w, '#o-b-level');
+  await w.mouse.move((wl.l + wl.r) / 2, (wl.t + wl.b) / 2); await w.mouse.wheel(0, 600); await w.waitForTimeout(300);
+  const ch = await w.evaluate(() => ({ panelMax: document.querySelector('#o-panel').scrollHeight - document.querySelector('#o-panel').clientHeight, panelScroll: document.querySelector('#o-panel').scrollTop }));
+  ok(ch.panelMax > 100 && ch.panelScroll === 0, 'x10 a level scrolled to its end does not scroll the panel behind it', JSON.stringify(ch));
+  await w.close();
+  // T11: the second press of a double click does not even take focus
+  const f = await open(); await build(f); await settle(f);
+  await f.evaluate(() => { document.querySelector('#o-a-level').style.cssText = 'display:flex;flex-direction:column'; document.querySelector('#o-a-btn').style.flex = '1'; document.querySelector('#o-a-btn').style.minHeight = '200px'; });
+  const tb = await r(f, '#o-a');
+  await f.mouse.dblclick((tb.l + tb.r) / 2, tb.t + 90); await settle(f);
+  const dd = await f.evaluate(() => ({ focus: document.activeElement.id, clicks: window.clicks, depth: window.oIn.depth, overBtn: document.elementFromPoint(document.querySelector('#o-a').getBoundingClientRect().left + 100, document.querySelector('#o-a').getBoundingClientRect().top + 90).id }));
+  ok(dd.depth === 1 && dd.focus === 'o-a-r' && !dd.clicks['o-a-btn'], 'x11 a double click on the tile: focus stays where the level put it', JSON.stringify(dd));
+  // T12: after destroy() the guard is gone
+  await f.evaluate(() => window.oIn.destroy());
+  const lv = await r(f, '#o-a-level');
+  await f.waitForTimeout(700);
+  await f.mouse.click((lv.l + lv.r) / 2, lv.b + 30); await f.waitForTimeout(300);
+  const d2 = await f.evaluate(() => ({ depth: window.oIn.depth }));
+  ok(d2.depth === 1, 'x12 after destroy() a press beside the level does nothing', JSON.stringify(d2));
+  await f.close();
+  // x13: the first press after opening takes focus in a text field of the level
+  const k = await open(); await build(k); await settle(k);
+  await k.evaluate(() => { const i = document.createElement('input'); i.className = 'rk-input'; i.id = 'o-a-in'; i.setAttribute('aria-label', 'n'); document.querySelector('#o-a-level').append(i); });
+  await k.click('#o-a'); await settle(k);
+  await k.waitForTimeout(700); await k.click('#o-a-in');
+  ok((await k.evaluate(() => document.activeElement.id)) === 'o-a-in', 'x13 a later single press in the level focuses a text field');
+  await k.close();
+  // x14: a grid of ordinary tiles ignores the opener hook
+  const g = await open(); await build(g);
+  const hs = await g.evaluate(() => { const form = document.querySelector('#o-panel form'); const t = document.createElement('div'); t.className = 'rk-tiles'; t.innerHTML = '<a class="rk-tile" href="#x">a</a><a class="rk-tile" href="#y">b</a>'; form.append(t); return { h: t.firstElementChild.getBoundingClientRect().height, unit: Rekta.tokens.px('--rk-tile-unit') }; });
+  ok(Math.abs(hs.h - hs.unit) < 0.5, 'x14 an ordinary tile grid stays one unit high when the product lowers the opener rows', JSON.stringify(hs));
+  await g.close();
+  // x15: the focus ring of every control of a level stays whole inside the level's clip box (accessibility.md: a container that clips)
+  const fr = await open(); await build(fr); await settle(fr);
+  await fr.evaluate(() => { const l = document.querySelector('#o-a-level'); for (let i = 0; i < 12; i += 1) { const e = document.createElement('button'); e.type = 'button'; e.className = 'rk-btn'; e.style.cssText = 'display:flex;width:100%'; e.id = 'rr' + i; e.textContent = 'row ' + i; l.append(e); } });
+  await fr.click('#o-a'); await settle(fr);
+  const rings = await fr.evaluate(() => {
+    const l = document.querySelector('#o-a-level'), out = [];
+    for (const e of [l.querySelector('.rk-in-back'), l.querySelector('#rr0'), l.querySelector('#rr11')]) {
+      e.focus({ focusVisible: true }); const s = getComputedStyle(e), reach = parseFloat(s.outlineOffset) + parseFloat(s.outlineWidth);
+      const lr = l.getBoundingClientRect(), r = e.getBoundingClientRect();
+      const clip = { l: lr.left, t: lr.top, r: lr.right, b: lr.bottom };
+      out.push({ id: e.id || 'back', over: { l: clip.l - (r.left - reach), t: clip.t - (r.top - reach), r: (r.right + reach) - clip.r, b: (r.bottom + reach) - clip.b }, reach, style: s.outlineStyle });
+    }
+    return out;
+  });
+  ok(rings.every((x) => x.over.l <= 0.01 && x.over.r <= 0.01 && (x.id !== 'back' || x.over.t <= 0.01) && (x.id !== 'rr11' || x.over.b <= 0.01)), 'x15 the focus ring of a level\'s controls is whole inside the level', JSON.stringify(rings));
+  await fr.close();
+  // A level is never taller than the room that shows: the panel scrolls, the level scrolls in itself, they do not nest.
+  for (const [vw, vh, touch, foot] of [[1440, 560, false, false], [390, 844, true, false], [1440, 560, false, true]]) {
+    const p = await open({ viewport: { width: vw, height: vh }, hasTouch: touch }); await build(p, { tall: true }); await settle(p);
+    await p.evaluate((foot) => { document.querySelector('#o-fill').style.height = '900px'; const l = document.querySelector('#o-b-level'); for (let i = 0; i < 40; i += 1) { const e = document.createElement('button'); e.type = 'button'; e.className = 'rk-btn'; e.style.cssText = 'display:flex;width:100%'; e.textContent = 'x' + i; l.append(e); } if (foot) document.querySelector('#o-tiles').before(document.querySelector('#o-fill')); document.querySelector('#o-b').scrollIntoView({ block: 'center' }); }, foot);
+    await p.evaluate(() => document.querySelector('#o-b').click()); await settle(p);
+    const room = await p.evaluate(() => { const l = document.querySelector('#o-b-level'), d = document.querySelector('#o-panel'), lr = l.getBoundingClientRect(), dr = d.getBoundingClientRect(); return { levelTop: lr.top, levelBottom: lr.bottom, panelTop: dr.top, panelBottom: dr.bottom, scrollsInside: l.scrollHeight > l.clientHeight + 1, panelBefore: d.scrollTop }; });
+    await p.mouse.move((vw - 40) / 2 + 20, (room.levelTop + room.levelBottom) / 2); await p.mouse.wheel(0, 3000); await p.waitForTimeout(250);
+    const after = await p.evaluate(() => { const l = document.querySelector('#o-b-level'), d = document.querySelector('#o-panel'); l.lastElementChild.focus(); const e = l.lastElementChild.getBoundingClientRect(), v = l.getBoundingClientRect(); return { levelScroll: l.scrollTop, panel: d.scrollTop, last: e.top >= v.top - 1 && e.bottom <= v.bottom + 1 }; });
+    ok(room.levelTop >= room.panelTop - 0.5 && room.levelBottom <= room.panelBottom + 0.5 && room.scrollsInside && after.levelScroll > 100 && after.panel === room.panelBefore && after.last, `levels: in a panel that scrolls, a long level fits what shows and scrolls in itself (${vw}x${vh}${foot ? ", tiles at the foot" : ""})`, JSON.stringify({ room, after }));
+    await p.close();
+  }
+  // The level of a tile that is not shown does not count towards the shared height.
+  const h = await open(); await build(h, { tall: true, hiddenTile: true }); await settle(h);
+  await h.click('#o-a'); await settle(h);
+  const hh = await r(h, '#o-a-level');
+  ok(hh.h < 250, 'levels: the level of a hidden tile does not count towards the shared height', JSON.stringify(hh));
+  await h.close();
 }
 {
   // All apps: a called place on its accent surface; launch tiles one to four units wide, content fills, the grid's

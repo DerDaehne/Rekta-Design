@@ -1175,7 +1175,11 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-sheet--side > form:has(> .rk-levels) { display: flex; flex-direction: column; min-height: 100%; }
 .rk-levels { flex: 1 0 auto; display: grid; }
 .rk-levels > * { grid-area: 1 / 1; min-width: 0; isolation: isolate; background-color: var(--rk-bg); }
-.rk-levels > :not([data-rk-group]) { align-self: start; height: var(--_rk-level-h, auto); margin-top: var(--_rk-level-top, 0); overflow-y: auto; overscroll-behavior: contain; }
+.rk-levels > :not([data-rk-group]) {
+  --_rk-ring-reach: calc(2px + 4px);   /* it clips, so it leaves its children's focus ring the room (docs/accessibility.md) */
+  align-self: start; height: var(--_rk-level-h, auto); margin-top: var(--_rk-level-top, 0);
+  padding: var(--_rk-ring-reach); scroll-padding-block: var(--_rk-ring-reach); overflow: hidden auto; overscroll-behavior: contain;
+}
 .rk-levels > [data-rk-group] { display: flex; flex-direction: column; gap: var(--rk-space-m); }
 .rk-levels > [data-rk-group] > .rk-tiles:last-child { margin-top: auto; }
 .rk-levels > :not([data-rk-group]) > * + * { margin-top: var(--rk-space-m); }

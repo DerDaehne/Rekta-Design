@@ -2017,21 +2017,34 @@ export function inPlace(scope) {
     list.hidden = was[0]; list.style.height = was[1]; list.style.visibility = '';
     return h;
   };
-  // A tile's level: the tallest level's height of the panel, at most the place; its top edge at the tile's, moved up
-  // only as far as it needs to end at the place's foot.
-  function place(list, tile) {
-    const room = list.parentElement.getBoundingClientRect(), at = tile.getBoundingClientRect();
-    const levels = [...scope.querySelectorAll('.rk-tile[data-rk-in]')].map(levelOf).filter((l) => l && l.parentElement === list.parentElement);
-    const height = Math.min(room.height, Math.max(...levels.map(natural)));
+  // The part of the place that shows: a panel that scrolls shows less than the place holds.
+  function visibleRoom(place) {
+    const own = place.getBoundingClientRect();
+    let view = { top: 0, bottom: innerHeight };
+    for (let p = place.parentElement; p; p = p.parentElement) {
+      if (!/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
+      view = p.getBoundingClientRect();
+      break;
+    }
+    return { own: own.top, top: Math.max(own.top, view.top), bottom: Math.min(own.bottom, view.bottom) };
+  }
+  // A tile's level: the tallest level's height of the panel among its tiles that show, at most the room that shows; its
+  // top edge at the tile's, moved up only as far as it needs to end at the room's foot.
+  function placeLevel(list, tile) {
+    const room = visibleRoom(list.parentElement), at = tile.getBoundingClientRect();
+    const tiles = [...scope.querySelectorAll('.rk-tile[data-rk-in]')].filter((t) => t.getClientRects().length);
+    const levels = tiles.map(levelOf).filter((l) => l && l.parentElement === list.parentElement);
+    const height = Math.min(room.bottom - room.top, Math.max(...levels.map(natural)));
+    const top = Math.max(room.top, Math.min(at.top, room.bottom - height));
     list.style.setProperty('--_rk-level-h', `${height}px`);
-    list.style.setProperty('--_rk-level-top', `${Math.max(0, Math.min(at.top - room.top, room.height - height))}px`);
+    list.style.setProperty('--_rk-level-top', `${top - room.own}px`);
   }
   function go(control) {
     const list = levelOf(control);
     if (!list) return;
     const group = control.closest('[data-rk-group]') || control.parentElement;
     const tile = control.matches('.rk-tile'), from = tile && box(control);
-    if (tile) place(list, control);
+    if (tile) placeLevel(list, control);
     open.push({ control, group, list, tile });
     armed = tile;
     if (tile) group.inert = true; else group.hidden = true;
