@@ -15,7 +15,7 @@
 //                         (tokens/rekta.accents.json) for [data-accent="NAME"] in each theme and contrast
 //     rekta.tokens.json   resolved, platform-neutral values for other frameworks (see docs/platforms.md)
 //     rekta.css           the components (src/css/rekta.css)
-//     rekta.fonts.css     @font-face rules for the bundled Barlow files, copied to dist/fonts/
+//     rekta.fonts.css     @font-face rules for the bundled Figtree files, copied to dist/fonts/
 //     rekta.js            the behaviour as an ES module (src/js/rekta.js)
 //     rekta.global.js     the same as a classic script that sets window.Rekta
 //     rekta.color.js      the colour rules as an ES module (scripts/lib/color.mjs), rekta.color.global.js as a classic
@@ -24,7 +24,7 @@
 //   and core/src/ (committed, so the C library builds without Node):
 //     rk_tokens.h         the tokens as C tables in the order of the enums in core/include/rekta.h
 //     rk_icons.h          the icons as polylines on the 20-unit grid
-//     rk_fonts.h          the Barlow files in core/fonts/ as byte arrays
+//     rk_fonts.h          the Figtree files in core/fonts/ as byte arrays
 //   node scripts/build.mjs --check   checks the tokens and the stylesheet instead of writing (exit 1 on failure),
 //                                    that core/src/ is up to date, that no file but README.md, NOTICE,
 //                                    CHANGELOG.md and this script names another design system as a rule's
@@ -632,11 +632,9 @@ function resolveColor(tokens, v) {
 export function loadHooks() { return JSON.parse(readFileSync(join(root, 'tokens', 'rekta.hooks.json'), 'utf8')).hooks; }
 
 function fontsCss() {
-  const files = readdirSync(join(root, 'site', 'fonts', 'barlow')).filter((f) => f.endsWith('.woff2')).sort();
-  return '/* Barlow (SIL OFL 1.1), latin. Ship these files with the app; never load them from a CDN. */\n' + files.map((f) => {
-    const weight = /-(\d{3})-/.exec(f)[1];
-    return `@font-face { font-family: Barlow; font-style: normal; font-weight: ${weight}; font-display: swap; src: url(fonts/${f}) format('woff2'); }`;
-  }).join('\n') + '\n';
+  const ranges = JSON.parse(readFileSync(join(root, 'scripts', 'font-ranges.json'), 'utf8'));
+  const rule = (subset) => `@font-face { font-family: Figtree; font-style: normal; font-weight: 300 700; font-display: swap; src: url(fonts/figtree-${subset}-wght.woff2) format('woff2'); unicode-range: ${ranges[subset]}; }`;
+  return '/* Figtree (SIL OFL 1.1), variable, weights 300 to 700. Ship these files with the app; never load them from a CDN. */\n' + Object.keys(ranges).map(rule).join('\n') + '\n';
 }
 
 // The ES module becomes a classic script: export statements go, the module's names are gathered on window.Rekta.
@@ -1258,7 +1256,7 @@ export function buildDist() {
   writeFileSync(join(dist, 'rekta.tokens.json'), JSON.stringify(buildTokensJson(tokens, pkg.version), null, 2) + '\n');
   writeFileSync(join(dist, 'rekta.css'), `/* Rekta Design ${pkg.version} components. Load after rekta.tokens.css. */\n` + componentsCss(tokens));
   writeFileSync(join(dist, 'rekta.fonts.css'), fontsCss());
-  for (const f of readdirSync(join(root, 'site', 'fonts', 'barlow'))) copyFileSync(join(root, 'site', 'fonts', 'barlow', f), join(dist, 'fonts', f));
+  for (const f of readdirSync(join(root, 'site', 'fonts', 'figtree'))) copyFileSync(join(root, 'site', 'fonts', 'figtree', f), join(dist, 'fonts', f));
   const esm = readFileSync(join(root, 'src', 'js', 'rekta.js'), 'utf8').replace(/^export const version = '[^']*';/m, `export const version = '${pkg.version}';`);
   writeFileSync(join(dist, 'rekta.js'), esm);
   writeFileSync(join(dist, 'rekta.global.js'), toGlobal(esm));

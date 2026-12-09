@@ -70,6 +70,19 @@ is ordered by twelve verbs, each with one meaning.
   are the markup's, as before. A page that measured the clock's place
   against the bar's centre reads the unit's now. rekta-core has no app bar
   yet, so it has no such unit.
+- **Figtree is the typeface** (typography.md, platforms.md, rekta.fonts.css,
+  NOTICE, rekta-core): Rekta is drawn in Figtree (SIL OFL 1.1; was Barlow), a
+  friendlier face. `font-family.sans` is "Figtree", Arial,
+  sans-serif (no Arial Narrow); `typography.metrics` follow the face's
+  hhea values, ascent 0.95 em (was 1) and descent 0.25 em (was 0.2). The
+  site ships Figtree as two variable files (latin, latin-ext; weights 300
+  to 700) with `unicode-range`, so `rekta.fonts.css` has two rules instead
+  of five, and `dist/fonts/` holds `figtree-*-wght.woff2` instead of the
+  `barlow-*` files; rekta-core embeds static instances of the four weights.
+  A product that loads the old file names or sets the metrics by hand must
+  follow; the type scale is unchanged, the text budgets are measured again.
+  The font's `ss02` set (I with serifs, l with a tail, slashed zero) stays
+  off by default and is named in typography.md.
 - **One size for the checkmark** (collections.md, rekta.css): a selection's
   checkmark (check column, selectable list, virtual list) is 10 px long
   like a combobox option's, was 11 px. The fixed measure `tick-width`

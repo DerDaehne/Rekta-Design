@@ -511,7 +511,7 @@ static const char *const ICONS[] = {
 
 static void type_section(void) {
   int n = (int)(sizeof ICONS / sizeof ICONS[0]);
-  RK_LABEL("Barlow, in a few roles.", .style = RK_TEXT_GROUP);
+  RK_LABEL("Figtree, in a few roles.", .style = RK_TEXT_GROUP);
   RK_LABEL("Title, semibold", .style = RK_TEXT_TITLE);
   RK_LABEL("a kicker, tracked", .style = RK_TEXT_KICKER);
   RK_LABEL("Body text at size-s with the body line height. It wraps at the width of its column, as a paragraph does.");

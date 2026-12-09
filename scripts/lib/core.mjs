@@ -184,17 +184,17 @@ export function coreIcons(icons) {
     + `/* sorted by name */\n#define RK_ICON_COUNT ${defs.length}\nstatic const rk_icon_def rk_icon_defs[RK_ICON_COUNT] = {\n  ${defs.join(',\n  ')}\n};\n\n#endif\n`;
 }
 
-// The fonts the core draws with: Barlow in the weights the text styles use, the same Latin glyphs as the web
-// (core/fonts/barlow-WEIGHT.ttf, without hinting tables), as byte arrays.
+// The fonts the core draws with: Figtree in the weights the text styles use, the same Latin glyphs as the web
+// (core/fonts/figtree-WEIGHT.ttf, without hinting tables), as byte arrays.
 export function coreFonts(dir) {
-  const files = readdirSync(dir).filter((x) => /^barlow-\d+\.ttf$/.test(x)).sort();
-  let out = HEAD('Barlow (SIL Open Font License, core/fonts/OFL.txt) for rekta-core') + '#ifndef RK_FONTS_H\n#define RK_FONTS_H\n\n';
+  const files = readdirSync(dir).filter((x) => /^figtree-\d+\.ttf$/.test(x)).sort();
+  let out = HEAD('Figtree (SIL Open Font License, core/fonts/OFL.txt) for rekta-core') + '#ifndef RK_FONTS_H\n#define RK_FONTS_H\n\n';
   const list = [];
   for (const file of files) {
     const w = /(\d+)/.exec(file)[1], bytes = readFileSync(join(dir, file)), rows = [];
     for (let k = 0; k < bytes.length; k += 24) rows.push(Array.from(bytes.subarray(k, k + 24)).join(','));
-    out += `static const unsigned char rk_font_barlow_${w}[${bytes.length}] = {\n${rows.join(',\n')}\n};\n\n`;
-    list.push(`{ ${w}, rk_font_barlow_${w}, ${bytes.length} }`);
+    out += `static const unsigned char rk_font_figtree_${w}[${bytes.length}] = {\n${rows.join(',\n')}\n};\n\n`;
+    list.push(`{ ${w}, rk_font_figtree_${w}, ${bytes.length} }`);
   }
   return out + `typedef struct rk_font_file { int weight; const unsigned char *data; int size; } rk_font_file;\n`
     + `#define RK_FONT_FILE_COUNT ${list.length}\nstatic const rk_font_file rk_font_files[RK_FONT_FILE_COUNT] = {\n  ${list.join(',\n  ')}\n};\n\n#endif\n`;

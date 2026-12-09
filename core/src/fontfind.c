@@ -1,4 +1,4 @@
-/* fontfind.c: where the system keeps a font for a character Barlow lacks, and mapping font files into memory.
+/* fontfind.c: where the system keeps a font for a character Figtree lacks, and mapping font files into memory.
 
    Linux asks fontconfig (opened at run time, so nothing more is linked; without it, the usual places are tried),
    macOS asks CoreText (opened the same way) for the font it would fall back to, Windows offers its fonts in an

@@ -8,7 +8,7 @@ is [include/rekta.h](include/rekta.h).
 - No dependency beyond the system: Win32, Cocoa, or Wayland (libwayland,
   libxkbcommon) with Xlib as the fallback. Glyphs come from
   `third_party/stb_truetype.h` and pictures from `third_party/stb_image.h`
-  (both public domain); Barlow is built in.
+  (both public domain); Figtree is built in.
 - Declared: a build function says what a window shows from the app's state;
   the library keeps the views and, after every handler, changes only what
   differs, with the design's motion. The view tree it stands on is public, for

@@ -43,7 +43,7 @@
   function measure() {
     for (const b of $$('[data-ratio]')) {
       const [fg, bg] = b.dataset.ratio.split(' '), r = ratio(rgb(fg), rgb(bg));
-      b.textContent = `${r.toFixed(1)} : 1`;
+      b.textContent = `${r.toFixed(1)}:1`;
       if (b.dataset.min) b.closest('tr').querySelector('th').title = r >= +b.dataset.min ? 'passes' : 'fails';
     }
   }

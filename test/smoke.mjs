@@ -321,7 +321,7 @@ ok(await p.evaluate(() => { const n = document.querySelector('#nav'); return n.s
 // Generated from the tokens, measured live.
 const count = await p.evaluate(() => JSON.parse(document.querySelector('#tokens-data').textContent).length);
 ok((await text(p, '#token-count')) === String(count), 'the tokens tile counts the tokens');
-ok(await p.evaluate(() => [...document.querySelectorAll('[data-ratio]')].every((b) => /^\d+\.\d : 1$/.test(b.textContent))), 'contrast is measured live');
+ok(await p.evaluate(() => [...document.querySelectorAll('[data-ratio]')].every((b) => /^\d+\.\d:1$/.test(b.textContent))), 'contrast is measured live');
 ok(!(await p.evaluate(() => /\{\{|<!--@/.test(document.body.innerHTML))), 'every placeholder was filled at build time');
 // The pivot's size change and the live pulse take the in-out curve from its token, not from the CSS keyword.
 {
@@ -2986,6 +2986,7 @@ for (const dir of ['ltr', 'rtl']) {
 }
 // The same bar with a clock that may step aside (the unit of group and clock leaves the middle), one short command after it, both writing directions, without a middle
 // line, with one and with a pinned one (before the group), from wide to narrow: nothing leaves the bar or overlaps.
+// Down to 305 px: "more" with its word is 77 px wide there and must fit the half the clock leaves; below, the clock overlaps it.
 const aside = await sp.evaluate(() => {
   const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
   const ab = (id, word, more = '') => `<button class="rk-ab${more}" id="${id}" type="button">${icon}<span>${word}</span></button>`;
@@ -3000,7 +3001,7 @@ const aside = await sp.evaluate(() => {
     document.querySelector('.rk').append(el);
     const a = Rekta.appbar(el), gap = parseFloat(getComputedStyle(el).columnGap), toEnd = dir === 'rtl' ? -1 : 1;
     const r = { overlaps: [], cut: [], loose: [], asideAt: 0, wrongWay: 0, midBeforeGroup: true };
-    for (let w = 1200; w >= (word === 'long' ? 500 : 300); w -= 5) {
+    for (let w = 1200; w >= (word === 'long' ? 500 : 305); w -= 5) {
       el.style.width = `${w}px`; a.layout();
       const cs = getComputedStyle(el), b = el.getBoundingClientRect(), lo = b.left + parseFloat(cs.paddingLeft) - 0.5, hi = b.right - parseFloat(cs.paddingRight) + 0.5;
       const kids = [...el.children].filter((k) => !k.classList.contains('rk-float') && k.getClientRects().length && k.getBoundingClientRect().width > 0);

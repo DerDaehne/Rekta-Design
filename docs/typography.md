@@ -241,8 +241,8 @@ takes the `hero` size (`.rk-hero`):
 
 ## The family
 
-Rekta is drawn in Barlow (`font-sans`), which the build ships with
-`rekta.fonts.css`. A product may set a family of its own: it is a product
+Rekta is drawn in Figtree (`font-sans`), a friendly, clear and free sans
+face (SIL OFL 1.1), which the build ships with `rekta.fonts.css`. A product may set a family of its own: it is a product
 slot ([platforms.md](platforms.md#product-overrides)), like the accent,
 with four conditions:
 
@@ -259,9 +259,19 @@ are the same in any family. What depends on the family's width is
 measured again: the text budgets (a message tile's about 60 and 140
 characters, a pivot strip that fits, a label that must not wrap). The
 baseline of a pivot's titles is measured in the page by `rekta.js`; the
-`typography.metrics` tokens are Barlow's, so a page without the script,
+`typography.metrics` tokens are Figtree's, so a page without the script,
 and a native implementation, read the family's own metrics instead.
-rekta-core draws Barlow for now ([platforms.md](platforms.md#what-rekta-core-does-not-draw-yet)).
+
+Figtree reads less clearly than some faces where single characters must
+not be mistaken: its capital I and lower-case l are the same plain stroke,
+and its zero is only narrower than the O. The font has a set for that,
+`ss02` ("Disambiguation"): the I with serifs, the l with a tail, the zero
+slashed. Rekta does not switch it on; a product that shows codes,
+identifiers or serial numbers may set `font-feature-settings: "ss02"` on
+those texts (the shipped files keep it). The other set, `ss01`, draws a
+single-storey a.
+
+rekta-core draws Figtree ([platforms.md](platforms.md#what-rekta-core-does-not-draw-yet)).
 
 ## Weight and case
 

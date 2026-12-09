@@ -1,9 +1,9 @@
-/* text.c: Barlow through stb_truetype. Glyphs are rasterized at the device size with quarter-pixel horizontal
+/* text.c: Figtree through stb_truetype. Glyphs are rasterized at the device size with quarter-pixel horizontal
    positions and cached; kerning comes from the font's GPOS pairs; text styles follow typography.md.
 
-   A character Barlow lacks comes from another face: one the app added (rk_app_add_font), or one the system offers
+   A character Figtree lacks comes from another face: one the app added (rk_app_add_font), or one the system offers
    for it (fontfind.c), mapped once and kept. Which face draws a character is remembered, so the search runs once per
-   character. Glyphs from another face sit on Barlow's baseline at the same em size. Lines break at spaces, after a
+   character. Glyphs from another face sit on Figtree's baseline at the same em size. Lines break at spaces, after a
    hyphen, and between CJK characters - never before closing punctuation or after opening (kinsoku). Text is set
    left to right, a character at a time: scripts that join or reorder (Arabic, Hebrew, the Indic scripts) wait for
    shaping. */
@@ -27,7 +27,7 @@ typedef struct font {
   stbtt_fontinfo info; int weight; float ascent, descent, upem; int zero_adv; bool ok;
   const unsigned char *map; size_t map_size; char path[512]; int index;   /* another face: its mapped file */
 } font;
-#define FACES 32                                           /* Barlow's weights first, then the faces found or added */
+#define FACES 32                                           /* Figtree's weights first, then the faces found or added */
 static font fonts[FACES];
 static int nfonts;
 static bool fonts_ready;
