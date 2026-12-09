@@ -1975,9 +1975,12 @@ export function sheet(dialog, opts = {}) {
 // side. Escape here goes back before it would close the sheet or panel around it.
 // A tile that opens a level (an opener tile, docs/states.md) grows into it instead: its group stays where it is, inert,
 // under the level (they share one place, .rk-levels), and the level starts on the tile's box; back, the tile starts on
-// the level's box.
+// the level's box. The level's box is the height all the panel's tile levels share (the tallest one's, at most the
+// place) with its top edge at the tile's, moved up only as far as the place's foot needs. A press in the place outside
+// the level goes back, and the second press of a double click on the tile acts on nothing.
 export function inPlace(scope) {
   const open = [];                                     // { control, group, list, tile }, innermost last
+  let armed = false;                                   // a level was just opened by a press: its second press is held back
   const slide = (el, dir) => {
     const d = ms('--rk-duration-moderate') * 0.75;
     if (d) el.animate([{ transform: `translateX(${dir * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-out') });
@@ -1996,19 +1999,54 @@ export function inPlace(scope) {
   };
   const box = (el) => [el.getBoundingClientRect(), getComputedStyle(el).backgroundColor];
   const focusIn = (el) => { const f = el.querySelector('[aria-selected="true"], [aria-checked="true"], :checked, a[href], button:not(.rk-in-back), input, select, [tabindex]:not([tabindex="-1"])') || el.querySelector('.rk-in-back'); if (f) f.focus(); };
-  function go(control) {
+  // The list a control opens, with its back row made.
+  function levelOf(control) {
     const list = document.getElementById(control.dataset.rkIn);
+    if (!list || list.querySelector(':scope > .rk-in-back')) return list;
+    const back = document.createElement('button');
+    back.type = 'button'; back.className = 'rk-in-back';
+    back.append(icon('chevron-left'), tx('inBack', control.dataset.rkInName || list.getAttribute('aria-label') || control.textContent.replace(/\s+/g, ' ').trim()));
+    list.prepend(back);
+    return list;
+  }
+  // A level's height as its content makes it, measured unseen.
+  const natural = (list) => {
+    const was = [list.hidden, list.style.height];
+    list.hidden = false; list.style.height = 'auto'; list.style.visibility = 'hidden';
+    const h = list.offsetHeight;
+    list.hidden = was[0]; list.style.height = was[1]; list.style.visibility = '';
+    return h;
+  };
+  // The part of the place that shows: a panel that scrolls shows less than the place holds.
+  function visibleRoom(place) {
+    const own = place.getBoundingClientRect();
+    let view = { top: 0, bottom: innerHeight };
+    for (let p = place.parentElement; p; p = p.parentElement) {
+      if (!/auto|scroll/.test(getComputedStyle(p).overflowY)) continue;
+      view = p.getBoundingClientRect();
+      break;
+    }
+    return { own: own.top, top: Math.max(own.top, view.top), bottom: Math.min(own.bottom, view.bottom) };
+  }
+  // A tile's level: the tallest level's height of the panel among its tiles that show, at most the room that shows; its
+  // top edge at the tile's, moved up only as far as it needs to end at the room's foot.
+  function placeLevel(list, tile) {
+    const room = visibleRoom(list.parentElement), at = tile.getBoundingClientRect();
+    const tiles = [...scope.querySelectorAll('.rk-tile[data-rk-in]')].filter((t) => t.getClientRects().length);
+    const levels = tiles.map(levelOf).filter((l) => l && l.parentElement === list.parentElement);
+    const height = Math.min(room.bottom - room.top, Math.max(...levels.map(natural)));
+    const top = Math.max(room.top, Math.min(at.top, room.bottom - height));
+    list.style.setProperty('--_rk-level-h', `${height}px`);
+    list.style.setProperty('--_rk-level-top', `${top - room.own}px`);
+  }
+  function go(control) {
+    const list = levelOf(control);
     if (!list) return;
     const group = control.closest('[data-rk-group]') || control.parentElement;
-    let back = list.querySelector(':scope > .rk-in-back');
-    if (!back) {
-      back = document.createElement('button');
-      back.type = 'button'; back.className = 'rk-in-back';
-      back.append(icon('chevron-left'), tx('inBack', control.dataset.rkInName || list.getAttribute('aria-label') || control.textContent.replace(/\s+/g, ' ').trim()));
-      list.prepend(back);
-    }
     const tile = control.matches('.rk-tile'), from = tile && box(control);
+    if (tile) placeLevel(list, control);
     open.push({ control, group, list, tile });
+    armed = tile;
     if (tile) group.inert = true; else group.hidden = true;
     list.hidden = false;
     if (tile) grow(list, ...from); else slide(list, 1);
@@ -2023,6 +2061,17 @@ export function inPlace(scope) {
     if (top.control.isConnected) top.control.focus();
     return true;
   }
+  // Capturing, before the controls of a level hear it: a press in the place outside a tile's level (which the level does
+  // not cover and inert content does not take) goes back, and nothing acts on the second press of a double click.
+  const guard = (e) => {
+    if (e.detail < 2) armed = false;
+    const top = open[open.length - 1];
+    if (!top || !top.tile) return;
+    const outside = e.type === 'click' && top.list.parentElement.contains(e.target) && !top.list.contains(e.target);
+    if (!armed && !outside) return;
+    e.preventDefault(); e.stopPropagation();
+    if (outside) out();
+  };
   const click = (e) => {
     const t = e.target.closest && e.target.closest('[data-rk-in], .rk-in-back');
     if (!t || !scope.contains(t)) return;
@@ -2037,11 +2086,16 @@ export function inPlace(scope) {
   };
   scope.addEventListener('click', click);
   scope.addEventListener('keydown', key);
+  const guarded = ['mousedown', 'click'];
+  for (const type of guarded) scope.addEventListener(type, guard, true);
   return {
     get depth() { return open.length; },
     back: out,
     reset() { while (open.length) out(); },
-    destroy() { scope.removeEventListener('click', click); scope.removeEventListener('keydown', key); },
+    destroy() {
+      scope.removeEventListener('click', click); scope.removeEventListener('keydown', key);
+      for (const type of guarded) scope.removeEventListener(type, guard, true);
+    },
   };
 }
 

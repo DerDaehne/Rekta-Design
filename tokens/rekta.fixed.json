@@ -17,7 +17,7 @@
       "px": 2,
       "rule": "The keyboard focus ring's width, in focus (the accent, ink by default), on every control.",
       "see": "docs/accessibility.md#focus-on-fills",
-      "css": [["", "outline"], [".rk-sec", "--_rk-ring-reach"]]
+      "css": [["", "outline"], [".rk-sec", "--_rk-ring-reach"], [".rk-levels > :not([data-rk-group])", "--_rk-ring-reach"]]
     },
     "focus-ring-offset": {
       "px": 2,
@@ -29,7 +29,7 @@
       "px": 4,
       "rule": "The ring's distance where the control's own edge or mark would touch it: an error summary, a chart, a selected row filled with the accent.",
       "see": "docs/accessibility.md#focus-on-fills",
-      "css": [[".rk-errors:focus-visible", "outline-offset"], [".rk-tree [role='treeitem'][aria-selected='true']:focus-visible > .rk-tree-row", "outline-offset"], [".rk-chart-svg:focus-visible", "outline-offset"], ["[data-rk-select] > [aria-selected='true']:focus-visible", "outline-offset"], [".rk-sec", "--_rk-ring-reach"]]
+      "css": [[".rk-errors:focus-visible", "outline-offset"], [".rk-tree [role='treeitem'][aria-selected='true']:focus-visible > .rk-tree-row", "outline-offset"], [".rk-chart-svg:focus-visible", "outline-offset"], ["[data-rk-select] > [aria-selected='true']:focus-visible", "outline-offset"], [".rk-sec", "--_rk-ring-reach"], [".rk-levels > :not([data-rk-group])", "--_rk-ring-reach"]]
     },
     "focus-ring-reach": {
       "px": 6,

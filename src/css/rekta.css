@@ -108,6 +108,9 @@ img.rk-row-pic::after { content: ''; position: absolute; inset: 1px; background:
   grid-template-columns: repeat(auto-fill, minmax(min(var(--rk-tile-unit), (100% - var(--rk-space-s)) / 2), 1fr));
   grid-auto-rows: minmax(var(--rk-tile-unit), auto);
 }
+/* A grid of opener tiles (docs/states.md): one tile unit high unless the product sets --rk-opener-h lower; a row never
+   gets lower than what its tiles show, so 0 gives one height, the tiles' content. */
+.rk-tiles:has(> .rk-opener) { grid-auto-rows: minmax(var(--rk-opener-h, var(--rk-tile-unit)), auto); }
 .rk-tile {
   position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--rk-space-s);
   padding: 12px; border: 0; border-radius: var(--rk-radius-tile);
@@ -1166,10 +1169,17 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-in-back > svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
 /* Opener tiles (docs/states.md): after the panel's head, its content ([data-rk-group]) and the levels its tiles open
    share one place, .rk-levels, which fills the rest of the panel, so the tiles (the content's last child) stand at its
-   foot. A level covers the content on the panel's ground, at least as tall; the content stays where it was under it. */
+   foot. A level covers only part of the content, on the panel's ground: inPlace() writes the height all the panel's
+   levels share and the distance of its top edge from the place's; a level longer than that scrolls in itself. The
+   content stays where it was, visible and inert. */
 .rk-sheet--side > form:has(> .rk-levels) { display: flex; flex-direction: column; min-height: 100%; }
 .rk-levels { flex: 1 0 auto; display: grid; }
 .rk-levels > * { grid-area: 1 / 1; min-width: 0; isolation: isolate; background-color: var(--rk-bg); }
+.rk-levels > :not([data-rk-group]) {
+  --_rk-ring-reach: calc(2px + 4px);   /* it clips, so it leaves its children's focus ring the room (docs/accessibility.md) */
+  align-self: start; height: var(--_rk-level-h, auto); margin-top: var(--_rk-level-top, 0);
+  padding: var(--_rk-ring-reach); scroll-padding-block: var(--_rk-ring-reach); overflow: hidden auto; overscroll-behavior: contain;
+}
 .rk-levels > [data-rk-group] { display: flex; flex-direction: column; gap: var(--rk-space-m); }
 .rk-levels > [data-rk-group] > .rk-tiles:last-child { margin-top: auto; }
 .rk-levels > :not([data-rk-group]) > * + * { margin-top: var(--rk-space-m); }
