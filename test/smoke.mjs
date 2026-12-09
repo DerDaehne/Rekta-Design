@@ -368,6 +368,7 @@ ok((await focused(p)) === 'tile-notes', 'focus back on the opening tile', await 
   await p.click('#tile-notes');
   let leaving = null;
   await until(p, async () => (leaving = await p.evaluate(() => ({ source: getComputedStyle(document.querySelector('#tile-notes [data-rk-carry]')).opacity }))) && leaving.source === '0', 800);
+  const standingSet = await p.evaluate(() => { const c = [...document.body.children].find((x) => x.getAttribute('aria-hidden') === 'true' && x.style.position === 'fixed'); return c ? getComputedStyle(c).fontFeatureSettings : null; });
   const standing = await copies();
   let flight = null;
   await until(p, async () => (flight = await p.evaluate(() => {
@@ -380,6 +381,7 @@ ok((await focused(p)) === 'tile-notes', 'focus back on the opening tile', await 
   let after = null;
   await until(p, async () => (after = await settled()) && after.title === '1' && !after.left, 3000);
   ok(leaving.source === '0' && standing.includes('0.2'), 'leaving, the tapped tile\'s title stands while its tile turns away', JSON.stringify({ leaving, standing }));
+  ok(standingSet === '"ss02"', 'the carried title keeps the disambiguation set of the title it copies', String(standingSet));
   ok(flight && flight.at === '0,0' && flight.lands === 'none' && flight.d === 400 && flight.ease === 'cubic-bezier(0.65, 0, 0.35, 1)' && flight.title === '0' && flight.first >= 200, 'the title travels to the new place\'s title on ease-pivot-glide and lands on its pixels; the rest arrive from the middle', JSON.stringify(flight));
   ok(after.title === '1' && after.source === '' && !after.left && (await focused(p)) === 'notes-title', 'once landed the title is the place\'s own and has focus; nothing is left behind', JSON.stringify(after));
   await p.waitForTimeout(TURN);
@@ -2567,6 +2569,18 @@ await q.close();
 // entries removed by Delete, a button or a drag, a launch tile, the title bar's window buttons and inactive name, and
 // running things in an app bar without a live state.
 const sp = await open();
+// The face's disambiguation set (typography.md): the I has serifs and the l a tail, so they are wider than the plain strokes,
+// in running text and beside tabular figures, which still make every digit one width.
+const faceSet = await sp.evaluate(async () => {
+  await document.fonts.load('16px Figtree', 'Il10'); await document.fonts.ready;
+  const host = document.querySelector('.rk');
+  const width = (css, text) => { const s = document.createElement('span'); s.style.cssText = `position:fixed;left:0;top:0;white-space:pre;visibility:hidden;${css}`; s.textContent = text; host.append(s); const w = s.getBoundingClientRect().width; s.remove(); return w; };
+  const word = 'IlIlIl', tabular = 'font-variant-numeric:tabular-nums';
+  return { plain: width('font-feature-settings:normal', word), inherited: width('', word), named: width('font-feature-settings:"ss02"', word), beside: width(tabular, word),
+    digitsTabular: [width(tabular, '1111'), width(tabular, '0000')], digitsPlain: [width('', '1111'), width('', '0000')] };
+});
+ok(faceSet.inherited > faceSet.plain * 1.2 && faceSet.inherited === faceSet.named, 'the disambiguation set is on in the page: I and l are the wider, marked letters', JSON.stringify(faceSet));
+ok(faceSet.beside === faceSet.inherited && faceSet.digitsTabular[0] === faceSet.digitsTabular[1] && faceSet.digitsPlain[0] !== faceSet.digitsPlain[1], 'tabular figures keep the set, and still make every digit one width', JSON.stringify(faceSet));
 const panel = await sp.evaluate(async () => {
   const wait = (t) => new Promise((res) => setTimeout(res, t));
   const d = document.createElement('dialog'); d.className = 'rk-sheet rk-sheet--side'; d.id = 't-panel';

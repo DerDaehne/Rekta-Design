@@ -30,7 +30,9 @@ Rekta Design — provenance notice
    core/fonts/, each together with the full licence text
    (site/fonts/figtree/OFL.txt, core/fonts/OFL.txt). Both are cut from the
    source above, unchanged in their outlines, by scripts/make-fonts.py (the
-   subsets keep every OpenType feature). Projects adopting Rekta Design
+   subsets keep every OpenType feature). rekta-core has no shaper, so its
+   instances carry the font's ss02 set (I with serifs, l with a tail, slashed
+   zero) in their cmap. Projects adopting Rekta Design
    choose their own typeface and may or may not use Figtree.
 
 3. The picture "sky"

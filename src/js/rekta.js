@@ -517,7 +517,7 @@ export function arrive(el) {
 // The copies stand in the body, fixed (a place is a container, which would hold a fixed box), with the look
 // they had where they stood. Back runs it the other way.
 let lifted = null;
-const COPIED = ['font-family', 'font-size', 'font-weight', 'font-style', 'font-variant-numeric', 'line-height', 'letter-spacing', 'text-transform', 'text-align', 'white-space', 'overflow-wrap', 'color', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left'];
+const COPIED = ['font-family', 'font-size', 'font-weight', 'font-style', 'font-variant-numeric', 'font-feature-settings', 'line-height', 'letter-spacing', 'text-transform', 'text-align', 'white-space', 'overflow-wrap', 'color', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left'];
 function copyOf(el, r) {
   const s = getComputedStyle(el), c = el.cloneNode(true);
   for (const x of [c, ...c.querySelectorAll('[id]')]) x.removeAttribute('id');

@@ -263,14 +263,19 @@ baseline of a pivot's titles is measured in the page by `rekta.js`; the
 `typography.metrics` tokens are Figtree's, so a page without the script,
 and a native implementation, read the family's own metrics instead.
 
-Figtree reads less clearly than some faces where single characters must
-not be mistaken: its capital I and lower-case l are the same plain stroke,
-and its zero is only narrower than the O. The font has a set for that,
-`ss02` ("Disambiguation"): the I with serifs, the l with a tail, the zero
-slashed. Rekta does not switch it on; a product that shows codes,
-identifiers or serial numbers may set `font-feature-settings: "ss02"` on
-those texts (the shipped files keep it). The other set, `ss01`, draws a
-single-storey a.
+Figtree's plain I and l are the same stroke, and its zero is only
+narrower than the O. Rekta sets the font's `ss02` ("Disambiguation")
+everywhere, for readability: the I has serifs, the l a tail and the
+zero a slash, so I, l and 1, and 0 and O, stay apart in a code, an
+identifier or a file name. `rekta.css` sets `font-feature-settings:
+"ss02"` on `.rk`; rekta-core's Figtree files carry the set in their
+cmap, because the core has no shaper. Tabular figures come from
+`font-variant-numeric: tabular-nums`, which adds to the set; a
+stylesheet that writes its own `font-feature-settings` replaces the
+whole list and must name `"ss02"` again. A product with a family of
+its own sets `font-feature-settings: normal` unless that family has
+the set, since a set's meaning differs per face. The font's other set,
+`ss01`, draws a single-storey a and stays off.
 
 rekta-core draws Figtree ([platforms.md](platforms.md#what-rekta-core-does-not-draw-yet)).
 

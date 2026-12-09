@@ -36,6 +36,7 @@
 .rk {
   background: var(--rk-bg); color: var(--rk-text-primary); accent-color: var(--rk-text-primary);
   font-family: var(--rk-font-sans); font-size: var(--rk-font-size-body); line-height: var(--rk-line-height-body);
+  font-feature-settings: "ss02";   /* Figtree's disambiguation set (typography.md); tnum comes from font-variant-numeric and adds to it */
   -webkit-text-size-adjust: 100%;
 }
 .rk *, .rk *::before, .rk *::after { box-sizing: border-box; }

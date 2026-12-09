@@ -81,8 +81,10 @@ is ordered by twelve verbs, each with one meaning.
   `barlow-*` files; rekta-core embeds static instances of the four weights.
   A product that loads the old file names or sets the metrics by hand must
   follow; the type scale is unchanged, the text budgets are measured again.
-  The font's `ss02` set (I with serifs, l with a tail, slashed zero) stays
-  off by default and is named in typography.md.
+  The font's `ss02` set is on everywhere (typography.md): the I has serifs, the
+  l a tail and the zero a slash, for readability; `rekta.css` sets it on `.rk`
+  and rekta-core's instances carry it. A stylesheet that writes its own
+  `font-feature-settings` must name `"ss02"` again.
 - **One size for the checkmark** (collections.md, rekta.css): a selection's
   checkmark (check column, selectable list, virtual list) is 10 px long
   like a combobox option's, was 11 px. The fixed measure `tick-width`

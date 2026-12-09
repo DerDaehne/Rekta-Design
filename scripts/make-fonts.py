@@ -7,8 +7,8 @@ Needs fontTools and brotli (nix shell nixpkgs#python3Packages.fonttools nixpkgs#
 The unicode ranges are scripts/font-ranges.json, which the build reads for rekta.fonts.css too.
 The source must match the pinned SHA-256 (NOTICE names where it comes from). Writes
   site/fonts/figtree/figtree-latin-wght.woff2, figtree-latin-ext-wght.woff2   the web's variable files, weights 300 to 700
-  core/fonts/figtree-{300,400,500,600}.ttf                                    rekta-core's static Latin instances, no hinting
-Every OpenType feature the font has stays in (tnum, pnum, ss01, ss02).
+  core/fonts/figtree-{300,400,500,600}.ttf                                    rekta-core's static Latin instances, no hinting, ss02 frozen in
+Every OpenType feature the font has stays in (tnum, pnum, ss01, ss02). rekta-core has no shaper, so its instances carry ss02 in the cmap (I with serifs, l with a tail, slashed zero); the web turns it on in rekta.css.
 """
 import hashlib, json, sys
 from pathlib import Path
@@ -22,7 +22,24 @@ CORE_WEIGHTS = (300, 400, 500, 600)
 root = Path(__file__).resolve().parent.parent
 
 
-def build(source, unicodes, out, wght, flavor=None, hinting=True):
+def freeze_feature(font, tag):
+    """rekta-core has no shaper: the feature's single substitutions go into the cmap, so the default glyphs are its glyphs."""
+    gsub = font["GSUB"].table
+    swaps = {}
+    for record in gsub.FeatureList.FeatureRecord:
+        if record.FeatureTag != tag:
+            continue
+        for index in record.Feature.LookupListIndex:
+            for subtable in gsub.LookupList.Lookup[index].SubTable:
+                swaps.update(subtable.mapping)
+    if not swaps:
+        sys.exit(f"NO_FEATURE: the font has no substitutions for {tag}")
+    for table in font["cmap"].tables:
+        for codepoint, glyph in table.cmap.items():
+            table.cmap[codepoint] = swaps.get(glyph, glyph)
+
+
+def build(source, unicodes, out, wght, flavor=None, hinting=True, freeze=None):
     """Subsets first: fontTools' subsetter fails on a font that was instanced before."""
     font = TTFont(source, recalcTimestamp=False)
     opts = subset.Options()
@@ -34,6 +51,8 @@ def build(source, unicodes, out, wght, flavor=None, hinting=True):
     s.populate(unicodes=subset.parse_unicodes(unicodes))
     s.subset(font)
     font = instancer.instantiateVariableFont(font, {"wght": wght}, updateFontNames=False)
+    if freeze:
+        freeze_feature(font, freeze)
     font.flavor = flavor
     out.parent.mkdir(parents=True, exist_ok=True)
     font.save(out)
@@ -46,7 +65,7 @@ def main(source):
     for name, unicodes in RANGES.items():
         build(source, unicodes, root / "site/fonts/figtree" / f"figtree-{name}-wght.woff2", (300, 700), flavor="woff2")
     for weight in CORE_WEIGHTS:
-        build(source, RANGES["latin"], root / "core/fonts" / f"figtree-{weight}.ttf", weight, hinting=False)
+        build(source, RANGES["latin"], root / "core/fonts" / f"figtree-{weight}.ttf", weight, hinting=False, freeze="ss02")
 
 
 if __name__ == "__main__":
