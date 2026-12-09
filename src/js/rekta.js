@@ -1093,10 +1093,19 @@ export function panorama(el, { pivot = null } = {}) {
     return fitsWith(gap);
   }
   // A section that scrolls grows by its scrollbar's gutter, the width the platform's bar takes (none for an overlay
-  // bar), so its content keeps the width it has without the bar and its tile columns stay. Growing changes neither the
-  // section's height nor, with the content's width, whether it overflows: nothing loops.
+  // bar), so its content keeps the width it has without the bar and its tile columns stay. With the gutter the content
+  // is as wide as without the bar, so the gutter itself never decides whether the section overflows. Growing can add the
+  // panorama's own horizontal bar, which makes the sections a little lower: for content that overflows only by that
+  // much, both states stand (grown and overflowing, or neither), whichever came first; neither one flips to the other.
+  // clientWidth is a whole number even under zoom, so the gutter is read from the section's exact width, and rounded
+  // up by at most the half pixel clientWidth can be off: a column is never lost to a rounding.
+  function gutterOf(s) {
+    if (s.offsetWidth === s.clientWidth) return 0;
+    const w = parseFloat(getComputedStyle(s).width), g = w - s.clientWidth;
+    return Math.abs(s.getBoundingClientRect().width - w) < 0.01 && Number.isInteger(w) ? g : g + 0.5;
+  }
   function grow(list) {
-    const widths = list.map((s) => s.offsetWidth - s.clientWidth);
+    const widths = list.map(gutterOf);
     list.forEach((s, i) => { if (widths[i]) s.style.setProperty('--_rk-sec-gutter', `${widths[i]}px`); else s.style.removeProperty('--_rk-sec-gutter'); });
     const last = widths.length ? widths[widths.length - 1] : 0;
     if (last) el.style.setProperty('--_rk-end-gutter', `${last}px`); else el.style.removeProperty('--_rk-end-gutter');
@@ -1129,11 +1138,11 @@ export function panorama(el, { pivot = null } = {}) {
   const ro = new ResizeObserver(fit);
   ro.observe(el);
   if (pivot) ro.observe(pivot);
-  // Whether a section overflows follows its height and its content's: both are watched, and a child that comes or goes.
+  // The section's content box changes when its bar comes or goes, so a section's own observation is enough.
   const mo = new MutationObserver(() => { watch(); fit(); });
   function watch() {
     mo.observe(el, { childList: true });
-    for (const s of sections()) { mo.observe(s, { childList: true }); ro.observe(s); for (const c of s.children) ro.observe(c); }
+    for (const s of sections()) ro.observe(s);
   }
   watch();
   const short = matchMedia('(min-height: 481px)');

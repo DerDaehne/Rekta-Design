@@ -48,13 +48,14 @@ links) hints at what's further along and jumps to a section.
   It has a gutter of its own, as wide as the platforms' classic thin bar
   reserves (10px), with the grip inset 2px in it: the content is narrower
   by the gutter while it overflows, nothing lies under the bar, and
-  without overflow there is no gutter. A panorama section, which is sized
-  in tile units, instead grows by the gutter while it overflows: its
-  content keeps the width it has without the bar, so its tile columns
-  stay and nothing in it rearranges when the bar comes or goes; only the
-  sections after it move on, by the gutter. A platform whose bar takes no
-  room (an overlay bar) has no gutter and nothing grows. The sizes are what Chromium paints
-  for its native `thin` scrollbar, so web and native are equally thick.
+  without overflow there is no gutter. Where `panorama()` runs, a
+  section, which is sized in tile units, instead grows by the gutter
+  while it overflows: its content keeps the width it has without the
+  bar, so its tile columns stay and nothing in it rearranges when the
+  bar comes or goes; only the sections after it move on, by the gutter
+  (to within a pixel under page zoom). A platform whose bar takes no
+  room (an overlay bar) has no gutter and nothing grows. The sizes are
+  what Chromium paints for its native `thin` scrollbar, so web and native are equally thick.
   A platform with a native thin scrollbar uses it and gives it only
   Rekta's colour. On the web every scroller asks for it:
   `scrollbar-width: thin` and `scrollbar-color: var(--rk-text-contrast-low) transparent`

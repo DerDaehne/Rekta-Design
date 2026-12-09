@@ -176,7 +176,7 @@ is ordered by twelve verbs, each with one meaning.
 
 ### Changed
 
-- **A section sized in tile units grows by its scrollbar's gutter**
+- **A section of `panorama()` grows by its scrollbar's gutter**
   (layout.md, behaviour.md, rekta.css, rekta.js): a panorama section that
   overflows used to get narrower by the thin scrollbar's gutter, so an
   `auto-fill` tile grid could lose a column and every tile move. It now
