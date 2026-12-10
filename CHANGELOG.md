@@ -656,6 +656,13 @@ is ordered by twelve verbs, each with one meaning.
 
 ### Fixed
 
+- **Under forced colours the lines that stand full without motion are in the
+  system's text colour** (rekta.css): with reduced motion or
+  `data-motion="off"` the region's loading line, a pending button's line and
+  the large busy line were painted in `text-contrast-medium` (the reduced-motion
+  colour came later and won); a forced-colours rule after it now makes them
+  `CanvasText`, as they are with motion on.
+
 - **A part that leaves while it still arrives** (motion.md "Arriving,
   leaving", `leave()` in `rekta.js`): it leaves from where it stands,
   its opacity and path as at that instant, with the duration and curve

@@ -930,7 +930,6 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-appbar[data-rk-state='paused'] .rk-pulse { background: var(--rk-status-warning-full); animation: none; }
 .rk-appbar[data-rk-state='halted'] .rk-pulse { background: var(--rk-status-error-full); animation: none; }
 .rk-ab-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
 @keyframes rk-pulse { 50% { opacity: 0.25; } }
 
 /* Data states --------------------------------------------------------------------------------------------------- */
@@ -1651,6 +1650,10 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 :root[data-motion='off'] .rk-dots--beads > i { left: calc(50% - 15px + var(--_rk-n, 0) * 12px); }
 :root[data-motion='off'] .rk-progress:indeterminate { animation: none; background-size: 100% 100%; }
 :root[data-motion='off'] .rk-busy-large::before { animation: none; background-size: 100% 100%; background-color: var(--rk-text-contrast-medium); background-image: none; }
+/* Forced colours come after the reduced-motion colour and win over it: the line that stands full is CanvasText. */
+@media (forced-colors: active) {
+  :root:not([data-motion='on']) .rk-region[aria-busy='true']::before, :root:not([data-motion='on']) .rk-btn[data-rk-pending]::after, :root:not([data-motion='on']) .rk-busy-large::before { background-color: CanvasText; }
+}
 
 /* More contrast (docs/colour.md): rekta.tokens.css switches to the contrast colours, every text pair at 7:1; these are
    the parts that are not colours. A status tile keeps its word and gains a 2px frame in its full colour, so the status

@@ -1020,9 +1020,7 @@
             <button class="rk-btn rk-btn--quiet qs-in" type="button" id="qs-net" data-rk-in="qs-nets" data-rk-in-name="wi-fi"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-wireless"/></svg><span>wi-fi · <span id="qs-net-v">Home</span></span><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-chevron-right"/></svg></button>
           </section>
           <section class="rk-region" id="qs-nets" aria-label="wi-fi" hidden>
-            <fieldset class="rk-field rk-choices-plain"><legend class="rk-label">networks nearby</legend>
-              <div class="rk-segments" role="radiogroup" aria-label="networks nearby"><label><input type="radio" name="qs-net" value="Home" checked>Home</label><label><input type="radio" name="qs-net" value="Office 5G">Office 5G</label><label><input type="radio" name="qs-net" value="Café Corner">Café Corner</label></div>
-            </fieldset>
+            <div class="rk-field"><label class="rk-label" for="qs-net-select">networks nearby</label><select class="rk-input" id="qs-net-select" name="qs-net"><option value="Home" selected>Home</option><option value="Office 5G">Office 5G</option><option value="Café Corner">Café Corner</option></select></div>
           </section>
           <section class="rk-region" data-rk-group aria-labelledby="qs-sound-k">
             <h3 class="rk-kicker" id="qs-sound-k">sound</h3>

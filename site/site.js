@@ -1194,7 +1194,7 @@
   $('#sb-quick').addEventListener('click', () => { quick.showModal(); $('#sb-quick').setAttribute('aria-expanded', 'true'); });
   quick.addEventListener('close', () => { quickIn.reset(); $('#sb-quick').setAttribute('aria-expanded', 'false'); });
   for (const [name, out] of [['qs-net', '#qs-net-v'], ['qs-out', '#qs-out-v']]) {
-    $$(`input[name=${name}]`).forEach((r) => r.addEventListener('change', () => { $(out).textContent = r.value; quickIn.back(); }));
+    $$(`[name=${name}]`).forEach((r) => r.addEventListener('change', () => { $(out).textContent = r.value; quickIn.back(); }));
   }
   // Opener tiles: the area is switched in its level, and the tile's state word follows.
   for (const [tile, input] of [['#qs-bt-tile', '#qs-bt'], ['#qs-mic-tile', '#qs-mic']]) {

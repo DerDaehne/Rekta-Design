@@ -2269,14 +2269,15 @@ const large = await p.evaluate(async () => {
     const anim = line.getAnimations({ subtree: true }).find((a) => a.animationName === 'rk-busy'); anim.pause();
     const at = (t) => { anim.currentTime = t; return parseFloat(getComputedStyle(line, '::before').backgroundPositionX); };
     const probe = document.createElement('span'); probe.style.fontSize = 'var(--rk-font-size-nav)'; box.append(probe);
-    const wr = word.getBoundingClientRect(), lr = line.getBoundingClientRect();
-    out[dir] = { height: getComputedStyle(line).height, track: pseudo.width, size: pseudo.backgroundSize.split(' ')[0], gap: Math.round(lr.top - wr.bottom), centred: Math.round(wr.left + wr.width / 2) === Math.round(lr.left + lr.width / 2), nav: getComputedStyle(word).fontSize === getComputedStyle(probe).fontSize, light: getComputedStyle(word).fontWeight, from: at(100), to: at(1000), curve: anim.effect.getTiming().easing, duration: anim.effect.getTiming().duration };
+    const wr = word.getBoundingClientRect(), lr = line.getBoundingClientRect(), rng = document.createRange(); rng.selectNodeContents(word);
+    const tr = rng.getBoundingClientRect(), flat = (el, pe) => ['transform', 'scale', 'rotate', 'translate'].every((k) => getComputedStyle(el, pe)[k] === 'none');
+    out[dir] = { height: getComputedStyle(line).height, track: pseudo.width, size: pseudo.backgroundSize.split(' ')[0], gap: Math.round(lr.top - wr.bottom), centred: Math.abs(tr.left + tr.width / 2 - (lr.left + lr.width / 2)) <= 1, role: line.getAttribute('role'), name: document.getElementById(line.getAttribute('aria-labelledby')).textContent, flat: flat(line) && flat(line, '::before') && flat(word), nav: getComputedStyle(word).fontSize === getComputedStyle(probe).fontSize, light: getComputedStyle(word).fontWeight, from: at(100), to: at(1000), curve: anim.effect.getTiming().easing, duration: anim.effect.getTiming().duration };
     box.remove();
   }
   return out;
 });
-ok(['ltr', 'rtl'].every((d) => large[d].height === '8px' && large[d].track === '400px' && large[d].size === '30%' && large[d].gap === 32 && large[d].centred && large[d].nav && large[d].light === '300' && large[d].to > large[d].from && large[d].curve === 'linear' && large[d].duration === 1200),
-  'the large busy line is 8px thick over 0.8 of the width, its word 32px above in nav size, the segment runs left to right in both directions', JSON.stringify(large));
+ok(['ltr', 'rtl'].every((d) => large[d].height === '8px' && large[d].track === '400px' && large[d].size === '30%' && large[d].gap === 32 && large[d].centred && large[d].flat && large[d].role === 'progressbar' && large[d].name === 'starting up' && large[d].nav && large[d].light === '300' && large[d].to > large[d].from && large[d].curve === 'linear' && large[d].duration === 1200),
+  'the large busy line is a progressbar named by its word, 8px thick over 0.8 of the width, the word 32px above, its text centred, in nav size, and the line runs left to right without any mirroring in both directions', JSON.stringify(large));
 
 // What fell stays for one release: a radio in a .rk-switch is still a ring, and a checked one still has its dot.
 ok(await p.evaluate(() => {
@@ -2290,7 +2291,8 @@ ok(await p.evaluate(() => {
 
 // Look: prefs, density, motion, the accent slot.
 await go(p, 'look');
-await p.check('input[name=theme][value=dark]'); await p.selectOption('#accent-select', 'teal'); await p.waitForTimeout(300);
+await p.check('input[name=theme][value=dark]'); await p.selectOption('#accent-select', 'teal');
+await p.waitForFunction(() => document.documentElement.dataset.theme === 'dark' && getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim() === '#00aba9', null, { timeout: 5000 }).catch(() => {});
 ok((await p.evaluate(() => document.documentElement.dataset.theme)) === 'dark' && (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim())) === '#00aba9', 'theme dark, the named accent teal in dark', await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim()));
 await p.screenshot({ path: join(shots, 'dark-teal.png') });
 // Named accents (#151): each pair as tokens/rekta.accents.json has it, in each theme and contrast set, over a
@@ -3358,7 +3360,7 @@ const sy = await open();
   ok(keep.value === '30' && keep.aria === 'true' && /organisation/.test(keep.why) && keep.described, 'inputs: a stepper with aria-disabled says why and refuses its buttons', JSON.stringify(keep));
   // Data: the large busy line runs for a long wait.
   await sy.evaluate(() => document.querySelector('#startup').click()); await sy.waitForTimeout(200);
-  ok(await sy.evaluate(() => { const s = document.querySelector('#busy-stage'), b = s.querySelector('.rk-busy-large'); return !s.hidden && b.getAnimations({ subtree: true }).some((a) => a.animationName === 'rk-busy') && !document.querySelector('.rk-dots--beads'); }), 'data: "start up" runs the large busy line, and the showcase has no beads');
+  ok(await sy.evaluate(() => { const s = document.querySelector('#busy-stage'), b = s.querySelector('.rk-busy-large'); return !s.hidden && b.getAttribute('role') === 'progressbar' && document.getElementById(b.getAttribute('aria-labelledby')).textContent === 'starting up' && b.getAnimations({ subtree: true }).some((a) => a.animationName === 'rk-busy') && !document.querySelector('.rk-dots--beads'); }), 'data: "start up" runs the large busy line, and the showcase has no beads');
   // Lists: the statuses a filter shows stand as tags that fade in place, without a path.
   await sy.evaluate(() => window.site.home.goTo('lists')); await sy.waitForTimeout(500);
   await sy.click('#comp-status'); await sy.click('#comp-status-menu [data-v="success"]'); await sy.keyboard.press('Escape'); await sy.waitForTimeout(60);
@@ -3543,7 +3545,7 @@ const sy = await open();
   ok(quickHeld.expanded === 'true' && quickHeld.held, 'quick settings: its control holds the press tint while the side panel is open', JSON.stringify(quickHeld));
   await sy.click('#qs-net'); await sy.waitForTimeout(400);
   ok(await sy.evaluate(() => !document.querySelector('#qs-nets').hidden && document.querySelector('#qs-nets > .rk-in-back').textContent === 'back · wi-fi'), 'wi-fi opens its networks in place, under "back · wi-fi"');
-  await sy.click('label:has(> input[value="Office 5G"])'); await sy.waitForTimeout(400);
+  await sy.selectOption('#qs-net-select', 'Office 5G'); await sy.waitForTimeout(400);
   ok(await sy.evaluate(() => document.querySelector('#qs-nets').hidden && document.querySelector('#qs-net-v').textContent === 'Office 5G' && document.activeElement.id === 'qs-net'), 'choosing one goes back to the group, which says it');
   // Opener tiles at the panel's foot: a press grows the area's level out of the tile and switches nothing; the level
   // covers the content, which stays where it was; Escape shrinks it back into the tile, whose word says what was set.
@@ -4066,14 +4068,28 @@ ok(await r.evaluate(() => {
   box.remove();
   return still && lefts.join() === '235,247,259';
 }), 'reduced motion: the deprecated beads stand still in the middle');
-ok(await r.evaluate(() => {
+// The lines that stand full without motion (a region's, a pending button's, the large busy line): the colour they paint, and
+// that no animation runs. Reduced motion and data-motion="off" paint text-contrast-medium; forced colours win over both.
+const standing = (pg, off) => pg.evaluate((off) => {
+  if (off) document.documentElement.dataset.motion = 'off';
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:500px';
-  box.innerHTML = '<div class="rk-busy-large"><span class="rk-busy-large-word">starting up</span></div><span style="color:var(--rk-text-contrast-medium)"></span>'; document.body.append(box);
-  const line = box.firstElementChild, p = getComputedStyle(line, '::before'), want = getComputedStyle(box.lastElementChild).color;
-  const out = !line.getAnimations({ subtree: true }).length && p.backgroundSize === '100% 100%' && p.backgroundColor === want && p.backgroundImage === 'none' && p.width === '400px';
-  box.remove();
+  box.innerHTML = '<section class="rk-region" aria-busy="true">x</section><button class="rk-btn" data-rk-pending>x</button><div class="rk-busy-large"><span class="rk-busy-large-word">starting up</span></div><span style="color:var(--rk-text-contrast-medium)"></span><span style="color:CanvasText"></span>';
+  document.body.append(box);
+  const [region, button, line, medium, canvas] = box.children, big = getComputedStyle(line, '::before');
+  const out = { large: big.backgroundColor, size: big.backgroundSize, image: big.backgroundImage, name: big.animationName, width: big.width, region: getComputedStyle(region, '::before').backgroundColor, button: getComputedStyle(button, '::after').backgroundColor, medium: getComputedStyle(medium).color, canvas: getComputedStyle(canvas).color };
+  box.remove(); if (off) document.documentElement.removeAttribute('data-motion');
   return out;
-}), 'reduced motion: the large busy line stands at full width in text-contrast-medium');
+}, off);
+const calm = (x) => x.large === x.medium && x.region === x.medium && x.button === x.medium && x.size === '100% 100%' && x.image === 'none' && x.name === 'none' && x.width === '400px';
+const forced = (x) => x.large === x.canvas && x.region === x.canvas && x.button === x.canvas;
+{
+  const reduced = await standing(r, false);
+  ok(calm(reduced), 'reduced motion: the large busy line stands at full width in text-contrast-medium, as the region\'s and the button\'s lines do', JSON.stringify(reduced));
+  const p0 = await open(), off = await standing(p0, true); await p0.close();
+  ok(calm(off), 'data-motion off: the large busy line stands at full width in text-contrast-medium, as the region\'s and the button\'s lines do', JSON.stringify(off));
+  const fr = await open({ forcedColors: 'active', reducedMotion: 'reduce' }), fro = await standing(fr, false), fof = await standing(fr, true); await fr.close();
+  ok(forced(fro) && forced(fof), 'forced colours with reduced motion or data-motion off: the lines that stand full are CanvasText, not text-contrast-medium', JSON.stringify([fro, fof]));
+}
 ok(await r.evaluate(async () => {
   const t = document.createElement('div'); t.className = 'rk-tile'; t.style.cssText = 'position:fixed;left:0;top:0;width:150px;height:150px';
   document.querySelector('.rk').append(t);

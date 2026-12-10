@@ -629,7 +629,7 @@ export function deprecatedReads(tokens, files) {
 // Markup that left and stays for one release (docs/forms.md, docs/data.md): each says what to use instead.
 const DEPRECATED_MARKUP = [
   { what: 'rk-dots--beads', test: /\brk-dots--beads\b/, instead: 'the large busy line (rk-busy-large, docs/data.md#progress)' },
-  { what: 'a radio drawn as a checkbox (label.rk-switch around input[type=radio])', test: /<label[^>]*\bclass="rk-switch"[^>]*>\s*<input[^>]*type="radio"/, instead: 'segments (rk-segments), a select or a combobox (docs/forms.md#inputs)' },
+  { what: 'a radio drawn as a checkbox (label.rk-switch around input[type=radio])', test: /<label\b[^>]*\bclass=["'][^"']*\brk-switch\b[^"']*["'][^>]*>(?:(?!<\/label>)[\s\S])*?<input\b[^>]*\btype=["']?radio\b/, instead: 'segments (rk-segments), a select or a combobox (docs/forms.md#inputs)' },
 ];
 
 // What of Rekta's own uses markup that left: files is { path: text }. A product may use it for a release; Rekta's script
@@ -990,12 +990,16 @@ function check(tokens) {
       ['the beads', { 'planted.html': '<div class="rk-dots rk-dots--beads"><i></i></div>' }, 'rk-dots--beads'],
       ['a radio drawn as a checkbox', { 'planted.html': '<label class="rk-switch"><input type="radio" name="x"> a</label>' }, 'a radio drawn as a checkbox'],
       ['a radio drawn as a checkbox, with more on the label', { 'planted.js': '`<label class="rk-switch" for="x">\n <input id="x" type="radio">`' }, 'a radio drawn as a checkbox'],
+      ['a radio with another class after rk-switch', { 'planted.html': '<label class="rk-switch x"><input type="radio" name="x"> a</label>' }, 'a radio drawn as a checkbox'],
+      ['a radio with another class before rk-switch', { 'planted.html': '<label class="x rk-switch"><input type="radio" name="x"> a</label>' }, 'a radio drawn as a checkbox'],
+      ['a radio whose type has no quotes', { 'planted.html': '<label class="rk-switch"><input type=radio name="x"> a</label>' }, 'a radio drawn as a checkbox'],
+      ['a radio that is not the first child of its label', { 'planted.html': '<label class="rk-switch"><span>a</span> <input name="x" type="radio"></label>' }, 'a radio drawn as a checkbox'],
     ];
     for (const [name, files, say] of plants) {
       const got = deprecatedUses(files);
       if (got.length !== 1 || !got[0].includes(say)) problems.push(`--check does not catch ${name} (got ${JSON.stringify(got)})`);
     }
-    for (const clean of ['<label class="rk-switch"><input type="checkbox"> a</label>', '<div class="rk-segments"><label><input type="radio" name="x">a</label></div>', '<div class="rk-dots"><i></i></div>']) {
+    for (const clean of ['<label class="rk-switch"><input type="checkbox"> a</label>', '<div class="rk-segments"><label><input type="radio" name="x">a</label></div>', '<div class="rk-dots"><i></i></div>', '<label class="rk-switch"><input type="checkbox"></label><label><input type="radio" name="x">a</label>']) {
       if (deprecatedUses({ 'clean.html': clean }).length) problems.push(`--check calls this deprecated: ${clean}`);
     }
     const planted = '/* deprecated: x */\n.a { left: var(--rk-beads-track); }\n/* end deprecated */\n.b { left: var(--rk-beads-track); }';
