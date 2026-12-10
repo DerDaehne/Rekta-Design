@@ -241,9 +241,10 @@ takes the `hero` size (`.rk-hero`):
 
 ## The family
 
-Rekta is drawn in Barlow (`font-sans`), which the build ships with
-`rekta.fonts.css`. A product may set a family of its own: it is a product
-slot ([platforms.md](platforms.md#product-overrides)), like the accent,
+Rekta is drawn in Figtree (`font-sans`), a friendly, clear and free sans
+face (SIL OFL 1.1), which the build ships with `rekta.fonts.css`. A
+product may set a family of its own: it is a product slot
+([platforms.md](platforms.md#product-overrides)), like the accent,
 with four conditions:
 
 - **The four weights of the roles:** light (300), regular (400), medium
@@ -259,9 +260,24 @@ are the same in any family. What depends on the family's width is
 measured again: the text budgets (a message tile's about 60 and 140
 characters, a pivot strip that fits, a label that must not wrap). The
 baseline of a pivot's titles is measured in the page by `rekta.js`; the
-`typography.metrics` tokens are Barlow's, so a page without the script,
+`typography.metrics` tokens are Figtree's, so a page without the script,
 and a native implementation, read the family's own metrics instead.
-rekta-core draws Barlow for now ([platforms.md](platforms.md#what-rekta-core-does-not-draw-yet)).
+
+Figtree's plain I and l are the same stroke, and its zero is only
+narrower than the O. Rekta sets the font's `ss02` ("Disambiguation")
+everywhere, for readability: the I has serifs, the l a tail and the
+zero a slash, so I, l and 1, and 0 and O, stay apart in a code, an
+identifier or a file name. `rekta.css` sets `font-feature-settings:
+"ss02"` on `.rk`; rekta-core's Figtree files carry the set in their
+cmap, because the core has no shaper. Tabular figures come from
+`font-variant-numeric: tabular-nums`, which adds to the set; a
+stylesheet that writes its own `font-feature-settings` replaces the
+whole list and must name `"ss02"` again. A product with a family of
+its own sets `font-feature-settings: normal` unless that family has
+the set, since a set's meaning differs per face. The font's other set,
+`ss01`, draws a single-storey a and stays off.
+
+rekta-core draws Figtree ([platforms.md](platforms.md#what-rekta-core-does-not-draw-yet)).
 
 ## Weight and case
 

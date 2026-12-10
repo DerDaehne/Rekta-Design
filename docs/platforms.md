@@ -113,7 +113,7 @@ not set.
 | a domain colour code (no token: a product slot) | `--rk-series-1` to `-8` | Colours its users already read, such as heart-rate zones, for small data marks; per theme, as the accent. Checked with `build.mjs --check-product`. | `rk_app_set_series(code, light, dark)`, held to the same rules (said through the log); `rk_tile_set_code`, `rk_row_set_code` |
 | the row height of opener tiles (no token: a product slot) | `--rk-opener-h` | How low the opener tiles of a side panel are, from one tile unit (unset) down to what a tile shows; `0` is the lowest. One height for the grid ([states.md](states.md#opener-tiles)). | not applicable: rekta-core has no opener tiles |
 | density | `data-density` on the root | Not a token to override but a setting for the user: `Rekta.prefs` writes it (`auto`, `comfortable`, `compact`). | `rk_app_set_density` |
-| `typography.font-family.sans` | `--rk-font-sans` | Its typeface, under the conditions below ([typography.md](typography.md#the-family)). | not yet: rekta-core draws Barlow, built in; `rk_app_add_font` adds a face only for the characters Barlow lacks |
+| `typography.font-family.sans` | `--rk-font-sans` | Its typeface, under the conditions below ([typography.md](typography.md#the-family)). | not yet: rekta-core draws Figtree, built in; `rk_app_add_font` adds a face only for the characters Figtree lacks |
 
 On the web, a length may be written in any form, `px`, `rem` or a
 `calc()` of other tokens: `rekta.js` resolves it as the browser lays it out.
@@ -328,7 +328,7 @@ builds it from views or does without:
   [live.md](live.md#steps-a-program-took)): rekta-core has no growing
   list, and `rk_action` keeps no author; a program's step names the
   program in its label, which its toasts say.
-- **A family of the product's:** rekta-core draws Barlow, built in.
+- **A family of the product's:** rekta-core draws Figtree, built in.
 - **The inactive title on macOS:** the system draws that title bar's
   buttons; the name does not step back there yet.
 - **Other programs' windows** ([motion.md](motion.md#other-programs-windows)):

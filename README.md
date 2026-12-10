@@ -171,8 +171,8 @@ Rekta Design is not affiliated with or endorsed by Microsoft or Porsche;
   `dist/`): [MIT](LICENSE).
 - **Documentation** (this README and `docs/`): [CC BY 4.0](LICENSE-docs). Suggested attribution:
   "Rekta Design by DerDaehne, CC BY 4.0".
-- **Barlow** (bundled with the site in `site/fonts/barlow/`): SIL Open
-  Font License 1.1, see [`site/fonts/barlow/OFL.txt`](site/fonts/barlow/OFL.txt).
+- **Figtree** (bundled with the site in `site/fonts/figtree/`): SIL Open
+  Font License 1.1, see [`site/fonts/figtree/OFL.txt`](site/fonts/figtree/OFL.txt).
 
 See [NOTICE](NOTICE) for the provenance of token values and the typeface,
 and what is explicitly *not* included.

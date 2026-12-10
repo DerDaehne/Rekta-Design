@@ -517,7 +517,7 @@ export function arrive(el) {
 // The copies stand in the body, fixed (a place is a container, which would hold a fixed box), with the look
 // they had where they stood. Back runs it the other way.
 let lifted = null;
-const COPIED = ['font-family', 'font-size', 'font-weight', 'font-style', 'font-variant-numeric', 'line-height', 'letter-spacing', 'text-transform', 'text-align', 'white-space', 'overflow-wrap', 'color', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left'];
+const COPIED = ['font-family', 'font-size', 'font-weight', 'font-style', 'font-variant-numeric', 'font-feature-settings', 'line-height', 'letter-spacing', 'text-transform', 'text-align', 'white-space', 'overflow-wrap', 'color', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left'];
 function copyOf(el, r) {
   const s = getComputedStyle(el), c = el.cloneNode(true);
   for (const x of [c, ...c.querySelectorAll('[id]')]) x.removeAttribute('id');
@@ -1171,7 +1171,8 @@ function pivotScale(strip) {
     const line = document.createElement('span'), mark = document.createElement('span');
     line.dataset.rkProbe = '';
     line.style.cssText = 'position:absolute;visibility:hidden;display:block;white-space:nowrap';
-    line.style.font = getComputedStyle(item).font;
+    const look = getComputedStyle(item);
+    for (const k of ['font-family', 'font-size', 'font-weight', 'font-style', 'font-feature-settings', 'font-variant-numeric', 'line-height']) line.style.setProperty(k, look.getPropertyValue(k));   // a computed `font` is empty once font-feature-settings is set
     line.textContent = 'x';
     mark.style.cssText = 'display:inline-block;width:0;height:0';
     line.appendChild(mark);

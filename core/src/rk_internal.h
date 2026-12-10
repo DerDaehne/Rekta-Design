@@ -216,7 +216,7 @@ float rk__text_draw_lines(rk_canvas *c, const char *s, const rk_textfmt *f, floa
 void rk__text_draw(rk_canvas *c, const char *s, int len, float x, float top, const rk_textfmt *f, rk_color color);
 void rk__text_shutdown(void);
 void rk__text_forget(void);
-/* fontfind.c: the system's fonts for a character Barlow lacks, and font files mapped into memory */
+/* fontfind.c: the system's fonts for a character Figtree lacks, and font files mapped into memory */
 typedef struct rk_font_ref { char path[512]; int index; char psname[128]; } rk_font_ref;   /* psname picks a face in a collection */
 int rk__font_candidates(int cp, int weight, rk_font_ref *out, int max);
 const unsigned char *rk__file_map(const char *path, size_t *size);

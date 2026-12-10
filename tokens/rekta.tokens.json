@@ -633,8 +633,7 @@
       "sans": {
         "$type": "fontFamily",
         "$value": [
-          "Barlow",
-          "Arial Narrow",
+          "Figtree",
           "Arial",
           "sans-serif"
         ],
@@ -893,13 +892,13 @@
     "metrics": {
       "ascent": {
         "$type": "number",
-        "$value": 1,
-        "$description": "The sans face's ascent above the baseline, in em (Barlow's hhea ascender, 1000 of 1000 units). With line-height and descent it places the baseline in a line box: the line box's bottom lies (line-height + descent - ascent) / 2 em below the baseline. The stylesheet's fallback for pivot titles uses it until rekta.js has measured the face itself. A product with another face sets its own."
+        "$value": 0.95,
+        "$description": "The sans face's ascent above the baseline, in em (Figtree's hhea ascender, 950 of 1000 units). With line-height and descent it places the baseline in a line box: the line box's bottom lies (line-height + descent - ascent) / 2 em below the baseline. The stylesheet's fallback for pivot titles uses it until rekta.js has measured the face itself. A product with another face sets its own."
       },
       "descent": {
         "$type": "number",
-        "$value": 0.2,
-        "$description": "The sans face's descent below the baseline, in em (Barlow's hhea descender, 200 of 1000 units). See ascent."
+        "$value": 0.25,
+        "$description": "The sans face's descent below the baseline, in em (Figtree's hhea descender, 250 of 1000 units). See ascent."
       }
     },
     "line-height": {

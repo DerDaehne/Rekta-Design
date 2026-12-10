@@ -220,7 +220,7 @@ RK_API void rk_app_set_strings(const rk_strings *strings);
    rk_strings (1,234.5; German 1234,5 and 12.345); compact, from a thousand up, shortened with one decimal at most (1.2K,
    2.5M; German 1234,5 and 2,5 Mio.). Returns the figure's length; out holds what fits, NUL-terminated, as snprintf. */
 RK_API size_t rk_format_number(char *out, size_t size, double v, bool compact);
-/* A font file (TrueType or OpenType, or a collection's first face) for the characters Barlow lacks, tried before the
+/* A font file (TrueType or OpenType, or a collection's first face) for the characters Figtree lacks, tried before the
    system's: an app that writes Japanese may bring its own. False when it cannot be read or drawn with. */
 RK_API bool rk_app_add_font(const char *path);
 RK_API uint32_t rk_app_on_change(void (*fn)(void *user), void *user);   /* theme, motion, density or accent changed; rk_app_cancel ends it */

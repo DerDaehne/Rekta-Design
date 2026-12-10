@@ -37,7 +37,7 @@
             install -Dm755 build/demo $out/bin/rekta-demo
             runHook postInstall
           '';
-          # fontconfig (for the characters Barlow lacks) and libdbus (the file chooser, notifications) are opened at run
+          # fontconfig (for the characters Figtree lacks) and libdbus (the file chooser, notifications) are opened at run
           # time, and libXrandr (the display's frame rate under X11); Nix keeps them off the default path
           postFixup = pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
             for f in $out/bin/rekta-demo $out/lib/librekta.so.*.*.*; do

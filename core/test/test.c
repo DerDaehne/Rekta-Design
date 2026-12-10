@@ -458,7 +458,7 @@ static void test_log(rk_log_level level, const char *message, void *user) { (voi
 static int pressed_count;
 static void count_press(rk_view *v, void *u) { (void)v; (void)u; pressed_count++; }
 
-/* Text: where lines may break (CJK between characters, kinsoku), and a face for what Barlow lacks. */
+/* Text: where lines may break (CJK between characters, kinsoku), and a face for what Figtree lacks. */
 static int breaks(const char *s, int *at, int max) {
   int n = 0, len = (int)strlen(s);
   for (int i = 0; i < len && n < max;) { i = rk__text_next_break(s, i, len); at[n++] = i; }
@@ -485,20 +485,20 @@ static void test_fonts(void) {
   CHECK(!memcmp(jp + lines[n - 1].start + lines[n - 1].len - 3, "\xe3\x80\x82", 3) && lines[n - 1].len > 3, "and 。 never starts a line");
   free(lines);
 
-  /* a face for what Barlow lacks: any font this system has that has one of these */
+  /* a face for what Figtree lacks: any font this system has that has one of these */
   static const char *const files[] = { "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", "/usr/share/fonts/TTF/DejaVuSans.ttf", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
                                        "C:\\Windows\\Fonts\\seguisym.ttf", "C:\\Windows\\Fonts\\arial.ttf", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf",
                                        "/System/Library/Fonts/Apple Symbols.ttf" };
   static const int wanted[] = { 0x2211, 0x221e, 0x2318, 0x2603, 0xd55c, 0x6f22 };   /* ∑ ∞ ⌘ ☃ 한 漢 */
-  font *barlow = font_for(400);
+  font *figtree = font_for(400);
   const char *file = NULL;
   for (size_t i = 0; i < sizeof files / sizeof *files && !file; i++) { FILE *t = fopen(files[i], "rb"); if (t) { fclose(t); file = files[i]; } }
   if (!file) { printf("  (no font to fall back on here: the fallback checks are skipped)\n"); return; }
   CHECK(rk_app_add_font(file), "an app's font is taken (%s)", file);
   int cp = 0;
   for (size_t i = 0; i < sizeof wanted / sizeof *wanted && !cp; i++)
-    if (!stbtt_FindGlyphIndex(&barlow->info, wanted[i]) && face_has(&fonts[RK_FONT_FILE_COUNT], wanted[i])) cp = wanted[i];
-  if (!cp) { printf("  (%s has none of the characters Barlow lacks: skipped)\n", file); return; }
+    if (!stbtt_FindGlyphIndex(&figtree->info, wanted[i]) && face_has(&fonts[RK_FONT_FILE_COUNT], wanted[i])) cp = wanted[i];
+  if (!cp) { printf("  (%s has none of the characters Figtree lacks: skipped)\n", file); return; }
   unsigned char u[5] = { 0 };
   rk__utf8_put(u, cp);
   int g = 0, gb = 0;
@@ -2648,7 +2648,7 @@ static void scene_type(void) {
   rk_add(root, rk_label("Title, semibold", RK_TEXT_TITLE));
   rk_add(root, rk_label("A group heading", RK_TEXT_GROUP));
   rk_add(root, rk_label("a kicker, tracked", RK_TEXT_KICKER));
-  rk_add(root, rk_label("Body text in Barlow at size-s with the body line height, wrapping at the width of its column as a paragraph does. AV To Wa.", RK_TEXT_BODY));
+  rk_add(root, rk_label("Body text in Figtree at size-s with the body line height, wrapping at the width of its column as a paragraph does. AV To Wa.", RK_TEXT_BODY));
   rk_add(root, rk_label("Strong text", RK_TEXT_STRONG));
   rk_add(root, rk_label("Small text", RK_TEXT_SMALL));
   rk_add(root, rk_label("label", RK_TEXT_LABEL));
