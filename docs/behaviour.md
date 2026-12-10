@@ -537,6 +537,11 @@ Sideways:
   `space-xl` of the next one shows ([layout.md](layout.md#panorama)).
 - When the window-size class or that gap changes, the current section
   stays current.
+- A section of the panorama that overflows grows by its scrollbar's
+  gutter, so its content keeps its width and its tile columns
+  ([layout.md](layout.md#panorama)); `panorama()` measures the gutter
+  and writes it as a private property. The facets that `pivot()` shows
+  side by side are not sections of a `panorama()` and do not grow.
 
 Compact, the sections stack; a pivot that is a direct child of the
 place sticks under the banner and publishes `--rk-pivot-h`.

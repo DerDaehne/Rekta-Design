@@ -238,6 +238,110 @@ for (const [w, h, scheme] of [[1440, 900, 'light'], [1440, 900, 'dark'], [390, 8
   await c.close();
 }
 
+// The fixture of the next two blocks: two sections of tile units, the first with tiles or words to overflow.
+const growSetup = () => {
+  document.querySelector('#pan').scrollTo({ left: 0, behavior: 'instant' });
+  for (const id of ['grow-a', 'grow-b']) {
+    const sec = document.createElement('section'); sec.className = 'rk-sec'; sec.id = id; sec.setAttribute('aria-label', id);
+    sec.style.setProperty('--rk-sec-w', 'calc(4 * var(--rk-tile-unit) + 4 * var(--rk-space-s))');
+    sec.innerHTML = '<div class="rk-tiles" id="' + id + '-tiles"></div>';
+    document.querySelector('#pan').prepend(sec);
+  }
+  document.querySelector('#grow-a').after(document.querySelector('#grow-b'));
+  window.tiles = (n) => { document.querySelector('#grow-a-tiles').innerHTML = '<a class="rk-tile" href="#x"></a>'.repeat(n); };
+  window.state = () => {
+    const a = document.querySelector('#grow-a'), b = document.querySelector('#grow-b'), g = document.querySelector('#grow-a-tiles');
+    return { overflow: a.scrollHeight > a.clientHeight, width: a.offsetWidth, content: g.getBoundingClientRect().width, columns: getComputedStyle(g).gridTemplateColumns.split(' ').length,
+      gutter: a.offsetWidth - a.clientWidth, next: b.getBoundingClientRect().left - a.getBoundingClientRect().left - parseFloat(getComputedStyle(a.parentElement).columnGap), prop: a.style.getPropertyValue('--_rk-sec-gutter') };
+  };
+};
+
+// A section that scrolls grows by its scrollbar's gutter (layout.md, the thin scrollbar): its tile columns and its
+// content's width stay, the sections after it move on by exactly the gutter, and the section is as it was when the
+// overflow ends. Classic scrollbars again, since the default browser hides them (the measured gutter is then 0).
+{
+  const sb = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const n = await sb.newPage({ viewport: { width: 1440, height: 900 } });
+  n.on('pageerror', (e) => errors.push(`grow/scrollbars: ${e.message}`));
+  await n.goto(base); await n.waitForTimeout(1200);
+  await n.evaluate(growSetup);
+  const settle = () => n.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))));
+  await n.evaluate(() => window.tiles(4)); await settle();
+  const flat = await n.evaluate(() => window.state());
+  await n.evaluate(() => window.tiles(60)); await settle();
+  const over = await n.evaluate(() => window.state());
+  const gut = over.gutter;
+  ok(!flat.overflow && flat.prop === '' && over.overflow && gut > 0, 'a tile-unit section overflows with a gutter only while it overflows', JSON.stringify({ flat, over }));
+  ok(over.columns === flat.columns && Math.abs(over.content - flat.content) < 0.01, 'a section that overflows keeps its tile columns and its content width', JSON.stringify({ flat, over }));
+  ok(Math.abs(over.width - flat.width - gut) < 0.01 && Math.abs(over.next - flat.next - gut) < 0.01, 'the section grows by exactly the gutter, so its neighbour moves on by it, the gap aside', JSON.stringify({ flat, over, gut }));
+  await n.evaluate(() => window.tiles(4)); await settle();
+  const back = await n.evaluate(() => window.state());
+  ok(back.width === flat.width && back.prop === '' && back.next === flat.next, 'a section whose overflow ends is as wide as before', JSON.stringify({ flat, back }));
+
+  // Under page zoom the gutter is a fraction of a pixel: still the same columns, and the content never narrower.
+  for (const z of [0.75, 0.9, 1.1, 1.5]) {
+    await n.evaluate((x) => { document.documentElement.style.zoom = x; window.tiles(4); }, z); await settle();
+    const zf = await n.evaluate(() => window.state());
+    await n.evaluate(() => window.tiles(60)); await settle();
+    const zo = await n.evaluate(() => window.state());
+    ok(zo.overflow && zo.columns === zf.columns && zo.content >= zf.content - 0.01, `at zoom ${z} an overflowing section keeps its columns and its content width`, JSON.stringify({ zf, zo }));
+  }
+  await n.evaluate(() => { document.documentElement.style.zoom = ''; window.tiles(4); }); await settle();
+
+  // The last section: the panorama still ends with it flush left, grown or not.
+  const atEnd = (k) => n.evaluate(async (count) => {
+    window.tiles(count);
+    for (let i = 0; i < 4; i += 1) await new Promise((r) => requestAnimationFrame(r));
+    const pan = document.querySelector('#pan'); pan.style.scrollBehavior = 'auto'; pan.scrollLeft = pan.scrollWidth;
+    return document.querySelector('#grow-a').getBoundingClientRect().left - pan.getBoundingClientRect().left;
+  }, k);
+  await n.evaluate(() => {
+    const a = document.querySelector('#grow-a'), pan = document.querySelector('#pan');
+    a.style.removeProperty('--rk-sec-w'); pan.querySelector('.rk-panorama-end').before(a);
+  });
+  await settle();
+  const endFlat = await atEnd(4), endOver = await atEnd(60);
+  ok(Math.abs(endFlat - endOver) < 0.5, 'the last section still ends the panorama in the same place while it overflows', JSON.stringify({ endFlat, endOver }));
+
+  // No loop: text whose height crosses the section's at either width settles after every step, within a frame or two.
+  await n.evaluate(() => {
+    const g = document.querySelector('#grow-a-tiles'); g.outerHTML = '<p id="grow-a-tiles" class="rk-copy"></p>';
+    const a = document.querySelector('#grow-a'); a.style.height = '300px'; a.style.maxHeight = '300px';
+    window.words = (k) => { document.querySelector('#grow-a-tiles').textContent = Array.from({ length: k }, (_, i) => 'word' + (i % 7)).join(' '); };
+  });
+  let first = 0;
+  for (let k = 1; k < 400 && !first; k += 1) { await n.evaluate((x) => window.words(x), k); if (await n.evaluate(() => document.querySelector('#grow-a').scrollHeight > document.querySelector('#grow-a').clientHeight + 0)) first = k; }
+  const seen = [];
+  for (let k = Math.max(1, first - 12); k <= first + 12; k += 1) {
+    await n.evaluate((x) => window.words(x), k); await settle();
+    const samples = [];
+    for (let i = 0; i < 6; i += 1) { samples.push(await n.evaluate(() => { const s = window.state(); return [s.width, s.prop]; })); await settle(); }
+    const steady = samples.every((x) => x[0] === samples[0][0] && x[1] === samples[0][1]);
+    const fin = await n.evaluate(() => window.state());
+    seen.push({ k, steady, grown: fin.prop !== '', overflow: fin.overflow });
+    ok(steady && (fin.prop !== '') === fin.overflow, `text of ${k} words: the section settles, grown only while it overflows`, JSON.stringify({ samples, fin }));
+  }
+  ok(first > 1 && seen.some((x) => x.grown) && seen.some((x) => !x.grown), 'the text sweep crosses the overflow edge', JSON.stringify({ first }));
+  await n.close(); await sb.close();
+}
+
+// With an overlay scrollbar (the default browser here) the bar takes no room: an overflowing section stays as it is, with no
+// gutter, in both directions of writing.
+for (const dir of ['ltr', 'rtl']) {
+  const n = await open();
+  await n.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  await n.evaluate(growSetup);
+  const settle = () => n.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r)))));
+  await n.evaluate(() => window.tiles(4)); await settle();
+  const flat = await n.evaluate(() => window.state());
+  await n.evaluate(() => window.tiles(60)); await settle();
+  await n.setViewportSize({ width: 1439, height: 900 }); await settle();   // a resize makes the panorama measure again
+  const over = await n.evaluate(() => window.state());
+  ok(over.overflow && over.prop === '' && over.width === flat.width && over.columns === flat.columns && over.gutter === 0, `an overlay scrollbar (${dir}): an overflowing section keeps its width and columns and gets no gutter`, JSON.stringify({ flat, over }));
+  await n.close();
+}
+
+
 const p = await open();
 ok(await p.evaluate(() => getComputedStyle(document.querySelector('#pan')).display === 'flex'), 'desktop panorama is sideways');
 
