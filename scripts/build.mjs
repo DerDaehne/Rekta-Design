@@ -631,6 +631,22 @@ function resolveColor(tokens, v) {
 // The public hooks (tokens/rekta.hooks.json): --rk- properties that are not tokens, by name without the prefix.
 export function loadHooks() { return JSON.parse(readFileSync(join(root, 'tokens', 'rekta.hooks.json'), 'utf8')).hooks; }
 
+// typography.metrics are Figtree's hhea ascender and descender per em; read them from the shipped face so the tokens cannot drift from it.
+function faceMetrics(buf) {
+  const tables = new Map();
+  for (let i = 0; i < buf.readUInt16BE(4); i++) tables.set(buf.toString('latin1', 12 + 16 * i, 16 + 16 * i), buf.readUInt32BE(20 + 16 * i));
+  const hhea = tables.get('hhea'), head = tables.get('head');
+  if (hhea === undefined || head === undefined) throw new Error('no hhea or head table');
+  const em = buf.readUInt16BE(head + 18);
+  return { ascent: buf.readInt16BE(hhea + 4) / em, descent: -buf.readInt16BE(hhea + 6) / em };
+}
+export function fontMetricsProblems(tokens, file = join(root, 'core', 'fonts', 'figtree-400.ttf'), read = readFileSync) {
+  let got;
+  try { got = faceMetrics(read(file)); } catch (e) { return [`${file} cannot be read as a font (${e.code || e.message})`]; }
+  return Object.entries(got).filter(([k, v]) => Math.abs(tokens.typography.metrics[k].$value - v) > 0.005)
+    .map(([k, v]) => `typography.metrics.${k} is ${tokens.typography.metrics[k].$value}, but the shipped face (core/fonts/figtree-400.ttf, hhea) has ${v}`);
+}
+
 function fontsCss() {
   const ranges = JSON.parse(readFileSync(join(root, 'scripts', 'font-ranges.json'), 'utf8'));
   const rule = (subset) => `@font-face { font-family: Figtree; font-style: normal; font-weight: 300 700; font-display: swap; src: url(fonts/figtree-${subset}-wght.woff2) format('woff2'); unicode-range: ${ranges[subset]}; }`;
@@ -1397,7 +1413,9 @@ export function checkAll() {
   // The checks after check() resolve the themes too.
   if (roles.length) return roles;
   const problems = check(tokens), icons = loadIcons();
-  problems.push(...rolesSelfTest(tokens), ...surfacesSelfTest(readFileSync(join(root, 'src', 'css', 'rekta.css'), 'utf8')));
+  const gone = fontMetricsProblems(tokens, "core/fonts/x.ttf"), cut = fontMetricsProblems(tokens, "x.ttf", () => Buffer.alloc(8));
+  if (gone.length !== 1 || cut.length !== 1) problems.push(`fontMetricsProblems must say a missing or truncated font as one problem, not throw: ${[...gone, ...cut].join(" | ")}`);
+  problems.push(...fontMetricsProblems(tokens), ...rolesSelfTest(tokens), ...surfacesSelfTest(readFileSync(join(root, 'src', 'css', 'rekta.css'), 'utf8')));
   try {
     const texts = sourceTexts();
     for (const known of ['README.md', 'docs/principles.md', 'src/css/rekta.css']) if (texts[known] === undefined) problems.push(`the own-reasons check does not read ${known}: git ls-files lists ${Object.keys(texts).length} files`);
