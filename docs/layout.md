@@ -55,7 +55,8 @@ links) hints at what's further along and jumps to a section.
   bar comes or goes; only the sections after it move on, by the gutter
   (to within a pixel under page zoom). A platform whose bar takes no
   room (an overlay bar) has no gutter and nothing grows. The sizes are
-  what Chromium paints for its native `thin` scrollbar, so web and native are equally thick.
+  what Chromium paints for its native `thin` scrollbar, so web and native
+  are equally thick.
   A platform with a native thin scrollbar uses it and gives it only
   Rekta's colour. On the web every scroller asks for it:
   `scrollbar-width: thin` and `scrollbar-color: var(--rk-text-contrast-low) transparent`

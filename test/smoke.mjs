@@ -279,7 +279,7 @@ const growSetup = () => {
   ok(back.width === flat.width && back.prop === '' && back.next === flat.next, 'a section whose overflow ends is as wide as before', JSON.stringify({ flat, back }));
 
   // Under page zoom the gutter is a fraction of a pixel: still the same columns, and the content never narrower.
-  for (const z of [0.9, 1.1, 1.5]) {
+  for (const z of [0.75, 0.9, 1.1, 1.5]) {
     await n.evaluate((x) => { document.documentElement.style.zoom = x; window.tiles(4); }, z); await settle();
     const zf = await n.evaluate(() => window.state());
     await n.evaluate(() => window.tiles(60)); await settle();
@@ -335,6 +335,7 @@ for (const dir of ['ltr', 'rtl']) {
   await n.evaluate(() => window.tiles(4)); await settle();
   const flat = await n.evaluate(() => window.state());
   await n.evaluate(() => window.tiles(60)); await settle();
+  await n.setViewportSize({ width: 1439, height: 900 }); await settle();   // a resize makes the panorama measure again
   const over = await n.evaluate(() => window.state());
   ok(over.overflow && over.prop === '' && over.width === flat.width && over.columns === flat.columns && over.gutter === 0, `an overlay scrollbar (${dir}): an overflowing section keeps its width and columns and gets no gutter`, JSON.stringify({ flat, over }));
   await n.close();
