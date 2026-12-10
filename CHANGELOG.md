@@ -23,6 +23,36 @@ is ordered by twelve verbs, each with one meaning.
 
 ### Changed (may need a change in an app)
 
+- **On or off, one of many and waiting name one form per need**
+  (forms.md "On or off: three controls" and "One of many: three controls",
+  data.md "Progress", rekta.css, tokens): on or off is a toggle switch
+  (acts at once), a checkbox (waits for "save") or a toggle button (a
+  frequent state in a compact row); the checkmark of a chosen row is the
+  state of that row, no fourth control. One of many is segments (two to
+  five short options), a select (a list you know, more than five options
+  or long labels) or a combobox (a long list or one to search). Waiting
+  is the busy line (in place, or along a region's edge), the dots (a short
+  wait that blocks the screen) and the large busy line (a long wait that
+  holds the whole screen). The pulse is no wait: it says "live". What
+  fell stays for this release, deprecated (the next release removes it):
+  - **The beads** (`rk-dots--beads`, `motion.duration.beads`,
+    `motion.beads.track`, `spacing` and `fade`, the fixed measures `bead`,
+    `beads-rest-step` and `beads-rest-start`): use the large busy line
+    (below). The tokens carry `$deprecated` and are listed under
+    `deprecated` in `rekta.tokens.json`; the stylesheet's rules for them sit
+    in one block, the only place `--check` lets a rule read them.
+  - **The radio drawn by `.rk-switch`** (`<label class="rk-switch"><input
+    type="radio">`, the ring with its dot, fixed measures `radio-dot` and
+    `radio-dot-edge`): use segments, `<div class="rk-segments"
+    role="radiogroup" aria-label="…"><label><input type="radio" name="…"
+    value="…">word</label>…</div>`, or a select for more than five options.
+    `.rk-switch` stays the checkbox's label. `.rk-choices` stays the
+    group of checkboxes.
+  `node scripts/build.mjs --check` reports Rekta's own script and showcase
+  when they use either (`deprecatedUses`), the way it reports a deprecated
+  token that Rekta reads; a product may keep both for this release.
+  rekta-core has no beads and no radios and changes nothing.
+
 - **Opener tiles: one height per grid, and one height for all levels**
   (states.md, motion.md, behaviour.md, rekta.css, rekta.js): a tile is one
   unit high or lower, down to what it shows (padding, icon, name and state
@@ -367,6 +397,21 @@ is ordered by twelve verbs, each with one meaning.
   ink ring.
 
 ### Added
+
+- **The large busy line** (data.md "Progress", motion.md "Wait",
+  `.rk-busy-large` with `.rk-busy-large-word`, token `motion.busy.large-track`
+  = 0.8): the busy line made large, for a long wait that holds the whole
+  screen (starting up, signing in, installing). A line across the middle of
+  the screen, `busy-large-track` of its width, `space-s` (8px) thick, with
+  the word that says what is happening centred `space-l` above it, in the size
+  of a navigation title (`nav`, light). The busy line's segment passes along
+  it with the busy line's movement (`busy-segment`, `busy-from`, `busy-to`,
+  `duration-busy`, linear), always from the left to the right, also in a
+  language that reads from right to left. Under reduced motion it stands at
+  full width in `text-contrast-medium`; under forced colours in `CanvasText`.
+  `<div class="rk-busy-large" role="progressbar" aria-labelledby="w"><span
+  class="rk-busy-large-word" id="w">starting up</span></div>`, in a host that
+  puts the line in the middle. It replaces the beads.
 
 - **Own elements** (own-elements.md, `tokens/rekta.fixed.json`): how a
   product builds an element Rekta does not have, as twelve decisions in

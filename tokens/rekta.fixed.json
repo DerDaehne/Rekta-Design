@@ -142,14 +142,14 @@
     },
     "radio-dot": {
       "px": 4.5,
-      "rule": "A chosen radio's dot, as a radius; its edge softens over the next pixel.",
+      "rule": "Deprecated, for one release: a chosen radio's dot, as a radius; its edge softens over the next pixel.",
       "see": "docs/forms.md#inputs",
       "css": [[".rk-switch input[type='radio']:checked", "background"], [".rk-switch input[type='radio']:is(:disabled, [aria-disabled='true']):checked", "background-image"]]
     },
     "radio-dot-edge": {
       "px": 5.5,
       "derived": "radio-dot + 1",
-      "rule": "Where a chosen radio's dot has faded out.",
+      "rule": "Deprecated, for one release: where a chosen radio's dot has faded out.",
       "see": "docs/forms.md#inputs",
       "css": [[".rk-switch input[type='radio']:checked", "background"], [".rk-switch input[type='radio']:is(:disabled, [aria-disabled='true']):checked", "background-image"]]
     },
@@ -477,20 +477,20 @@
     },
     "bead": {
       "px": 6,
-      "rule": "One of the beads that cross the middle while a long wait holds the screen.",
+      "rule": "Deprecated, for one release: one of the beads that cross the middle while a long wait holds the screen.",
       "see": "docs/data.md#progress",
       "css": [[".rk-dots--beads", "height"], [".rk-dots--beads > i", "width"], [".rk-dots--beads > i", "height"], ["@keyframes rk-beads 100%", "left"]]
     },
     "beads-rest-step": {
       "px": 12,
-      "rule": "Under reduced motion the beads stand still in the middle, this far apart.",
+      "rule": "Deprecated, for one release: under reduced motion the beads stand still in the middle, this far apart.",
       "see": "docs/data.md#progress",
       "css": [[":root:not([data-motion='on']) .rk-dots--beads > i", "left"], [":root[data-motion='off'] .rk-dots--beads > i", "left"]]
     },
     "beads-rest-start": {
       "px": 15,
       "derived": "(2 × beads-rest-step + bead) / 2",
-      "rule": "Under reduced motion the first bead stands this far before the middle.",
+      "rule": "Deprecated, for one release: under reduced motion the first bead stands this far before the middle.",
       "see": "docs/data.md#progress",
       "css": [[":root:not([data-motion='on']) .rk-dots--beads > i", "left"], [":root[data-motion='off'] .rk-dots--beads > i", "left"]]
     },

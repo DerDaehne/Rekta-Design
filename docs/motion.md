@@ -194,7 +194,7 @@ A notification from another program enters from the window's edge too
 
 | Case | Duration · easing | Meaning |
 |---|---|---|
-| **Loading, pending** | a segment (`motion.busy.segment`) passes along a 2px line over `motion.duration.busy` (1200ms), linear, after `timing.busy-delay`; stands still at full width under reduced motion. A wait that blocks the screen shows the dots instead, a long one the beads (`motion.dots`, `motion.beads`; [data.md](data.md#progress) gives every number) | "Working on it." Never a shimmer or a pulse on placeholders: they stand still. |
+| **Loading, pending** | a segment (`motion.busy.segment`) passes along a 2px line over `motion.duration.busy` (1200ms), linear, after `timing.busy-delay`; stands still at full width under reduced motion. A wait that blocks the screen shows the dots instead; a long one that holds the whole screen shows the large busy line, the same movement along `motion.busy.large-track` of the width, `space-s` thick, always from the left to the right, standing at full width in `text-contrast-medium` under reduced motion (`motion.dots`, `motion.busy`; [data.md](data.md#progress) gives every number) | "Working on it." Never a shimmer or a pulse on placeholders: they stand still. |
 
 ## State
 

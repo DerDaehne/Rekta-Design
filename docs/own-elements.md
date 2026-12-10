@@ -160,8 +160,8 @@ measures, and `--check` holds them to each other.
 | `icon-small` | 16 | A smaller icon box, where an icon stands inside a field or beside small words: search, a date field's picker, a crumb, a back row. ([shell](shell.md#icons)) |
 | `check-box-half` | 10 | Half the check box, to centre its tick on the label's line. Derived: icon / 2. ([forms](forms.md#inputs)) |
 | `check-box-press` | 4 | A check box or radio being pressed shows the hover tint this far around it. ([forms](forms.md#inputs)) |
-| `radio-dot` | 4.5 | A chosen radio's dot, as a radius; its edge softens over the next pixel. ([forms](forms.md#inputs)) |
-| `radio-dot-edge` | 5.5 | Where a chosen radio's dot has faded out. Derived: radio-dot + 1. ([forms](forms.md#inputs)) |
+| `radio-dot` | 4.5 | Deprecated, for one release: a chosen radio's dot, as a radius; its edge softens over the next pixel. ([forms](forms.md#inputs)) |
+| `radio-dot-edge` | 5.5 | Deprecated, for one release: where a chosen radio's dot has faded out. Derived: radio-dot + 1. ([forms](forms.md#inputs)) |
 | `chevron` | 6 | A chevron drawn from two lines: a menu item with a second level, a back row, a tree's twisty; set in the twisty's box this far from its corner. ([collections](collections.md#tree)) |
 | `chevron-stroke` | 1.6 | A drawn chevron's line, the icons' stroke. ([shell](shell.md#icons)) |
 | `chevron-nudge` | 2 | A menu's chevron moves this far towards the side it points away from, so its point lines up with the words. ([states](states.md#floating-surfaces)) |
@@ -214,9 +214,9 @@ measures, and `--check` holds them to each other.
 | `dot` | 4 | One of the dots that run while a wait blocks the screen, and their line. ([data](data.md#progress)) |
 | `dots-rest-step` | 10 | Under reduced motion the dots stand still in the middle, this far apart. ([data](data.md#progress)) |
 | `dots-rest-start` | 22 | Under reduced motion the first dot stands this far before the middle. Derived: (4 × dots-rest-step + dot) / 2. ([data](data.md#progress)) |
-| `bead` | 6 | One of the beads that cross the middle while a long wait holds the screen. ([data](data.md#progress)) |
-| `beads-rest-step` | 12 | Under reduced motion the beads stand still in the middle, this far apart. ([data](data.md#progress)) |
-| `beads-rest-start` | 15 | Under reduced motion the first bead stands this far before the middle. Derived: (2 × beads-rest-step + bead) / 2. ([data](data.md#progress)) |
+| `bead` | 6 | Deprecated, for one release: one of the beads that cross the middle while a long wait holds the screen. ([data](data.md#progress)) |
+| `beads-rest-step` | 12 | Deprecated, for one release: under reduced motion the beads stand still in the middle, this far apart. ([data](data.md#progress)) |
+| `beads-rest-start` | 15 | Deprecated, for one release: under reduced motion the first bead stands this far before the middle. Derived: (2 × beads-rest-step + bead) / 2. ([data](data.md#progress)) |
 | `tile-padding` | 12 | A tile's inner room, and its status word's distance from the trailing edge. ([tiles](tiles.md#tile-content-patterns)) |
 | `tile-word-top` | 10 | A tile's status word stands this far from its top. ([tiles](tiles.md#full-colour-status-tiles)) |
 | `appbar-control` | 48 | A control in the app bar is at least this wide and tall. ([navigation](navigation.md#app-bar)) |

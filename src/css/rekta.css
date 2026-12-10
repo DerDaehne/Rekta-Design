@@ -392,7 +392,8 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
   .rk-btn--icon, .rk-rows .rk-btn--icon, .rk-table .rk-btn--icon { min-width: var(--rk-touch-target); min-height: var(--rk-touch-target); }
 }
 .rk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rk-space-s); }
-/* A checkbox or radio with its label; a group of them goes in .rk-choices. */
+/* A checkbox with its label; a group of them goes in .rk-choices. The radio drawn this way (input[type=radio] in it) is
+   deprecated for one release: a group of radios is segments (docs/forms.md), whose radios stand underneath. */
 .rk-switch { display: inline-flex; align-items: center; gap: var(--rk-space-s); min-height: var(--rk-control-height); font-weight: var(--rk-font-weight-semibold); cursor: pointer; }
 /* Drawn by Rekta, as rekta-core draws it, the same in every browser: a 20px square with a 2px frame; checked, ink
    with a ground-coloured mark (on the label, as inputs take no pseudo-elements everywhere). A radio is a ring, and
@@ -779,9 +780,10 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   90% { opacity: 1; }
   100% { left: calc(var(--rk-dots-to) * 100%); opacity: 0; }
 }
-/* The beads, for a long wait that holds the whole screen (starting up, signing in): three 6px squares cross the middle
-   beads-track of the width, one after another, beads-spacing of the run apart, each on one even curve, fading in and
-   out at the ends (motion.beads). Calmer than the dots: nothing bunches up or speeds off. */
+/* deprecated: the beads, for one release. A long wait that holds the whole screen is the large busy line (below); the
+   beads and their tokens go with the next release. build.mjs --check lets only this block read the deprecated tokens. */
+/* The beads: three 6px squares cross the middle beads-track of the width, one after another, beads-spacing of the run
+   apart, each on one even curve, fading in and out at the ends (motion.beads). */
 .rk-dots--beads { height: 6px; }
 .rk-dots--beads > i {
   left: calc((1 - var(--rk-beads-track)) * 50%); width: 6px; height: 6px;
@@ -792,6 +794,23 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   12% { opacity: 1; }
   88% { opacity: 1; }
   100% { left: calc((1 + var(--rk-beads-track)) * 50% - 6px); opacity: 0; }
+}
+/* end deprecated */
+
+/* The large busy line, for a long wait that holds the whole screen (starting up, signing in, installing): the busy
+   line's own movement (motion.busy) along a line busy-large-track of the width, space-s thick, centred in its host
+   (the host puts it in the middle of the screen), with its word space-l above it. It runs from the left to the right in
+   every language: a background's position is physical and does not mirror. Under reduced motion it stands at full
+   width in text-contrast-medium. */
+.rk-busy-large { position: relative; display: block; width: 100%; height: var(--rk-space-s); color: var(--rk-text-primary); }
+.rk-busy-large::before {
+  content: ''; position: absolute; inset-block: 0; inset-inline: calc((1 - var(--rk-busy-large-track)) * 50%);
+  background: linear-gradient(currentColor, currentColor) no-repeat var(--_rk-busy-from) 0 / var(--_rk-busy-size) 100%;
+  animation: rk-busy var(--rk-duration-busy) linear infinite;
+}
+.rk-busy-large-word {
+  position: absolute; inset-inline: 0; bottom: calc(100% + var(--rk-space-l)); text-align: center; text-wrap: balance;
+  font-size: var(--rk-font-size-nav); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-nav);
 }
 
 /* Shell ---------------------------------------------------------------------------------------------------------- */
@@ -911,6 +930,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-appbar[data-rk-state='paused'] .rk-pulse { background: var(--rk-status-warning-full); animation: none; }
 .rk-appbar[data-rk-state='halted'] .rk-pulse { background: var(--rk-status-error-full); animation: none; }
 .rk-ab-k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 @keyframes rk-pulse { 50% { opacity: 0.25; } }
 
 /* Data states --------------------------------------------------------------------------------------------------- */
@@ -1441,7 +1461,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-btn:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: GrayText; }
   .rk-btn[data-status='error']:is(:disabled, [aria-disabled='true']:not([data-rk-pending]))::before { background: GrayText; }
   .rk-progress { forced-color-adjust: none; color: CanvasText; border: 1px solid CanvasText; }
-  .rk-region[aria-busy='true']::before, .rk-btn[data-rk-pending]::after, .rk-empty[data-status='error'] > :first-child::before { forced-color-adjust: none; background: CanvasText; }
+  .rk-region[aria-busy='true']::before, .rk-btn[data-rk-pending]::after, .rk-busy-large::before, .rk-empty[data-status='error'] > :first-child::before { forced-color-adjust: none; background: CanvasText; }
   .rk-ghost { forced-color-adjust: none; background: GrayText; }
   .rk-float { border-color: CanvasText; }
   .rk-errors > p::before { forced-color-adjust: none; background: CanvasText; }
@@ -1620,6 +1640,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   :root:not([data-motion='on']) .rk-dots > i { animation: none; opacity: 1; left: calc(50% - 22px + var(--_rk-n, 0) * 10px); }
   :root:not([data-motion='on']) .rk-dots--beads > i { left: calc(50% - 15px + var(--_rk-n, 0) * 12px); }
   :root:not([data-motion='on']) .rk-progress:indeterminate { animation: none; background-size: 100% 100%; }
+  :root:not([data-motion='on']) .rk-busy-large::before { animation: none; background-size: 100% 100%; background-color: var(--rk-text-contrast-medium); background-image: none; }
 }
 :root[data-motion='off'] :is(.rk-panorama, .rk-pivot) { scroll-behavior: auto; }
 :root[data-motion='off'] .rk-pulse { animation: none; }
@@ -1629,6 +1650,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 :root[data-motion='off'] .rk-dots > i { animation: none; opacity: 1; left: calc(50% - 22px + var(--_rk-n, 0) * 10px); }
 :root[data-motion='off'] .rk-dots--beads > i { left: calc(50% - 15px + var(--_rk-n, 0) * 12px); }
 :root[data-motion='off'] .rk-progress:indeterminate { animation: none; background-size: 100% 100%; }
+:root[data-motion='off'] .rk-busy-large::before { animation: none; background-size: 100% 100%; background-color: var(--rk-text-contrast-medium); background-image: none; }
 
 /* More contrast (docs/colour.md): rekta.tokens.css switches to the contrast colours, every text pair at 7:1; these are
    the parts that are not colours. A status tile keeps its word and gains a 2px frame in its full colour, so the status

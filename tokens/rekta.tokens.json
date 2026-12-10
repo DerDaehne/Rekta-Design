@@ -1224,7 +1224,8 @@
       "beads": {
         "$type": "duration",
         "$value": "3000ms",
-        "$description": "One run of the beads, the calm form of the dots for a long full-screen wait: three dots cross the middle of the track on ease-in-out, one after another (motion.beads). Under reduced motion they stand still."
+        "$deprecated": "The beads left Rekta: a long wait that holds the whole screen is the large busy line (docs/data.md#progress). Read motion.duration.busy for a busy line.",
+        "$description": "Deprecated, for one release: One run of the beads, the calm form of the dots for a long full-screen wait: three dots cross the middle of the track on ease-in-out, one after another (motion.beads). Under reduced motion they stand still."
       }
     },
     "easing": {
@@ -1520,6 +1521,11 @@
         "$type": "number",
         "$value": 1.05,
         "$description": "Where the segment's leading edge ends, past the track's end."
+      },
+      "large-track": {
+        "$type": "number",
+        "$value": 0.8,
+        "$description": "The share of the width the large busy line spans, centred: the line of a wait that holds the whole screen (docs/data.md#progress). The segment passes along it as along every busy line (segment, from, to)."
       }
     },
     "dots": {
@@ -1591,21 +1597,24 @@
       }
     },
     "beads": {
-      "$description": "The beads: three 6px dots that cross the middle of the track one after another, on ease-in-out over duration-beads. Shares of the track's width or of the run.",
+      "$description": "Deprecated, for one release: The beads: three 6px dots that cross the middle of the track one after another, on ease-in-out over duration-beads. Shares of the track's width or of the run.",
       "track": {
         "$type": "number",
         "$value": 0.8,
-        "$description": "The share of the width the beads cross, centred."
+        "$deprecated": "The beads left Rekta: a long wait that holds the whole screen is the large busy line (docs/data.md#progress). Read motion.busy.large-track for the large busy line.",
+        "$description": "Deprecated, for one release: The share of the width the beads cross, centred."
       },
       "spacing": {
         "$type": "number",
         "$value": 0.16,
-        "$description": "Each bead starts this share of duration-beads after the one before."
+        "$deprecated": "The beads left Rekta: a long wait that holds the whole screen is the large busy line (docs/data.md#progress). Nothing replaces it: the large busy line is one segment.",
+        "$description": "Deprecated, for one release: Each bead starts this share of duration-beads after the one before."
       },
       "fade": {
         "$type": "number",
         "$value": 0.12,
-        "$description": "A bead fades in over this first share of its run and out over the same last share."
+        "$deprecated": "The beads left Rekta: a long wait that holds the whole screen is the large busy line (docs/data.md#progress). Nothing replaces it: the large busy line is one segment.",
+        "$description": "Deprecated, for one release: A bead fades in over this first share of its run and out over the same last share."
       }
     }
   },

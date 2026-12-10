@@ -273,7 +273,7 @@ tile fill and never a status. Ink is the default.
 
 The accent is the one loud place: the action and where focus is.
 Checked controls are states, not actions, so they stand in ink: a
-checked checkbox or radio, a toggle switch that is on, a slider's fill,
+checked checkbox, a toggle switch that is on, a slider's fill,
 a chosen segment and a pressed toggle button take `text-primary` with
 `bg` on it (the mark, the words), in every theme and contrast set; a
 pressed, hovered, focused or disabled one keeps its rules. Ink on the

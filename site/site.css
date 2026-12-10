@@ -144,6 +144,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; font-size:
 .meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--rk-space-m) var(--rk-space-l); }
 .signin > * + * { margin-top: var(--rk-space-s); }
 .signin .rk-dots { margin-block: var(--rk-space-m); }
+.busy-stage { display: grid; align-content: center; min-height: 16rem; margin-block: var(--rk-space-m); background: var(--rk-surface); }
 
 /* Icons and the app shell. */
 .icon-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0 var(--rk-space-m); margin: 0; padding: 0; list-style: none; }

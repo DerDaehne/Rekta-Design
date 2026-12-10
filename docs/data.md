@@ -163,24 +163,54 @@ in `duration-moderate`. On the web: `rk-meter` with `role="meter"`,
 | a known amount | the progress bar with a value, the label and the percentage above |
 | an unknown amount, in place | the progress bar without a value: a segment runs along it |
 | a short wait that blocks the screen (the first load, applying a change) | the dots |
-| a long wait that holds the whole screen (starting up, signing in, installing) | the beads |
+| a long wait that holds the whole screen (starting up, signing in, installing) | the large busy line |
+
+Three forms wait, and a need picks one: the line (in place, or along a
+region's edge), the dots, the large busy line. The pulse is not a fourth:
+it is not a wait ([below](#the-pulse-says-live)).
 
 **The dots:** five small squares fly in from the leading edge, bunch
 up slowly through the middle and speed off to the far edge, one after
 another (`motion.duration.dots` per flight). They are for a
 short wait that blocks the screen; everywhere else, the calm line.
 
-**The beads** are the calm form of the dots, for a long wait: three
-squares cross the middle of the track one after another, each on one
-even curve, without bunching up or speeding off. The dots and the beads
-are a progress indicator to assistive technology, named by what is
-happening. On the web: `progress.rk-progress`, with a `value` or
-without; the dots `<div class="rk-dots" role="progressbar" aria-label="…">`
-with five `<i>` inside, the beads
-`<div class="rk-dots rk-dots--beads" role="progressbar" aria-label="…"><i></i><i></i><i></i></div>`.
+**The large busy line** is the busy line made large, for a long wait
+that holds the whole screen: a line across the middle of the screen,
+`busy-large-track` (0.8) of its width, `space-s` (8px) thick, the same
+on every screen, with the word that says what is happening on it, centred,
+`space-l` above the line, in the size and weight of a navigation title (`nav`,
+light). The busy line's segment passes along it, with the busy line's
+movement. It runs from the left to the right in every language,
+including one that reads from right to left: a wait is no text, and
+its direction does not mirror. With several screens each shows its own line
+and word. Under reduced motion the line stands at full width in
+`text-contrast-medium`, with its word above it.
 
-Under reduced motion the dots and the beads stand still in the middle,
-with the words beside them saying what is happening.
+The dots and the large busy line are a progress indicator to assistive
+technology, named by what is happening. On the web: `progress.rk-progress`, with a
+`value` or without; the dots
+`<div class="rk-dots" role="progressbar" aria-label="…">` with five
+`<i>` inside; the large busy line
+
+```html
+<div class="rk-busy-large" role="progressbar" aria-labelledby="w"><span class="rk-busy-large-word" id="w">starting up</span></div>
+```
+
+in a host that puts the line in the middle of the screen (the word is
+placed above it and takes no room). Under reduced motion the dots stand
+still in the middle, with the words beside them saying what is happening.
+
+**The beads** (`rk-dots--beads`, `motion.beads`) are deprecated: they stay for one
+release, and the large busy line takes their place. The CHANGELOG
+says what to change.
+
+### The pulse says live
+
+The square that fades to a quarter and back in the app bar (`rk-pulse`) is no
+wait and no progress. It says **live**: updates are arriving now, and it
+is reserved for genuinely live data ([motion.md](motion.md#draw)).
+Its word is "live", never "waiting"; a thing that waits for something says what
+for, in words, with the `warning` square ([navigation.md](navigation.md)).
 
 The movements, for a native implementation (places are shares of the
 track's width; a dot's or bead's place is its leading edge):
@@ -189,4 +219,5 @@ track's width; a dot's or bead's place is its leading edge):
 |---|---|
 | busy line | A segment `busy-segment` (0.3) of the track's width; its leading edge passes from `busy-from` (−0.35) to `busy-to` (1.05) of the width, linear, every `duration-busy`. Under reduced motion it stands at full width. |
 | dots | Five 4px squares, each `dots-stagger` (0.07) × `duration-dots` after the one before. Over its flight (`duration-dots`) a dot goes from `dots-from` (−0.02) to `dots-middle-start` (0.44) by `dots-middle-start-at` (35%) of its time, on `dots-ease-arrive`; on to `dots-middle-end` (0.56) by `dots-middle-end-at` (62%), linear; and on to `dots-to` (1.02) on `dots-ease-leave`. It fades in on `dots-ease-arrive`, with its flight, until `dots-whole-at` (6%), and out from `dots-fade-at` (90%) on `ease-base`. Under reduced motion they stand in the middle, 10px apart. |
-| beads | Three 6px squares on the middle `beads-track` (0.8) of the width, each `beads-spacing` (0.16) × `duration-beads` after the one before. A bead crosses the track over `duration-beads` (3s) on `ease-in-out`, fading in over the first `beads-fade` (12%) and out over the last. Under reduced motion they stand in the middle, 12px apart. |
+| large busy line | The busy line's movement, along a line `busy-large-track` (0.8) of the width, centred, `space-s` thick: a segment `busy-segment` (0.3) of the track's width whose leading edge passes from `busy-from` (−0.35) to `busy-to` (1.05), linear, every `duration-busy`, always from the left to the right. Under reduced motion it stands at full width in `text-contrast-medium`. |
+| beads (deprecated) | Three 6px squares on the middle `beads-track` (0.8) of the width, each `beads-spacing` (0.16) × `duration-beads` after the one before. A bead crosses the track over `duration-beads` (3s) on `ease-in-out`, fading in over the first `beads-fade` (12%) and out over the last. Under reduced motion they stand in the middle, 12px apart. |
