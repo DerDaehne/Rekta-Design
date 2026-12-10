@@ -1073,9 +1073,10 @@ Moves the app bar's controls that do not fit into the menu of `more` (a
   `layout()` adds no glide of its own: `reflow()` glides the bar's
   controls. A change the bar sees only through its observers (a width
   that changes by itself) glides from the frame that shows it. Insert a
-  new running thing with `presence()` or `reflow()`, which keep it
-  unseen until the bar has made room: a button faded in at once with
-  `enter()` lies over the gliding clock. `layout()` called by hand
+  new running thing inside `reflow()` together with a `layout()` call and
+  keep it unseen until the re-flow has ended, as the showcase does: a
+  button faded in at once with `enter()`, or one `presence()` shows (it
+  does not wait for the unit's glide), lies over the gliding clock. `layout()` called by hand
   outside `reflow()` moves the unit at once. Mirrored in a
   right-to-left bar; DOM order, so tab and reading order, stays logical.
 - **Order of the leading side.** Next to a centred control, `appbar()`

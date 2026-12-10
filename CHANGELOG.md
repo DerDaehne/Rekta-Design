@@ -56,7 +56,8 @@ is ordered by twelve verbs, each with one meaning.
   glide is the bar's own when it notices a change; inside `reflow()`
   `layout()` adds none, as before. A change the bar sees only through its
   observers glides from the frame that shows it; new running things are
-  inserted with `presence()` or `reflow()`, as the showcase does. The state
+  inserted inside `reflow()` with a `layout()` call and shown once it has
+  ended, as the showcase does. The state
   words keep the bar's leading edge and the middle line stands between them
   and the unit; neither goes into "more" (the middle line is cut before the
   unit and goes once something has given way). The running things give way
