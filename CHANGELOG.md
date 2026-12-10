@@ -41,6 +41,35 @@ is ordered by twelve verbs, each with one meaning.
   shared height and top edge on the level that opens (`--_rk-level-h`,
   `--_rk-level-top`), so an app that styles `.rk-levels > *` itself checks
   it. rekta-core has no opener tiles or levels and changes nothing.
+- **Running things and the centred control are one unit in the middle of the
+  bar** (navigation.md "Running things in the bar" and "The middle of the
+  bar", behaviour.md `appbar()`, `rekta.css`, `rekta.js`): in a bar with a
+  control in the middle (a clock), the running things stand against its
+  leading edge and the group and the clock together are centred, not the
+  clock alone. The first running thing moves the clock half the group's
+  width (and its gap) towards the trailing side, the last one leaving moves
+  it back, mirrored in a right-to-left bar. Every change of the group's
+  width glides with the motion of a re-flow (`motion.duration.moderate` ·
+  `motion.easing.base`, a Web Animation on `translate` with the id
+  `rk-unit`), at once under reduced motion, and never from where the clock
+  was going: a change while a glide runs starts where the clock is seen. The
+  glide is the bar's own when it notices a change; inside `reflow()`
+  `layout()` adds none, as before. A change the bar sees only through its
+  observers glides from the frame that shows it; new running things are
+  inserted inside `reflow()` with a `layout()` call and shown once it has
+  ended, as the showcase does. The state
+  words keep the bar's leading edge and the middle line stands between them
+  and the unit; neither goes into "more" (the middle line is cut before the
+  unit and goes once something has given way). The running things give way
+  before the leading side's commands, and when the unit leaves the trailing
+  side less room than "more"; each side has half the bar less half the
+  unit. A clock marked `data-rk-give="aside"` moves the unit. Before, only a bar marked `data-rk-runs="recent"` grouped the
+  running things against the clock (the group is now the form of every bar
+  with a centred control; the attribute still says the page shows at most
+  three), and the clock alone stood in the middle. Tab and reading order
+  are the markup's, as before. A page that measured the clock's place
+  against the bar's centre reads the unit's now. rekta-core has no app bar
+  yet, so it has no such unit.
 - **One size for the checkmark** (collections.md, rekta.css): a selection's
   checkmark (check column, selectable list, virtual list) is 10 px long
   like a combobox option's, was 11 px. The fixed measure `tick-width`

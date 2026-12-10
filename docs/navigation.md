@@ -335,7 +335,30 @@ and before the product's commands.
   markup wrote, also what a framework renders later), so a product
   cannot set it wrong and nothing lies over the clock. The order is
   logical, so it follows the writing direction: the first part stands
-  at the leading edge. Parts already in order are not touched.
+  at the leading edge, and Tab and assistive technology read it in
+  that order. Parts already in order are not touched.
+- **With the clock, they are one unit** (a bar with a control in the
+  middle, the clock): the running things stand against the clock's
+  leading edge, `space-xs` apart, and the group and the clock are read
+  as one unit, which stands in the middle of the bar, not the clock
+  alone. With no running thing the clock stands alone in the middle. The
+  first running thing moves the clock half the group's width (with its
+  gap to the clock) towards the trailing side, so the unit's centre
+  stays the bar's centre; the last one leaving moves it back. Every
+  change of the group's width, an arrival, a departure or one going
+  into "more", moves the unit as the boxes around a resized box move
+  ("Resize and re-flow", [motion.md](motion.md#glide)):
+  `motion.duration.moderate` · `motion.easing.base`, never a jump, and
+  at once under reduced motion. The running things and the clock move
+  alike, so the gap between them stays. The state words keep the bar's
+  leading edge and the middle line stands between them and the unit;
+  both stand before the unit, and neither goes into "more" (the state
+  words are never cut, the middle line is cut before the unit's leading
+  edge and goes once something has given way). When the bar is narrow
+  the running things give way first ("more"); the unit stays in the
+  middle for as long as it and both sides fit. In a language that reads
+  towards the leading edge the unit mirrors: the clock moves towards the
+  left.
 - **Waiting for the person.** When its window asks for attention, a
   running thing carries a tag after its name, the `warning` square and
   "waiting"; when its program does not answer, "not answering". The tag
@@ -379,7 +402,8 @@ bar" holds.
   middle (a clock), the few stand as one group against its leading
   edge, `space-xs` apart, and the state words keep the bar's leading
   edge: what is running and what time it is are read in one glance, and
-  the group moves with the clock. The [middle line](#the-middle-of-the-bar),
+  the group and the clock are one unit in the middle of the bar
+  ([above](#running-things-in-the-bar)). The [middle line](#the-middle-of-the-bar),
   if any, stands between the state words and the group, so the order
   on the leading side is state words, middle line, group, clock.
   Without a control in the middle they stand after the live state, as
@@ -431,7 +455,11 @@ controls.
   Next to a control in the middle the bar puts them there itself,
   whatever order the markup writes them ([running
   things](#running-things-in-the-bar)); without a control in the middle
-  there is no leading side to order.
+  there is no leading side to order. With running things the middle line
+  stands before their unit with the clock, not before the clock alone:
+  it cuts its text before the unit's leading edge, so it has the less
+  room the more things run, and it gives way first when that is too
+  little.
 - **Several parts** (a state and its key hint, a count and a word) are
   elements side by side: the middle lays them out in a row, `space-s`
   apart on one baseline, and cuts the last one.
@@ -475,8 +503,10 @@ Its floating surface is centred on it ([states.md](states.md#floating-surfaces))
 - **Two sides.** The bar then has a leading side (back, the live state,
   the middle line and the controls before the centred one) and a
   trailing side (the controls after it, "more" last). Each side has half
-  the bar less half the centred control; the centred control stands at
-  the bar's centre and never moves into "more".
+  the bar less half the centred control, and less half the running
+  things' group when there is one ([running
+  things](#running-things-in-the-bar)); the centred control, with that
+  group, stands in the middle of the bar and never moves into "more".
 - **It may step aside for running things.** A bar whose running things
   need more than the leading side's half may let the centred control
   give way, marked `data-rk-give="aside"`: before a running thing moves
@@ -490,7 +520,9 @@ Its floating surface is centred on it ([states.md](states.md#floating-surfaces))
 - **Each side gives its own way.** A side that does not fit gives its
   own controls away, the least important first: moving a control of the
   other side would not help. "more" ends the trailing side whichever
-  side gave the controls.
+  side gave the controls. The running things are the exception: when the
+  unit leaves the trailing side less room than "more" needs, they give
+  way for it.
 - **The middle line** cuts before the centred control, pinned or not (a
   pinned one keeps up to half the bar, but always ends before it; a
   centred control that may step aside steps aside for it too, so a

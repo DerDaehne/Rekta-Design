@@ -2822,30 +2822,42 @@ const run = await sp.evaluate(async () => {
 ok(run.front && run.back && run.end === 0, 'running things: the one in front in the primary colour, the others stepped back; with no live state the commands still stand at the end', JSON.stringify(run));
 ok(run.moved === '1011' || run.moved === '1010' || run.moved === '0010', 'a full bar moves running things into "more" first, the latest started first, the one in front last', JSON.stringify(run));
 // A few running things by last use next to a clock: one group against the clock's leading edge, the state words at the
-// bar's edge, the clock centred. Narrower, the one used longest ago goes into "more"; a clock that may step aside
-// moves towards the trailing side instead, overlapping nothing, and comes back to the centre when there is room.
+// bar's edge, the group and the clock one unit in the middle. A trailing side that does not fit gives its own command
+// away and the unit stays whole in the middle; one that leaves less room than "more" makes the one used longest ago
+// go first, and the middle line is gone with it; a clock that may step aside moves the unit towards the trailing side
+// instead, overlapping nothing, and comes back to the centre when there is room.
 const recent = await sp.evaluate(async () => {
   const wait = (t) => new Promise((res) => setTimeout(res, t));
   const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
   const ab = (id, word, more = '') => `<button class="rk-ab${more}" id="${id}" type="button">${icon}<span>${word}</span></button>`;
   const el = document.createElement('div'); el.className = 'rk-appbar'; el.dataset.rkRuns = 'recent'; el.style.cssText = 'width:1000px;left:0;right:auto;bottom:200px';
-  el.innerHTML = '<span class="rk-ab-status" id="r-st"><span>offline</span></span>' + ab('r-1', 'terminal', ' rk-ab-run') + ab('r-2', 'notes', ' rk-ab-run') + ab('r-3', 'files', ' rk-ab-run')
+  el.innerHTML = '<span class="rk-ab-status" id="r-st"><span>offline</span></span><span class="rk-ab-mid" id="r-mid"><span>go to</span></span>' + ab('r-1', 'terminal', ' rk-ab-run') + ab('r-2', 'notes', ' rk-ab-run') + ab('r-3', 'files', ' rk-ab-run')
     + '<button class="rk-ab" id="r-clock" type="button" data-rk-align="center"><span>12:45</span></button>' + ab('r-cmd', 'notifications') + ab('r-more', 'more', ' rk-ab-more');
   el.querySelector('#r-1').setAttribute('aria-current', 'true'); el.querySelector('#r-more').hidden = true;
   document.querySelector('.rk').append(el);
   const a = Rekta.appbar(el); await wait(100);
-  const q = (s) => el.querySelector(s).getBoundingClientRect(), gap = parseFloat(getComputedStyle(el).columnGap);
+  const q = (s) => el.querySelector(s).getBoundingClientRect(), gap = parseFloat(getComputedStyle(el).columnGap), pad = parseFloat(getComputedStyle(el).paddingLeft);
   const shape = () => {
-    const b = el.getBoundingClientRect(), c = q('#r-clock'), last = [...el.querySelectorAll('.rk-ab-run')].filter((x) => x.getClientRects().length).pop().getBoundingClientRect();
-    return { off: Math.round(c.left + c.width / 2 - (b.left + b.width / 2)), flush: Math.round(c.left - last.right - gap), clear: Math.round(q('#r-cmd').left - c.right),
-      edge: Math.round(q('#r-st').left - b.left - parseFloat(getComputedStyle(el).paddingLeft)),
+    const b = el.getBoundingClientRect(), c = q('#r-clock'), shown = [...el.querySelectorAll('.rk-ab-run')].filter((x) => x.getClientRects().length);
+    const first = shown[0].getBoundingClientRect(), last = shown[shown.length - 1].getBoundingClientRect();
+    return { off: Math.round((first.left + c.right) / 2 - (b.left + b.width / 2)), flush: Math.round(c.left - last.right - gap), clear: Math.round(q('#r-cmd').left - c.right),
+      edge: Math.round(q('#r-st').left - b.left - pad), mid: el.querySelector('#r-mid').getClientRects().length > 0, cmd: el.querySelector('#r-cmd').hasAttribute('data-rk-overflow'),
       moved: ['#r-1', '#r-2', '#r-3'].map((s) => (el.querySelector(s).hasAttribute('data-rk-overflow') ? 1 : 0)).join('') };
   };
   const r = { wide: shape() };
-  // Just too narrow for the leading side's half; the trailing side leaves room.
-  const half = q('#r-st').width + q('#r-1').width + q('#r-2').width + q('#r-3').width + 4 * gap;
-  el.style.width = `${Math.round(2 * half + q('#r-clock').width + 2 * parseFloat(getComputedStyle(el).paddingLeft) - 20)}px`; a.layout(); await wait(50);
+  const unitWidth = q('#r-3').right - q('#r-1').left + gap + q('#r-clock').width, trailWidth = q('#r-cmd').width;
+  // The trailing command no longer fits beside the unit: it goes into "more", the running things stay.
+  el.style.width = `${Math.round(unitWidth + 2 * (trailWidth + gap) + 2 * pad - 20)}px`; a.layout(); await wait(50);
+  r.command = shape();
+  // Not even "more" fits beside the unit: the one used longest ago goes first.
+  el.querySelector('#r-more').hidden = false; const moreWidth = q('#r-more').width; el.querySelector('#r-more').hidden = true;
+  el.style.width = `${Math.round(unitWidth + 2 * (moreWidth + gap) + 2 * pad - 20)}px`; a.layout(); await wait(50);
   r.narrow = shape();
+  // The state words are long: the leading side needs more than its half, and the trailing side leaves room.
+  el.style.width = '1000px'; el.querySelector('#r-st').textContent = 'offline, 3 conflicts wait for you to decide'; a.layout(); await wait(50);
+  const stWidth = q('#r-st').width;
+  el.style.width = `${Math.round(stWidth + gap + unitWidth + gap + trailWidth + gap + moreWidth + 2 * pad + 20)}px`; a.layout(); await wait(50);
+  r.cut = shape();
   el.querySelector('#r-clock').dataset.rkGive = 'aside'; a.layout(); await wait(50);
   r.aside = shape();
   el.style.width = '1000px'; a.layout(); await wait(50);
@@ -2853,19 +2865,134 @@ const recent = await sp.evaluate(async () => {
   a.destroy(); el.remove();
   return r;
 });
-ok(Math.abs(recent.wide.off) <= 1 && Math.abs(recent.wide.flush) <= 1 && recent.wide.edge === 0 && recent.wide.moved === '000', 'a few running things by last use stand against the centred clock\'s leading edge, the state words at the bar\'s edge', JSON.stringify(recent.wide));
-ok(recent.narrow.moved === '001' && Math.abs(recent.narrow.off) <= 1, 'too narrow: the one used longest ago goes into "more" first, the clock stays in the middle', JSON.stringify(recent.narrow));
-ok(recent.aside.moved === '000' && recent.aside.off > 1 && Math.abs(recent.aside.flush) <= 1 && recent.aside.clear >= 0, 'a clock marked data-rk-give="aside" steps towards the trailing side instead, overlapping nothing', JSON.stringify(recent.aside));
-ok(Math.abs(recent.back.off) <= 1 && recent.back.moved === '000', 'with room again it is back in the middle', JSON.stringify(recent.back));
-// The same bar with a clock that may step aside, one short command after it, both writing directions, without a middle
+ok(Math.abs(recent.wide.off) <= 1 && Math.abs(recent.wide.flush) <= 1 && recent.wide.edge === 0 && recent.wide.moved === '000' && recent.wide.mid, 'a few running things by last use stand against the centred clock\'s leading edge, the state words at the bar\'s edge, the unit in the middle', JSON.stringify(recent.wide));
+ok(recent.command.cmd && recent.command.moved === '000' && Math.abs(recent.command.off) <= 1, 'a trailing command that no longer fits beside the unit goes into "more"; the running things stay and the unit stays in the middle', JSON.stringify(recent.command));
+ok(/^0[01]1$/.test(recent.narrow.moved) && Math.abs(recent.narrow.off) <= 1 && !recent.narrow.mid, 'no room for "more" beside the unit: the one used longest ago goes first, the one in front last, the middle line goes with them, the unit stays in the middle', JSON.stringify(recent.narrow));
+ok(recent.cut.moved !== '000' && Math.abs(recent.cut.off) <= 1, 'a leading side that needs more than its half gives a running thing away before the unit leaves the middle', JSON.stringify(recent.cut));
+ok(recent.aside.moved === '000' && recent.aside.off > 1 && Math.abs(recent.aside.flush) <= 1 && recent.aside.clear >= 0, 'a clock marked data-rk-give="aside" moves the unit towards the trailing side instead, overlapping nothing', JSON.stringify(recent.aside));
+ok(Math.abs(recent.back.off) <= 1 && recent.back.moved === '000', 'with room again the unit is back in the middle', JSON.stringify(recent.back));
+// The running things and the clock are one unit, and the unit stands in the middle of the bar: the clock alone with
+// none, the unit's centre (±1 px) with one, two and three, in both writing directions; the clock glides with the
+// running things' own motion when the first arrives and when the last leaves, from where it stood and never with a
+// jump (the animation is read at its start and stepped through); under reduced motion it moves at once; and the bar
+// does not lay itself out again while it is idle.
+const unitScenario = (page, dir) => page.evaluate(async (dir) => {
+  const wait = (t) => new Promise((res) => setTimeout(res, t));
+  const frames = (n) => new Promise((res) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : res()); f(); });
+  const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
+  const ab = (id, word, more = '') => `<button class="rk-ab${more}" id="${id}" type="button">${icon}<span>${word}</span></button>`;
+  const el = document.createElement('div'); el.className = 'rk-appbar'; el.dir = dir; el.style.cssText = 'width:1000px;left:0;right:auto;bottom:200px';
+  el.innerHTML = '<span class="rk-ab-status" id="u-st"><span>offline</span></span>'
+    + '<button class="rk-ab" id="u-clock" type="button" data-rk-align="center"><span>12:45</span></button>' + ab('u-cmd', 'notifications') + ab('u-more', 'more', ' rk-ab-more');
+  el.querySelector('#u-more').hidden = true;
+  document.querySelector('.rk').append(el);
+  const a = Rekta.appbar(el), clock = el.querySelector('#u-clock'), toEnd = dir === 'rtl' ? -1 : 1, gap = parseFloat(getComputedStyle(el).columnGap);
+  let layouts = 0;
+  const count = new MutationObserver((l) => { layouts += l.length; }); count.observe(el.querySelector('#u-more'), { attributes: true, attributeFilter: ['hidden'] });
+  const gliding = () => el.getAnimations({ subtree: true }).filter((x) => x.id === 'rk-unit');
+  const settled = async () => { for (let i = 0; i < 100 && gliding().length; i++) await frames(1); await frames(2); };
+  const runs = () => [...el.querySelectorAll('.rk-ab-run')];
+  const offCentre = () => {
+    const box = [...runs(), clock].map((k) => k.getBoundingClientRect()), b = el.getBoundingClientRect();
+    return (Math.min(...box.map((r) => r.left)) + Math.max(...box.map((r) => r.right))) / 2 - (b.left + b.width / 2);
+  };
+  const clockAt = () => clock.getBoundingClientRect().left;
+  const add = (n) => clock.insertAdjacentHTML('beforebegin', ab(`u-${n}`, `Run ${n}`, ' rk-ab-run'));
+  // Adds or removes a part and steps through the glide it starts: where it starts, where it ends, every step between.
+  const glide = async (change, old = null) => {
+    const before = clockAt();
+    change();
+    let anim = null;
+    for (let i = 0; i < 8 && !anim; i++) { await frames(1); anim = gliding().find((x) => x.effect.target === clock && x !== old); }
+    if (!anim) return { before, after: clockAt(), none: true };
+    const t = anim.effect.getTiming(), at = anim.effect.getComputedTiming().progress, state = anim.playState;
+    anim.pause();
+    const path = [];
+    for (let i = 0; i <= 20; i++) { anim.currentTime = (t.duration * i) / 20; path.push(clockAt()); }
+    anim.finish(); await settled();
+    return { before, after: clockAt(), path, duration: t.duration, easing: t.easing, progressWhenRead: at, state };
+  };
+  const norm = (v) => { const p = document.createElement('i'); p.style.transitionTimingFunction = v; return p.style.transitionTimingFunction; };
+  const root = getComputedStyle(document.documentElement);
+  const r = { gap, order: [], centred: [], towards: [], flush: [], expectDuration: parseFloat(root.getPropertyValue('--rk-duration-moderate')), expectEasing: norm(root.getPropertyValue('--rk-ease-base').trim()) };
+  await settled();
+  r.centred.push(Math.round(offCentre() * 10) / 10);
+  const centreOfClock = () => { const c = clock.getBoundingClientRect(), b = el.getBoundingClientRect(); return (c.left + c.width / 2 - (b.left + b.width / 2)) * toEnd; };
+  r.towards.push(Math.round(centreOfClock()));
+  const widths = [];
+  for (let n = 1; n <= 3; n++) {
+    const g = await glide(() => add(n));
+    if (n === 1) r.first = g;
+    r.centred.push(Math.round(offCentre() * 10) / 10);
+    r.towards.push(Math.round(centreOfClock()));
+    widths.push(Math.round(el.querySelector(`#u-${n}`).getBoundingClientRect().width));
+    const last = el.querySelector(`#u-${n}`).getBoundingClientRect(), c = clock.getBoundingClientRect();
+    r.flush.push(Math.round(Math.abs(dir === 'rtl' ? last.left - c.right : c.left - last.right) - gap));
+  }
+  r.order = [...el.querySelectorAll('button, .rk-ab-status')].map((k) => k.id).join();
+  r.widths = widths;
+  // Another arrival while the glide runs starts where the clock is seen, not where it was going.
+  el.querySelector('#u-3').remove(); await settled(); el.querySelector('#u-2').remove(); await settled();
+  clock.insertAdjacentHTML('beforebegin', ab('u-2', 'Run 2', ' rk-ab-run')); await frames(2);
+  const first = gliding().find((x) => x.effect.target === clock);
+  if (first) { first.pause(); first.currentTime = 140; }
+  r.interrupted = await glide(() => add(3), first);
+  await settled();
+  // Leaving: the last one goes, the next to last, down to the clock alone.
+  for (let n = 3; n >= 1; n--) {
+    const g = await glide(() => el.querySelector(`#u-${n}`).remove());
+    if (n === 1) r.last = g;
+    r.centred.push(Math.round(offCentre() * 10) / 10);
+  }
+  r.alone = Math.round(centreOfClock());
+  // The bar's own width changes: the unit follows the middle at once, as a window being resized does.
+  add(1); await settled(); el.style.width = '800px'; await frames(3);
+  r.resizeGlides = gliding().length; r.resizedOff = Math.round(offCentre() * 10) / 10;
+  el.style.width = '1000px'; await frames(3); el.querySelector('#u-1').remove(); await settled();
+  // Idle: nothing lays out again by itself.
+  await settled(); layouts = 0; await wait(600); r.idleLayouts = layouts;
+  a.layout(); await frames(2); r.countsLayouts = layouts > 0;
+  count.disconnect(); a.destroy(); el.remove();
+  return r;
+}, dir);
+const unitSteps = (g) => g.path.slice(1).map((x, i) => x - g.path[i]);
+const unitGlides = (g, sign, what) => {
+  if (g.none) { ok(false, `${what}: the clock glides`, JSON.stringify(g)); return; }
+  const moved = Math.abs(g.after - g.before), steps = unitSteps(g);
+  ok(Math.abs(g.path[0] - g.before) <= 1.5 && Math.abs(g.path[20] - g.after) <= 1.5 && moved > 20, `${what}: it starts where the clock stood and ends where the unit stands`, JSON.stringify(g));
+  ok(steps.every((s) => s * sign >= -0.5) && Math.max(...steps.map(Math.abs)) <= 0.3 * moved, `${what}: no jump, no step back and no frame carrying more than a third of the way`, JSON.stringify(steps.map(Math.round)));
+};
+for (const dir of ['ltr', 'rtl']) {
+  const sign = dir === 'rtl' ? -1 : 1, u = await unitScenario(sp, dir);
+  ok(Math.abs(u.centred[0]) <= 1 && Math.abs(u.towards[0]) <= 1, `a bar with no running thing: the clock stands alone in the middle (${dir})`, JSON.stringify(u));
+  ok(u.centred.slice(0, 4).every((x) => Math.abs(x) <= 1), `with one, two and three running things the unit of group and clock is in the middle of the bar, ±1 px (${dir})`, JSON.stringify(u.centred));
+  ok(u.towards.slice(1, 4).every((x, i) => Math.abs(x - (u.widths.slice(0, i + 1).reduce((s, w) => s + w, 0) + (i + 1) * u.gap) / 2) <= 1.5) && u.flush.every((x) => Math.abs(x) <= 1),
+    `the clock moves half the group's width and its gap towards the trailing side, and the group stays against it (${dir})`, JSON.stringify({ towards: u.towards, widths: u.widths, flush: u.flush }));
+  ok(u.order === 'u-st,u-1,u-2,u-3,u-clock,u-cmd,u-more', `tab and reading order stay the order of the markup: state words, running things, clock, command (${dir})`, u.order);
+  unitGlides(u.first, sign, `the first running thing arrives (${dir}): the clock glides`);
+  ok(Math.abs(u.first.duration - u.expectDuration) < 0.5 && u.first.easing === u.expectEasing && u.first.progressWhenRead < 0.5 && u.first.state === 'running',
+    `the clock's glide has the duration and curve of the running things' re-flow, read from the running animation at its start (${dir})`, JSON.stringify({ d: u.first.duration, e: u.first.easing, want: [u.expectDuration, u.expectEasing], p: u.first.progressWhenRead }));
+  unitGlides(u.interrupted, sign, `another arrival while it glides (${dir}): the clock goes on from where it is seen`);
+  unitGlides(u.last, -sign, `the last running thing leaves (${dir}): the clock glides back to the middle`);
+  ok(Math.abs(u.last.duration - u.expectDuration) < 0.5 && u.last.easing === u.expectEasing && Math.abs(u.alone) <= 1, `the way back has the same duration and curve and ends in the middle (${dir})`, JSON.stringify({ d: u.last.duration, e: u.last.easing, alone: u.alone }));
+  ok(u.resizeGlides === 0 && Math.abs(u.resizedOff) <= 1, `a change of the bar's own width moves the unit with the middle at once, no glide (${dir})`, JSON.stringify({ glides: u.resizeGlides, off: u.resizedOff }));
+  ok(u.idleLayouts === 0 && u.countsLayouts, `an idle bar lays itself out no more, and a layout() is counted (${dir})`, JSON.stringify({ idle: u.idleLayouts, counts: u.countsLayouts }));
+}
+{
+  const reduced = await open({ reducedMotion: 'reduce' });
+  const u = await unitScenario(reduced, 'ltr');
+  ok(u.first.none && Math.abs(u.first.after - u.first.before) > 20 && u.last.none && u.centred.slice(0, 4).every((x) => Math.abs(x) <= 1), 'reduced motion: the clock moves to the unit\'s place at once, no glide, the unit in the middle', JSON.stringify({ first: u.first, last: u.last }));
+  await reduced.close();
+}
+// The same bar with a clock that may step aside (the unit of group and clock leaves the middle), one short command after it, both writing directions, without a middle
 // line, with one and with a pinned one (before the group), from wide to narrow: nothing leaves the bar or overlaps.
 const aside = await sp.evaluate(() => {
   const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
   const ab = (id, word, more = '') => `<button class="rk-ab${more}" id="${id}" type="button">${icon}<span>${word}</span></button>`;
   const res = {};
-  for (const dir of ['ltr', 'rtl']) for (const mid of ['none', 'plain', 'pinned']) {
+  for (const dir of ['ltr', 'rtl']) for (const mid of ['none', 'plain', 'pinned']) for (const word of ['short', 'long']) {
     const el = document.createElement('div'); el.className = 'rk-appbar'; el.dataset.rkRuns = 'recent'; el.dir = dir; el.style.cssText = 'width:1200px;left:0;right:auto;bottom:200px';
-    el.innerHTML = '<span class="rk-ab-status" id="s-st"><span>offline</span></span>'
+    el.innerHTML = '<span class="rk-ab-status" id="s-st"><span>' + (word === 'long' ? 'offline, 3 conflicts wait for you' : 'offline') + '</span></span>'
       + (mid === 'none' ? '' : `<span class="rk-ab-mid" id="s-mid"${mid === 'pinned' ? ' data-rk-priority="pinned"' : ''}><span>go to</span><kbd class="rk-key">g</kbd><span>then a place</span></span>`)
       + ab('s-1', 'Terminal', ' rk-ab-run') + ab('s-2', 'Notes', ' rk-ab-run') + ab('s-3', 'Files', ' rk-ab-run')
       + '<button class="rk-ab" id="s-clock" type="button" data-rk-align="center" data-rk-give="aside"><span>12:45</span></button>' + ab('s-cmd', 'bell') + ab('s-more', 'more', ' rk-ab-more');
@@ -2873,7 +3000,7 @@ const aside = await sp.evaluate(() => {
     document.querySelector('.rk').append(el);
     const a = Rekta.appbar(el), gap = parseFloat(getComputedStyle(el).columnGap), toEnd = dir === 'rtl' ? -1 : 1;
     const r = { overlaps: [], cut: [], loose: [], asideAt: 0, wrongWay: 0, midBeforeGroup: true };
-    for (let w = 1200; w >= 300; w -= 5) {
+    for (let w = 1200; w >= (word === 'long' ? 500 : 300); w -= 5) {
       el.style.width = `${w}px`; a.layout();
       const cs = getComputedStyle(el), b = el.getBoundingClientRect(), lo = b.left + parseFloat(cs.paddingLeft) - 0.5, hi = b.right - parseFloat(cs.paddingRight) + 0.5;
       const kids = [...el.children].filter((k) => !k.classList.contains('rk-float') && k.getClientRects().length && k.getBoundingClientRect().width > 0);
@@ -2889,20 +3016,98 @@ const aside = await sp.evaluate(() => {
       if (mid === 'pinned' && runs.length && m.getClientRects().length && [m, ...m.children].some((k) => k.scrollWidth > k.clientWidth + 1)) r.cut.push(w);
       if (runs.length && Math.abs((dir === 'rtl' ? last.left - c.right : c.left - last.right) - gap) > 1) r.loose.push(w);
       if (runs.length && m && m.getClientRects().length && (dir === 'rtl' ? m.getBoundingClientRect().left < first.right - 0.5 : m.getBoundingClientRect().right > first.left + 0.5)) r.midBeforeGroup = false;
-      const off = (c.left + c.width / 2 - (b.left + b.width / 2)) * toEnd;
+      const unitBox = [...runs, el.querySelector('#s-clock')].map((k) => k.getBoundingClientRect());
+      const off = ((Math.min(...unitBox.map((x) => x.left)) + Math.max(...unitBox.map((x) => x.right))) / 2 - (b.left + b.width / 2)) * toEnd;
       if (off > 1 && !runs.some((k) => k.hasAttribute('data-rk-overflow')) && el.querySelector('#s-3').getClientRects().length) r.asideAt++;
       if (off < -1) r.wrongWay++;
     }
     a.destroy(); el.remove();
-    res[`${dir} ${mid}`] = r;
+    res[`${dir} ${mid} ${word}`] = r;
   }
   return res;
 });
 for (const [k, r] of Object.entries(aside)) {
   ok(!r.overlaps.length && !r.loose.length && r.midBeforeGroup, `a clock that may step aside (${k}): over every width nothing leaves the bar or overlaps, "more" counted, the group stays against the clock and the middle line before it`, JSON.stringify(r).slice(0, 400));
-  ok(r.asideAt > 0 && r.wrongWay === 0, `a clock that may step aside (${k}) leaves the centre towards the trailing side only, keeping all three running things`, JSON.stringify({ asideAt: r.asideAt, wrongWay: r.wrongWay }));
-  if (k.endsWith('pinned')) ok(!r.cut.length, `a pinned middle line keeps its words while a running thing stands beside it, the clock stepping aside for it (${k})`, JSON.stringify(r.cut));
+  ok((r.asideAt > 0 || !/long|pinned/.test(k)) && r.wrongWay === 0, `a clock that may step aside (${k}) leaves the centre towards the trailing side only, keeping all three running things`, JSON.stringify({ asideAt: r.asideAt, wrongWay: r.wrongWay }));
+  if (k.includes('pinned')) ok(!r.cut.length, `a pinned middle line keeps its words while a running thing stands beside it, the clock stepping aside for it (${k})`, JSON.stringify(r.cut));
 }
+// The unit under a re-flow's glide, a running thing back from "more", a leading command, a long middle line, and a change only the bar's observers see.
+const unitProbe = await sp.evaluate(async () => {
+  const wait = (t) => new Promise((res) => setTimeout(res, t));
+  const frames = (n) => new Promise((res) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : res()); f(); });
+  const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
+  const ab = (id, word, more = '') => `<button class="rk-ab${more}" id="${id}" type="button">${icon}<span>${word}</span></button>`;
+  const bar = (inner, width = 1000) => {
+    const el = document.createElement('div'); el.className = 'rk-appbar'; el.dataset.rkRuns = 'recent'; el.style.cssText = `width:${width}px;left:0;right:auto;bottom:200px`;
+    el.innerHTML = inner; el.querySelector('.rk-ab-more').hidden = true; document.querySelector('.rk').append(el);
+    return { el, a: Rekta.appbar(el) };
+  };
+  const clockHtml = '<button class="rk-ab" id="p-clock" type="button" data-rk-align="center"><span>12:45</span></button>';
+  const res = {};
+  // 1. The bar lays out again (a command grows by itself) while a re-flow's own glide still runs on the clock:
+  //    the unit is measured in the bar's own box, the re-flow's glide is not cancelled and no glide of the unit starts.
+  {
+    const { el, a } = bar('<span class="rk-ab-status"><span>offline</span></span>' + clockHtml + ab('p-cmd', 'notifications') + ab('p-more', 'more', ' rk-ab-more'));
+    const clock = el.querySelector('#p-clock'); await wait(300);
+    const done = Rekta.reflow(el, () => { clock.insertAdjacentHTML('beforebegin', ab('p-r1', 'Run 1', ' rk-ab-run')); el.querySelector('#p-r1').style.opacity = '0'; a.layout(); }, { size: false });
+    await frames(6);
+    el.querySelector('#p-cmd').style.minWidth = '170px'; await frames(3);
+    res.reflowStillRuns = clock.getAnimations().some((x) => x.id !== 'rk-unit');
+    res.unitGlides = el.getAnimations({ subtree: true }).filter((x) => x.id === 'rk-unit').length;
+    await done; await wait(500);
+    const box = [el.querySelector('#p-r1'), clock].map((k) => k.getBoundingClientRect()), b = el.getBoundingClientRect();
+    res.offAfterReflow = Math.round(((Math.min(...box.map((x) => x.left)) + Math.max(...box.map((x) => x.right))) / 2 - (b.left + b.width / 2)) * 10) / 10;
+    a.destroy(); el.remove();
+  }
+  // 2. A running thing that went into "more" and comes back stands at its place at once: no glide from where it was hidden.
+  {
+    const { el, a } = bar('<span class="rk-ab-status"><span>offline</span></span>' + ab('p-1', 'Terminal', ' rk-ab-run') + ab('p-2', 'Notes', ' rk-ab-run') + ab('p-3', 'Files', ' rk-ab-run') + clockHtml + ab('p-c1', 'notifications') + ab('p-c2', 'quick settings') + ab('p-more', 'more', ' rk-ab-more'), 760);
+    await wait(300);
+    for (let w = 700; w >= 300 && !el.querySelector('.rk-ab-run[data-rk-overflow]'); w -= 10) { el.style.width = `${w}px`; a.layout(); }
+    await wait(100);
+    const gone = [...el.querySelectorAll('.rk-ab-run[data-rk-overflow]')].map((k) => k.id);
+    el.querySelector('#p-c2').remove(); el.querySelector('#p-c1').remove(); await frames(2);
+    const back = [...el.querySelectorAll('.rk-ab-run')].filter((k) => gone.includes(k.id) && !k.hasAttribute('data-rk-overflow'));
+    res.hiddenThenBack = gone.length > 0 && back.length > 0;
+    res.returningGlides = back.map((k) => k.getAnimations().filter((x) => x.id === 'rk-unit').length).reduce((s, n) => s + n, 0);
+    a.destroy(); el.remove();
+  }
+  // 3. The leading side's own command stays while a running thing gives way: running things go first.
+  {
+    const { el, a } = bar('<span class="rk-ab-status"><span>offline</span></span>' + ab('p-lead', 'tools') + ab('p-1', 'Terminal', ' rk-ab-run') + ab('p-2', 'Notes', ' rk-ab-run') + ab('p-3', 'Files', ' rk-ab-run') + clockHtml + ab('p-c', 'bell') + ab('p-more', 'more', ' rk-ab-more'));
+    const wrong = [];
+    for (let w = 900; w >= 380; w -= 10) { el.style.width = `${w}px`; a.layout(); const gone = (id) => el.querySelector('#' + id).hasAttribute('data-rk-overflow'); if (gone('p-lead') && ['p-1', 'p-2', 'p-3'].some((id) => !gone(id))) wrong.push(w); }
+    res.leadCommandBeforeRuns = wrong;
+    a.destroy(); el.remove();
+  }
+  // 4. A long middle line is cut before the unit's leading edge, with running things standing.
+  {
+    const { el, a } = bar('<span class="rk-ab-status"><span>offline</span></span><span class="rk-ab-mid" id="p-mid"><span>go to a place, a window or a setting by its name, or search for anything at all</span></span>' + ab('p-1', 'Terminal', ' rk-ab-run') + ab('p-2', 'Notes', ' rk-ab-run') + ab('p-3', 'Files', ' rk-ab-run') + clockHtml + ab('p-c', 'bell') + ab('p-more', 'more', ' rk-ab-more'));
+    const over = [];
+    for (let w = 1100; w >= 700; w -= 20) { el.style.width = `${w}px`; a.layout(); const mid = el.querySelector('#p-mid'), first = [...el.querySelectorAll('.rk-ab-run')].find((k) => k.getClientRects().length); if (mid.getClientRects().length && first && mid.getBoundingClientRect().right > first.getBoundingClientRect().left + 0.5) over.push(w); }
+    res.midOverlaps = over;
+    a.destroy(); el.remove();
+  }
+  // 5. A change the bar only sees through its observers (the clock grows by itself, as when a level display stands in its place)
+  //    glides from where the parts stood: every painted frame lies between the start and the end, none beyond.
+  {
+    const { el, a } = bar('<span class="rk-ab-status"><span>offline</span></span>' + ab('p-1', 'Terminal', ' rk-ab-run') + ab('p-2', 'Notes', ' rk-ab-run') + clockHtml + ab('p-c', 'bell') + ab('p-more', 'more', ' rk-ab-more'));
+    const first = el.querySelector('#p-1'); await wait(400);
+    const left = () => first.getBoundingClientRect().left, xs = [];
+    await new Promise((resolve) => { let n = 0; const snap = () => { xs.push(left()); if (n === 2) el.querySelector('#p-clock').style.minWidth = '240px'; if (++n > 40) return resolve(); requestAnimationFrame(() => setTimeout(snap, 0)); }; snap(); });
+    const start = xs[0], end = xs[xs.length - 1], lo = Math.min(start, end) - 1, hi = Math.max(start, end) + 1;
+    res.growStart = start; res.growEnd = end;
+    res.growOutside = xs.filter((x) => x < lo || x > hi).length;
+    res.growReversals = xs.slice(1).filter((x, i) => (x - xs[i]) * (end - start) < -0.5).length;
+    a.destroy(); el.remove();
+  }
+  return res;
+});
+ok(unitProbe.reflowStillRuns && unitProbe.unitGlides === 0 && Math.abs(unitProbe.offAfterReflow) <= 1, 'a bar that lays out again under a re-flow glide measures in its own box: the glide is not cancelled, the unit starts none and ends in the middle', JSON.stringify(unitProbe));
+ok(unitProbe.hiddenThenBack && unitProbe.returningGlides === 0, 'a running thing back from "more" stands at its place at once, no glide from where it was hidden', JSON.stringify(unitProbe));
+ok(unitProbe.leadCommandBeforeRuns.length === 0, 'a leading command stays while a running thing gives way', JSON.stringify(unitProbe.leadCommandBeforeRuns));
+ok(unitProbe.midOverlaps.length === 0, 'a long middle line is cut before the unit\'s leading edge', JSON.stringify(unitProbe.midOverlaps));
+ok(Math.abs(unitProbe.growEnd - unitProbe.growStart) > 20 && unitProbe.growOutside === 0 && unitProbe.growReversals === 0, 'a width change the bar sees through its observers glides from where the parts stood: no frame beyond the way, none going back', JSON.stringify({ start: unitProbe.growStart, end: unitProbe.growEnd, outside: unitProbe.growOutside, back: unitProbe.growReversals }));
 // Mis-ordered markup (running things, then the middle line, the state word after them, the clock): the bar puts the
 // leading side in order itself, both writing directions, wide and narrow; the middle line overlaps nothing, a focused part
 // keeps the keyboard, a part added later is placed too.
@@ -3041,8 +3246,8 @@ const sy = await open();
   await sy.click('#screen-bar .rk-ab-run[data-app="notes"]'); await sy.waitForTimeout(100);
   ok(await sy.evaluate(() => !document.querySelector('#win').hidden && document.querySelector('#win-name').textContent === 'Notes' && document.querySelector('#screen-bar .rk-ab-run[data-app="notes"]').getAttribute('aria-current') === 'true'), 'a running thing brings its window back');
   // The bar: a centred clock and its month, a disabled control with its reason, two sides that give way.
-  const clock = await sy.evaluate(() => { const b = document.querySelector('#screen-bar').getBoundingClientRect(), c = document.querySelector('#clock').getBoundingClientRect(); return { off: Math.abs(c.left + c.width / 2 - (b.left + b.width / 2)), cast: document.querySelector('#sb-cast').getAttribute('aria-disabled'), tip: document.querySelector('#sb-cast').dataset.rkTip }; });
-  ok(clock.off <= 1 && clock.cast === 'true' && /nearby/.test(clock.tip), 'the clock stands in the middle of the bar; "cast" cannot act and its tooltip says why', JSON.stringify(clock));
+  const clock = await sy.evaluate(() => { const b = document.querySelector('#screen-bar').getBoundingClientRect(), c = document.querySelector('#clock').getBoundingClientRect(), runs = [...document.querySelectorAll('#screen-bar .rk-ab-run')].filter((k) => k.getClientRects().length).map((k) => k.getBoundingClientRect()); return { off: Math.abs((Math.min(c.left, ...runs.map((r) => r.left)) + c.right) / 2 - (b.left + b.width / 2)), cast: document.querySelector('#sb-cast').getAttribute('aria-disabled'), tip: document.querySelector('#sb-cast').dataset.rkTip }; });
+  ok(clock.off <= 1 && clock.cast === 'true' && /nearby/.test(clock.tip), 'the running things and the clock stand as one unit in the middle of the bar; "cast" cannot act and its tooltip says why', JSON.stringify(clock));
   await sy.click('#clock'); await sy.waitForTimeout(300);
   const cal = await sy.evaluate(() => { const f = document.querySelector('#clock-cal'), c = document.querySelector('#clock').getBoundingClientRect(), r = f.getBoundingClientRect(); return { open: f.matches(':popover-open'), today: +document.querySelector('#month [aria-current="date"]').textContent === new Date().getDate(), off: Math.abs(r.left + r.width / 2 - (c.left + c.width / 2)), days: document.querySelectorAll('#month thead th').length }; });
   ok(cal.open && cal.today && cal.days === 7 && cal.off <= 1, 'the clock opens this month (.rk-month), today framed, centred on the clock', JSON.stringify(cal));

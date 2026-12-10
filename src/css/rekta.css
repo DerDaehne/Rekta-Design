@@ -878,19 +878,20 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-appbar:not(:has(> .rk-ab[data-rk-align='center'])):has(> .rk-ab-more:not([hidden])) > .rk-ab-mid:not([data-rk-priority='pinned']) { display: none; }   /* the bar is full: it has given way */
 /* A control in the middle of the bar (a clock, data-rk-align="center"; docs/navigation.md): the bar has two sides
    around it. The leading side starts at the bar's start, the trailing side ends at its end, and the centred control
-   stands at the bar's centre (appbar() writes --_rk-shift; without it, in the middle of the room between the sides).
+   stands at the bar's centre with its running things (appbar() writes --_rk-shift; without it, in the middle of the room between the sides).
    The middle line cuts before it (--_rk-mid-max) and is gone only while the leading side has given controls away. */
 .rk-appbar:has(> .rk-ab[data-rk-align='center']) > .rk-ab-status { margin-inline-end: 0; }
 .rk-appbar > .rk-ab[data-rk-align='center'] { margin-inline: auto; translate: var(--_rk-shift, 0px) 0; }
 .rk-appbar:has(> .rk-ab[data-rk-align='center']) > .rk-ab-mid { flex: 0 1 auto; max-width: var(--_rk-mid-max, none); }
 .rk-appbar:has(> .rk-ab[data-rk-align='center']) > .rk-ab-mid[data-rk-priority='pinned'] { max-width: min(50%, var(--_rk-mid-max, 50%)); }
 .rk-appbar[data-rk-full~='start'] > .rk-ab-mid:not([data-rk-priority='pinned']) { display: none; }
-/* A few running things by last use (data-rk-runs="recent"; docs/navigation.md) stand as one group against the leading
-   edge of the control in the middle and move with it; the state words keep the bar's leading edge. */
-.rk-appbar[data-rk-runs='recent']:has(> .rk-ab[data-rk-align='center']) > .rk-ab-run { translate: var(--_rk-shift, 0px) 0; }
-.rk-appbar[data-rk-runs='recent']:has(> .rk-ab[data-rk-align='center']) > .rk-ab-run:not(.rk-ab-run ~ .rk-ab-run) { margin-inline-start: auto; }
-.rk-appbar[data-rk-runs='recent']:has(> .rk-ab[data-rk-align='center']) > .rk-ab-run:not(:has(~ .rk-ab-run)) { margin-inline-end: 0; }
-.rk-appbar[data-rk-runs='recent'] > .rk-ab-run + .rk-ab[data-rk-align='center'] { margin-inline-start: 0; }
+/* Running things stand as one group against the leading edge of the control in the middle, and the group and that
+   control are one unit: appbar() writes the same --_rk-shift on all of them, so the unit stands at the bar's centre
+   and moves as a whole when the group's width changes. The state words keep the bar's leading edge. */
+.rk-appbar:has(> .rk-ab[data-rk-align='center']) > .rk-ab-run { translate: var(--_rk-shift, 0px) 0; }
+.rk-appbar:has(> .rk-ab[data-rk-align='center']) > .rk-ab-run:not(.rk-ab-run ~ .rk-ab-run) { margin-inline-start: auto; }
+.rk-appbar:has(> .rk-ab[data-rk-align='center']) > .rk-ab-run:not(:has(~ .rk-ab-run)) { margin-inline-end: 0; }
+.rk-appbar > .rk-ab-run + .rk-ab[data-rk-align='center'] { margin-inline-start: 0; }
 /* Giving way to a full-screen window (the page writes data-rk-away): the bar glides out over its own edge and comes
    back the same way; while out it takes no focus. */
 .rk-appbar { transition: translate var(--rk-duration-short) var(--rk-ease-in), visibility 0s; }
