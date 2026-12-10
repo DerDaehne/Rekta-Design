@@ -360,6 +360,9 @@ in the panel.
 - **Where the level stands.** Its top edge starts at its tile's top
   edge and moves up only as far as it needs to end at the panel's foot,
   so the way from the tile to the level's first control stays short.
+  Its controls stand one focus ring's reach (6px) inside its edges,
+  because the level clips and leaves its controls' rings that room
+  (accessibility.md).
 - **What the level does not cover** stays where it was, visible and out
   of reach: no focus, hover or press gets to it. A press there shrinks
   the level back into its tile and does nothing else, as a press
