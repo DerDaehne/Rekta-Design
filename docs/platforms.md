@@ -236,7 +236,7 @@ implementation needs the same:
   its end reported as a toast; a state the product marks hideable folds
   into the app bar's word on a quiet × until it ends, only while the bar
   says its word and never a halt ([states.md](states.md#a-lasting-state)).
-- **Desktop patterns**: a place called up (a launcher) turns at half the
+- **Desktop patterns**: a place called up (a launcher) rises and turns out at half the
   pace; a month to look at; the display step; an icon per menu item.
   rekta-core has these (`rk_controller_set_called`, `rk_month`,
   `RK_TEXT_DISPLAY`, `rk_menu_set_icon`). It does not have yet: an app

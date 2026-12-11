@@ -193,7 +193,7 @@ them:
 |---|---|---|
 | `data-rk-pressed` | a tile, a `[data-rk-press]` item | Being pressed, or held for the rest of `duration-press` after a quick tap. |
 | `data-rk-turn` | units of a place, or the place | `out`, `back-out`, `pressed` while leaving; `in`, `back-in` while arriving. |
-| `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place turn, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
+| `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place turn or a place called up, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
 | `data-rk-phase` | a toast, the banner | `leaving` while it goes; `clear` on the banner when no state stands. |
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
 | `data-rk-fit` | a panorama, a pivot | Everything fits: nothing scrolls (and the panorama's trailing spacer is gone). |
@@ -203,7 +203,7 @@ them:
 | `data-rk-state` | the app bar | `halted` or `paused`, following the banner. |
 | `data-rk-pending` | a button | Its action is running (`pending()`). |
 | `data-rk-side` | a floating surface | `below` or `above` its control (`place()`). |
-| `data-rk-called` | a place (written by the page) | It is called up and left again many times an hour (a launcher): a change to or from it turns at half the pace (`turn`). |
+| `data-rk-called` | a place (written by the page) | It is called up and left again many times an hour (a launcher): it rises when it is called up and turns out when it is left, a change to or from it at half the pace (`turn`). |
 | `data-rk-carry` | an element inside a part that opens a place (written by the page) | The part's title: it travels into the new place's `.rk-title` instead of turning away, and back into the part ([motion.md](motion.md#place-change-in-detail)). |
 | `data-rk-align` | a control that opens a floating surface (written by the page) | `center`: the control stands in the middle of its container, and `place()` (so `menu()` and `combobox()`) centres the surface on it instead of starting at its leading edge. |
 | `data-rk-give` | the control in the middle of an app bar (written by the page) | `aside`: before a running thing moves into "more", it leaves the centre towards the trailing side by as much room as that side leaves free (`appbar()`, `docs/navigation.md`). |
@@ -435,7 +435,7 @@ The place change as two primitives that any router can call.
 | Member | Does |
 |---|---|
 | `turn.leave(place, { pressed, back, called, carry })` | Turns the visible units of `place` away, each by its weight ([motion.md](motion.md)), `pressed` last from its pressed pose once its press has sunk in; then hides `place`. Resolves when it is gone. `called` turns at half the pace (by default, whether `place` is called up). `carry` is a title that does not turn away: it stands for the next `turn.enter()`. |
-| `turn.enter(place, { back, focus, arriving, called, carry })` | Shows `place` and turns it in, then focuses `focus`. Its tiles build in unless `arriving` is false (the default for `back`). `carry` is where the title the leave kept lands (the place's `.rk-title` forward, the opening part's title back); the rest arrive from the middle of its travel. Without it, a kept title goes. |
+| `turn.enter(place, { back, focus, arriving, called, rise, carry })` | Shows `place` and turns it in (a place called up rises instead: `rise`), then focuses `focus`. Its tiles build in unless `arriving` is false (the default for `back`). `carry` is where the title the leave kept lands (the place's `.rk-title` forward, the opening part's title back); the rest arrive from the middle of its travel. Without it, a kept title goes. |
 | `turn.finish()` | Ends a running turn in its end state. Call it before any navigation that does not wait: a navigation is never refused. |
 | `turn.running` | Whether a turn runs. |
 
@@ -453,6 +453,15 @@ the curves, angles and hand-over as they are ([motion.md](motion.md)).
 side; `called` defaults to whether `place` has it, so a router of its
 own passes `called: true` to both calls when the other side is the
 called place.
+
+`turn.enter()` does not turn a place called up in: its parts rise
+(`data-rk-turn="rise"`), the title first
+([motion.md](motion.md)). `rise` defaults to whether `place` is called
+up and the change is not `back`; `places()` and a pivot that picks the
+place pass it false between two places called up, which still turn.
+`turn.leave()` is unchanged. A place that rose is marked
+`data-rk-arriving="turned"`, like a place that turned: its tiles do not
+build in again.
 
 ### `places({ mode, base, home, title, onChange })`
 

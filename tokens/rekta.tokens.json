@@ -1199,7 +1199,7 @@
       "greet": {
         "$type": "duration",
         "$value": "75ms",
-        "$description": "The step between parts that come one after another in reading order, four steps at most (the rest with the fourth): tiles building in on arrival, and live tile news when several tiles get it within duration-moderate. About 2.5 × duration-stagger."
+        "$description": "The step between parts that come one after another in reading order, four steps at most (the rest with the fourth): tiles building in on arrival and the parts of a place called up rising, and live tile news when several tiles get it within duration-moderate. About 2.5 × duration-stagger."
       },
       "pulse": {
         "$type": "duration",
@@ -1385,7 +1385,7 @@
           "value": 32,
           "unit": "px"
         },
-        "$description": "Tiles building in on arrival: how far each rises to its place (ease-landing, duration-long), far enough to be seen arriving rather than appearing. As much as space-l."
+        "$description": "Tiles building in on arrival and the parts of a place called up: how far each rises to its place (ease-landing, duration-long), far enough to be seen arriving rather than appearing. As much as space-l."
       },
       "nudge-distance": {
         "$type": "dimension",
@@ -1466,7 +1466,7 @@
       "turn-overlap": {
         "$type": "number",
         "$value": 0.75,
-        "$description": "Place change: the next place starts when the last part of the leaving one is this far through its time, fading, so it swings in without a gap."
+        "$description": "Place change: the next place starts when the last part of the leaving one is this far through its time, fading, so it swings in without a gap. A place called up: its other parts start when its title has risen this far."
       }
     },
     "heft": {

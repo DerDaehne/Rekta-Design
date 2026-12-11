@@ -250,6 +250,26 @@ is ordered by twelve verbs, each with one meaning.
 
 ### Changed
 
+- **A place called up rises instead of turning in, its title first**
+  (motion.md "Place called up", behaviour.md, rekta.css, rekta.js,
+  tokens): a place that is called up and left many times an hour (a
+  start surface, `data-rk-called`) was turned in like any place. It was
+  called, not travelled to, so its parts now rise as tiles build in:
+  `arrive-distance` on `ease-landing` over `duration-long`, in reading
+  order `duration-greet` apart, four steps at most, all at the place's
+  half pace (the distance stays). The place's title (its `.rk-title`, or the
+  strip that is its title) goes ahead alone; the other parts begin when it
+  is `turn-overlap` (75%) through. A carried title still flies, and the
+  rest rises from the middle of its travel. Leaving is unchanged, the turn
+  out of a place change at half the pace, and so is the way back (a back
+  turn) and a change between two places called up (a turn). `turn.enter()`
+  takes `rise` (default: forward into a place called up); `places()` and a
+  pivot that picks the place pass it. A place that rose is
+  `data-rk-arriving="turned"`: its tiles do not build in again. Reduced
+  motion: at once. No new token; the descriptions of `arrive-distance`,
+  `greet` and `turn-overlap` name the new use. rekta-core still turns a
+  place called up in; it follows.
+
 - **A section of `panorama()` grows by its scrollbar's gutter**
   (layout.md, behaviour.md, rekta.css, rekta.js): a panorama section that
   overflows used to get narrower by the thin scrollbar's gutter, so an

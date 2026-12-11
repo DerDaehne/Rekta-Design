@@ -54,6 +54,67 @@ const until = async (p, cond, ms = 2000) => {
   for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(50)) if (await cond()) return true;
   return !!(await cond());
 };
+// A place called up rises (motion.md "Place called up"): drives Rekta.turn on a synthetic place and samples every frame.
+async function calledPlaceRises(p) {
+  const run = (dir, back = false) => p.evaluate(async ({ dir, back }) => {
+    const tok = Rekta.tokens, ms = (n) => tok.ms(n), frame = () => new Promise((r) => requestAnimationFrame(r));
+    const m = document.createElement('main'); m.className = 'rk-place'; m.dataset.rkPlace = 't-rise'; m.dir = dir; m.hidden = true;
+    m.setAttribute('data-rk-called', '');
+    m.style.cssText = 'position:fixed;inset:0;background:var(--rk-bg);z-index:5';
+    m.innerHTML = '<h1 class="rk-title">A place</h1><div class="rk-tiles">' + [1, 2, 3, 4, 5, 6].map((n) => `<a class="rk-tile" href="#" data-n="${n}">t${n}</a>`).join('') + '</div><p>a line below</p>';
+    document.body.append(m);
+    const entered = Rekta.turn.enter(m, { back });
+    const units = [...m.querySelectorAll('[data-rk-turn]')];
+    const title = m.querySelector('.rk-title'), tiles = [...m.querySelectorAll('.rk-tile')], line = m.querySelector('p');
+    const delays = (els) => els.map((el) => parseFloat(el.style.getPropertyValue('--_rk-turn-delay')));
+    const rec = {
+      kinds: [...new Set(units.map((u) => u.dataset.rkTurn))].join(), count: units.length, arriving: m.getAttribute('data-rk-arriving'),
+      titleDelay: delays([title])[0], tileDelays: delays(tiles), lineDelay: delays([line])[0],
+      durations: [...new Set(units.map((u) => u.style.getPropertyValue('--_rk-turn-duration')))].join(), fades: [...new Set(units.map((u) => u.style.getPropertyValue('--_rk-turn-fade')))].join(),
+    };
+    // what the tokens say, at the pace of a place called up
+    rec.want = { d: ms('--rk-duration-long') / 2, fade: ms('--rk-duration-short') / 2, step: ms('--rk-duration-greet') / 2, lead: tok.number('--rk-turn-overlap') * ms('--rk-duration-long') / 2, dist: tok.px('--rk-arrive-distance'), from: `translateY(${tok.px('--rk-arrive-distance')}px)`, ease: tok.value('--rk-ease-landing') };
+    const names = (el) => el.getAnimations().map((a) => a.animationName).join();
+    rec.anims = names(tiles[0]);
+    const grow = tiles[0].getAnimations().find((a) => a.animationName === 'rk-build-in');
+    if (grow) { const t = grow.effect.getTiming(), k = grow.effect.getKeyframes(); rec.from = k[0].transform; rec.ease = k[0].easing; rec.fill = t.fill; }
+    // frames: where each part is and how far the title's own motion is, until everything has landed
+    const t0 = performance.now(), rows = [], titleAnim = title.getAnimations().find((a) => a.animationName === 'rk-build-in');
+    for (let t = 0; t < 900; t = performance.now() - t0) {
+      await frame();
+      rows.push({ t: performance.now() - t0, title: titleAnim ? titleAnim.currentTime : null, ty: [title, ...tiles, line].map((el) => new DOMMatrix(getComputedStyle(el).transform).m42), op: [title, ...tiles, line].map((el) => +getComputedStyle(el).opacity) });
+    }
+    await entered;
+    rec.rows = rows; rec.left = m.querySelectorAll('[data-rk-turn]').length; rec.leftProps = [...m.querySelectorAll('*')].filter((e) => e.style.cssText.includes('--_rk-')).length;
+    rec.lefts = tiles.map((t) => Math.round(t.getBoundingClientRect().left));
+    // leaving: the turn-out, as always
+    const left = Rekta.turn.leave(m);
+    const out = [...m.querySelectorAll('[data-rk-turn]')];
+    rec.out = [...new Set(out.map((u) => u.dataset.rkTurn))].join(); rec.outAnim = out[0] && out[0].getAnimations().map((a) => a.animationName).join();
+    rec.outDur = out[0] && parseFloat(out[0].style.getPropertyValue('--_rk-turn-duration')); rec.outHeft = ms('--rk-duration-short');
+    await left; m.remove();
+    return rec;
+  }, { dir, back });
+  const near = (a, b, e = 1) => Math.abs(a - b) <= e;
+  const r = await run('ltr');
+  const { d, fade, step, lead } = r.want;
+  const steps = r.tileDelays.map((x) => (x - lead) / step);
+  ok(r.kinds === 'rise' && r.count === 8 && r.arriving === 'turned', 'a place called up rises: every part, no turn, tiles do not build in again', JSON.stringify([r.kinds, r.count, r.arriving]));
+  ok(r.durations === `${d}ms` && r.fades === `${fade}ms` && r.anims.split(',').sort().join() === 'rk-build-in,rk-build-in-fade', 'a rising part takes duration-long at half the pace and fades over duration-short at half the pace, on the tile build-in keyframes', JSON.stringify([r.durations, r.fades, r.anims]));
+  ok(r.from === r.want.from && r.ease === r.want.ease && r.fill === 'backwards', 'it rises arrive-distance (32px) on ease-landing and ends on its resting pixels', JSON.stringify([r.from, r.ease, r.fill]));
+  ok(r.titleDelay === 0 && steps.every((x, i) => near(x, Math.min(i + 1, 3), 0.01)) && near((r.lineDelay - lead) / step, 3, 0.01), 'the rest follow in reading order, duration-greet at half the pace apart, four steps at most (the title is the first)', JSON.stringify([r.titleDelay, r.tileDelays, r.lineDelay]));
+  const first = (i) => r.rows.find((f) => f.op[i] > 0);
+  const firstOther = r.rows.find((f) => f.op.slice(1).some((o) => o > 0));
+  ok(firstOther && firstOther.title >= lead - 20 && r.rows.filter((f) => f.title !== null && f.title < lead - 20).every((f) => f.op.slice(1).every((o) => o === 0)) && first(0) && first(0).t < firstOther.t, 'the title goes ahead alone: the others show only once it is turn-overlap (75%) through', JSON.stringify([firstOther && firstOther.title, first(0) && first(0).t, firstOther && firstOther.t]));
+  const fin = r.rows[r.rows.length - 1];
+  ok(fin.ty.every((y) => y === 0) && fin.op.every((o) => o === 1) && r.left === 0 && r.leftProps === 0, 'every part is whole and on its pixels afterwards; nothing of the motion stays on it', JSON.stringify([fin.ty, fin.op, r.left, r.leftProps]));
+  ok(r.rows.some((f) => f.ty[0] > 0 && f.ty[0] < r.want.dist) && r.rows.every((f) => f.ty.every((y) => y >= 0 && y <= r.want.dist + 0.01)), 'it rises and does not overshoot', JSON.stringify(r.rows.map((f) => f.ty[0]).slice(0, 12)));
+  ok(r.out === 'out' && r.outAnim === 'rk-turn-out' && r.outDur > 0, 'leaving a place called up is the turn-out of a place change', JSON.stringify([r.out, r.outAnim, r.outDur]));
+  const back = await run('ltr', true);
+  ok(back.kinds === 'back-in', 'back into a place called up turns in as a place change does', back.kinds);
+  const rtl = await run('rtl');
+  ok(rtl.lefts.every((x, i, a) => !i || x < a[i - 1]) && rtl.tileDelays.every((x, i, a) => !i || x >= a[i - 1]) && rtl.tileDelays[0] < rtl.tileDelays[5], 'right to left, the rightmost part rises first', JSON.stringify([rtl.lefts, rtl.tileDelays]));
+}
 const sheetTitle = (p) => p.evaluate(() => { const d = [...document.querySelectorAll('dialog')].find((x) => x.open); return d ? d.querySelector('h2').textContent : null; });
 const go = async (p, id) => { await p.click(`#nav a[href="#${id}"]`); await p.waitForTimeout(900); };
 const TURN = 1300;
@@ -1527,16 +1588,17 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
       a.remove(); b.remove(); return dOut + dIn;
     };
     const full = await time({}), half = await time({ called: true });
-    const a = make('t-c'); a.setAttribute('data-rk-called', ''); a.hidden = true;
-    const plain = make('t-d'); plain.hidden = true;
-    const p1 = Rekta.turn.enter(plain), dPlain = dur(plain); await p1; plain.remove();
-    const p2 = Rekta.turn.enter(a), byAttr = dur(a) / dPlain; await p2; a.remove();
+    const a = make('t-c'); a.setAttribute('data-rk-called', '');
+    const plain = make('t-d');
+    const p1 = Rekta.turn.leave(plain), dPlain = dur(plain); await p1; plain.remove();
+    const p2 = Rekta.turn.leave(a), byAttr = dur(a) / dPlain; await p2; a.remove();
     const d = document.createElement('p'); d.className = 'rk-display'; d.textContent = '12:45'; document.querySelector('.rk-place:not([hidden])').append(d);
     const s = getComputedStyle(d), r = { full, half, byAttr, size: parseFloat(s.fontSize), weight: s.fontWeight, nums: s.fontVariantNumeric, nav: 2 * Rekta.tokens.px('--rk-font-size-nav') };
     d.remove();
     return r;
   });
   ok(Math.abs(called.half / called.full - 0.5) < 0.02 && Math.abs(called.byAttr - 0.5) < 0.02, 'a place called up (data-rk-called) turns at half the pace', JSON.stringify(called));
+  await calledPlaceRises(p);
   ok(Math.abs(called.size - called.nav) < 1 && called.weight === '300' && called.nums === 'tabular-nums', '.rk-display: twice nav, light, tabular figures', JSON.stringify(called));
   // A month to look at (#127): day-cell squares, seven wide, today framed 2px inside its cell.
   const month = await p.evaluate(() => {
@@ -3878,6 +3940,55 @@ const sy = await open();
   ok(chosen === 'files' && kept.app === 'files' && kept.first && kept.ring, 'Enter on a running thing brings it to the front of the bar with the focus and its ring still on it', JSON.stringify({ chosen, ...kept }));
 }
 await sy.close();
+
+// A place called up rises where the router calls it (all apps), after the turn out of the place it was called from; its
+// title travels in, the rest rises from the middle of the travel; back turns; two called places turn; reduced motion is at once.
+{
+  const r = await open();
+  const watch = (name) => r.evaluate((n) => {
+    window.__seen = null;
+    const el = document.querySelector(`[data-rk-place="${n}"]`);
+    new MutationObserver((_, o) => {
+      const u = [...el.querySelectorAll('[data-rk-turn]')];
+      if (!u.length) return;
+      window.__seen = { kinds: [...new Set(u.map((x) => x.dataset.rkTurn))].join(), delays: u.map((x) => [x.tagName + (x.className ? '.' + String(x.className).split(' ')[0] : ''), parseFloat(x.style.getPropertyValue('--_rk-turn-delay')), x.contains(document.querySelector('#apps-title'))]) };
+      o.disconnect();
+    }).observe(el, { subtree: true, attributes: true, attributeFilter: ['data-rk-turn'] });
+  }, name);
+  const seen = async () => { await until(r, () => r.evaluate(() => !!window.__seen), 3000); return r.evaluate(() => window.__seen); };
+  const settle = () => r.waitForTimeout(1800);
+  await r.evaluate(() => window.site.home.goTo('system')); await r.waitForTimeout(900);
+  await watch('apps'); await r.click('#tile-apps');
+  const up = await seen(); await settle();
+  const half = await r.evaluate(() => Rekta.tokens.ms('--rk-duration-moderate') / 4);
+  ok(up && up.kinds === 'rise' && up.delays.filter((d) => d[2]).every((d) => d[1] === 0) && up.delays.filter((d) => !d[2]).every((d) => d[1] >= half - 1), 'all apps, called from a tile: its parts rise, the one that holds the carried title with the title, the rest from the middle of its travel', JSON.stringify(up));
+  await watch('home'); await r.evaluate(() => document.querySelector('[data-rk-place="apps"] [data-rk-back]').click());
+  const back = await seen(); await settle();
+  ok(back && back.kinds === 'back-in', 'back out of a place called up turns the place before it in', JSON.stringify(back));
+  await r.evaluate(() => document.querySelector('[data-rk-place="home"]').setAttribute('data-rk-called', ''));
+  await watch('apps'); await r.evaluate(() => window.site.router.navigate('apps'));
+  const two = await seen(); await settle();
+  ok(two && two.kinds === 'in', 'from one place called up to another the change turns, as a place change does', JSON.stringify(two));
+  await r.evaluate(() => document.querySelector('[data-rk-place="apps"]').removeAttribute('data-rk-called'));
+  await watch('home'); await r.evaluate(() => document.querySelector('[data-rk-place="apps"] [data-rk-back]').click());
+  const into = await seen(); await settle();
+  ok(into && into.kinds === 'back-in', 'back into a place called up is a back turn, not a rise', JSON.stringify(into));
+  await r.close();
+
+  const rm = await open({ reducedMotion: 'reduce' });
+  const now = await rm.evaluate(async () => {
+    const m = document.createElement('main'); m.className = 'rk-place'; m.setAttribute('data-rk-called', ''); m.hidden = true; m.style.cssText = 'position:fixed;inset:0;background:var(--rk-bg);z-index:5';
+    m.innerHTML = '<h1 class="rk-title">A place</h1><div class="rk-tiles"><a class="rk-tile" href="#">one</a><a class="rk-tile" href="#">two</a></div>';
+    document.body.append(m);
+    const entered = Rekta.turn.enter(m);
+    const set = [...m.querySelectorAll('[data-rk-turn]')].map((u) => [u.dataset.rkTurn, u.style.getPropertyValue('--_rk-turn-delay'), u.style.getPropertyValue('--_rk-turn-duration')].join());
+    const t0 = performance.now(); await entered; const took = performance.now() - t0;
+    const left = m.querySelectorAll('[data-rk-turn]').length; m.remove();
+    return { set, took, left };
+  });
+  ok(now.set.length === 3 && now.set.every((x) => x === 'rise,0ms,0ms') && now.took < 100 && now.left === 0, 'reduced motion: a place called up stands at once, every part with no delay and no time', JSON.stringify(now));
+  await rm.close();
+}
 
 // The desktop's ground (docs/shell.md): plain by default, the picture "sky" or one of yours. The browser measures the
 // picture as --check has it (site/sky.json); no word stands on it bare; glass blurs it, and black, more contrast and
