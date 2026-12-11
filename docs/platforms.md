@@ -236,14 +236,16 @@ implementation needs the same:
   its end reported as a toast; a state the product marks hideable folds
   into the app bar's word on a quiet × until it ends, only while the bar
   says its word and never a halt ([states.md](states.md#a-lasting-state)).
-- **Desktop patterns**: a place called up (a launcher) turns at half the
+- **Desktop patterns**: a place called up (a launcher) at half the
   pace; a month to look at; the display step; an icon per menu item.
   rekta-core has these (`rk_controller_set_called`, `rk_month`,
   `RK_TEXT_DISPLAY`, `rk_menu_set_icon`). It does not have yet: an app
   bar (so no centred control, indicator or giving way to full screen),
   a notification's title, picture and pressable text in its toast
   (`rk_window_toast` is a message and one action), a menu's second
-  level, the preview tile and the recent stack, and the session bar. An
+  level, the preview tile and the recent stack, the session bar, and the
+  rise of a place called up (rekta-core turns it in at half the pace, as a
+  place change; [below](#what-rekta-core-does-not-draw-yet)). An
   app on rekta-core builds those from its views by these pages
   ([navigation.md](navigation.md), [states.md](states.md),
   [tiles.md](tiles.md), [shell.md](shell.md)).
@@ -288,6 +290,9 @@ Some patterns are the web's alone for now. Each is in the docs as the
 design; rekta-core follows when an app needs it, and until then an app
 builds it from views or does without:
 
+- **A place called up rises:** the web's parts rise, the title first, and
+  the place turns out ([motion.md](motion.md#turn)); rekta-core turns a place
+  called up in as well, at half the pace (`rk_controller_set_called`).
 - **The app bar** (with the live state, the places and running things):
   rekta-core has none; a native app uses its window's own chrome.
 - **The thin scrollbar outside `rk_scroll`:** rekta-core's lists and

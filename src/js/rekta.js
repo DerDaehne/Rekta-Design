@@ -399,7 +399,7 @@ export function press(scope = document) {
 // that follows its size (heft): a small part turns quicker than a large one, as something light starts and stops
 // sooner than something heavy.
 let turning = null;
-const TURN_PROPS = ['--_rk-turn-origin', '--_rk-turn-oy', '--_rk-turn-delay', '--_rk-turn-duration', '--_rk-turn-perspective', '--_rk-turn-snap', '--_rk-tint'];
+const TURN_PROPS = ['--_rk-turn-origin', '--_rk-turn-oy', '--_rk-turn-delay', '--_rk-turn-duration', '--_rk-turn-fade', '--_rk-turn-perspective', '--_rk-turn-snap', '--_rk-tint'];
 const TURN_WHOLE = '.rk-pivot, a, button, input, select, textarea, label, li, tr, p, h1, h2, h3, h4, h5, h6, table, figure, img, svg, canvas, video, pre, blockquote, hr, [role]:not([role=list], [role=group], [role=region], [role=tabpanel], [role=presentation], [role=none])';
 const clear = (c) => c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
 // a fill, a border or a shadow of its own
@@ -499,6 +499,9 @@ function perspective(far) { return Math.round((num('--rk-turnstile-perspective')
 // half the pace, in and out: every duration and the stagger halve, the curves, angles and hand-over stay (motion.md).
 // A change takes that pace when either side is such a place, so the way in and the way out match.
 const calledUp = (...list) => list.some((p) => p && p.hasAttribute && p.hasAttribute('data-rk-called'));
+// A place called up does not turn in: its parts rise (risePlan). Only forward, and only from a place that is not called
+// up itself: a change between two places called up (a start surface and its all-apps) still turns.
+const rises = (from, to, back) => !back && calledUp(to) && !calledUp(from);
 // arrive(el): a place (or the root) builds in: tiles rise and sparklines draw while data-rk-arriving is on, for the arrival
 // window: the last tile (three duration-greet steps, then its duration-long rise), a sparkline's duration-long after
 // it, and a frame to spare. A framework router calls it for a place it opened by client navigation.
@@ -564,6 +567,30 @@ function flyTitle(to, d) {
   f.finished = finished(anims).then(() => { f.flown = true; if (!f.held) f.end(); });
   return f;
 }
+// The turn in: each part by its weight, light ones first; after a carried title's flight, from the middle of its travel on.
+function turnInPlan(place, u, d0, pace, flight) {
+  turnRows(u, place, null);
+  const starts = turnStarts(u.list, u.at, null, pace);
+  return u.list.map((el, i) => {
+    const d = d0 * starts[i].h;
+    return { d, at: !flight ? starts[i].at : el === flight.host ? Math.max(0, flight.d - d) : starts[i].at + flight.d / 2 };
+  });
+}
+// A place called up rises (motion.md): each part rises arrive-distance on ease-landing over duration-long, in reading
+// order duration-greet apart, four steps at most, all at the place's pace. The place's title (its first .rk-title, or
+// the strip that is its title) goes ahead alone: the other parts begin when it is turn-overlap through. A carried title
+// flies instead (flight), and the rest rise from the middle of its travel on, as parts turn in.
+function riseOrder(place, u) {
+  const rtl = getComputedStyle(place).direction === 'rtl', row = num('--rk-turnstile-row') || 8;
+  u.list.sort((a, b) => { const p = u.at.get(a), q = u.at.get(b); return (Math.round(p.top / row) - Math.round(q.top / row)) || (rtl ? q.right - p.right : p.left - q.left); });
+}
+function risePlan(place, u, pace, flight) {
+  const step = ms('--rk-duration-greet') * pace, d = ms('--rk-duration-long') * pace, fade = ms('--rk-duration-short') * pace;
+  const mark = flight ? null : place.querySelector('.rk-title, .rk-pivot');
+  const head = mark && u.list.find((el) => el === mark || el.contains(mark));
+  const lead = head ? num('--rk-turn-overlap') * d : flight ? flight.d / 2 : 0;
+  return u.list.map((el, i) => ({ d, fade, at: el === head || (flight && el === flight.host) ? 0 : Math.min(i, 3) * step + lead }));
+}
 export const turn = {
   get running() { return !!turning; },
   finish() { if (turning) turning.finish(); },
@@ -623,29 +650,29 @@ export const turn = {
       timers.push(later(done, u.list.length ? end : 0));
     });
   },
-  enter(place, { back = false, focus = null, arriving = !back, called = calledUp(place), carry = null } = {}) {
+  enter(place, { back = false, focus = null, arriving = !back, called = calledUp(place), rise = !back && calledUp(place), carry = null } = {}) {
     turn.finish();
     return new Promise((resolve) => {
       place.hidden = false;
       // A place you return to comes back as you left it: no second build-in, no redraw.
       if (arriving) arrive(place);
       else place.getAnimations({ subtree: true }).forEach((a) => { if (['rk-build-in', 'rk-build-in-fade', 'rk-draw', 'rk-wipe'].includes(a.animationName)) a.finish(); });
-      // Its units turn in from the other side, light ones first, each in its own time.
+      // Its units turn in from the other side, light ones first, each in its own time; a place called up rises instead.
       const pace = called ? 0.5 : 1, d0 = ms('--rk-duration-moderate') * pace;
-      const u = turnUnits(place, null), kind = back ? 'back-in' : 'in';
+      const u = turnUnits(place, null), kind = rise ? 'rise' : back ? 'back-in' : 'in';
+      if (rise) riseOrder(place, u);
       // The carried title travels in; the part that holds it lands with it, the others arrive from its middle on.
       const flight = lifted && carry && d0 && carry.getClientRects().length ? flyTitle(carry, d0) : null;
       if (!flight) dropTitle();
       else if (u.list.includes(carry)) u.list.splice(u.list.indexOf(carry), 1);
       else if ((flight.host = u.list.find((el) => el.contains(carry)) || null)) flight.held = true;
-      turnRows(u, place, null);
       let end = flight ? d0 : 0;
-      const starts = turnStarts(u.list, u.at, null, pace);
+      const plan = rise ? risePlan(place, u, pace, flight) : turnInPlan(place, u, d0, pace, flight);
       u.list.forEach((el, i) => {
-        const { h } = starts[i], d = d0 * h;
-        const at = !flight ? starts[i].at : el === flight.host ? Math.max(0, flight.d - d) : starts[i].at + flight.d / 2;
+        const { at, d, fade } = plan[i];
         el.style.setProperty('--_rk-turn-delay', `${at}ms`);
         el.style.setProperty('--_rk-turn-duration', `${Math.round(d)}ms`);
+        if (rise) el.style.setProperty('--_rk-turn-fade', `${Math.round(fade)}ms`);
         el.setAttribute('data-rk-turn', kind);
         end = Math.max(end, at + d);
       });
@@ -668,7 +695,7 @@ export const turn = {
       };
       turning = { finish: done };
       Promise.all([...u.list.map((el) => {
-        const own = el.getAnimations().filter((a) => /^rk-turn-(back-)?in$/.test(a.animationName));
+        const own = el.getAnimations().filter((a) => /^rk-(turn-(back-)?in|build-in(-fade)?)$/.test(a.animationName));
         return Promise.all(own.map((a) => a.finished)).then(() => { if (!over) release(el); }, () => {});
       }), flight && flight.finished]).then(done);
       const timer = later(done, end + 250);                      // a part that never animates (hidden meanwhile)
@@ -780,7 +807,7 @@ export function places({ root = document, mode = 'hash', base = '', home, title 
       setItem(state && state.item, { back, place: true });
       restore(to, state);
       const f = focusTarget(to, state, back);
-      if (instant) { turn.finish(); if (!back) arrive(to); f.focus({ preventScroll: true }); } else await turn.enter(to, { back, focus: f, called: calledUp(from, to), carry: lands });
+      if (instant) { turn.finish(); if (!back) arrive(to); f.focus({ preventScroll: true }); } else await turn.enter(to, { back, focus: f, called: calledUp(from, to), rise: rises(from, to, back), carry: lands });
       if (onChange) onChange({ from: prev, to: name, back });
       document.dispatchEvent(new CustomEvent('rk:placechange', { detail: { from: prev, to: name, back } }));
     };
@@ -1318,7 +1345,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
       list.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; const p = panel(t); if (p && p !== from) p.hidden = true; });
       pivotGlide(el, list[i]);
       if (focus) list[i].focus();
-      (from ? turn.leave(from, { back, called: calledUp(from, to) }) : Promise.resolve()).then(() => { if (mine === gen && to) turn.enter(to, { back, called: calledUp(from, to) }); });
+      (from ? turn.leave(from, { back, called: calledUp(from, to) }) : Promise.resolve()).then(() => { if (mine === gen && to) turn.enter(to, { back, called: calledUp(from, to), rise: rises(from, to, back) }); });
       told(i);
       return;
     }
