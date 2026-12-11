@@ -138,7 +138,7 @@ values. There are nine, each with one job:
 | `sub` | 18 | A value or a word that stands out of body text without being a heading: a count on a tile. |
 | `lead` | 22–28 | Section and group headings (`.rk-group`), a status banner's state word. |
 | `title` | 30–48 | The one bold main title (`.rk-title`); light, a pivot's active facet; medium, a stat number. |
-| `nav` | 40–72 | The top-level navigation title: the place you are at. |
+| `nav` | 40–72 | The top-level navigation title: the place you are at; light, the word of the large busy line ([data.md](data.md#progress)). |
 | `hero` | 60–96 | The one thing that matters most on a screen ([What matters](#what-matters)). |
 | `display` | 80–144 | A time or a number read from across a room. |
 

@@ -89,17 +89,22 @@ Rekta's own.
 
 | Need | Control | Notes |
 |---|---|---|
-| one of many, a list you know | `select.rk-input` | a chevron, the platform's own list (see below) |
+| one of many, a list you know, more than five options or long labels | `select.rk-input` | a chevron, the platform's own list (see below) |
 | one of many, a long list or one to search | combobox (`rk-combo`, `Rekta.combobox()`) | filters as you type; floats below like a menu; without `free`, keeps only a choice from its list |
-| two to five options seen at a glance | segments (`rk-segments`) | joined buttons, the chosen one in ink; radios underneath |
-| on or off, acting at once | toggle switch (`rk-toggle`) | a switch to assistive technology (on the web `role="switch"`); outside forms that are sent |
+| one of many, two to five short options seen at a glance | segments (`rk-segments`) | joined buttons, the chosen one in ink; radios underneath |
+| on or off, acting at once (a setting, a row's done or enabled state, a filter) | toggle switch (`rk-toggle`) | a switch to assistive technology (on the web `role="switch"`); never a checkbox |
 | on or off, sent with a form | checkbox (`rk-switch`) | waits for "save" |
-| a row's state (a task done, a setting on) | toggle switch (`rk-toggle`) | it acts at once, so it is a switch, never a checkbox |
-| a frequent state in a compact row of them (quick settings) | toggle button: a button with a pressed state (on the web `.rk-btn[aria-pressed]`) | acts at once; pressed in ink; icon, word and state word |
+| on or off, acting at once, a frequent state in a compact row of them (quick settings) | toggle button: a button with a pressed state (on the web `.rk-btn[aria-pressed]`) | pressed in ink; icon, word and state word |
 | a whole number | stepper (`rk-stepper`) | − field +, repeats while held, says when its limit is reached |
 | a value on a scale | slider (`rk-range`) | ink fills up to the value; an `<output>` shows it |
 | a date or a time | `input[type=date | time].rk-input` | the browser's own pickers |
 | files | drop zone (`rk-drop`, `Rekta.drop()`) | dashed until files are dragged over it; dropping files elsewhere never opens them |
+
+**On or off: three controls, and the behaviour picks one.** A toggle
+switch, a checkbox and a toggle button are the whole of it; the
+look wanted never decides. The chosen row of a selection, with its
+checkmark (`rk-check`), is the state of a row, not a fourth control
+([collections.md](collections.md#selection)).
 
 **Acts at once, or waits for "save".** This is the one rule for on/off
 controls, wherever they stand. A state that takes effect the moment it
@@ -108,8 +113,18 @@ as it is ticked) is a **toggle switch** (`rk-toggle`, `role="switch"`),
 or, in a compact row of frequent states, a **toggle button**. A choice
 that is only collected, and takes effect when the form is sent, is a
 **checkbox** (`rk-switch`). The names are close; the behaviour decides,
-not the look wanted. A checkbox in a selection (`.rk-check`) is neither:
-it chooses rows, it sets nothing.
+not the look wanted. A checkmark in a selection (`.rk-check`) is neither:
+it marks a chosen row, it sets nothing.
+
+**One of many: three controls.** Segments for two to five short options
+seen at a glance, a select for a list you know (and for more than five
+options or long labels), a combobox for a long list or one to search.
+A radio is no control of its own: a group of radios is segments, and
+on the web the segments are radios underneath (`role="radiogroup"`, so
+the arrow keys and the screen reader are the platform's). The ring and
+dot that `.rk-switch` drew around `input[type=radio]` are deprecated for one
+release; the CHANGELOG says what to change. A menu's chosen option keeps
+the mark of a menu ([states.md](states.md#floating-surfaces)).
 
 - **Toggle switch:** a square-cornered frame (2px `text-primary`), an
   ink fill (`text-primary`) growing from the leading edge when on, a
@@ -419,7 +434,7 @@ platform or with a reason (on the web `disabled` or
 | Control | What turns grey |
 |---|---|
 | button (`.rk-btn`) | its word, a destructive one's square, and its frame where more contrast draws one; a fill goes |
-| checkbox, radio (`.rk-switch`) | the frame, the mark and the label |
+| checkbox (`.rk-switch`) | the frame, the mark and the label |
 | toggle switch (`.rk-toggle`) | the frame, the fill, the thumb, the label and the state word |
 | field, select, date, time (`.rk-input`) | the frame and the text, a select's chevron with it |
 | combobox (`.rk-combo`) | the field as above, and its chevron |

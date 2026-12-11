@@ -65,6 +65,7 @@
   const PREFS = ['theme', 'ground', 'density', 'motion', 'contrast', 'transparency', 'accent'];
   function paintPrefs() {
     for (const name of PREFS) { const r = $(`input[name=${name}][value="${prefs.get(name)}"]`); if (r) r.checked = true; }
+    $('#accent-select').value = prefs.get('accent');
     $('#theme-word').textContent = prefs.get('theme');
     const m = prefs.get('motion');
     $('#motion-word').textContent = m === 'system' ? (reduced.matches ? 'reduced' : 'on') : m;
@@ -76,7 +77,7 @@
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintPrefs);
   matchMedia('(prefers-contrast: more)').addEventListener('change', paintPrefs);
   // The accent is a pref too: a named accent of Rekta's, or "custom", the visitor's own, styled by site-head.js.
-  for (const name of PREFS) $$(`input[name=${name}]`).forEach((r) => r.addEventListener('change', () => prefs.set(name, r.value)));
+  for (const name of PREFS) $$(`[name=${name}]`).forEach((r) => r.addEventListener('change', () => prefs.set(name, r.value)));
   const THEMES = ['system', 'light', 'dark', 'dusk'];
   $('#ab-theme').addEventListener('click', () => prefs.set('theme', THEMES[(THEMES.indexOf(prefs.get('theme')) + 1) % THEMES.length]));
   $('#ab-motion').addEventListener('click', () => prefs.set('motion', prefs.get('motion') === 'off' ? 'system' : 'off'));
@@ -242,7 +243,7 @@
     ['Scroll state', 'navigation', 'success', '0.5'],
     ['Toggle button', 'actions', 'success', '0.6'], ['Side panel', 'overlays', 'success', '0.6'], ['Notification centre', 'feedback', 'success', '0.6'], ['Level indicator', 'feedback', 'success', '0.6'],
     ['Launch tile', 'tiles', 'success', '0.6'], ['Preview tile', 'tiles', 'success', '0.6'], ['Recent stack', 'navigation', 'success', '0.6'], ['Month', 'forms', 'success', '0.6'],
-    ['Session', 'shell', 'success', '0.6'], ['Accent surface', 'layout', 'success', '0.6'], ['Beads', 'data', 'success', '0.6'],
+    ['Session', 'shell', 'success', '0.6'], ['Accent surface', 'layout', 'success', '0.6'], ['Busy line, large', 'data', 'success', '0.7'],
     ['Date range', 'forms', 'warning', 'next'], ['Rich text', 'forms', 'warning', 'next'], ['More grounds', 'colour', 'warning', 'next'],
   ];
   const compHtml = COMPONENTS.map(([name, group, status, since]) => `<tr data-name="${name}" data-status-v="${status}"><td class="rk-check"></td><th scope="row">${name}</th><td data-rk-edit data-rk-tip="double-click or F2 to edit">${group}</td><td><span class="rk-tag" data-status="${status}">${WORD[status]}</span></td><td class="rk-num" data-sort="${since === 'next' ? 9 : since}">${since}</td></tr>`).join('');
@@ -882,13 +883,13 @@
   Rekta.disable($('#keep-days'), 'Your organisation sets this: logs are kept 30 days.');
   $('#keep-days').readOnly = true;
 
-  /* ---------- data: the beads, for a long wait that holds the whole screen ---------- */
+  /* ---------- data: the large busy line, for a long wait that holds the whole screen ---------- */
   $('#startup').addEventListener('click', (e) => {
     const b = e.currentTarget;
     if (b.getAttribute('aria-disabled') === 'true') return;
     b.setAttribute('aria-disabled', 'true'); b.textContent = 'starting up…';
-    $('#beads').hidden = false; $('#startup-msg').textContent = 'Starting up. This takes a while; nothing else can happen meanwhile.';
-    setTimeout(() => { $('#beads').hidden = true; b.removeAttribute('aria-disabled'); b.textContent = 'start up'; $('#startup-msg').textContent = 'Started.'; toasts.show('Started up.', { key: 'startup', from: b }); }, 4000);
+    $('#busy-stage').hidden = false; $('#startup-msg').textContent = 'Starting up. This takes a while; nothing else can happen meanwhile.';
+    setTimeout(() => { $('#busy-stage').hidden = true; b.removeAttribute('aria-disabled'); b.textContent = 'start up'; $('#startup-msg').textContent = 'Started.'; toasts.show('Started up.', { key: 'startup', from: b }); }, 4000);
   });
 
   /* ---------- a whole system: a desktop, its bar, notifications, quick settings, the session, the lock screen ---------- */
@@ -1193,7 +1194,7 @@
   $('#sb-quick').addEventListener('click', () => { quick.showModal(); $('#sb-quick').setAttribute('aria-expanded', 'true'); });
   quick.addEventListener('close', () => { quickIn.reset(); $('#sb-quick').setAttribute('aria-expanded', 'false'); });
   for (const [name, out] of [['qs-net', '#qs-net-v'], ['qs-out', '#qs-out-v']]) {
-    $$(`input[name=${name}]`).forEach((r) => r.addEventListener('change', () => { $(out).textContent = r.value; quickIn.back(); }));
+    $$(`[name=${name}]`).forEach((r) => r.addEventListener('change', () => { $(out).textContent = r.value; quickIn.back(); }));
   }
   // Opener tiles: the area is switched in its level, and the tile's state word follows.
   for (const [tile, input] of [['#qs-bt-tile', '#qs-bt'], ['#qs-mic-tile', '#qs-mic']]) {

@@ -161,6 +161,7 @@ static const float rk_tok_durations[RK__DURATION_COUNT] = { 100.0f, 250.0f, 400.
 #define RK_TOK_BUSY_SEGMENT 0.3f
 #define RK_TOK_BUSY_FROM -0.35f
 #define RK_TOK_BUSY_TO 1.05f
+#define RK_TOK_BUSY_LARGE_TRACK 0.8f
 #define RK_TOK_DOTS_STAGGER 0.07f
 #define RK_TOK_DOTS_FROM -0.02f
 #define RK_TOK_DOTS_MIDDLE_START 0.44f

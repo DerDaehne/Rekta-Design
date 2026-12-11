@@ -618,8 +618,8 @@
           </div>
           <div class="signin">
             <p class="rk-actions"><button class="rk-btn" type="button" id="startup">start up</button></p>
-            <div class="rk-dots rk-dots--beads" id="beads" role="progressbar" aria-label="starting up" hidden><i></i><i></i><i></i></div>
-            <p class="rk-meta" id="startup-msg" aria-live="polite">The beads are the calm form, for a long wait that holds the whole screen.</p>
+            <div class="busy-stage" id="busy-stage" hidden><div class="rk-busy-large" role="progressbar" aria-labelledby="busy-word"><span class="rk-busy-large-word" id="busy-word">starting up</span></div></div>
+            <p class="rk-meta" id="startup-msg" aria-live="polite">The large busy line is for a long wait that holds the whole screen.</p>
           </div>
         </div>
       </section>
@@ -627,50 +627,29 @@
       <section class="rk-sec" id="look" aria-labelledby="look-title">
         <h2 class="rk-group" id="look-title">Yours to set.</h2>
         <div class="fields">
-          <fieldset class="rk-choices"><legend class="rk-label">theme</legend>
-            <label class="rk-switch"><input type="radio" name="theme" value="system"> system</label>
-            <label class="rk-switch"><input type="radio" name="theme" value="light"> light</label>
-            <label class="rk-switch"><input type="radio" name="theme" value="dark"> dark</label>
-            <label class="rk-switch"><input type="radio" name="theme" value="dusk"> dusk</label>
+          <fieldset class="rk-field rk-choices-plain"><legend class="rk-label">theme</legend>
+            <div class="rk-segments" role="radiogroup" aria-label="theme"><label><input type="radio" name="theme" value="system">system</label><label><input type="radio" name="theme" value="light">light</label><label><input type="radio" name="theme" value="dark">dark</label><label><input type="radio" name="theme" value="dusk">dusk</label></div>
           </fieldset>
           <span class="rk-hint">Dusk is made from the picture sky: cool blue-grey in light, a petrol ground with rose-warm text in dark. Your system's light or dark setting picks the one you see.</span>
-          <fieldset class="rk-choices"><legend class="rk-label">ground in dark</legend>
-            <label class="rk-switch"><input type="radio" name="ground" value="normal"> normal</label>
-            <label class="rk-switch"><input type="radio" name="ground" value="black"> black</label>
+          <fieldset class="rk-field rk-choices-plain"><legend class="rk-label">ground in dark</legend>
+            <div class="rk-segments" role="radiogroup" aria-label="ground in dark"><label><input type="radio" name="ground" value="normal">normal</label><label><input type="radio" name="ground" value="black">black</label></div>
           </fieldset>
           <span class="rk-hint">Black puts the dark theme, or dusk's dark variant, on a black ground, for OLED screens: surfaces, text and status stay as they are, and the app bar turns solid. A light theme keeps its own ground.</span>
-          <fieldset class="rk-choices"><legend class="rk-label">density</legend>
-            <label class="rk-switch"><input type="radio" name="density" value="auto"> by pointer</label>
-            <label class="rk-switch"><input type="radio" name="density" value="comfortable"> comfortable</label>
-            <label class="rk-switch"><input type="radio" name="density" value="compact"> compact</label>
+          <fieldset class="rk-field rk-choices-plain"><legend class="rk-label">density</legend>
+            <div class="rk-segments" role="radiogroup" aria-label="density"><label><input type="radio" name="density" value="auto">by pointer</label><label><input type="radio" name="density" value="comfortable">comfortable</label><label><input type="radio" name="density" value="compact">compact</label></div>
           </fieldset>
           <span class="rk-hint">By pointer: {{control-height|px}} controls with touch, smaller with a mouse or trackpad. The app bar stays 48px.</span>
-          <fieldset class="rk-choices"><legend class="rk-label">motion</legend>
-            <label class="rk-switch"><input type="radio" name="motion" value="system"> system</label>
-            <label class="rk-switch"><input type="radio" name="motion" value="on"> on</label>
-            <label class="rk-switch"><input type="radio" name="motion" value="off"> off</label>
+          <fieldset class="rk-field rk-choices-plain"><legend class="rk-label">motion</legend>
+            <div class="rk-segments" role="radiogroup" aria-label="motion"><label><input type="radio" name="motion" value="system">system</label><label><input type="radio" name="motion" value="on">on</label><label><input type="radio" name="motion" value="off">off</label></div>
           </fieldset>
-          <fieldset class="rk-choices"><legend class="rk-label">contrast</legend>
-            <label class="rk-switch"><input type="radio" name="contrast" value="system"> system</label>
-            <label class="rk-switch"><input type="radio" name="contrast" value="more"> more</label>
-            <label class="rk-switch"><input type="radio" name="contrast" value="normal"> normal</label>
+          <fieldset class="rk-field rk-choices-plain"><legend class="rk-label">contrast</legend>
+            <div class="rk-segments" role="radiogroup" aria-label="contrast"><label><input type="radio" name="contrast" value="system">system</label><label><input type="radio" name="contrast" value="more">more</label><label><input type="radio" name="contrast" value="normal">normal</label></div>
           </fieldset>
-          <fieldset class="rk-choices"><legend class="rk-label">transparency</legend>
-            <label class="rk-switch"><input type="radio" name="transparency" value="system"> system</label>
-            <label class="rk-switch"><input type="radio" name="transparency" value="reduce"> reduce</label>
-            <label class="rk-switch"><input type="radio" name="transparency" value="normal"> normal</label>
+          <fieldset class="rk-field rk-choices-plain"><legend class="rk-label">transparency</legend>
+            <div class="rk-segments" role="radiogroup" aria-label="transparency"><label><input type="radio" name="transparency" value="system">system</label><label><input type="radio" name="transparency" value="reduce">reduce</label><label><input type="radio" name="transparency" value="normal">normal</label></div>
           </fieldset>
           <span class="rk-hint">More contrast holds every text at 7:1 and frames each status tile in its colour. Reduced transparency makes the app bar solid.</span>
-          <fieldset class="rk-choices"><legend class="rk-label">accent</legend>
-            <label class="rk-switch"><input type="radio" name="accent" value="product"> ink</label>
-            <label class="rk-switch"><input type="radio" name="accent" value="teal"> teal</label>
-            <label class="rk-switch"><input type="radio" name="accent" value="steel"> steel</label>
-            <label class="rk-switch"><input type="radio" name="accent" value="violet"> violet</label>
-            <label class="rk-switch"><input type="radio" name="accent" value="mauve"> mauve</label>
-            <label class="rk-switch"><input type="radio" name="accent" value="pink"> pink</label>
-            <label class="rk-switch"><input type="radio" name="accent" value="magenta"> magenta</label>
-            <label class="rk-switch"><input type="radio" name="accent" value="custom" id="accent-custom" disabled> yours</label>
-          </fieldset>
+          <div class="rk-field"><label class="rk-label" for="accent-select">accent</label><select class="rk-input" id="accent-select" name="accent"><option value="product">ink</option><option value="teal">teal</option><option value="steel">steel</option><option value="violet">violet</option><option value="mauve">mauve</option><option value="pink">pink</option><option value="magenta">magenta</option><option value="custom" id="accent-custom" disabled>yours</option></select></div>
           <span class="rk-hint">Rekta's named accents: each holds 3:1 on the ground and stays apart from every status colour, in every theme and under more contrast.</span>
           <p class="rk-actions"><button class="rk-btn" type="button" id="reset">reset the demo</button></p>
         </div>
@@ -784,14 +763,11 @@
         </fieldset>
         <p class="rk-sr" role="status" id="level-said"></p>
         <div class="fields">
-          <fieldset class="rk-choices" aria-describedby="ground-hint"><legend class="rk-label">the desktop's ground</legend>
-            <label class="rk-switch"><input type="radio" name="desk-ground" value="plain" checked> plain</label>
-            <label class="rk-switch"><input type="radio" name="desk-ground" value="sky"> sky</label>
-            <label class="rk-switch"><input type="radio" name="desk-ground" value="yours" id="ground-yours" disabled> yours</label>
+          <fieldset class="rk-field rk-choices-plain" aria-describedby="ground-hint"><legend class="rk-label">the desktop's ground</legend>
+            <div class="rk-segments" role="radiogroup" aria-label="the desktop's ground"><label><input type="radio" name="desk-ground" value="plain" checked>plain</label><label><input type="radio" name="desk-ground" value="sky">sky</label><label><input type="radio" name="desk-ground" value="yours" id="ground-yours" disabled>yours</label></div>
           </fieldset>
-          <fieldset class="rk-choices" id="sky-accent" hidden><legend class="rk-label">the picture's accent</legend>
-            <label class="rk-switch"><input type="radio" name="sky-accent" value="rose" checked> rose</label>
-            <label class="rk-switch"><input type="radio" name="sky-accent" value="himmel"> himmel</label>
+          <fieldset class="rk-field rk-choices-plain" id="sky-accent" hidden><legend class="rk-label">the picture's accent</legend>
+            <div class="rk-segments" role="radiogroup" aria-label="the picture's accent"><label><input type="radio" name="sky-accent" value="rose" checked>rose</label><label><input type="radio" name="sky-accent" value="himmel">himmel</label></div>
           </fieldset>
           <span class="rk-hint" id="ground-hint" hidden></span>
           <p class="rk-sr" role="status" id="ground-said"></p>
@@ -1044,11 +1020,7 @@
             <button class="rk-btn rk-btn--quiet qs-in" type="button" id="qs-net" data-rk-in="qs-nets" data-rk-in-name="wi-fi"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-wireless"/></svg><span>wi-fi · <span id="qs-net-v">Home</span></span><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-chevron-right"/></svg></button>
           </section>
           <section class="rk-region" id="qs-nets" aria-label="wi-fi" hidden>
-            <fieldset class="rk-choices"><legend class="rk-label">networks nearby</legend>
-              <label class="rk-switch"><input type="radio" name="qs-net" value="Home" checked> Home</label>
-              <label class="rk-switch"><input type="radio" name="qs-net" value="Office 5G"> Office 5G</label>
-              <label class="rk-switch"><input type="radio" name="qs-net" value="Café Corner"> Café Corner</label>
-            </fieldset>
+            <div class="rk-field"><label class="rk-label" for="qs-net-select">networks nearby</label><select class="rk-input" id="qs-net-select" name="qs-net"><option value="Home" selected>Home</option><option value="Office 5G">Office 5G</option><option value="Café Corner">Café Corner</option></select></div>
           </section>
           <section class="rk-region" data-rk-group aria-labelledby="qs-sound-k">
             <h3 class="rk-kicker" id="qs-sound-k">sound</h3>
@@ -1056,9 +1028,8 @@
             <button class="rk-btn rk-btn--quiet qs-in" type="button" id="qs-out" data-rk-in="qs-outs" data-rk-in-name="output"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-speaker"/></svg><span>output · <span id="qs-out-v">speakers</span></span><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-chevron-right"/></svg></button>
           </section>
           <section class="rk-region" id="qs-outs" aria-label="output" hidden>
-            <fieldset class="rk-choices"><legend class="rk-label">play the sound on</legend>
-              <label class="rk-switch"><input type="radio" name="qs-out" value="speakers" checked> speakers</label>
-              <label class="rk-switch"><input type="radio" name="qs-out" value="headphones"> headphones</label>
+            <fieldset class="rk-field rk-choices-plain"><legend class="rk-label">play the sound on</legend>
+              <div class="rk-segments" role="radiogroup" aria-label="play the sound on"><label><input type="radio" name="qs-out" value="speakers" checked>speakers</label><label><input type="radio" name="qs-out" value="headphones">headphones</label></div>
             </fieldset>
           </section>
           <div class="rk-tiles">
@@ -1072,9 +1043,8 @@
         </section>
         <section class="rk-region" id="qs-mic-level" aria-label="microphone" hidden>
           <label class="rk-toggle"><span class="rk-toggle-label">microphone</span><input type="checkbox" id="qs-mic" checked><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
-          <fieldset class="rk-choices"><legend class="rk-label">record from</legend>
-            <label class="rk-switch"><input type="radio" name="qs-rec" value="built-in" checked> built-in</label>
-            <label class="rk-switch"><input type="radio" name="qs-rec" value="headset"> headset</label>
+          <fieldset class="rk-field rk-choices-plain"><legend class="rk-label">record from</legend>
+            <div class="rk-segments" role="radiogroup" aria-label="record from"><label><input type="radio" name="qs-rec" value="built-in" checked>built-in</label><label><input type="radio" name="qs-rec" value="headset">headset</label></div>
           </fieldset>
         </section>
       </div>

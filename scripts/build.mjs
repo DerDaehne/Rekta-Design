@@ -612,12 +612,32 @@ export function stylesheetSurfaces(css) {
     ...APPBAR_EDGE.filter((h) => !reads.includes(h)).map((h) => `rekta.css draws no hairline at ${h}: where glass is the ground, the app bar keeps its edge`)];
 }
 
+// A part that left stays for one release, marked in the stylesheet by a block that opens with "/* deprecated:" and ends
+// with "/* end deprecated */"; only there may a rule still read the tokens that left with it.
+const DEPRECATED_BLOCK = /\/\* deprecated:[\s\S]*?\/\* end deprecated \*\//g;
+
 // What of Rekta's own reads a deprecated token: files is { path: text }. A product may read one for a release; Rekta's
-// stylesheet, script and showcase never do.
+// stylesheet (outside its deprecated blocks), script and showcase never do.
 export function deprecatedReads(tokens, files) {
   const problems = [], gone = deprecatedTokens(tokens);
   for (const [file, text] of Object.entries(files)) {
-    for (const m of text.matchAll(/--rk-([a-z][\w-]*\w)/g)) if (gone.has(m[1])) problems.push(`${file} reads --rk-${m[1]}, which is deprecated: ${gone.get(m[1])}`);
+    for (const m of text.replace(DEPRECATED_BLOCK, '').matchAll(/--rk-([a-z][\w-]*\w)/g)) if (gone.has(m[1])) problems.push(`${file} reads --rk-${m[1]}, which is deprecated: ${gone.get(m[1])}`);
+  }
+  return problems;
+}
+
+// Markup that left and stays for one release (docs/forms.md, docs/data.md): each says what to use instead.
+const DEPRECATED_MARKUP = [
+  { what: 'rk-dots--beads', test: /\brk-dots--beads\b/, instead: 'the large busy line (rk-busy-large, docs/data.md#progress)' },
+  { what: 'a radio drawn as a checkbox (label.rk-switch around input[type=radio])', test: /<label\b[^>]*\bclass=["'][^"']*\brk-switch\b[^"']*["'][^>]*>(?:(?!<\/label>)[\s\S])*?<input\b[^>]*\btype=["']?radio\b/, instead: 'segments (rk-segments), a select or a combobox (docs/forms.md#inputs)' },
+];
+
+// What of Rekta's own uses markup that left: files is { path: text }. A product may use it for a release; Rekta's script
+// and showcase never do.
+export function deprecatedUses(files) {
+  const problems = [];
+  for (const [file, text] of Object.entries(files)) {
+    for (const d of DEPRECATED_MARKUP) if (d.test.test(text)) problems.push(`${file} uses ${d.what}, which is deprecated: use ${d.instead}`);
   }
   return problems;
 }
@@ -964,6 +984,27 @@ function check(tokens) {
   {
     const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html', 'scripts/build-site.mjs'];
     problems.push(...deprecatedReads(tokens, Object.fromEntries(own.map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
+    problems.push(...deprecatedUses(Object.fromEntries(own.filter((f) => f !== 'src/css/rekta.css').map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
+    // The check itself: each planted use fails with exactly one problem that names it, and clean text passes.
+    const plants = [
+      ['the beads', { 'planted.html': '<div class="rk-dots rk-dots--beads"><i></i></div>' }, 'rk-dots--beads'],
+      ['a radio drawn as a checkbox', { 'planted.html': '<label class="rk-switch"><input type="radio" name="x"> a</label>' }, 'a radio drawn as a checkbox'],
+      ['a radio drawn as a checkbox, with more on the label', { 'planted.js': '`<label class="rk-switch" for="x">\n <input id="x" type="radio">`' }, 'a radio drawn as a checkbox'],
+      ['a radio with another class after rk-switch', { 'planted.html': '<label class="rk-switch x"><input type="radio" name="x"> a</label>' }, 'a radio drawn as a checkbox'],
+      ['a radio with another class before rk-switch', { 'planted.html': '<label class="x rk-switch"><input type="radio" name="x"> a</label>' }, 'a radio drawn as a checkbox'],
+      ['a radio whose type has no quotes', { 'planted.html': '<label class="rk-switch"><input type=radio name="x"> a</label>' }, 'a radio drawn as a checkbox'],
+      ['a radio that is not the first child of its label', { 'planted.html': '<label class="rk-switch"><span>a</span> <input name="x" type="radio"></label>' }, 'a radio drawn as a checkbox'],
+    ];
+    for (const [name, files, say] of plants) {
+      const got = deprecatedUses(files);
+      if (got.length !== 1 || !got[0].includes(say)) problems.push(`--check does not catch ${name} (got ${JSON.stringify(got)})`);
+    }
+    for (const clean of ['<label class="rk-switch"><input type="checkbox"> a</label>', '<div class="rk-segments"><label><input type="radio" name="x">a</label></div>', '<div class="rk-dots"><i></i></div>', '<label class="rk-switch"><input type="checkbox"></label><label><input type="radio" name="x">a</label>']) {
+      if (deprecatedUses({ 'clean.html': clean }).length) problems.push(`--check calls this deprecated: ${clean}`);
+    }
+    const planted = '/* deprecated: x */\n.a { left: var(--rk-beads-track); }\n/* end deprecated */\n.b { left: var(--rk-beads-track); }';
+    const reads = deprecatedReads(tokens, { 'planted.css': planted });
+    if (reads.length !== 1 || !reads[0].includes('--rk-beads-track')) problems.push(`--check does not hold a deprecated token's read to its deprecated block (got ${JSON.stringify(reads)})`);
   }
   problems.push(...stylesheetType(css));
   // Every curve is a token: a CSS keyword curve (ease, ease-in, ease-out, ease-in-out) has no value a native
