@@ -326,7 +326,7 @@ const growSetup = () => {
   n.on('pageerror', (e) => errors.push(`grow/scrollbars: ${e.message}`));
   await n.goto(base); await n.waitForTimeout(1200);
   await n.evaluate(growSetup);
-  const settle = () => n.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))));
+  const settle = () => n.waitForTimeout(150);   // time, not frames: a page that never settles must fail a check, not hang the run
   await n.evaluate(() => window.tiles(4)); await settle();
   const flat = await n.evaluate(() => window.state());
   await n.evaluate(() => window.tiles(60)); await settle();
@@ -340,12 +340,20 @@ const growSetup = () => {
   ok(back.width === flat.width && back.prop === '' && back.next === flat.next, 'a section whose overflow ends is as wide as before', JSON.stringify({ flat, back }));
 
   // Under page zoom the gutter is a fraction of a pixel: still the same columns, and the content never narrower.
-  for (const z of [0.75, 0.9, 1.1, 1.5]) {
+  // and once it has settled nothing more is written to the sections.
+  const written = () => n.evaluate(() => new Promise((done) => {
+    let k = 0; const mo = new MutationObserver((r) => { k += r.length; });
+    document.querySelectorAll('#grow-a, #grow-b').forEach((f) => mo.observe(f, { attributes: true, attributeFilter: ['style'] }));
+    setTimeout(() => { mo.disconnect(); done(k); }, 1000);
+  }));
+  for (const z of [0.75, 0.9, 1.1, 1.25, 1.5]) {
     await n.evaluate((x) => { document.documentElement.style.zoom = x; window.tiles(4); }, z); await settle();
     const zf = await n.evaluate(() => window.state());
     await n.evaluate(() => window.tiles(60)); await settle();
     const zo = await n.evaluate(() => window.state());
     ok(zo.overflow && zo.columns === zf.columns && zo.content >= zf.content - 0.01, `at zoom ${z} an overflowing section keeps its columns and its content width`, JSON.stringify({ zf, zo }));
+    const still = await written();
+    ok(still === 0, `at zoom ${z} the section's gutter settles: a second later nothing is written`, String(still));
   }
   await n.evaluate(() => { document.documentElement.style.zoom = ''; window.tiles(4); }); await settle();
 

@@ -991,19 +991,10 @@ function writeGutter(s, g) {
   if (s.style.getPropertyValue(GUTTER) === v) return;
   if (v) s.style.setProperty(GUTTER, v); else s.style.removeProperty(GUTTER);
 }
-// A panorama measures once per resize. clientWidth is a whole number even under zoom, so the gutter is read from the
-// section's exact width, and rounded up by at most the half pixel clientWidth can be off: a column is never lost to a
-// rounding. That reading moves with the gutter written (the width it reads includes it), so a section that measures
-// again on every change of its own width reads a facet with barOf.
-function gutterOf(s) {
-  if (s.offsetWidth === s.clientWidth) return 0;
-  const w = parseFloat(getComputedStyle(s).width), g = w - s.clientWidth;
-  return Math.abs(s.getBoundingClientRect().width - w) < 0.01 && Number.isInteger(w) ? g : g + 0.5;
-}
 // The bar's width from an observer entry: border box less padding, border and content box, all unrounded and none of
 // them depending on the gutter written. Layout keeps lengths in 1/64 px and a bar of a fractional width reads one step
 // either side of itself, whatever the gutter written; so a fraction is taken one step up (never narrower than the
-// bar), and a gutter within one step of the one written is the same gutter (see growFacets).
+// bar), and a gutter within one step of the one written is the same gutter (see keepGutter).
 function barOf(entry) {
   const c = getComputedStyle(entry.target);
   const edge = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((n, k) => n + (parseFloat(c[k]) || 0), 0);
@@ -1011,6 +1002,13 @@ function barOf(entry) {
   const step = Math.round(bar * 64) / 64;
   if (step < 0.01) return 0;
   return Number.isInteger(step) ? step : step + 1 / 64;
+}
+
+// A measured gutter within one step of the one written is that one, so a measurement that lands one step either side
+// of itself writes nothing; a bar that comes or goes (the gutter, or none) always differs.
+function keepGutter(s, g) {
+  const now = parseFloat(s.style.getPropertyValue(GUTTER)) || 0;
+  return g && now && Math.abs(g - now) <= 1 / 64 + 1e-9 ? now : g;
 }
 
 // Panorama -----------------------------------------------------------------------------------------------------------
@@ -1154,7 +1152,7 @@ export function panorama(el, { pivot = null } = {}) {
     return fitsWith(gap);
   }
   function grow(list) {
-    const widths = list.map(gutterOf);
+    const widths = list.map((s) => keepGutter(s, bars.has(s) ? barOf(bars.get(s)) : parseFloat(s.style.getPropertyValue(GUTTER)) || 0));
     list.forEach((s, i) => writeGutter(s, widths[i]));
     const last = widths.length ? widths[widths.length - 1] : 0;
     if (last) el.style.setProperty('--_rk-end-gutter', `${last}px`); else el.style.removeProperty('--_rk-end-gutter');
@@ -1184,7 +1182,10 @@ export function panorama(el, { pivot = null } = {}) {
     if (sticky) { docEl().style.setProperty('--rk-pivot-h', `${pivot.offsetHeight}px`); wrote = true; }
     else if (wrote) { docEl().style.removeProperty('--rk-pivot-h'); wrote = false; }
   }
-  const ro = new ResizeObserver(fit);
+  // The last observer entry of each section: its box changes when its bar comes or goes, and it says the bar's width
+  // whatever gutter is written. A section not reported yet keeps its gutter until it is.
+  const bars = new WeakMap();
+  const ro = new ResizeObserver((entries) => { entries.forEach((e) => bars.set(e.target, e)); fit(); });
   ro.observe(el);
   if (pivot) ro.observe(pivot);
   // The section's content box changes when its bar comes or goes, so a section's own observation is enough.
@@ -1436,8 +1437,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
   // A wide facet grows by its scrollbar's gutter like a panorama section; its box changes when the bar comes or goes,
   // and observing it again measures it once more (an observer reports every new observation).
   const gro = new ResizeObserver((entries) => entries.forEach((e) => {
-    const g = barOf(e), now = parseFloat(e.target.style.getPropertyValue(GUTTER)) || 0;
-    if (!g || !now || Math.abs(g - now) > 1 / 64 + 1e-9) writeGutter(e.target, g);
+    writeGutter(e.target, keepGutter(e.target, barOf(e)));
   }));
   function growFacets() {
     for (const p of panels()) {
