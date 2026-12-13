@@ -2772,6 +2772,55 @@ static void test_rise_pivot(void) {
   done(w);
 }
 
+/* The place left for a place called up turns out at half the pace as well: the time to the new place standing in the window
+   is half what it is for a place that is not called, by places and by a pivot that picks the place */
+static double leave_takes(bool called) {
+  launcher l = launcher_make(false);
+  rk_controller_set_called(l.place, called);
+  double t0 = rk_app_now();
+  rk_places_go(l.pl, l.place);
+  while (rk_view_window(l.units[0]) != l.w && rk_app_now() - t0 < 3000) rk_app_run_for(1);
+  double took = rk_app_now() - t0;
+  done(l.w);
+  return took;
+}
+
+static double pivot_leave_takes(bool called) {
+  rk_window *w = window(900, 600);
+  rk_view *u0[5], *u1[5];
+  rk_controller *nav = rk_pivot(), *second = rk_controller_create_with_view(rise_page(u1), "second");
+  rk_controller_set_called(second, called);
+  rk_pivot_add_controller(nav, rk_controller_create_with_view(rise_page(u0), "first"));
+  rk_pivot_add_controller(nav, second);
+  rk_window_show(w, nav);
+  rk_app_run_for(1500);
+  double t0 = rk_app_now();
+  rk_pivot_select(nav, 1);
+  while (rk_view_window(u1[0]) != w && rk_app_now() - t0 < 3000) rk_app_run_for(1);
+  double took = rk_app_now() - t0;
+  done(w);
+  return took;
+}
+
+static void test_rise_leave_pace(void) {
+  double full = leave_takes(false), half = leave_takes(true), pfull = pivot_leave_takes(false), phalf = pivot_leave_takes(true);
+  CHECK(full > 100 && half > 0.4 * full && half < 0.6 * full, "the place left for a place called up turns out at half the pace (%.0f ms, %.0f in full)", half, full);
+  CHECK(pfull > 100 && phalf > 0.4 * pfull && phalf < 0.6 * pfull, "so does the facet a pivot leaves (%.0f ms, %.0f in full)", phalf, pfull);
+}
+
+/* a hidden title is no title: the visible one goes ahead alone */
+static void test_rise_hidden_title(void) {
+  double step = RK_TOK_DURATION_GREET / 2, lead = RK_TOK_TURN_OVERLAP * rk_duration_of(RK_DURATION_LONG) / 2;
+  launcher l = launcher_make(false);
+  rk_view *hidden = rk_label("Not shown", RK_TEXT_TITLE);
+  rk_view_set_hidden(hidden, true);
+  rk__view_insert(rk_view_parent(l.units[0]), hidden, 0);
+  rk_release(hidden);
+  watch r = launcher_go(&l);
+  CHECK(r.entered && r.begin[0] == 0 && CLOSE_TO(r.begin[1], lead + step, 0.01), "a hidden title first: the visible one starts at once, the rest after the lead and a step (%g, %g)", r.begin[0], r.begin[1]);
+  done(l.w);
+}
+
 /* The place's title is its first title, else its first pivot's strip */
 static void test_rise_strip_leads(void) {
   double step = RK_TOK_DURATION_GREET / 2, lead = RK_TOK_TURN_OVERLAP * rk_duration_of(RK_DURATION_LONG) / 2;
@@ -4432,6 +4481,8 @@ static void launch(void *user) {
   test_called_place();
   test_rise();
   test_rise_pivot();
+  test_rise_leave_pace();
+  test_rise_hidden_title();
   test_rise_strip_leads();
   test_rise_carry();
   test_month();

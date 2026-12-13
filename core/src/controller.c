@@ -522,6 +522,13 @@ static void rise_starts(turn *t, plan *pl, rk_view *place, double pace, double h
   }
 }
 
+/* When a unit starts: a place that rises has planned its starts (rise_starts). A turning one starts by its heft, after
+   a carried title's flight from the middle of its travel, the part that holds the title at once so as to land with it. */
+static double unit_start(bool planned, carry *cr, rk_view *u, rk_view *host, double in, double d, double start) {
+  if (planned || !cr) return start;
+  return u == host ? RK_MAX(0.0, in - d) : start + in / 2;
+}
+
 /* Arriving: each unit swings in from the other side, fading in over turn-in-whole, light ones first, over
    duration-moderate by its heft. The place assembles itself; nothing builds in after it. Back runs it the other
    way round. A carried title travels in, the rest from the middle of its travel on. A place that rises (forward into
@@ -540,12 +547,13 @@ static void turn_in(rk_view *place, bool back, double pace, bool rise, carry *cr
     if (!carry_fly(cr, in)) { cr = NULL; host = NULL; }
   }
   if (rise) rise_starts(&t, &pl, place, pace, in / 2, cr, host);
-  double lift = rk_duration_of(RK_DURATION_LONG) * pace, fade = rk_duration_of(RK_DURATION_SHORT) * pace;
+  double rise_duration = 0, fade = 0;
+  if (rise) { rise_duration = rk_duration_of(RK_DURATION_LONG) * pace; fade = rk_duration_of(RK_DURATION_SHORT) * pace; }
   const float *ease = rise ? rise_ease : turn_ease_in;
   for (int i = 0; i < n; i++) {
     rk_view *u = t.units[i];
     if (cr && u == cr->to) continue;                       /* it stands, transparent, while its picture travels */
-    double d = rise ? lift : in * hs[i], at = rise || !cr ? starts[i] : u == host ? RK_MAX(0.0, in - d) : starts[i] + in / 2;
+    double d = rise ? rise_duration : in * hs[i], at = unit_start(rise, cr, u, host, in, d, starts[i]);
     rk_transform from = u->transform, to = u->transform;
     if (rise) from.translate_y += RK_TOK_ARRIVE_DISTANCE;
     else {
