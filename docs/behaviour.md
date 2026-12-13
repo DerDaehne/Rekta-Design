@@ -550,7 +550,7 @@ Sideways:
   gutter, so its content keeps its width and its tile columns
   ([layout.md](layout.md#panorama)); `panorama()` measures the gutter
   and writes it as a private property. The facets that `pivot()` shows
-  side by side are not sections of a `panorama()` and do not grow.
+  side by side grow the same way (below).
 
 Compact, the sections stack; a pivot that is a direct child of the
 place sticks under the banner and publishes `--rk-pivot-h`.
@@ -603,6 +603,10 @@ stays visible as a jump list: a title (a click, or ← → Home End with
 focus staying on the strip) glides its facet to the leading edge over
 `duration-pivot-glide`, Tab moves focus into the facet chosen, and the
 title follows the facet at the leading edge as the user scrolls.
+A facet that overflows grows by its scrollbar's gutter, as a section
+of `panorama()` does, so its content and tile columns keep their
+width; `pivot()` measures the gutter per facet, with the same
+measurement. An overlay bar has no gutter and nothing grows.
 Narrower, it is one facet at a time again, the one last chosen
 (`data-rk-narrow` on the parent). A pivot that picks the place never
 goes wide. The threshold is the product's to pick, per pivot if need

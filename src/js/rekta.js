@@ -979,6 +979,40 @@ export function places({ root = document, mode = 'hash', base = '', home, title 
   };
 }
 
+// A section of panorama(), or a wide facet of pivot(), that scrolls grows by its scrollbar's gutter, the width the
+// platform's bar takes (none for an overlay bar), so its content keeps the width it has without the bar and its tile
+// columns stay. With the gutter the content is as wide as without the bar, so the gutter itself never decides whether
+// the section overflows. Growing can add the panorama's (or the facet row's) own horizontal bar, which makes the
+// sections a little lower: for content that overflows only by that much, both states stand (grown and overflowing, or
+// neither), whichever came first; neither one flips to the other.
+const GUTTER = '--_rk-sec-gutter';
+function writeGutter(s, g) {
+  const v = g ? `${g}px` : '';
+  if (s.style.getPropertyValue(GUTTER) === v) return;
+  if (v) s.style.setProperty(GUTTER, v); else s.style.removeProperty(GUTTER);
+}
+// A panorama measures once per resize. clientWidth is a whole number even under zoom, so the gutter is read from the
+// section's exact width, and rounded up by at most the half pixel clientWidth can be off: a column is never lost to a
+// rounding. That reading moves with the gutter written (the width it reads includes it), so a section that measures
+// again on every change of its own width reads a facet with barOf.
+function gutterOf(s) {
+  if (s.offsetWidth === s.clientWidth) return 0;
+  const w = parseFloat(getComputedStyle(s).width), g = w - s.clientWidth;
+  return Math.abs(s.getBoundingClientRect().width - w) < 0.01 && Number.isInteger(w) ? g : g + 0.5;
+}
+// The bar's width from an observer entry: border box less padding, border and content box, all unrounded and none of
+// them depending on the gutter written. Layout keeps lengths in 1/64 px and a bar of a fractional width reads one step
+// either side of itself, whatever the gutter written; so a fraction is taken one step up (never narrower than the
+// bar), and a gutter within one step of the one written is the same gutter (see growFacets).
+function barOf(entry) {
+  const c = getComputedStyle(entry.target);
+  const edge = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'].reduce((n, k) => n + (parseFloat(c[k]) || 0), 0);
+  const bar = entry.borderBoxSize[0].inlineSize - edge - entry.contentBoxSize[0].inlineSize;
+  const step = Math.round(bar * 64) / 64;
+  if (step < 0.01) return 0;
+  return Number.isInteger(step) ? step : step + 1 / 64;
+}
+
 // Panorama -----------------------------------------------------------------------------------------------------------
 // Sideways (the place is wide and the viewport tall enough) a panorama moves sideways; compact it stacks. One wheel
 // gesture (events closer than duration-wheel-latch) latches to one scroller: to a section that can still scroll in
@@ -1119,21 +1153,9 @@ export function panorama(el, { pivot = null } = {}) {
     if (gap === xl) el.style.removeProperty('--_rk-sec-gap'); else el.style.setProperty('--_rk-sec-gap', `${gap}px`);
     return fitsWith(gap);
   }
-  // A section that scrolls grows by its scrollbar's gutter, the width the platform's bar takes (none for an overlay
-  // bar), so its content keeps the width it has without the bar and its tile columns stay. With the gutter the content
-  // is as wide as without the bar, so the gutter itself never decides whether the section overflows. Growing can add the
-  // panorama's own horizontal bar, which makes the sections a little lower: for content that overflows only by that
-  // much, both states stand (grown and overflowing, or neither), whichever came first; neither one flips to the other.
-  // clientWidth is a whole number even under zoom, so the gutter is read from the section's exact width, and rounded
-  // up by at most the half pixel clientWidth can be off: a column is never lost to a rounding.
-  function gutterOf(s) {
-    if (s.offsetWidth === s.clientWidth) return 0;
-    const w = parseFloat(getComputedStyle(s).width), g = w - s.clientWidth;
-    return Math.abs(s.getBoundingClientRect().width - w) < 0.01 && Number.isInteger(w) ? g : g + 0.5;
-  }
   function grow(list) {
     const widths = list.map(gutterOf);
-    list.forEach((s, i) => { if (widths[i]) s.style.setProperty('--_rk-sec-gutter', `${widths[i]}px`); else s.style.removeProperty('--_rk-sec-gutter'); });
+    list.forEach((s, i) => writeGutter(s, widths[i]));
     const last = widths.length ? widths[widths.length - 1] : 0;
     if (last) el.style.setProperty('--_rk-end-gutter', `${last}px`); else el.style.removeProperty('--_rk-end-gutter');
   }
@@ -1408,8 +1430,22 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
       watched = host;
       if (host) { host.addEventListener('scroll', scrolled, { passive: true }); host.addEventListener('wheel', stage, { passive: false }); }
     }
+    growFacets();
     pivotScale(el); pivotFit(el);
   };
+  // A wide facet grows by its scrollbar's gutter like a panorama section; its box changes when the bar comes or goes,
+  // and observing it again measures it once more (an observer reports every new observation).
+  const gro = new ResizeObserver((entries) => entries.forEach((e) => {
+    const g = barOf(e), now = parseFloat(e.target.style.getPropertyValue(GUTTER)) || 0;
+    if (!g || !now || Math.abs(g - now) > 1 / 64 + 1e-9) writeGutter(e.target, g);
+  }));
+  function growFacets() {
+    for (const p of panels()) {
+      if (!p) continue;
+      gro.unobserve(p);
+      if (wide) gro.observe(p); else writeGutter(p, 0);
+    }
+  }
   const ro = new ResizeObserver(resize);
   // A title's words change (a count: "questions 2" → "questions 12"): measure again, once per frame.
   let frame = 0;
@@ -1435,7 +1471,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     get chosen() { const t = tabs()[chosen()]; return t ? (t.dataset.facet || t.id || chosen()) : null; },
     layout: resize,
     destroy() {
-      el.removeEventListener('click', click); el.removeEventListener('keydown', key); el.removeEventListener('wheel', stripWheel); ro.disconnect(); mo.disconnect();
+      el.removeEventListener('click', click); el.removeEventListener('keydown', key); el.removeEventListener('wheel', stripWheel); ro.disconnect(); gro.disconnect(); mo.disconnect();
       cancelAnimationFrame(frame);
       if (watched) { watched.removeEventListener('scroll', scrolled); watched.removeEventListener('wheel', stage); }
     },

@@ -298,6 +298,15 @@ is ordered by twelve verbs, each with one meaning.
   there is no gutter and nothing grows. The smoke test checks the column
   count, the content's width, the section's width, its neighbour's move
   and that text crossing the overflow edge settles.
+- **A facet shown side by side grows by its scrollbar's gutter too**
+  (layout.md, behaviour.md, rekta.css, rekta.js): the facets `pivot()`
+  shows wide are sections in tile units, and one that overflowed still
+  lost a tile column to its scrollbar's gutter. It now grows by the gutter
+  while it overflows, with the same measurement as a section of
+  `panorama()` (unrounded, one observer per facet, no gutter for an
+  overlay bar), so its content and columns keep their width. The smoke
+  test checks classic and overlay bars, both directions of writing, page
+  zoom 0.75 to 1.5 and a re-fit of the row.
 - **The checkmark is no longer drawn in** (motion.md, rekta.css): a
   selected item's checkmark fades in with its fill over `duration-short`
   on `ease-base`, as a state change, instead of drawing in from its

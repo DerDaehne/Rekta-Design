@@ -403,6 +403,86 @@ for (const dir of ['ltr', 'rtl']) {
 }
 
 
+// The facets pivot() shows side by side grow by the gutter too, measured by the same function, in both directions of
+// writing: the content and tile columns stay while a facet overflows. A forced re-fit (the row's width changes by a
+// pixel) shows a gutter that is a fixed number instead of a measurement.
+const facetSetup = () => {
+  const box = document.createElement('div'); box.id = 'fx'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:0;top:0;width:1500px;z-index:-1';
+  box.innerHTML = '<div class="rk-pivot" role="tablist" aria-label="g" style="--rk-pivot-wide: 900px">'
+    + [0, 1].map((i) => `<button role="tab" id="gt${i}" aria-controls="gf${i}" aria-selected="${i === 0}">facet ${i}</button>`).join('') + '</div>'
+    + '<div id="gfs">' + [0, 1].map((i) => `<div role="tabpanel" id="gf${i}" style="--rk-sec-w: calc(4 * var(--rk-tile-unit) + 4 * var(--rk-space-s))"><div class="rk-tiles" id="gf${i}-tiles"></div></div>`).join('') + '</div>';
+  document.body.append(box);
+  window.fpv = Rekta.pivot(box.firstChild);
+  window.tiles = (n) => { document.querySelector('#gf0-tiles').innerHTML = '<a class="rk-tile" href="#x"></a>'.repeat(n); };
+  window.state = () => {
+    const a = document.querySelector('#gf0'), b = document.querySelector('#gf1'), g = document.querySelector('#gf0-tiles');
+    return { wide: window.fpv.wide, overflow: a.scrollHeight > a.clientHeight, width: a.offsetWidth, content: g.getBoundingClientRect().width, columns: getComputedStyle(g).gridTemplateColumns.split(' ').length,
+      gutter: a.offsetWidth - a.clientWidth, next: Math.abs(b.getBoundingClientRect()[document.documentElement.dir === 'rtl' ? 'right' : 'left'] - a.getBoundingClientRect()[document.documentElement.dir === 'rtl' ? 'right' : 'left']), prop: a.style.getPropertyValue('--_rk-sec-gutter') };
+  };
+  window.refit = () => { const x = document.querySelector('#fx'); x.style.width = x.style.width === '1500px' ? '1499px' : '1500px'; window.fpv.layout(); };
+};
+const frames = (n) => n.waitForTimeout(150);   // time, not frames: a page that never settles must fail a check, not hang the run
+// How many times a facet's style is written in a second: a gutter that settles writes nothing more.
+const writes = (n) => n.evaluate(() => new Promise((done) => {
+  let k = 0; const mo = new MutationObserver((r) => { k += r.length; });
+  document.querySelectorAll('#gf0, #gf1').forEach((f) => mo.observe(f, { attributes: true, attributeFilter: ['style'] }));
+  setTimeout(() => { mo.disconnect(); done(k); }, 1000);
+}));
+for (const dir of ['ltr', 'rtl']) {
+  const sb = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
+  const n = await sb.newPage({ viewport: { width: 1600, height: 900 } });
+  n.on('pageerror', (e) => errors.push(`facet grow/${dir}: ${e.message}`));
+  await n.goto(base); await n.waitForTimeout(1200);
+  await n.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  await n.evaluate(facetSetup); await n.evaluate(() => window.tiles(4)); await frames(n);
+  const flat = await n.evaluate(() => window.state());
+  await n.evaluate(() => window.tiles(60)); await frames(n);
+  const over = await n.evaluate(() => window.state());
+  ok(flat.wide && !flat.overflow && flat.prop === '' && over.overflow && over.gutter > 0 && over.prop !== '', `a facet (${dir}, classic bar) has a gutter only while it overflows`, JSON.stringify({ flat, over }));
+  ok(over.columns === flat.columns && Math.abs(over.content - flat.content) < 0.01, `an overflowing facet (${dir}) keeps its tile columns and content width`, JSON.stringify({ flat, over }));
+  ok(Math.abs(over.width - flat.width - over.gutter) < 0.01 && Math.abs(over.next - flat.next - over.gutter) < 0.01, `a facet (${dir}) grows by exactly the gutter, its neighbour moves on by it`, JSON.stringify({ flat, over }));
+  await n.evaluate(() => window.refit()); await frames(n);
+  const refit = await n.evaluate(() => window.state());
+  ok(refit.prop === over.prop && refit.columns === flat.columns, `a facet (${dir}) measures again on a re-fit`, JSON.stringify({ over, refit }));
+  await n.evaluate(() => window.tiles(4)); await frames(n);
+  const back = await n.evaluate(() => window.state());
+  ok(back.width === flat.width && back.prop === '', `a facet (${dir}) whose overflow ends is as wide as before`, JSON.stringify({ flat, back }));
+  if (dir === 'ltr') for (const z of [0.75, 0.9, 1.1, 1.25, 1.5]) {
+    await n.evaluate((x) => { document.documentElement.style.zoom = x; window.tiles(4); window.refit(); }, z); await frames(n);
+    const zf = await n.evaluate(() => window.state());
+    await n.evaluate(() => window.tiles(60)); await frames(n);
+    const zo = await n.evaluate(() => window.state());
+    const still = await writes(n);
+    ok(zo.overflow && zo.columns === zf.columns && zo.content >= zf.content - 0.01, `at zoom ${z} an overflowing facet keeps its columns and content width`, JSON.stringify({ zf, zo }));
+    ok(still === 0, `at zoom ${z} the gutter settles: a second later nothing is written`, String(still));
+  }
+  if (dir === 'ltr') {
+    await n.evaluate(() => { document.documentElement.style.zoom = ''; window.tiles(60); window.refit(); }); await frames(n);
+    const props = () => n.evaluate(() => ['#gf0', '#gf1'].map((id) => document.querySelector(id).style.getPropertyValue('--_rk-sec-gutter')));
+    await n.evaluate(() => { window.tiles(60); document.querySelector('#gf1-tiles').innerHTML = '<a class="rk-tile" href="#x"></a>'.repeat(60); window.refit(); }); await frames(n);
+    const wideProps = await props();
+    await n.evaluate(() => { document.querySelector('#fx').style.width = '500px'; window.fpv.layout(); }); await frames(n);
+    const narrowProps = await props();
+    await n.evaluate(() => { document.querySelector('#fx').style.width = '1500px'; window.fpv.layout(); }); await frames(n);
+    const againProps = await props();
+    ok(wideProps.every(Boolean) && narrowProps.every((x) => x === '') && againProps.join() === wideProps.join(), 'narrow, every facet loses its gutter; wide again, it is measured again', JSON.stringify({ wideProps, narrowProps, againProps }));
+    await n.evaluate(() => { window.fpv.destroy(); window.tiles(4); document.querySelector('#gf1-tiles').innerHTML = ''; }); await frames(n);
+    ok((await props()).every(Boolean), 'after destroy() a facet whose content changes is left as it was', JSON.stringify(await props()));
+  }
+  await n.close(); await sb.close();
+}
+for (const dir of ['ltr', 'rtl']) {
+  const n = await open();
+  await n.evaluate((d) => { document.documentElement.dir = d; }, dir);
+  await n.evaluate(facetSetup); await n.evaluate(() => window.tiles(4)); await frames(n);
+  const flat = await n.evaluate(() => window.state());
+  await n.evaluate(() => window.tiles(60)); await frames(n);
+  await n.evaluate(() => window.refit()); await frames(n);
+  const over = await n.evaluate(() => window.state());
+  ok(flat.wide && over.overflow && over.prop === '' && over.width === flat.width && over.columns === flat.columns && over.gutter === 0, `an overlay scrollbar (${dir}): an overflowing facet keeps its width and columns and gets no gutter, also after a re-fit`, JSON.stringify({ flat, over }));
+  await n.close();
+}
+
 const p = await open();
 ok(await p.evaluate(() => getComputedStyle(document.querySelector('#pan')).display === 'flex'), 'desktop panorama is sideways');
 
