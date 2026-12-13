@@ -1000,11 +1000,6 @@ function gutterOf(s) {
   const w = parseFloat(getComputedStyle(s).width), g = w - s.clientWidth;
   return Math.abs(s.getBoundingClientRect().width - w) < 0.01 && Number.isInteger(w) ? g : g + 0.5;
 }
-function setGutter(s) {
-  const g = gutterOf(s);
-  writeGutter(s, g);
-  return g;
-}
 // The bar's width from an observer entry: border box less padding, border and content box, all unrounded and none of
 // them depending on the gutter written. Layout keeps lengths in 1/64 px and a bar of a fractional width reads one step
 // either side of itself, whatever the gutter written; so a fraction is taken one step up (never narrower than the
@@ -1159,7 +1154,8 @@ export function panorama(el, { pivot = null } = {}) {
     return fitsWith(gap);
   }
   function grow(list) {
-    const widths = list.map(setGutter);
+    const widths = list.map(gutterOf);
+    list.forEach((s, i) => writeGutter(s, widths[i]));
     const last = widths.length ? widths[widths.length - 1] : 0;
     if (last) el.style.setProperty('--_rk-end-gutter', `${last}px`); else el.style.removeProperty('--_rk-end-gutter');
   }
