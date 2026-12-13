@@ -145,6 +145,11 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; font-size:
 .signin > * + * { margin-top: var(--rk-space-s); }
 .signin .rk-dots { margin-block: var(--rk-space-m); }
 .busy-stage { display: grid; align-content: center; min-height: 16rem; margin-block: var(--rk-space-m); background: var(--rk-surface); }
+/* The start of a device: the stage is the whole screen; the placeholder mark stands in the host's. */
+.busy-stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--rk-space-m); }
+.busy-stage--tall { display: block; height: 24rem; }
+.busy-stage--tall .rk-busy-large-mark { height: 10rem; }
+.busy-mark { display: block; width: 4rem; height: 4rem; margin: 6rem auto 0; background: var(--rk-text-primary); }
 
 /* Icons and the app shell. */
 .icon-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0 var(--rk-space-m); margin: 0; padding: 0; list-style: none; }

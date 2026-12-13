@@ -2319,6 +2319,31 @@ const waits = await p.evaluate(() => {
 });
 ok(/^calc\(30%\)$|^30%/.test(waits.size) && waits.dots === '0.168s cubic-bezier(0.25, 0.1, 0.25, 1)' && waits.beads === 'rk-beads 0.96s cubic-bezier(0.42, 0, 0.58, 1) 6px', 'the busy segment, the dots and the deprecated beads take their tokens', JSON.stringify(waits));
 
+// The large busy line at the start of a device (data.md "Progress"): the mark's area stays where the host put it, drawn or
+// not; the word stands centred at the bottom edge, the page padding above it; the line runs between the area's lower edge
+// and the word's upper edge, centred in the space between, left to right in both directions. A pseudo-element has no box
+// to measure: its row's resolved size and its centring in that row place it. `pad` is the viewport's page padding.
+const startLayout = (pg) => pg.evaluate(async () => {
+  const out = {};
+  for (const dir of ['ltr', 'rtl']) for (const mark of ['drawn', 'none']) {
+    const box = document.createElement('div'); box.dir = dir; box.style.cssText = 'position:fixed;left:0;top:0;width:500px;height:600px;z-index:-1';
+    box.innerHTML = '<div class="rk-busy-large rk-busy-large--start" role="progressbar" aria-labelledby="t-bs-w"><span class="rk-busy-large-mark" aria-hidden="true" style="height:200px">' + (mark === 'drawn' ? '<i style="display:block;width:40px;height:40px;margin:100px auto 0;background:currentColor"></i>' : '') + '</span><span class="rk-busy-large-word" id="t-bs-w">starting up</span></div>';
+    document.body.append(box);
+    const line = box.firstElementChild, area = line.firstElementChild, word = line.lastElementChild, pseudo = getComputedStyle(line, '::before');
+    const anim = line.getAnimations({ subtree: true }).find((a) => a.animationName === 'rk-busy'); anim.pause();
+    const at = (n) => { anim.currentTime = n; return parseFloat(getComputedStyle(line, '::before').backgroundPositionX); };
+    const br = box.getBoundingClientRect(), ar = area.getBoundingClientRect(), wr = word.getBoundingClientRect(), rng = document.createRange();
+    rng.selectNodeContents(word); const tr = rng.getBoundingClientRect();
+    const rows = getComputedStyle(line).gridTemplateRows.split(' ').map(parseFloat);
+    out[dir + ' ' + mark] = { pad: Math.round(br.bottom - wr.bottom), wordCentred: Math.abs(tr.left + tr.width / 2 - (br.left + br.width / 2)) <= 1,
+      areaTop: Math.round(ar.top - br.top), areaHeight: Math.round(ar.height), areaWide: Math.round(ar.width),
+      rowAboveLine: rows[0], rowOfLine: Math.round(rows[1]), freeBetween: Math.round(wr.top - ar.bottom), centred: pseudo.alignSelf === 'center' && pseudo.gridRowStart === '2' && pseudo.position === 'static',
+      height: pseudo.height, track: pseudo.width, left: Math.round(parseFloat(pseudo.marginLeft)), size: pseudo.backgroundSize.split(' ')[0], dirOk: at(100) < at(1000), curve: anim.effect.getTiming().easing, role: line.getAttribute('role') };
+    box.remove();
+  }
+  return out;
+});
+
 // The large busy line (data.md "Progress"): a line busy-large-track of the width, space-s thick, the word space-l above it
 // in the size of a navigation title, the busy line's segment passing from the left to the right, also in a right-to-left host.
 const large = await p.evaluate(async () => {
@@ -2340,6 +2365,12 @@ const large = await p.evaluate(async () => {
 });
 ok(['ltr', 'rtl'].every((d) => large[d].height === '8px' && large[d].track === '400px' && large[d].size === '30%' && large[d].gap === 32 && large[d].centred && large[d].flat && large[d].role === 'progressbar' && large[d].name === 'starting up' && large[d].nav && large[d].light === '300' && large[d].to > large[d].from && large[d].curve === 'linear' && large[d].duration === 1200),
   'the large busy line is a progressbar named by its word, 8px thick over 0.8 of the width, the word 32px above, its text centred, in nav size, and the line runs left to right without any mirroring in both directions', JSON.stringify(large));
+
+const startOk = (s, pad) => Object.values(s).length === 4 && Object.values(s).every((x) => x.pad === pad && x.wordCentred && x.areaTop === 0 && x.areaHeight === 200 && x.areaWide === 500 && x.rowAboveLine === 200 && x.rowOfLine === x.freeBetween && x.centred
+  && x.height === '8px' && x.track === '400px' && x.left === 50 && x.size === '30%' && x.dirOk && x.curve === 'linear' && x.role === 'progressbar')
+  && ['ltr', 'rtl'].every((d) => JSON.stringify({ ...s[d + ' drawn'] }) === JSON.stringify({ ...s[d + ' none'] }));
+const startSound = await startLayout(p);
+ok(startOk(startSound, 48), 'the large busy line at the start of a device: the mark\'s area keeps its place and height drawn or empty, the word stands centred with space-xl above the bottom edge, the line is centred between the area and the word, 8px thick over 0.8 of the width, running left to right in both directions, and nothing differs without a mark', JSON.stringify(startSound));
 
 // What fell stays for one release: a radio in a .rk-switch is still a ring, and a checked one still has its dot.
 ok(await p.evaluate(() => {
@@ -2559,6 +2590,8 @@ await sh.close();
 // Phone: stacked panorama, sticky strip, toasts from the app bar, overflow, the split one pane at a time.
 const m = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 ok((await m.evaluate(() => getComputedStyle(document.querySelector('#pan')).display)) !== 'flex', 'phone: the panorama stacks');
+const startPhone = await startLayout(m);
+ok(startOk(startPhone, 16), 'phone: the large busy line at the start of a device has the word space-m above the bottom edge, the rest as on a sideways screen', JSON.stringify(startPhone));
 await m.evaluate(() => scrollTo(0, 2400)); await m.waitForTimeout(300);
 ok((await m.evaluate(() => Math.round(document.querySelector('#nav').getBoundingClientRect().top))) === 0, 'phone: the section strip sticks');
 await m.tap('#nav a[href="#feedback"]'); await m.waitForTimeout(900);
@@ -3423,6 +3456,7 @@ const sy = await open();
   // Data: the large busy line runs for a long wait.
   await sy.evaluate(() => document.querySelector('#startup').click()); await sy.waitForTimeout(200);
   ok(await sy.evaluate(() => { const s = document.querySelector('#busy-stage'), b = s.querySelector('.rk-busy-large'); return !s.hidden && b.getAttribute('role') === 'progressbar' && document.getElementById(b.getAttribute('aria-labelledby')).textContent === 'starting up' && b.getAnimations({ subtree: true }).some((a) => a.animationName === 'rk-busy') && !document.querySelector('.rk-dots--beads'); }), 'data: "start up" runs the large busy line, and the showcase has no beads');
+  ok(await sy.evaluate(() => { const l = [...document.querySelectorAll('#busy-start .rk-busy-large--start')]; return l.length === 2 && l.every((b) => b.getAttribute('role') === 'progressbar' && b.getAnimations({ subtree: true }).some((a) => a.animationName === 'rk-busy')) && l[0].querySelector('.busy-mark') && !l[1].querySelector('.busy-mark') && l[0].firstElementChild.getBoundingClientRect().height === l[1].firstElementChild.getBoundingClientRect().height; }), 'data: "start up" also shows the large busy line at the start of a device, with a placeholder mark and without one, the mark\'s area the same height');
   // Lists: the statuses a filter shows stand as tags that fade in place, without a path.
   await sy.evaluate(() => window.site.home.goTo('lists')); await sy.waitForTimeout(500);
   await sy.click('#comp-status'); await sy.click('#comp-status-menu [data-v="success"]'); await sy.keyboard.press('Escape'); await sy.waitForTimeout(60);
@@ -4184,15 +4218,16 @@ ok(await r.evaluate(() => {
 const standing = (pg, off) => pg.evaluate((off) => {
   if (off) document.documentElement.dataset.motion = 'off';
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:500px';
-  box.innerHTML = '<section class="rk-region" aria-busy="true">x</section><button class="rk-btn" data-rk-pending>x</button><div class="rk-busy-large"><span class="rk-busy-large-word">starting up</span></div><span style="color:var(--rk-text-contrast-medium)"></span><span style="color:CanvasText"></span>';
+  box.innerHTML = '<section class="rk-region" aria-busy="true">x</section><button class="rk-btn" data-rk-pending>x</button><div class="rk-busy-large"><span class="rk-busy-large-word">starting up</span></div><span style="color:var(--rk-text-contrast-medium)"></span><span style="color:CanvasText"></span><div class="rk-busy-large rk-busy-large--start"><span class="rk-busy-large-mark"></span><span class="rk-busy-large-word">starting up</span></div>';
   document.body.append(box);
-  const [region, button, line, medium, canvas] = box.children, big = getComputedStyle(line, '::before');
-  const out = { large: big.backgroundColor, size: big.backgroundSize, image: big.backgroundImage, name: big.animationName, width: big.width, region: getComputedStyle(region, '::before').backgroundColor, button: getComputedStyle(button, '::after').backgroundColor, medium: getComputedStyle(medium).color, canvas: getComputedStyle(canvas).color };
+  const [region, button, line, medium, canvas, start] = box.children, big = getComputedStyle(line, '::before'), at = getComputedStyle(start, '::before');
+  const out = { large: big.backgroundColor, size: big.backgroundSize, image: big.backgroundImage, name: big.animationName, width: big.width, start: at.backgroundColor, startSize: at.backgroundSize, startImage: at.backgroundImage, startName: at.animationName, startWidth: at.width, region: getComputedStyle(region, '::before').backgroundColor, button: getComputedStyle(button, '::after').backgroundColor, medium: getComputedStyle(medium).color, canvas: getComputedStyle(canvas).color };
   box.remove(); if (off) document.documentElement.removeAttribute('data-motion');
   return out;
 }, off);
-const calm = (x) => x.large === x.medium && x.region === x.medium && x.button === x.medium && x.size === '100% 100%' && x.image === 'none' && x.name === 'none' && x.width === '400px';
-const forced = (x) => x.large === x.canvas && x.region === x.canvas && x.button === x.canvas;
+const calm = (x) => x.large === x.medium && x.region === x.medium && x.button === x.medium && x.size === '100% 100%' && x.image === 'none' && x.name === 'none' && x.width === '400px'
+  && x.start === x.medium && x.startSize === '100% 100%' && x.startImage === 'none' && x.startName === 'none' && x.startWidth === '400px';
+const forced = (x) => x.large === x.canvas && x.region === x.canvas && x.button === x.canvas && x.start === x.canvas;
 {
   const reduced = await standing(r, false);
   ok(calm(reduced), 'reduced motion: the large busy line stands at full width in text-contrast-medium, as the region\'s and the button\'s lines do', JSON.stringify(reduced));

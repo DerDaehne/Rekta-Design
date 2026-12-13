@@ -418,6 +418,21 @@ is ordered by twelve verbs, each with one meaning.
 
 ### Added
 
+- **The large busy line at the start of a device** (data.md "Progress",
+  motion.md "Wait", `.rk-busy-large--start` with `.rk-busy-large-mark`): for
+  the first wait after a device is switched on, where an earlier stage left a
+  mark (a maker's logo, say), the mark stays where it was, unchanged; the word
+  stands centred at the bottom edge, the page padding above it (`space-xl` on
+  a sideways screen, `space-m` otherwise); the line runs between the mark's
+  lower edge and the word, centred in that space, with the same track, thickness,
+  movement and reduced motion as before. Without a mark the place is the same:
+  the mark's area stays empty. The host gives the line the whole screen and
+  the area its height; the mark is the host's. A screen that comes later keeps
+  the middle. No token changes; `<div class="rk-busy-large rk-busy-large--start"
+  role="progressbar" aria-labelledby="w"><span class="rk-busy-large-mark"
+  aria-hidden="true" style="height: 60%"></span><span class="rk-busy-large-word"
+  id="w">starting up</span></div>`.
+
 - **The large busy line** (data.md "Progress", motion.md "Wait",
   `.rk-busy-large` with `.rk-busy-large-word`, token `motion.busy.large-track`
   = 0.8): the busy line made large, for a long wait that holds the whole
