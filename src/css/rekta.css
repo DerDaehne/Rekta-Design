@@ -813,6 +813,19 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   font-size: var(--rk-font-size-nav); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-nav);
 }
 
+/* The large busy line at the first wait of a device (start and boot), where an earlier stage left a mark: the host gives
+   the line the whole screen. The mark's area (.rk-busy-large-mark, sized by the host to reach the mark's lower edge) is
+   reserved, drawn or not; the word stands centred at the bottom edge, the page padding from it; the line runs between
+   the area and the word, centred in what is left. */
+.rk-busy-large--start {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; box-sizing: border-box;
+  padding-block-end: var(--rk-space-m);
+}
+.rk-busy-large--start::before {
+  position: static; grid-row: 2; align-self: center; height: var(--rk-space-s); margin-inline: calc((1 - var(--rk-busy-large-track)) * 50%);
+}
+.rk-busy-large--start > .rk-busy-large-word { position: static; grid-row: 3; }
+
 /* Shell ---------------------------------------------------------------------------------------------------------- */
 /* The title bar of an installed app: shown in a PWA's window-controls overlay, or when a native shell sets
    data-rk-titlebar on the root. It is the window's drag area (its controls are not), on the ground, no line below;
@@ -1524,6 +1537,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-toasts { justify-items: center; }
   .rk-toast { max-width: 32rem; }
   .rk-banner { padding-inline: var(--rk-space-xl); }
+  .rk-busy-large--start { padding-block-end: var(--rk-space-xl); }
 }
 /* The live state's word shows at every width. */
 .rk-ab-status .rk-ab-k { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }

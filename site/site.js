@@ -888,8 +888,8 @@
     const b = e.currentTarget;
     if (b.getAttribute('aria-disabled') === 'true') return;
     b.setAttribute('aria-disabled', 'true'); b.textContent = 'starting up…';
-    $('#busy-stage').hidden = false; $('#startup-msg').textContent = 'Starting up. This takes a while; nothing else can happen meanwhile.';
-    setTimeout(() => { $('#busy-stage').hidden = true; b.removeAttribute('aria-disabled'); b.textContent = 'start up'; $('#startup-msg').textContent = 'Started.'; toasts.show('Started up.', { key: 'startup', from: b }); }, 4000);
+    $('#busy-stage').hidden = false; $('#busy-start').hidden = false; $('#startup-msg').textContent = 'Starting up. This takes a while; nothing else can happen meanwhile.';
+    setTimeout(() => { $('#busy-stage').hidden = true; $('#busy-start').hidden = true; b.removeAttribute('aria-disabled'); b.textContent = 'start up'; $('#startup-msg').textContent = 'Started.'; toasts.show('Started up.', { key: 'startup', from: b }); }, 4000);
   });
 
   /* ---------- a whole system: a desktop, its bar, notifications, quick settings, the session, the lock screen ---------- */

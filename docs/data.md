@@ -186,6 +186,38 @@ its direction does not mirror. With several screens each shows its own line
 and word. Under reduced motion the line stands at full width in
 `text-contrast-medium`, with its word above it.
 
+**At the start of a device** (the first wait after switching it on, when
+an earlier stage left a mark: a maker's logo, say) the large busy line
+takes another place, the same in every program that draws it:
+
+- The mark stays where the earlier stage put it, unchanged. The host
+  says where; Rekta only keeps that area free and draws nothing in it.
+- The word stands centred at the bottom edge of the screen, the page
+  padding above it: `space-xl` on a sideways screen (from 760px wide and
+  taller than 480px), `space-m` otherwise, as the page padding is
+  everywhere else.
+- The line runs between the mark and the word, centred in the space
+  between the mark's lower edge and the word's upper edge: with the same
+  `busy-large-track` (0.8), `space-s` thick, the same movement, always
+  from the left to the right and, under reduced motion, standing at full
+  width.
+- Without a mark the place is the same: the word stays at the bottom,
+  the line at the same height, the mark's area stays empty. A screen
+  that comes later (signing in, installing) keeps the middle of the screen.
+
+```html
+<div class="rk-busy-large rk-busy-large--start" role="progressbar" aria-labelledby="w">
+  <span class="rk-busy-large-mark" aria-hidden="true" style="height: 10rem"></span>
+  <span class="rk-busy-large-word" id="w">starting up</span>
+</div>
+```
+
+on a host that gives it the whole screen. `.rk-busy-large-mark` is the
+reserved area, empty; the host sets its height so that it reaches the
+mark's lower edge, in a length (`10rem`, `60vh`), never a percentage: the
+row takes its height from this box, so a share of the line's height has nothing
+to resolve against (the mark itself is the host's, drawn by it).
+
 The dots and the large busy line are a progress indicator to assistive
 technology, named by what is happening. On the web: `progress.rk-progress`, with a
 `value` or without; the dots
@@ -219,5 +251,5 @@ track's width; a dot's or bead's place is its leading edge):
 |---|---|
 | busy line | A segment `busy-segment` (0.3) of the track's width; its leading edge passes from `busy-from` (−0.35) to `busy-to` (1.05) of the width, linear, every `duration-busy`. Under reduced motion it stands at full width. |
 | dots | Five 4px squares, each `dots-stagger` (0.07) × `duration-dots` after the one before. Over its flight (`duration-dots`) a dot goes from `dots-from` (−0.02) to `dots-middle-start` (0.44) by `dots-middle-start-at` (35%) of its time, on `dots-ease-arrive`; on to `dots-middle-end` (0.56) by `dots-middle-end-at` (62%), linear; and on to `dots-to` (1.02) on `dots-ease-leave`. It fades in on `dots-ease-arrive`, with its flight, until `dots-whole-at` (6%), and out from `dots-fade-at` (90%) on `ease-base`. Under reduced motion they stand in the middle, 10px apart. |
-| large busy line | The busy line's movement, along a line `busy-large-track` (0.8) of the width, centred, `space-s` thick: a segment `busy-segment` (0.3) of the track's width whose leading edge passes from `busy-from` (−0.35) to `busy-to` (1.05), linear, every `duration-busy`, always from the left to the right. Under reduced motion it stands at full width in `text-contrast-medium`. |
+| large busy line | The busy line's movement, along a line `busy-large-track` (0.8) of the width, centred, `space-s` thick: a segment `busy-segment` (0.3) of the track's width whose leading edge passes from `busy-from` (−0.35) to `busy-to` (1.05), linear, every `duration-busy`, always from the left to the right. Under reduced motion it stands at full width in `text-contrast-medium`. At the start of a device it runs centred between the mark's lower edge and the word's upper edge. |
 | beads (deprecated) | Three 6px squares on the middle `beads-track` (0.8) of the width, each `beads-spacing` (0.16) × `duration-beads` after the one before. A bead crosses the track over `duration-beads` (3s) on `ease-in-out`, fading in over the first `beads-fade` (12%) and out over the last. Under reduced motion they stand in the middle, 12px apart. |
