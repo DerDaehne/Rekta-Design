@@ -427,10 +427,10 @@ is ordered by twelve verbs, each with one meaning.
   lower edge and the word, centred in that space, with the same track, thickness,
   movement and reduced motion as before. Without a mark the place is the same:
   the mark's area stays empty. The host gives the line the whole screen and
-  the area its height; the mark is the host's. A screen that comes later keeps
+  the area its height, in a length, not a percentage; the mark is the host's. A screen that comes later keeps
   the middle. No token changes; `<div class="rk-busy-large rk-busy-large--start"
   role="progressbar" aria-labelledby="w"><span class="rk-busy-large-mark"
-  aria-hidden="true" style="height: 60%"></span><span class="rk-busy-large-word"
+  aria-hidden="true" style="height: 10rem"></span><span class="rk-busy-large-word"
   id="w">starting up</span></div>`.
 
 - **The large busy line** (data.md "Progress", motion.md "Wait",

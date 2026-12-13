@@ -207,14 +207,16 @@ takes another place, the same in every program that draws it:
 
 ```html
 <div class="rk-busy-large rk-busy-large--start" role="progressbar" aria-labelledby="w">
-  <span class="rk-busy-large-mark" aria-hidden="true" style="height: 60%"></span>
+  <span class="rk-busy-large-mark" aria-hidden="true" style="height: 10rem"></span>
   <span class="rk-busy-large-word" id="w">starting up</span>
 </div>
 ```
 
 on a host that gives it the whole screen. `.rk-busy-large-mark` is the
 reserved area, empty; the host sets its height so that it reaches the
-mark's lower edge (the mark itself is the host's, drawn by it).
+mark's lower edge, in a length (`10rem`, `60vh`), never a percentage: the
+row takes its height from this box, so a share of the line's height has nothing
+to resolve against (the mark itself is the host's, drawn by it).
 
 The dots and the large busy line are a progress indicator to assistive
 technology, named by what is happening. On the web: `progress.rk-progress`, with a

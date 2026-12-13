@@ -2372,6 +2372,16 @@ const startOk = (s, pad) => Object.values(s).length === 4 && Object.values(s).ev
 const startSound = await startLayout(p);
 ok(startOk(startSound, 48), 'the large busy line at the start of a device: the mark\'s area keeps its place and height drawn or empty, the word stands centred with space-xl above the bottom edge, the line is centred between the area and the word, 8px thick over 0.8 of the width, running left to right in both directions, and nothing differs without a mark', JSON.stringify(startSound));
 
+// The documented example, copied from data.md as it stands, in a box of fixed height: the mark's area has the height it states.
+const startDoc = readFileSync(join(root, 'docs/data.md'), 'utf8').match(/```html\n(<div class="rk-busy-large rk-busy-large--start"[\s\S]*?)\n```/);
+const startDocArea = startDoc && await p.evaluate((html) => {
+  const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:500px;height:600px;z-index:-1'; box.innerHTML = html; document.body.append(box);
+  const area = box.querySelector('.rk-busy-large-mark'), out = { stated: area.style.height, height: area.getBoundingClientRect().height, rem: parseFloat(getComputedStyle(document.documentElement).fontSize) };
+  box.remove();
+  return out;
+}, startDoc[1]);
+ok(startDocArea && startDocArea.stated !== '' && !startDocArea.stated.endsWith('%') && startDocArea.height === parseFloat(startDocArea.stated) * (startDocArea.stated.endsWith('rem') ? startDocArea.rem : 1) && startDocArea.height > 0, 'the large busy line at the start of a device: the example in data.md gives the mark\'s area the height it states', JSON.stringify(startDocArea));
+
 // What fell stays for one release: a radio in a .rk-switch is still a ring, and a checked one still has its dot.
 ok(await p.evaluate(() => {
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;z-index:-1';
