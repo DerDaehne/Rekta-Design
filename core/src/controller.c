@@ -495,10 +495,45 @@ static bool carry_fly(carry *cr, double d) {
   return true;
 }
 
+static const float rise_ease[4] = RK_TOK_EASE_LANDING;
+static bool is_strip(rk_view *v);
+
+/* the first title of a place, or else its first pivot's strip */
+static rk_view *find_mark(rk_view *v) {
+  if (!v || v->hidden) return NULL;
+  if (rk__is_title(v) || is_strip(v)) return v;
+  for (int i = 0; i < v->nkids; i++) { rk_view *f = find_mark(v->kids[i]); if (f) return f; }
+  return NULL;
+}
+
+/* A place called up rises (motion.md): its parts, already in reading order, each rise arrive-distance on
+   ease-landing over duration-long, duration-greet apart, four steps at most, all at the place's pace. The part that
+   holds its title goes ahead alone: the others begin turn-overlap through it. A carried title flies instead, the
+   others begin in the middle of its travel, the part that holds it at once. Writes when each part starts. */
+static void rise_starts(turn *t, plan *pl, rk_view *place, double pace, double half_flight, carry *cr, rk_view *host) {
+  double step = rk__reduced() ? 0 : RK_TOK_DURATION_GREET * pace, d = rk_duration_of(RK_DURATION_LONG) * pace;
+  rk_view *mark = cr ? NULL : find_mark(place), *head = NULL;
+  for (int i = 0; mark && !head && i < t->n; i++) if (rk__view_within(mark, t->units[i])) head = t->units[i];
+  double lead = head ? RK_TOK_TURN_OVERLAP * d : cr ? half_flight : 0;
+  for (int i = 0, k = 0; i < t->n; i++) {
+    if (cr && t->units[i] == cr->to) continue;             /* it flies */
+    pl->starts[i] = t->units[i] == head || t->units[i] == host ? 0 : RK_MIN(k, 3) * step + lead;
+    k++;
+  }
+}
+
+/* When a unit starts: a place that rises has planned its starts (rise_starts). A turning one starts by its heft, after
+   a carried title's flight from the middle of its travel, the part that holds the title at once so as to land with it. */
+static double unit_start(bool planned, carry *cr, rk_view *u, rk_view *host, double in, double d, double start) {
+  if (planned || !cr) return start;
+  return u == host ? RK_MAX(0.0, in - d) : start + in / 2;
+}
+
 /* Arriving: each unit swings in from the other side, fading in over turn-in-whole, light ones first, over
    duration-moderate by its heft. The place assembles itself; nothing builds in after it. Back runs it the other
-   way round. A carried title travels in, the rest from the middle of its travel on. */
-static void turn_in(rk_view *place, bool back, double pace, carry *cr) {
+   way round. A carried title travels in, the rest from the middle of its travel on. A place that rises (forward into
+   a place called up, from one that is not) does not turn: its parts rise instead (rise_starts). */
+static void turn_in(rk_view *place, bool back, double pace, bool rise, carry *cr) {
   turn t = { 0 };
   rk__layout_pending();
   plan pl = turn_gather(&t, place, NULL, pace);
@@ -511,18 +546,26 @@ static void turn_in(rk_view *place, bool back, double pace, carry *cr) {
     cr->held = host != NULL;
     if (!carry_fly(cr, in)) { cr = NULL; host = NULL; }
   }
+  if (rise) rise_starts(&t, &pl, place, pace, in / 2, cr, host);
+  double rise_duration = 0, fade = 0;
+  if (rise) { rise_duration = rk_duration_of(RK_DURATION_LONG) * pace; fade = rk_duration_of(RK_DURATION_SHORT) * pace; }
+  const float *ease = rise ? rise_ease : turn_ease_in;
   for (int i = 0; i < n; i++) {
     rk_view *u = t.units[i];
     if (cr && u == cr->to) continue;                       /* it stands, transparent, while its picture travels */
-    double h = hs[i], d = in * h, at = !cr ? starts[i] : u == host ? RK_MAX(0.0, in - d) : starts[i] + in / 2;
+    double d = rise ? rise_duration : in * hs[i], at = unit_start(rise, cr, u, host, in, d, starts[i]);
     rk_transform from = u->transform, to = u->transform;
-    turn_pivot(&from, u, place, pl.reach[pl.slots[i]]);
-    to.origin_x = from.origin_x; to.origin_y = from.origin_y; to.perspective = from.perspective;
-    from.rotate_y = back ? -RK_TOK_TURNSTILE_IN_ANGLE : RK_TOK_TURNSTILE_IN_ANGLE;
+    if (rise) from.translate_y += RK_TOK_ARRIVE_DISTANCE;
+    else {
+      turn_pivot(&from, u, place, pl.reach[pl.slots[i]]);
+      to.origin_x = from.origin_x; to.origin_y = from.origin_y; to.perspective = from.perspective;
+      from.rotate_y = back ? -RK_TOK_TURNSTILE_IN_ANGLE : RK_TOK_TURNSTILE_IN_ANGLE;
+    }
     float o0 = 0, o1 = u->opacity;
-    if (u == host) { cr->calls++; rk__animate_transform_cb(u, &from, &to, d, at, turn_ease_in, carry_landed, cr); }
-    else rk__animate_transform(u, &from, &to, d, at, turn_ease_in);
-    rk__animate(u, RK_PROP_OPACITY, &o0, &o1, 1, RK_TOK_TURN_IN_WHOLE * d, at, rk__ease_base);
+    if (u == host) { cr->calls++; rk__animate_transform_cb(u, &from, &to, d, at, ease, carry_landed, cr); }
+    else rk__animate_transform(u, &from, &to, d, at, ease);
+    if (rise) rk__animate(u, RK_PROP_OPACITY, &o0, &o1, 1, fade, at, rise_ease);
+    else rk__animate(u, RK_PROP_OPACITY, &o0, &o1, 1, RK_TOK_TURN_IN_WHOLE * d, at, rk__ease_base);
   }
   plan_free(&pl);
   turn_release(&t);
@@ -534,7 +577,7 @@ struct turn *rk__turn_new(void) { return rk__alloc(sizeof(turn)); }
 void rk__turn_free(struct turn *t) { if (t) { turn_reset(t); free(t->units); free(t); } }
 double rk__turn_away(struct turn *t, rk_view *place, bool back) { return turn_out(t, place, NULL, back, 1, NULL, NULL); }
 void rk__turn_settle(struct turn *t) { turn_reset(t); }
-void rk__turn_arrive(rk_view *place, bool back) { turn_in(place, back, 1, NULL); }
+void rk__turn_arrive(rk_view *place, bool back) { turn_in(place, back, 1, false, NULL); }
 
 /* the first view in v marked to carry, or the first place title */
 static rk_view *find_view(rk_view *v, bool title) {
@@ -546,9 +589,12 @@ static rk_view *find_view(rk_view *v, bool title) {
 
 /* A change to or from a place that is called up (a launcher) turns at half the pace, both ways (motion.md). */
 static double turn_pace(rk_controller *from, rk_controller *to) { return (from && from->called) || (to && to->called) ? 0.5 : 1; }
+/* A place called up rises when it is called: forward, and from a place that is not called up itself. The way back
+   and a change between two such places still turn. */
+static bool rises(rk_controller *from, rk_controller *to, bool back) { return !back && to && to->called && !(from && from->called); }
 void rk_controller_set_called(rk_controller *c, bool called) { if (c) c->called = called; }
 
-typedef struct swap { rk_controller *places, *to; bool back; double pace; } swap;
+typedef struct swap { rk_controller *places, *to; bool back, rise; double pace; } swap;
 
 /* The leaving place is gone: the next one turns in. */
 static void swap_now(void *user) {
@@ -574,7 +620,7 @@ static void swap_now(void *user) {
     rk_view *to = s->back ? find_view(opener, false) : find_view(turning_view(s->to), true);
     if (to && rk__view_visible(to) && rk_duration_of(RK_DURATION_MODERATE) > 0) cr->to = rk_retain(to); else { carry_end(cr); cr = NULL; }
   }
-  turn_in(turning_view(s->to), s->back, s->pace, cr);
+  turn_in(turning_view(s->to), s->back, s->pace, s->rise, cr);
   if (c->appeared) rk__controller_appear(s->to, true);
   rk_window *w = c->window;
   if (w) {
@@ -592,7 +638,7 @@ static void start_turn(rk_controller *c, rk_controller *old, bool owned, rk_cont
   if (pl->carry) carry_end(pl->carry);
   pl->leaving = old; pl->leaving_owned = owned;
   swap *s = rk__alloc(sizeof *s);
-  s->places = c; s->to = to; s->back = back; s->pace = turn_pace(old, to);
+  s->places = c; s->to = to; s->back = back; s->pace = turn_pace(old, to); s->rise = rises(old, to, back);
   /* a title to carry: forward the opened part's into the new place's title, back the place's into the part that
      opened it; only when both are there */
   rk_view *lift = NULL;
@@ -783,6 +829,7 @@ static void strip_destroy(void *st) {
 }
 
 static const rk_class strip_class = { { sizeof(rk_view_class), "rk_strip", strip_draw, strip_measure, NULL, strip_event, strip_destroy }, NULL, NULL };
+static bool is_strip(rk_view *v) { return v->cls == &strip_class; }
 
 static rk_view *strip_create(bool nav, void (*select)(void *, int), void *owner) {
   strip *s = rk__alloc(sizeof *s);
@@ -1602,7 +1649,7 @@ static void pivot_arrive(void *user) {
   nv->ptransform = nv->transform; nv->popacity = nv->opacity;
   rk__view_add(p->body, nv);
   rk__controller_attach(to, c->window);
-  turn_in(turning_view(to), p->back, turn_pace(old, to), NULL);
+  turn_in(turning_view(to), p->back, turn_pace(old, to), rises(old, to, p->back), NULL);
   if (c->appeared) rk__controller_appear(to, true);
   if (c->window && c->window->titlebar) rk__titlebar_update(c->window->titlebar);
 }
