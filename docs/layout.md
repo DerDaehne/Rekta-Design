@@ -52,8 +52,9 @@ links) hints at what's further along and jumps to a section.
   runs, a section (a facet shown side by side is one), which is sized
   in tile units, instead grows by the gutter while it overflows: its
   content keeps the width it has without the bar, so its tile columns
-  stay and nothing in it rearranges when the bar comes or goes; only the sections after it move on, by the gutter
-  (to within a pixel under page zoom). A platform whose bar takes no
+  stay and nothing in it rearranges when the bar comes or goes; only
+  the sections after it move on, by the gutter (to within a pixel under
+  page zoom). A platform whose bar takes no
   room (an overlay bar) has no gutter and nothing grows. The sizes are
   what Chromium paints for its native `thin` scrollbar, so web and native
   are equally thick.

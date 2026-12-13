@@ -421,7 +421,13 @@ const facetSetup = () => {
   };
   window.refit = () => { const x = document.querySelector('#fx'); x.style.width = x.style.width === '1500px' ? '1499px' : '1500px'; window.fpv.layout(); };
 };
-const frames = (n) => n.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(r))))));
+const frames = (n) => n.waitForTimeout(150);   // time, not frames: a page that never settles must fail a check, not hang the run
+// How many times a facet's style is written in a second: a gutter that settles writes nothing more.
+const writes = (n) => n.evaluate(() => new Promise((done) => {
+  let k = 0; const mo = new MutationObserver((r) => { k += r.length; });
+  document.querySelectorAll('#gf0, #gf1').forEach((f) => mo.observe(f, { attributes: true, attributeFilter: ['style'] }));
+  setTimeout(() => { mo.disconnect(); done(k); }, 1000);
+}));
 for (const dir of ['ltr', 'rtl']) {
   const sb = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   const n = await sb.newPage({ viewport: { width: 1600, height: 900 } });
@@ -441,12 +447,27 @@ for (const dir of ['ltr', 'rtl']) {
   await n.evaluate(() => window.tiles(4)); await frames(n);
   const back = await n.evaluate(() => window.state());
   ok(back.width === flat.width && back.prop === '', `a facet (${dir}) whose overflow ends is as wide as before`, JSON.stringify({ flat, back }));
-  if (dir === 'ltr') for (const z of [0.75, 0.9, 1.1, 1.5]) {
+  if (dir === 'ltr') for (const z of [0.75, 0.9, 1.1, 1.25, 1.5]) {
     await n.evaluate((x) => { document.documentElement.style.zoom = x; window.tiles(4); window.refit(); }, z); await frames(n);
     const zf = await n.evaluate(() => window.state());
     await n.evaluate(() => window.tiles(60)); await frames(n);
     const zo = await n.evaluate(() => window.state());
+    const still = await writes(n);
     ok(zo.overflow && zo.columns === zf.columns && zo.content >= zf.content - 0.01, `at zoom ${z} an overflowing facet keeps its columns and content width`, JSON.stringify({ zf, zo }));
+    ok(still === 0, `at zoom ${z} the gutter settles: a second later nothing is written`, String(still));
+  }
+  if (dir === 'ltr') {
+    await n.evaluate(() => { document.documentElement.style.zoom = ''; window.tiles(60); window.refit(); }); await frames(n);
+    const props = () => n.evaluate(() => ['#gf0', '#gf1'].map((id) => document.querySelector(id).style.getPropertyValue('--_rk-sec-gutter')));
+    await n.evaluate(() => { window.tiles(60); document.querySelector('#gf1-tiles').innerHTML = '<a class="rk-tile" href="#x"></a>'.repeat(60); window.refit(); }); await frames(n);
+    const wideProps = await props();
+    await n.evaluate(() => { document.querySelector('#fx').style.width = '500px'; window.fpv.layout(); }); await frames(n);
+    const narrowProps = await props();
+    await n.evaluate(() => { document.querySelector('#fx').style.width = '1500px'; window.fpv.layout(); }); await frames(n);
+    const againProps = await props();
+    ok(wideProps.every(Boolean) && narrowProps.every((x) => x === '') && againProps.join() === wideProps.join(), 'narrow, every facet loses its gutter; wide again, it is measured again', JSON.stringify({ wideProps, narrowProps, againProps }));
+    await n.evaluate(() => { window.fpv.destroy(); window.tiles(4); document.querySelector('#gf1-tiles').innerHTML = ''; }); await frames(n);
+    ok((await props()).every(Boolean), 'after destroy() a facet whose content changes is left as it was', JSON.stringify(await props()));
   }
   await n.close(); await sb.close();
 }
