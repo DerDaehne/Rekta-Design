@@ -267,8 +267,25 @@ is ordered by twelve verbs, each with one meaning.
   pivot that picks the place pass it. A place that rose is
   `data-rk-arriving="turned"`: its tiles do not build in again. Reduced
   motion: at once. No new token; the descriptions of `arrive-distance`,
-  `greet` and `turn-overlap` name the new use. rekta-core still turns a
-  place called up in; it follows.
+  `greet` and `turn-overlap` name the new use. rekta-core follows (next
+  entry).
+
+- **rekta-core: a place called up rises** (controller.c,
+  `rk_controller_set_called`, platforms.md): going forward into a place
+  marked as called, from one that is not, no longer turns it in. Its parts
+  rise as the web's do (motion.md "Place called up"): `arrive-distance`
+  on `ease-landing` over `duration-long` × 0.5, in reading order
+  `duration-greet` × 0.5 apart, four steps at most, fading in over
+  `duration-short` × 0.5. The first title (else the first pivot's strip)
+  goes ahead alone; the others begin when it is `turn-overlap` (75%)
+  through, plus a step. A carried title still flies and the rest rises
+  from the middle of its travel. Places and a pivot that picks the place
+  both do it; the way back into it and a change between two places called
+  up still turn, leaving stays the turn out at half the pace. Reduced
+  motion: at once. The tests read the plan and the frames; one new
+  reference image shows the wave. rekta-core has no right-to-left layout,
+  so the reading order runs from the left. platforms.md
+  no longer lists the rise among what rekta-core does not draw yet.
 
 - **A section of `panorama()` grows by its scrollbar's gutter**
   (layout.md, behaviour.md, rekta.css, rekta.js): a panorama section that

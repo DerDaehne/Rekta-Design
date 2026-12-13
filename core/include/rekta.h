@@ -712,7 +712,8 @@ RK_API void rk_places_back(rk_controller *places);
 RK_API int rk_places_depth(rk_controller *places);
 RK_API void rk_places_on_back(rk_controller *places, void (*fn)(rk_controller *places, void *user), void *user);   /* the user went back (Escape, the back key) */
 /* A place that is called up and left again many times an hour (a launcher, a start surface): a change to or from it,
-   by places or a pivot that picks the place, turns at half the pace, every duration and the stagger halved. */
+   by places or a pivot that picks the place, runs at half the pace, every duration and the stagger halved. Going
+   forward into it from a place that is not called up, it does not turn: its parts rise, the title ahead. */
 RK_API void rk_controller_set_called(rk_controller *place, bool called);
 
 /* Panorama: one place laid out sideways in sections under a strip of their titles that glides by place. */

@@ -2583,14 +2583,17 @@ static void test_navigation(void) {
   done(w);
 }
 
-/* A place that is called up (a launcher) turns at half the pace, to it and back from it; the rest at full pace. */
-static double turn_takes(bool called, bool back) {
+/* A place that is called up (a launcher) turns at half the pace, to it from another called place and back from it,
+   and the rest at full pace; a change forward into it from a place that is not called up rises (test_rise). */
+static double turn_takes(bool home_called, bool called, bool back) {
   rk_window *w = window(600, 400);
   rk_view *h = col(16, 0);
   rk_add(h, rk_label("Home", RK_TEXT_TITLE));
   rk_view *grid = rk_add(h, rk_tile_grid());
   for (int i = 0; i < 3; i++) rk_add(grid, rk_tile("12", "builds"));
-  rk_controller *pl = rk_places(rk_controller_create_with_view(h, "home"));
+  rk_controller *home = rk_controller_create_with_view(h, "home");
+  rk_controller_set_called(home, home_called);
+  rk_controller *pl = rk_places(home);
   rk_window_show(w, pl);
   rk_app_run_for(1500);
   rk_view *p = col(16, 0);
@@ -2609,10 +2612,225 @@ static double turn_takes(bool called, bool back) {
 }
 
 static void test_called_place(void) {
-  double full = turn_takes(false, false), half = turn_takes(true, false), away = turn_takes(true, true);
-  CHECK(full > 400 && half > 0.4 * full && half < 0.6 * full, "a called place turns in at half the pace (%.0f ms, %.0f in full)", half, full);
-  CHECK(away > 0.4 * full && away < 0.6 * full, "and back from it too (%.0f ms)", away);
+  double full = turn_takes(false, false, false), half = turn_takes(true, true, false), away = turn_takes(false, true, true);
+  CHECK(full > 400 && half > 0.4 * full && half < 0.6 * full, "a change between two called places turns at half the pace (%.0f ms, %.0f in full)", half, full);
+  CHECK(away > 0.4 * full && away < 0.6 * full, "and back from a called place too (%.0f ms)", away);
 }
+
+/* A place called up rises (motion.md), forward from a place that is not called up: its parts do not turn, they rise
+   arrive-distance on ease-landing over duration-long, in reading order duration-greet apart, four steps at most,
+   the title ahead alone, all at half the pace. The plan is read from the animations as the place is entered; the
+   frames after it show that every part comes to rest, and whether any turned. */
+#define WATCHED 8
+typedef struct watch {
+  double begin[WATCHED], dur[WATCHED], fade[WATCHED], fade_begin[WATCHED];
+  float y0[WATCHED], angle0[WATCHED], turn;                 /* where each starts; the farthest angle seen after */
+  bool landing[WATCHED];                                    /* both its curves are ease-landing */
+  bool entered, rested;
+} watch;
+
+static const anim *anim_of(rk_view *v, int prop) {
+  for (int k = 0; k < nanims; k++) if (anims[k].view == v && anims[k].prop == prop) return &anims[k];
+  return NULL;
+}
+
+static void watch_places(rk_window *w, rk_view **u, int n, watch *r) {
+  const float landing[4] = RK_TOK_EASE_LANDING;
+  memset(r, 0, sizeof *r);
+  double t0 = rk_app_now();
+  while (!r->entered && rk_app_now() - t0 < 3000) {
+    rk_app_run_for(1);
+    r->entered = rk_view_window(u[0]) == w;
+  }
+  for (int i = 0; r->entered && i < n; i++) {
+    const anim *t = anim_of(u[i], RK_PROP_TRANSFORM), *o = anim_of(u[i], RK_PROP_OPACITY);
+    if (!t || !o) { r->entered = false; break; }
+    r->begin[i] = t->delay; r->dur[i] = t->dur; r->y0[i] = t->from[1]; r->angle0[i] = t->from[5];
+    r->fade[i] = o->dur; r->fade_begin[i] = o->delay;
+    r->landing[i] = !memcmp(t->ease, landing, sizeof landing) && !memcmp(o->ease, landing, sizeof landing);
+  }
+  for (int ms = 0; r->entered && ms < 3000 && !r->rested; ms += 5) {
+    rk_app_run_for(5);
+    r->rested = true;
+    for (int i = 0; i < n; i++) {
+      r->turn = RK_MAX(r->turn, fabsf(u[i]->ptransform.rotate_y));
+      r->rested = r->rested && u[i]->ptransform.translate_y == 0 && u[i]->ptransform.rotate_y == 0 && u[i]->popacity == 1;
+    }
+  }
+}
+
+/* A launcher: a title and six tiles, entered from a home that is, or is not, called up itself */
+typedef struct launcher { rk_window *w; rk_controller *pl, *home, *place; rk_view *units[7]; } launcher;
+
+static launcher launcher_make(bool home_called) {
+  launcher l; memset(&l, 0, sizeof l); l.w = window(900, 600);
+  rk_view *h = col(16, 0);
+  rk_add(h, rk_label("Home", RK_TEXT_TITLE));
+  l.home = rk_controller_create_with_view(h, "home");
+  rk_controller_set_called(l.home, home_called);
+  l.pl = rk_places(l.home);
+  rk_window_show(l.w, l.pl);
+  rk_app_run_for(1500);
+  rk_view *p = col(16, 0), *grid;
+  l.units[0] = rk_add(p, rk_label("Launcher", RK_TEXT_TITLE));
+  grid = rk_add(p, rk_tile_grid());
+  for (int i = 1; i < 7; i++) l.units[i] = rk_add(grid, rk_tile("", "an app"));
+  l.place = rk_controller_create_with_view(p, "launcher");
+  rk_controller_set_called(l.place, true);
+  return l;
+}
+
+static watch launcher_go(launcher *l) {
+  watch r;
+  rk_places_go(l->pl, l->place);
+  watch_places(l->w, l->units, 7, &r);
+  return r;
+}
+
+static void test_rise(void) {
+  double step = RK_TOK_DURATION_GREET / 2, d = rk_duration_of(RK_DURATION_LONG) / 2, fade = rk_duration_of(RK_DURATION_SHORT) / 2, lead = RK_TOK_TURN_OVERLAP * d;
+  launcher l = launcher_make(false);
+  watch r = launcher_go(&l);
+  CHECK(r.entered && r.rested, "a place called up is entered and every part comes to rest");
+  CHECK(r.turn == 0 && r.angle0[0] == 0 && r.angle0[6] == 0, "a place called up is not turned in (%g degrees)", r.turn);
+  CHECK(r.y0[0] == RK_TOK_ARRIVE_DISTANCE && r.y0[6] == RK_TOK_ARRIVE_DISTANCE, "each part rises the whole arrive-distance, the distance not halved (%g)", r.y0[0]);
+  CHECK(r.begin[0] == 0, "the title starts at once (%g ms)", r.begin[0]);
+  CHECK(CLOSE_TO(r.begin[1], lead + step, 0.01), "the others start when the title is turn-overlap through, plus a step (%g, %g)", r.begin[1], lead + step);
+  CHECK(CLOSE_TO(r.begin[2] - r.begin[1], step, 0.01) && CLOSE_TO(r.begin[3] - r.begin[2], step, 0.01), "in reading order, a step apart (%g, %g, %g)", r.begin[1], r.begin[2], r.begin[3]);
+  CHECK(r.begin[4] == r.begin[3] && r.begin[5] == r.begin[3] && r.begin[6] == r.begin[3] && CLOSE_TO(r.begin[3], lead + 3 * step, 0.01), "four steps at most: the rest go with the fourth (%g, %g)", r.begin[4], r.begin[6]);
+  CHECK(CLOSE_TO(r.dur[0], d, 0.01) && CLOSE_TO(r.dur[5], d, 0.01), "each rises over duration-long at half the pace (%g ms)", r.dur[0]);
+  CHECK(CLOSE_TO(r.fade[0], fade, 0.01) && CLOSE_TO(r.fade[6], fade, 0.01) && r.fade_begin[3] == r.begin[3], "each is whole after duration-short at half the pace, from its own start (%g ms)", r.fade[0]);
+  CHECK(r.landing[0] && r.landing[1] && r.landing[6], "on ease-landing");
+  bool ordered = true, rows = false;
+  for (int i = 2; i < 7; i++) {
+    rk_rect p = rk__window_rect(l.units[i - 1]), q = rk__window_rect(l.units[i]);
+    rows = rows || q.y > p.y;
+    ordered = ordered && (q.y > p.y || (q.y == p.y && q.x > p.x)) && r.begin[i] >= r.begin[i - 1];
+  }
+  CHECK(ordered && rows, "the parts start in reading order, across more than one row");
+  done(l.w);
+  /* the picture: the title whole, the tiles on their way up in the order of reading */
+  l = launcher_make(false);
+  rk_places_go(l.pl, l.place);
+  while (rk_view_window(l.units[0]) != l.w) rk_app_run_for(1);
+  rk_app_run_for(lead + 4 * step);
+  shot(l.w, "motion-rise");
+  done(l.w);
+  /* the way back into it turns, and so does a change between two places called up */
+  l = launcher_make(false);
+  launcher_go(&l);
+  rk_places_go(l.pl, rk_controller_create_with_view(col(16, 0), "deeper"));
+  rk_app_run_for(1500);
+  rk_places_back(l.pl);
+  watch_places(l.w, l.units, 7, &r);
+  CHECK(r.entered && r.angle0[0] == -RK_TOK_TURNSTILE_IN_ANGLE && r.y0[0] == 0 && r.y0[6] == 0, "back into a place called up still turns, and does not rise (%g degrees, %g px)", r.angle0[0], r.y0[0]);
+  done(l.w);
+  l = launcher_make(true);
+  r = launcher_go(&l);
+  CHECK(r.entered && r.angle0[0] == RK_TOK_TURNSTILE_IN_ANGLE && r.y0[0] == 0 && r.y0[6] == 0, "a change between two places called up turns, and does not rise (%g degrees, %g px)", r.angle0[0], r.y0[0]);
+  done(l.w);
+  /* reduced motion: all at once */
+  rk_app_set_motion(RK_MOTION_PREF_OFF);
+  l = launcher_make(false);
+  rk_places_go(l.pl, l.place);
+  rk_app_run_for(1);
+  bool whole = rk_view_window(l.units[0]) == l.w;
+  for (int i = 0; i < 7; i++) whole = whole && l.units[i]->ptransform.translate_y == 0 && l.units[i]->popacity == 1;
+  CHECK(whole && !rk__anim_running(), "reduced motion: every part is there at once");
+  done(l.w);
+  rk_app_set_motion(RK_MOTION_PREF_SYSTEM);
+}
+
+/* A page of a pivot: a heading and four tiles */
+static rk_view *rise_page(rk_view **units) {
+  rk_view *page = col(16, 0), *grid;
+  units[0] = rk_add(page, rk_label("Heading", RK_TEXT_GROUP));
+  grid = rk_add(page, rk_tile_grid());
+  for (int i = 1; i < 5; i++) units[i] = rk_add(grid, rk_tile("", "an app"));
+  return page;
+}
+
+/* A pivot that is the place picks a facet that is called up: it rises, forward only; the facet before it turns */
+static void test_rise_pivot(void) {
+  double step = RK_TOK_DURATION_GREET / 2;
+  rk_window *w = window(900, 600);
+  rk_view *u0[5], *u1[5];
+  rk_controller *nav = rk_pivot(), *calm = rk_controller_create_with_view(rise_page(u0), "calm"), *called = rk_controller_create_with_view(rise_page(u1), "called");
+  rk_controller_set_called(called, true);
+  rk_pivot_add_controller(nav, calm);
+  rk_pivot_add_controller(nav, called);
+  rk_window_show(w, nav);
+  rk_app_run_for(1500);
+  rk_pivot_select(nav, 1);
+  watch r;
+  watch_places(w, u1, 5, &r);
+  CHECK(r.entered && r.rested && r.turn == 0 && r.y0[0] == RK_TOK_ARRIVE_DISTANCE, "a facet called up rises when the pivot picks it (%g px, %g degrees)", r.y0[0], r.turn);
+  CHECK(r.begin[0] == 0 && CLOSE_TO(r.begin[1], step, 0.01) && CLOSE_TO(r.begin[3], 3 * step, 0.01) && r.begin[4] == r.begin[3], "in reading order, a step apart, four at most (%g, %g, %g)", r.begin[1], r.begin[3], r.begin[4]);
+  rk_pivot_select(nav, 0);
+  watch_places(w, u0, 5, &r);
+  CHECK(r.entered && r.angle0[0] == -RK_TOK_TURNSTILE_IN_ANGLE && r.y0[0] == 0, "back to the facet that is not called turns (%g degrees)", r.angle0[0]);
+  done(w);
+}
+
+/* The place's title is its first title, else its first pivot's strip */
+static void test_rise_strip_leads(void) {
+  double step = RK_TOK_DURATION_GREET / 2, lead = RK_TOK_TURN_OVERLAP * rk_duration_of(RK_DURATION_LONG) / 2;
+  rk_window *w = window(900, 600);
+  rk_view *home = col(16, 0), *u0[5], *u1[5];
+  rk_add(home, rk_label("Home", RK_TEXT_TITLE));
+  rk_controller *pl = rk_places(rk_controller_create_with_view(home, "home")), *inner = rk_pivot();
+  rk_pivot_add_controller(inner, rk_controller_create_with_view(rise_page(u0), "one"));
+  rk_pivot_add_controller(inner, rk_controller_create_with_view(rise_page(u1), "two"));
+  rk_controller_set_called(inner, true);
+  rk_window_show(w, pl);
+  rk_app_run_for(1500);
+  rk_places_go(pl, inner);
+  rk_view *strip = rk_view_child(rk_controller_view(inner), 0);
+  rk_view *units[2] = { strip, ((pivot *)inner->impl)->body };
+  watch r;
+  watch_places(w, units, 2, &r);
+  CHECK(r.entered && r.turn == 0 && r.begin[0] == 0, "with no title, the strip of its pivot goes ahead alone (%g ms)", r.begin[0]);
+  CHECK(CLOSE_TO(r.begin[1], lead + step, 0.01), "and the rest starts when it is turn-overlap through, plus a step (%g, %g)", r.begin[1], lead + step);
+  done(w);
+}
+
+/* A carried title flies instead: the part that holds it lands with it (at once), the others start in the middle of its
+   travel, a step apart with the flying title no step of theirs; held: the title sits in a part of its own, a panel */
+static void rise_carry(bool held) {
+  double step = RK_TOK_DURATION_GREET / 2, half_flight = rk_duration_of(RK_DURATION_MODERATE) / 4;
+  rk_window *w = window(800, 600);
+  rk_view *home = col(16, 0), *part = rk_add(home, col(4, 8));
+  rk_view *name = rk_add(part, rk_label("Nightly import", RK_TEXT_GROUP));
+  rk_add(part, rk_label("failed twice this week", RK_TEXT_META));
+  rk_view_set_carry(name, true);
+  part->focusable = true;
+  rk_controller *pc = rk_places(rk_controller_create_with_view(home, "home"));
+  rk_window_show(w, pc);
+  rk_app_run_for(50);
+  rk_view *there = col(16, 0), *tiles[3];
+  rk_view *panel = held ? rk_add(there, col(4, 8)) : there;
+  if (held) rk_view_set_fill(panel, RK_ROLE_SURFACE_2);
+  rk_add(panel, rk_label("Nightly import", RK_TEXT_TITLE));
+  rk_view *grid = rk_add(there, rk_tile_grid());
+  for (int i = 0; i < 3; i++) tiles[i] = rk_add(grid, rk_tile("", "a run"));
+  rk_view *units[4] = { panel, tiles[0], tiles[1], tiles[2] };
+  int first = held ? 0 : 1;                                 /* watched: the panel, or the tiles alone */
+  rk_controller *c = rk_controller_create_with_view(there, "nightly");
+  rk_controller_set_called(c, true);
+  rk_window_focus(w, part);
+  w->activated = part;
+  rk_places_go(pc, c);
+  watch r;
+  watch_places(w, units + first, 4 - first, &r);
+  CHECK(r.entered && r.turn == 0 && r.y0[0] == RK_TOK_ARRIVE_DISTANCE, "the part rises under a title that flies (%g degrees)", r.turn);
+  double *t = r.begin + (held ? 1 : 0), base = half_flight + (held ? step : 0);
+  CHECK(!held || r.begin[0] == 0, "the part that holds the flying title starts at once (%g ms)", r.begin[0]);
+  CHECK(CLOSE_TO(t[0], base, 0.01) && CLOSE_TO(t[1], base + step, 0.01) && CLOSE_TO(t[2], base + 2 * step, 0.01),
+        "the others start in the middle of its travel, a step apart (%g, %g, %g)", t[0], t[1], t[2]);
+  done(w);
+}
+
+static void test_rise_carry(void) { rise_carry(false); rise_carry(true); }
 
 /* Scenes for the reference images --------------------------------------------------------------------------------- */
 
@@ -4212,6 +4430,10 @@ static void launch(void *user) {
   test_focus();
   test_navigation();
   test_called_place();
+  test_rise();
+  test_rise_pivot();
+  test_rise_strip_leads();
+  test_rise_carry();
   test_month();
   test_side_pivot();
   test_tree();
