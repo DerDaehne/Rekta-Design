@@ -127,8 +127,8 @@ on every push to `main` (and by hand).
 
 ## Status
 
-**0.6: one language for every surface, from a data-heavy app to the
-shell around it.** 0.2 laid the foundation: one token source for every
+**0.7: one set of rules for what stands, moves and sounds, from a desktop
+shell to the apps in it.** 0.2 laid the foundation: one token source for every
 platform, the component stylesheet and a framework-free behaviour
 script, with routes and back, window-size classes, density and a
 keyboard model. 0.3 adds rekta-core, native views in C with a declared
@@ -152,6 +152,12 @@ the patterns of a system's own surfaces (a launcher with launch tiles, a
 lock screen, a notification centre, a side panel, the session, other
 programs' windows and toasts), with motion to match (a title carried
 into its place, places called up at half the pace, a gesture hint).
+0.7 settles what all of them share: seven principles and six promises,
+twelve verbs of motion with one curve each and five times by size, lines
+only where they structure data, square corners, three heights, buttons
+that are their words, a focus ring for the keyboard, nine type sizes in
+Figtree, warm neutrals, and sound as a recipe. A person can choose dusk,
+a black ground, a picture behind a workspace and see-through windows.
 Next: date ranges, rich text, and rekta-core level with the web again
 (#160). See
 [CHANGELOG.md](CHANGELOG.md).
