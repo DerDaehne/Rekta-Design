@@ -1436,6 +1436,54 @@ await p.evaluate(() => {
 await p.mouse.move(150, 200); for (let i = 0; i < 6; i += 1) { await p.mouse.wheel(0, 200); await p.waitForTimeout(16); }
 const quietMoved = await p.evaluate(() => { document.getElementById('qb').remove(); delete document.documentElement.dataset.motion; return window.qMoved; });
 ok(quietMoved === 0, 'under reduced motion scrolling stretches nothing', quietMoved);
+// A window that only changes its height measures the strip anew: stacked, and where a low window stacks a wide one.
+{
+  const c = await open({ viewport: { width: 390, height: 800 } }), seen = {};
+  await c.evaluate(() => {
+    const place = document.createElement('main'); place.className = 'rk-place'; place.id = 't-h';
+    place.innerHTML = `<h1 class="rk-title">a title</h1><nav class="rk-pivot" aria-label="sections"><a href="#th1">one</a><a href="#th2">two</a></nav><div class="rk-panorama" tabindex="0">${[1, 2].map((n) => `<section class="rk-sec" id="th${n}"><h2 class="rk-group">${n}</h2><div style="height:100px"></div></section>`).join('')}</div>`;
+    document.querySelectorAll('[data-rk-place]').forEach((x) => { x.hidden = true; }); document.querySelector('.rk').prepend(place);
+    Rekta.panorama(place.querySelector('.rk-panorama'), { pivot: place.querySelector('.rk-pivot') });
+  });
+  for (const [name, width, height] of [['tall', 390, 800], ['low', 390, 380], ['tallAgain', 390, 800], ['wide', 1200, 800], ['wideLow', 1200, 380], ['wideAgain', 1200, 800]]) {
+    await c.setViewportSize({ width, height }); await c.waitForTimeout(250);
+    seen[name] = await c.evaluate(() => document.querySelector('#t-h .rk-pivot').getClientRects().length > 0);
+  }
+  ok(!seen.tall && seen.low && !seen.tallAgain && !seen.wide && seen.wideLow && !seen.wideAgain, 'the strip comes and goes as the window alone gets lower and higher', JSON.stringify(seen));
+  await c.context().close();
+}
+// What sticks in a scrolling list stays where it sticks while the rows stretch.
+const stuck = await p.evaluate(() => {
+  const box = document.createElement('div'); box.id = 'st'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:400px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
+  box.innerHTML = `<h2 style="position:sticky;top:0;margin:0">head</h2><ul class="rk-rows">${'<li style="height:40px">x</li>'.repeat(90)}</ul>`; document.querySelector('.rk').append(box);
+  window.stSeen = { head: 0, rows: 0 };
+  new MutationObserver((l) => l.forEach((m) => { if (m.target.style.translate) window.stSeen[m.target.localName === 'h2' ? 'head' : 'rows'] += 1; })).observe(box, { subtree: true, attributes: true, attributeFilter: ['style'] });
+});
+await p.mouse.move(150, 200); for (let i = 0; i < 6; i += 1) { await p.mouse.wheel(0, 200); await p.waitForTimeout(16); }
+const stick = await p.evaluate(() => { document.getElementById('st').remove(); return window.stSeen; });
+ok(stick.rows > 0 && stick.head === 0, 'what sticks in a list stays while its rows stretch', JSON.stringify(stick));
+// Equal rows with wide gaps between them: the gap counts in the pitch, so it grows by no more than scroll.gap.
+await p.evaluate(() => {
+  const box = document.createElement('div'); box.id = 'wg'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:400px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
+  box.innerHTML = `<ul class="rk-rows" style="display:grid;gap:40px">${'<li style="box-sizing:border-box;height:40px">x</li>'.repeat(90)}</ul>`; document.querySelector('.rk').append(box);
+  window.wgMost = 0; const rows = [...box.querySelectorAll('li')], by = (li) => parseFloat((li.style.translate || '0 0').split(' ')[1]) || 0;
+  new MutationObserver(() => { const b = box.getBoundingClientRect(), seen = rows.filter((li) => { const r = li.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom; }); seen.slice(1).forEach((li, i) => { window.wgMost = Math.max(window.wgMost, by(li) - by(seen[i])); }); }).observe(box, { subtree: true, attributes: true, attributeFilter: ['style'] });
+});
+await p.mouse.move(150, 200); for (let i = 0; i < 80; i += 1) await p.mouse.wheel(0, 60);
+const wideGap = await p.evaluate(() => { document.getElementById('wg').remove(); return window.wgMost; });
+ok(wideGap > 5 && wideGap <= 10.05, 'wide gaps between rows grow by up to 10px as well', wideGap);
+// Sent away while it still comes and called back at once, a sheet and a side panel come on without a jump at the end.
+const twice = await p.evaluate(async () => {
+  const out = {};
+  for (const side of [false, true]) {
+    const d = document.createElement('dialog'); d.className = `rk-sheet${side ? ' rk-sheet--side' : ''}`; d.innerHTML = '<button>x</button>'; document.querySelector('.rk').append(d);
+    const s = Rekta.sheet(d), of = (name) => d.getAnimations().filter((a) => a.playState === 'running' && !!a.animationName === name); d.showModal(); d.getAnimations().forEach((a) => { a.pause(); a.currentTime = 40; a.play(); });
+    d.close(); d.showModal();
+    out[side ? 'panel' : 'sheet'] = [d.open, of(true).length, of(false).length > 0].join(); d.close(); d.close(); s.destroy(); d.remove();
+  }
+  return out;
+});
+ok(twice.sheet === 'true,0,true' && twice.panel === 'true,0,true', 'called back after it was sent away on its way in, a sheet ends its first arrival and comes on by one movement', JSON.stringify(twice));
 await narrowPage.context().close();
 // The gesture hint (#149): nudge-distance the gesture's way and back, duration-short each way on ease-landing, added
 // to the part's own transform; it rests where it was.
