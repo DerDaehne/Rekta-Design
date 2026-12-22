@@ -18,7 +18,7 @@ code { font-family: var(--rk-font-mono); }
 kbd.rk-key { font-family: inherit; }
 .light { font-weight: var(--rk-font-weight-light); }
 
-/* A term and its explanation, one per hairline row. */
+/* A term and its explanation, one per row. */
 .defs > li { display: block; }
 .defs > li > b { display: block; }
 .defs > li > span { display: block; color: var(--rk-text-contrast-high); }
@@ -99,7 +99,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; font-size:
 /* Desktop: a tree beside its detail; a toolbar of icon buttons; the release steps; the long list. */
 .desk { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 1.2fr); gap: var(--rk-space-l); align-items: start; }
 .toolbar { display: flex; gap: 2px; margin-bottom: var(--rk-space-xs); }
-.toolbar .rk-ab { min-width: 40px; min-height: 40px; padding: 0; justify-content: center; }
+.toolbar .rk-ab { min-width: var(--rk-control-height); min-height: var(--rk-control-height); padding: 0; justify-content: center; }
 .desk-detail { padding-top: var(--rk-space-xs); }
 .desk-detail > * + * { margin-top: var(--rk-space-xs); }
 .sort-list > li { justify-content: flex-start; align-items: center; gap: var(--rk-space-s); padding-block: 0; padding-left: 0; }
@@ -153,7 +153,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; font-size:
 
 /* Icons and the app shell. */
 .icon-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0 var(--rk-space-m); margin: 0; padding: 0; list-style: none; }
-.icon-gallery > li { display: flex; align-items: center; gap: var(--rk-space-s); min-height: var(--rk-control-height); border-top: 1px solid var(--rk-text-contrast-low); }
+.icon-gallery > li { display: flex; align-items: center; gap: var(--rk-space-s); min-height: var(--rk-control-height); }
 .icon-gallery code { font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
 .window { max-width: 36rem; border: 1px solid var(--rk-text-contrast-medium); border-radius: 0; overflow: hidden; }
 .window .window-controls { display: flex; gap: 0; margin-left: auto; align-self: stretch; }

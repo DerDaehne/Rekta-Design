@@ -224,6 +224,13 @@ implementation needs the same:
 - **Panorama wheel**: one wheel gesture (events less than
   `duration-wheel-latch` apart) belongs to one scroller. Most toolkits
   tell a wheel from a trackpad pan; leave the pan alone.
+- **The focus ring's hand**: the ring comes with the first key that moves
+  the focus and goes with the next press of a pointer or a finger; a
+  field with a caret always shows it
+  ([accessibility.md](accessibility.md#focus-on-fills)). Most toolkits
+  tell only that a control has focus: keep one answer to "did a key lead
+  here" per window and let every ring ask it. rekta-core does (its
+  window's `focus_visible`).
 - **Keys**: Escape closes the innermost thing first (a menu, a toast
   with focus, a selection, then the place); Ctrl/Cmd+Z undoes the open
   toast's action except in a text field. A grid of tiles that open is
@@ -294,6 +301,14 @@ builds it from views or does without:
 - **The thin scrollbar outside `rk_scroll`:** rekta-core's lists and
   tables (`rk_list`), menus, the panorama and its sections scroll
   without a bar; only `rk_scroll` draws the grip.
+- **Rows without lines** ([layout.md](layout.md#lines-only-where-they-structure-data)):
+  rekta-core still draws the old hairline above every row of a list and
+  below the last. To follow, `rk_rows` and an `rk_list` without columns
+  drop it and keep the rows' space, and their reference images are drawn
+  again; a list with columns (a table) keeps its lines. The gallery's
+  web specimen then gives back the line it borrows (`test/gallery.mjs`).
+- **A row with a switch:** `rk_toggle` puts its name beside the switch and
+  has no form that fills a row.
 - **A section's clip and the focus ring:** a container that clips its
   content keeps its children's focus ring whole ([accessibility.md](accessibility.md#focus-on-fills)).
   rekta-core's panorama sections clip to their box, so the ring of a

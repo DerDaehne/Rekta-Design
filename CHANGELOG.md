@@ -23,6 +23,36 @@ is ordered by twelve verbs, each with one meaning.
 
 ### Changed (may need a change in an app)
 
+- **What stands still: no line between the rows of a list, the ring for the
+  keyboard, three heights, one state as a row** (layout.md, accessibility.md,
+  forms.md, states.md, collections.md, live.md, rekta.css, rekta.js).
+  - **Lines.** This takes back one part of "Lines only where they structure
+    data" below: the rows of a list (`.rk-rows`, `.rk-virtual`) lose their
+    hairlines, whatever they hold. A table and a menu's groups keep theirs.
+    The rows keep their space above and below, so each is 1px lower than
+    before. An app that uses the classes follows by itself. One that drew
+    its own line between rows removes it, one that measured a row's height
+    measures again, and one that needs columns compared uses a table.
+  - **The focus ring** goes with the next press of a pointer or a finger,
+    also on the control that wears it, and comes with the next key that
+    moves the focus. Browsers did most of this, not all: a control pressed
+    again, a clicked select and, in WebKit, the first control of a sheet a
+    click had opened kept a ring. `ringTravels()` (on with `start()`) writes
+    `data-rk-pointer` on the root after a press, and the stylesheet hides
+    every ring under it but a text field's. In a combobox, the palette and a
+    long list the active entry is tinted, and wears the ring only once a key
+    led there. An app that draws a ring of its own elsewhere than on the
+    focused element hides it under `:root[data-rk-pointer]`.
+  - **Three heights** (forms.md "Three heights"): what is pressed is a row
+    (`control-height`), 48px in the app bar, or a tile. An entry of a
+    selectable `.rk-rows` is now at least `control-height` high; a one-line
+    entry was 38px under the comfortable density.
+  - **One state above a panel's tiles** is a row with a switch, new as
+    `.rk-toggle--row`: the name leads, the switch ends the row, a press
+    anywhere on it switches. Toggle buttons stay for two to four states
+    side by side; a panel with a single one changes it to the row.
+  rekta-core still draws the lines and has no such row (platforms.md).
+
 - **One curve per verb, five times by size, and a side panel's and a
   strip's layout** (motion.md, accessibility.md, forms.md, states.md,
   navigation.md, layout.md, shell.md, behaviour.md, tokens, rekta.css,

@@ -2,8 +2,9 @@
 
 ## Table
 
-A table is rows on hairlines, like every other list in Rekta, with
-columns that line up.
+A table is rows with columns that line up, parted by hairlines, which
+no other list has: they lead the eye across the columns
+([layout.md](layout.md#lines-only-where-they-structure-data)).
 
 - **Head:** in the kicker's voice (`rk-font-size-small`, semibold,
   `rk-text-contrast-high`) with a hairline below. It sticks to the top of
@@ -88,9 +89,9 @@ A list and the detail of its current item.
 
 - **Sideways:** side by side. The list takes `--rk-split-w` (four tile
   units by default), the detail the rest; neither pane gets narrower than
-  `size.pane-min`. Each pane scrolls itself. Between them, a 1px
-  `rk-text-contrast-low` hairline with an invisible 9px handle that turns
-  2px and `rk-text-contrast-medium` while hovered, focused or dragged.
+  `size.pane-min`. Each pane scrolls itself. Between them, no line at
+  rest: an invisible 9px handle that shows 2px of
+  `rk-text-contrast-medium` while hovered, focused or dragged.
   The handle is a focusable separator: ← → move it by `space-m` (Shift:
   four times), Home End to the limits, a double click resets it, and the
   width is remembered.
@@ -182,7 +183,7 @@ is.
   Every such row has the same box, so their words start at one edge.
 - **Edges:** square corners, as everything in Rekta but a tile
   (`radius.tile`). A
-  hairline (1px `text-contrast-low`, the rows' own) lies inside its
+  hairline (1px `text-contrast-low`) lies inside its
   edge, so a picture as light or as dark as the ground keeps its box in
   both themes.
 - **While it loads,** its square stands in `surface`, still: the row

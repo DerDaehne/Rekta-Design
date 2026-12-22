@@ -91,10 +91,9 @@
    banner (a meta, a facts line, an age, a stale value) takes it, and size and weight carry the hierarchy. */
 :is(.rk-tile, .rk-banner)[data-status] { --rk-text-contrast-high: var(--rk-text-primary); }
 
-/* Hairline rows: content over chrome. */
+/* Rows set apart by space alone, never by a line (docs/layout.md): content over chrome. */
 .rk-rows { list-style: none; padding: 0; }
-.rk-rows > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--rk-space-m); padding: var(--rk-space-s) 0; border-top: 1px solid var(--rk-text-contrast-low); }
-.rk-rows > li:last-child { border-bottom: 1px solid var(--rk-text-contrast-low); }
+.rk-rows > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--rk-space-m); padding: var(--rk-space-s) 0; }
 .rk-rows b { font-weight: var(--rk-font-weight-semibold); }
 /* A row whose item is a picture (docs/collections.md): a small picture of it at the leading edge, a square at the
    density's control height, cropped about its centre, square-cornered, a hairline inside its edge; the surface shows
@@ -557,12 +556,6 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-toggle-word { min-width: 2.2em; font-weight: var(--rk-font-weight-regular); color: var(--rk-text-contrast-high); }
 .rk-toggle-word::before { content: attr(data-off); }
 .rk-toggle > input:checked ~ .rk-toggle-word::before { content: attr(data-on); }
-
-/* Stepper: − field +, joined; the field centred in tabular figures. */
-.rk-stepper { display: inline-flex; align-items: stretch; }
-.rk-stepper > .rk-input { width: 5.5em; border-radius: 0; text-align: center; }
-.rk-stepper > [data-rk-step] {
-  flex: none; width: var(--rk-control-height); min-height: var(--rk-control-height); border: 1px solid var(--rk-text-contrast-medium); background: none; color: inherit; font: inherit; font-size: var(--rk-font-size-sub); line-height: 1; cursor: pointer;
 /* One state as a row (docs/states.md, above a panel's tiles): its name leads, the switch ends the row. The whole row is
    the target, so the row takes the tint and the ring. */
 .rk-toggle--row {
@@ -573,6 +566,12 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-toggle--row:active:not(:has(> input:is(:disabled, [aria-disabled='true']))) { --_rk-tint: var(--rk-hover); }
 .rk-toggle--row:has(> input:focus-visible) { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
 .rk-toggle--row > input:focus-visible + .rk-toggle-track { outline: none; }
+
+/* Stepper: − field +, joined; the field centred in tabular figures. */
+.rk-stepper { display: inline-flex; align-items: stretch; }
+.rk-stepper > .rk-input { width: 5.5em; border-radius: 0; text-align: center; }
+.rk-stepper > [data-rk-step] {
+  flex: none; width: var(--rk-control-height); min-height: var(--rk-control-height); border: 1px solid var(--rk-text-contrast-medium); background: none; color: inherit; font: inherit; font-size: var(--rk-font-size-sub); line-height: 1; cursor: pointer;
 }
 .rk-stepper > [data-rk-step], .rk-combo-btn { transition: background-color var(--rk-duration-short) var(--rk-ease-base); }
 :is(.rk-combo-list, .rk-palette) [role='option'] { transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base); }
@@ -700,12 +699,12 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 [data-rk-dragging] .rk-grip { cursor: grabbing; }
 [data-rk-grabbed] .rk-grip { color: var(--rk-text-primary); }
 
-/* Virtual list: a bounded scroller; rows sit at their place by top, at the density's control height, on hairlines. */
-.rk-virtual { position: relative; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--rk-text-contrast-low); outline: none; scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent; }
+/* Virtual list: a bounded scroller; rows sit at their place by top, at the density's control height, with no line between. */
+.rk-virtual { position: relative; overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent; }
 .rk-virtual-body { position: relative; }
 .rk-virtual-row {
   position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: var(--rk-space-m); height: var(--rk-control-height);
-  padding: 0 var(--rk-space-s) 0 calc(14px + var(--rk-space-s)); border-bottom: 1px solid var(--rk-text-contrast-low); cursor: pointer; white-space: nowrap; overflow: hidden;
+  padding: 0 var(--rk-space-s) 0 calc(14px + var(--rk-space-s)); cursor: pointer; white-space: nowrap; overflow: hidden;
   background-image: linear-gradient(var(--_rk-tint), var(--_rk-tint)); transition: background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base), --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-virtual:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
@@ -1513,13 +1512,13 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-segments:not([aria-disabled='true']) > label:hover:not(:has(> input:checked, > input:is(:disabled, [aria-disabled='true']))) { background-color: var(--rk-hover); }
   .rk-stepper:not(:has(> .rk-input:is(:disabled, [aria-disabled='true']))) > [data-rk-step]:hover:not([aria-disabled='true']), .rk-combo:not(:has(> .rk-input:is(:disabled, [aria-disabled='true']))) > .rk-combo-btn:hover { background-color: var(--rk-hover); }
   .rk-drop:hover:not(:has(> input:is(:disabled, [aria-disabled='true']))) { border-color: var(--rk-text-primary); color: var(--rk-text-primary); }
+  .rk-toggle--row:hover:not(:has(> input:is(:disabled, [aria-disabled='true']))) { --_rk-tint: var(--rk-hover); }
   .rk-tree-row:hover, .rk-virtual-row:hover { --_rk-tint: var(--rk-hover); }
   .rk-grip:hover { color: var(--rk-text-primary); }
   .rk-col-handle:hover::after { width: 2px; background: var(--rk-text-contrast-medium); }
   .rk-table td[data-rk-edit]:hover:not([data-rk-editing]) { text-decoration: underline dotted; text-underline-offset: 3px; }
 }
 /* A fine pointer can select text inside tiles and rows (dragging never activates them: rekta.js); touch gets no
-  .rk-toggle--row:hover:not(:has(> input:is(:disabled, [aria-disabled='true']))) { --_rk-tint: var(--rk-hover); }
    text selection and no long-press callout on them. */
 @media (pointer: fine) { .rk-tile, .rk-rows :is(a, button) { user-select: text; } }
 @media (hover: none) { .rk-tile, .rk-rows :is(a, button) { user-select: none; -webkit-touch-callout: none; } }

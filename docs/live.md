@@ -57,8 +57,8 @@ chat-like timeline) reads in time order and keeps the live contract.
 - **Step rows.** A row that marks something other than an entry (a
   manual intervention, a phase starting, a resume after a pause) is a
   full-width row whose words are in the kicker style (lowercase,
-  `text-contrast-high`, the time and who: "paused by ana · 14:02"), with
-  a hairline above it; a status square (on the web `.rk-tag[data-status]`)
+  `text-contrast-high`, the time and who: "paused by ana · 14:02"), and
+  no line; a status square (on the web `.rk-tag[data-status]`)
   only where it is a status. It never takes a fill and never moves the
   rows around it.
 - **Assistive technology:** the list is a log (polite, additions only;

@@ -583,10 +583,9 @@ export function densities(tokens) {
   return problems;
 }
 // Lines only where they structure data (docs/layout.md): a hairline (1px text-contrast-low on an edge) parts a table's
-// rows and head, a list's rows and a menu's groups, and nothing else; space and type part the rest. Corners are square
+// rows and head and a menu's groups, and nothing else, the rows of a list least of all; space and type part the rest. Corners are square
 // but a tile's (radius.tile) and a round mark's (50%).
-const HAIRLINES = ['.rk-rows > li { border-top }', '.rk-rows > li:last-child { border-bottom }', '.rk-virtual { border-top }', '.rk-virtual-row { border-bottom }',
-  '.rk-table thead th { border-bottom }', '.rk-table tbody tr { border-top }', '.rk-table tbody tr:last-child { border-bottom }', '@container rk (max-width: 759.98px) { .rk-table thead tr { border-bottom }',
+const HAIRLINES = ['.rk-table thead th { border-bottom }', '.rk-table tbody tr { border-top }', '.rk-table tbody tr:last-child { border-bottom }', '@container rk (max-width: 759.98px) { .rk-table thead tr { border-bottom }',
   '.rk-menu-sep { border-top }'];
 // The colour is read by more than lines, so every read of it in any property is held, not only a border's: these are
 // the reads that draw no edge (a track, a meter, a scrollbar, a chart's grid, a row picture's frame).
@@ -610,7 +609,7 @@ export function stylesheetSurfaces(css) {
   const reads = contrastLowReads(css);
   return [...roundings(css),
     ...reads.filter((r) => ![...HAIRLINES, ...APPBAR_EDGE, ...NOT_LINES].includes(r)).map((r) => `rekta.css reads text-contrast-low at ${r}: lines only where they structure data (docs/layout.md), the ${HAIRLINES.length} HAIRLINES and the app bar's edge where glass is the ground (APPBAR_EDGE) in scripts/build.mjs; a read that draws no edge belongs in NOT_LINES`),
-    ...HAIRLINES.filter((h) => !reads.includes(h)).map((h) => `rekta.css draws no hairline at ${h}: a table's, a list's and a menu's rows keep theirs`),
+    ...HAIRLINES.filter((h) => !reads.includes(h)).map((h) => `rekta.css draws no hairline at ${h}: a table's rows and a menu's groups keep theirs`),
     ...APPBAR_EDGE.filter((h) => !reads.includes(h)).map((h) => `rekta.css draws no hairline at ${h}: where glass is the ground, the app bar keeps its edge`)];
 }
 
@@ -1486,7 +1485,7 @@ function rolesSelfTest(tokens) {
 // The surface check, checked: a line drawn by a shadow, an outline or a fill, and a corner rounded by a longhand, each
 // planted in a copy of the stylesheet, is reported once.
 function surfacesSelfTest(css) {
-  const planted = ['.rk-sheet { box-shadow: 0 1px 0 var(--rk-text-contrast-low) }', '@media (min-width: 1px) { .rk-sec + .rk-sec { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) } }',
+  const planted = ['.rk-rows > li { border-top: 1px solid var(--rk-text-contrast-low) }', '.rk-sheet { box-shadow: 0 1px 0 var(--rk-text-contrast-low) }', '@media (min-width: 1px) { .rk-sec + .rk-sec { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) } }',
     '.rk-appbar { outline: 1px solid var(--rk-text-contrast-low) }', '.rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) }',
     "@media (prefers-contrast: more) { .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) } }", '.rk-split-handle::before { background: var(--rk-text-contrast-low) }', '.rk-sheet { border-bottom-left-radius: 8px }'];
   const before = stylesheetSurfaces(css).length;
