@@ -413,7 +413,7 @@ export function buildTokensJson(tokens, version) {
   return {
     name: 'Rekta Design',
     version,
-    units: { length: 'logical px (CSS px, Android dp, Apple pt)', duration: 'ms', angle: 'deg', easing: 'cubic-bezier [x1, y1, x2, y2]', fluid: '{min, max, viewport}: interpolate between min and max at viewport × hosting box width' },
+    units: { length: 'logical px (CSS px, Android dp, Apple pt)', duration: 'ms', angle: 'deg', easing: 'cubic-bezier [x1, y1, x2, y2]', frequency: 'Hz', fluid: '{min, max, viewport}: interpolate between min and max at viewport × hosting box width' },
     // light-contrast and dark-contrast: the whole theme for more contrast, its contrast set over it; black and
     // black-contrast: the dark ones with the black ground over them; dusk-*: dusk's variants, each complete (THEMES,
     // docs/colour.md).
@@ -434,6 +434,8 @@ export function buildTokensJson(tokens, version) {
     hooks: Object.fromEntries(Object.entries(loadHooks()).map(([k, v]) => [`--rk-${k}`, v])),
     // The fixed measures (tokens/rekta.fixed.json), without where rekta.css and rekta.js write them.
     fixed: Object.fromEntries(Object.entries(loadFixed().fixed).map(([k, { px, rule, see, derived }]) => [k, { px, rule, see, ...(derived ? { derived } : {}) }])),
+    // The sound family (tokens/rekta.sound.json): the recipe a platform builds its tones from (docs/sound.md).
+    sound: loadSound(),
     // The named accents (tokens/rekta.accents.json), resolved: per theme the accent and the text on it; under the black
     // ground and in dusk the pair of the theme below, its aliases resolved there.
     accents: Object.fromEntries(Object.entries(loadAccents()).map(([name, a]) => [name, {
@@ -816,6 +818,50 @@ export function fixedTableProblems(doc, list) {
   return problems;
 }
 
+// The sound family (tokens/rekta.sound.json): a recipe, no audio file (docs/sound.md).
+export function loadSound() { return JSON.parse(readFileSync(join(root, 'tokens', 'rekta.sound.json'), 'utf8')).sound; }
+// A figure as samples at full level, by the formula of docs/sound.md (The tone).
+export function soundSamples(sound, notes, rate = 48000) {
+  const { base, partials, peak, floor, attack, decay } = sound;
+  const envelope = (t) => (t <= attack ? floor * (peak / floor) ** (t / attack) : peak * (floor / peak) ** ((t - attack) / (decay - attack)));
+  const out = new Float64Array(Math.ceil((Math.max(...notes.map(([start]) => start)) + decay) * rate / 1000));
+  for (const [start, note] of notes) {
+    for (let i = Math.ceil(start * rate / 1000); i < out.length; i++) {
+      const t = i * 1000 / rate - start;
+      if (t > decay) break;
+      out[i] += envelope(t) * partials.reduce((sum, [multiple, share]) => sum + share * Math.sin(2 * Math.PI * base * note * multiple * t / 1000), 0);
+    }
+  }
+  return out;
+}
+// The tables of docs/sound.md as the recipe writes them.
+function soundTables({ figures, silence, partials, ...values }) {
+  const by = (pairs) => pairs.map(([a, b]) => `${a} × ${b}`).join(', '), rows = (list) => list.map((cells) => `| ${cells.join(' | ')} |`);
+  return {
+    silence: rows(Object.entries(silence).map(([event, at]) => [`\`${event}\``, ...Object.values(at)])),
+    figures: rows(Object.entries(figures).map(([event, f]) => [`\`${event}\``, f.reason, by(f.notes)])),
+    values: Object.entries({ ...values, partials: by(partials) }).map(([name, v]) => `| \`${name}\` | ${v} |`),
+  };
+}
+// The recipe against its own rules (no figure too long, none clipping, critical the arrival twice and no louder) and
+// docs/sound.md against the recipe: every row of its three tables, and no row more.
+export function soundProblems(sound, doc) {
+  const problems = [], say = (text) => problems.push(`tokens/rekta.sound.json: ${text}`), loudest = {};
+  for (const [event, { notes }] of Object.entries(sound.figures)) {
+    const samples = soundSamples(sound, notes), ms = Math.max(...notes.map(([start]) => start)) + sound.decay;
+    loudest[event] = samples.reduce((top, v) => Math.max(top, Math.abs(v)), 0);
+    if (!(ms <= sound.longest)) say(`${event} lasts ${ms}ms, longer than ${sound.longest}ms`);
+    if (!(loudest[event] < 1)) say(`${event} reaches ${loudest[event].toFixed(2)} of full scale and clips`);
+  }
+  const once = sound.figures.notification.notes, twice = sound.figures.critical.notes, again = twice[once.length]?.[0];
+  if (JSON.stringify(twice) !== JSON.stringify([...once, ...once.map(([start, note]) => [start + again, note])])) say('critical is not the notification\'s figure twice');
+  else if (loudest.critical > loudest.notification + 1e-3) say('critical is louder than a notification');
+  const tables = Object.values(soundTables(sound)).flat(), written = doc.split('\n').filter((line) => /^\| `/.test(line));
+  for (const row of tables) if (!written.some((line) => line.startsWith(row))) problems.push(`docs/sound.md lacks the row "${row}" of tokens/rekta.sound.json`);
+  if (written.length !== tables.length) problems.push(`docs/sound.md has ${written.length} rows for the ${tables.length} of tokens/rekta.sound.json`);
+  return problems;
+}
+
 function check(tokens) {
   // A theme without a role cannot be resolved: name the role before anything resolves it.
   const roles = colourRoles(tokens);
@@ -1079,6 +1125,23 @@ function check(tokens) {
       const found = problemsOf(p.css ? `${css}\n${p.css}` : css, js, p.list || list, p.doc || doc).filter((x) => !now.includes(x));
       if (found.length !== 1 || !found[0].includes(names)) problems.push(`the fixed-measure check misses ${what}: ${found.join(' | ') || 'nothing found'}`);
     }
+  }
+  // The sound family keeps its own rules, and docs/sound.md says what the recipe holds.
+  {
+    const sound = loadSound(), doc = readFileSync(join(root, 'docs', 'sound.md'), 'utf8'), now = soundProblems(sound, doc);
+    problems.push(...now);
+    const edit = (change) => { const s = structuredClone(sound); change(s); return s; };
+    const plants = [
+      ['a figure too long', 'critical lasts 1001ms', edit((s) => { s.decay = 401; })],
+      ['a figure that clips', 'refusal reaches', edit((s) => { s.peak = 1.2; })],
+      ['a critical figure of its own', 'critical is not', edit((s) => { s.figures.critical.notes[3][1] = 2; })],
+      ['a critical figure louder than a notification', 'critical is louder', edit((s) => { s.figures.critical.notes = [0, 5].flatMap((at) => s.figures.notification.notes.map(([start, note]) => [start + at, note])); })],
+      ['another factor of silence', 'lacks the row "| `critical`', edit((s) => { s.silence.critical.call = 0; })],
+      ['another note', 'lacks the row "| `volume`', edit((s) => { s.figures.volume.notes[0][1] = 2; })],
+      ['another partial', 'lacks the row "| `partials`', edit((s) => { s.partials[2][1] = 0.06; })],
+      ['a row the recipe lacks', 'rows for the', sound, `${doc}\n| \`planted\` | 1 |`],
+    ];
+    for (const [what, names, s, d = doc] of plants) if (!soundProblems(s, d).some((x) => x.includes(names) && !now.includes(x))) problems.push(`the sound check misses ${what}`);
   }
   // The script reads tokens by name too.
   for (const m of js.matchAll(/'--rk-([\w-]*\w)'/g)) {
@@ -1555,7 +1618,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } else if (process.argv.includes('--check')) {
     const problems = checkAll();
     if (problems.length) { console.error(problems.map((p) => `✗ ${p}`).join('\n')); process.exit(1); }
-    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every length in rekta.css a fixed measure with its rule or a token written out, the type scale, the 26 colour roles, one radius, one height for controls and rows, hairlines only where they structure data, every icon on the grid, one version everywhere, every rule with its own reason (no other design system named outside README.md, NOTICE, CHANGELOG.md and scripts/build.mjs), every link to a heading in README.md and docs/ resolves');
+    console.log('✓ tokens and stylesheet pass: contrast (7:1 for more contrast), text on glass over white and black and over the showcase\'s picture, text in see-through windows, status marks, colour-blind separation, named accents and content fills apart from status, every --rk- read in CSS and JS is defined, every length in rekta.css a fixed measure with its rule or a token written out, the type scale, the 26 colour roles, one radius, one height for controls and rows, hairlines only where they structure data, every icon on the grid, the sound family no longer than a second, never clipping and as docs/sound.md says, one version everywhere, every rule with its own reason (no other design system named outside README.md, NOTICE, CHANGELOG.md and scripts/build.mjs), every link to a heading in README.md and docs/ resolves');
     // A note that holds in several themes alike (dusk shares its statuses with light and dark) is said once.
     const once = new Map();
     for (const n of notes) { const [, theme, what] = /^([\w-]+): (.*)$/.exec(n) || [, '', n]; once.set(what, [...(once.get(what) || []), theme].filter(Boolean)); }

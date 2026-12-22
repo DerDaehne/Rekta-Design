@@ -702,6 +702,17 @@ is ordered by twelve verbs, each with one meaning.
   rekta-core has no block to copy yet (platforms.md). The showcase's
   "get started" has one with its version and the browser.
 
+- **Sound** (sound.md, tokens): Rekta says when a surface sounds and when
+  it is silent, and gives the family as a recipe, not as files. A sound
+  is an arrival, an answer or a refusal, never the only sign; one level
+  and one switch, on by default; a program's own sound wins. The values
+  (base tone, partials, envelope, figures, the factors of silence) are in
+  `tokens/rekta.sound.json` and ship as the new group `sound` in
+  `rekta.tokens.json`, with `units.frequency`: a generator that stops on a
+  group it does not know needs a mapping. `--check` holds sound.md to them
+  and every figure to its length and level. The showcase plays the
+  figures on a press; rekta.js and rekta-core play none.
+
 ### Contributing
 
 - CONTRIBUTING.md: the noreply identity in a fresh clone, the checks

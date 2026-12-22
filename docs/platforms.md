@@ -17,6 +17,7 @@ the same sources without reading a line of CSS. This page is the guide.
 | `dist/rekta.tokens.css` | The resolved values as `--rk-` custom properties, with theme, density and reduced-motion switching. | Web projects. |
 | `tokens/rekta.accents.json` | The named accents: an accent and the text on it per theme and contrast set, checked ([colour.md](colour.md#named-accents)). Resolved as `accents` in `dist/rekta.tokens.json`. | Anyone offering an accent by name. |
 | `tokens/rekta.fixed.json` | The fixed measures: the lengths that are the same in every theme and density (a hairline, the focus ring, a mark's square, an icon's box), each with its rule ([own-elements.md](own-elements.md#fixed-measures)). Resolved as `fixed` in `dist/rekta.tokens.json`, and as `RK_FIX_*` in rekta-core. | Native implementations, and anyone drawing an element of their own. |
+| `tokens/rekta.sound.json` | The sound family as a recipe: base tone, partials, envelope, figures and the factors of silence ([sound.md](sound.md)). Resolved as `sound` in `dist/rekta.tokens.json`. | Anyone building the sounds; there is no audio file. |
 | `dist/rekta.color.js` | The colour rules as a module without dependencies: contrast, OKLab distance and colour blindness, apart from status, an accent's check and derivation, the advice on a workspace's ground. | A product that checks or derives colours at run time; the reference for porting them. |
 | `docs/*.md` | Rules: what each part means, how it behaves, what it must never do. The [glossary](#glossary) at the end of this page says what their words mean on each platform. | Everyone. |
 
@@ -329,6 +330,9 @@ builds it from views or does without:
   list, and `rk_action` keeps no author; a program's step names the
   program in its label, which its toasts say.
 - **A family of the product's:** rekta-core draws Figtree, built in.
+- **Sound** ([sound.md](sound.md)): neither the web build nor rekta-core
+  plays the family; the recipe ships with the tokens for a platform that
+  does.
 - **The inactive title on macOS:** the system draws that title bar's
   buttons; the name does not step back there yet.
 - **Other programs' windows** ([motion.md](motion.md#other-programs-windows)):
