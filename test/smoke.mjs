@@ -1305,6 +1305,34 @@ await p.check('#m-off'); await p.waitForTimeout(200);
 ok((await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-short').trim())) === '0s', 'reduce motion zeroes durations');
 await p.uncheck('#m-off'); await p.waitForTimeout(200);
 
+// Sound: silent until a press, then the figure of the recipe (tokens/rekta.sound.json): each note's three sines.
+{
+  const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), s = await c.newPage(), { base: tone, partials, figures } = JSON.parse(readFileSync(join(root, 'tokens/rekta.sound.json'), 'utf8')).sound;
+  await s.addInitScript(() => {
+    window.heard = []; window.audios = 0;
+    window.AudioContext = class extends AudioContext { constructor() { super(); window.audios++; } async resume() { await window.outputUp; return super.resume(); } };
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (at) { window.heard.push([at, this.frequency.value]); return start.call(this, at); };
+  });
+  s.on('pageerror', (e) => errors.push(`sound: ${e.message}`));
+  await s.goto(base); await s.waitForTimeout(1400); await go(s, 'sound');
+  ok((await s.evaluate(() => window.audios + window.heard.length)) === 0, 'the page makes no sound by itself');
+  for (const [event, { notes }] of Object.entries(figures)) {
+    await s.evaluate(() => { window.heard = []; });
+    await s.click(`[data-sound="${event}"]`);
+    const want = notes.flatMap(([at, note]) => partials.map(([multiple]) => [at, Math.round(tone * note * multiple)]));
+    await s.waitForFunction((n) => window.heard.length >= n, want.length);
+    const heard = await s.evaluate(() => window.heard.map(([at, hz]) => [Math.round((at - window.heard[0][0]) * 1000), Math.round(hz)]));
+    ok(JSON.stringify(heard) === JSON.stringify(want), `${event} plays its figure`, JSON.stringify(heard));
+  }
+  await s.evaluate(() => { window.heard = []; window.outputUp = new Promise((up) => { window.bringUp = up; }); });
+  for (const event of ['critical', 'notification', 'volume']) await s.click(`[data-sound="${event}"]`);
+  await s.evaluate(() => window.bringUp()); await s.waitForTimeout(300);
+  const late = await s.evaluate(() => window.heard.map(([, hz]) => Math.round(hz)));
+  ok(JSON.stringify(late) === JSON.stringify(partials.map(([multiple]) => tone * multiple)), 'when the audio output comes up late, only the newest press sounds', JSON.stringify(late));
+  await c.close();
+}
+
 // Lists: selection by a press. A click selects and shows; Ctrl+click starts the mode; then clicks add and remove.
 await go(p, 'lists');
 const row = (n) => `#comp-body tr:nth-child(${n})`;

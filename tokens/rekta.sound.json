@@ -1,0 +1,25 @@
+{
+  "$description": "Rekta Design's sound family as a recipe: the values any platform builds its tones from (docs/sound.md says how to read them). Times in ms, base in Hz; peak and floor as shares of full scale; a partial is [multiple of the tone's frequency, its share of the level]; a note is [start, multiple of base]; silence is a factor on the level per event and situation. build.mjs ships them as `sound` in rekta.tokens.json, and --check holds docs/sound.md to them and every figure to its length and level.",
+  "sound": {
+    "base": 587,
+    "partials": [[1, 0.75], [2, 0.18], [3, 0.05]],
+    "peak": 0.5,
+    "floor": 0.0001,
+    "attack": 6,
+    "decay": 400,
+    "longest": 1000,
+    "figures": {
+      "notification": { "reason": "arrival", "notes": [[0, 1], [150, 1.5]] },
+      "critical": { "reason": "arrival", "notes": [[0, 1], [150, 1.5], [450, 1], [600, 1.5]] },
+      "refusal": { "reason": "refusal", "notes": [[0, 0.75], [100, 0.75]] },
+      "volume": { "reason": "answer", "notes": [[0, 1]] },
+      "screenshot": { "reason": "answer", "notes": [[0, 2], [60, 2]] }
+    },
+    "silence": {
+      "notification": { "calm": 1, "music": 0.4, "call": 0, "do-not-disturb": 0, "full-screen": 0, "locked": 0 },
+      "critical": { "calm": 1, "music": 1, "call": 0.4, "do-not-disturb": 1, "full-screen": 1, "locked": 0 },
+      "refusal": { "calm": 1, "music": 1, "call": 0.4, "do-not-disturb": 1, "full-screen": 1, "locked": 0 },
+      "volume": { "calm": 1, "music": 1, "call": 1, "do-not-disturb": 1, "full-screen": 1, "locked": 1 }
+    }
+  }
+}

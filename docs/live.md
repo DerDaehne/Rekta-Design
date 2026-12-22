@@ -127,7 +127,8 @@ notification protocol.
   status word, and updates in place.
 - **Arriving:** a new notification enters the centre at the top and shows
   once as a toast; the toast region still holds one at a time, so the
-  others wait in the centre, not in a queue of toasts.
+  others wait in the centre, not in a queue of toasts. With the toast
+  comes its sound ([sound.md](sound.md)).
 - **Urgency:** low goes to the centre only, without a toast; normal shows
   its toast for `timing.toast`; critical keeps its toast until it is
   pressed or dismissed, and the next ones wait in the centre meanwhile.
