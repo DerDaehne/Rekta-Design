@@ -5293,6 +5293,46 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(!clicked && moved, 'a long list: a clicked row wears no ring, a key brings it to the active one', JSON.stringify({ clicked, moved }));
   await p.close();
 }
+// The ring's hand where the page does not hear the key: focus that comes back out of a frame shows its ring, start() on a
+// part of the page never leaves the rest without one, and forced colours, which drop the tint, keep it on the active entry.
+{
+  const p = await open(), ringOn = (sel) => p.evaluate((s) => { const e = document.querySelector(s), cs = getComputedStyle(e); return cs.outlineStyle === 'solid' && parseFloat(cs.outlineWidth) >= 2; }, sel);
+  await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'rk'; host.id = 'fr'; host.style.cssText = 'position:fixed;left:0;top:0;width:220px;z-index:99;background:var(--rk-bg)';
+    host.innerHTML = '<button class="rk-btn" type="button" id="fr-a">a</button><iframe id="fr-in" srcdoc="<button id=i>in</button>" style="height:50px"></iframe><button class="rk-btn" type="button" id="fr-b">b</button>'
+      + '<label class="rk-toggle rk-toggle--row" id="fr-row"><span class="rk-toggle-label">Donaudampfschifffahrtsgesellschaftskapitänsmütze</span><input type="checkbox"><span class="rk-toggle-track"></span><span class="rk-toggle-word" data-on="on" data-off="off"></span></label>';
+    document.body.append(host);
+  });
+  await p.click('#fr-a'); await p.frameLocator('#fr-in').locator('#i').click(); await p.keyboard.press('Tab');
+  ok(await until(p, () => ringOn('#fr-b')), 'Tab out of a frame shows the ring, though the last press in the page was a click');
+  await p.click('#fr-b'); ok(!(await ringOn('#fr-b')), 'a press after a frame had the focus still takes the ring away');
+  await p.click('#fr-a'); await p.frameLocator('#fr-in').locator('#i').click(); await p.keyboard.press('Shift+Tab');
+  ok(await until(p, () => ringOn('#fr-a')), 'Shift+Tab out of a frame shows the ring, also on the control pressed before');
+  await p.click('#fr-b'); await p.frameLocator('#fr-in').locator('#i').click(); await p.click('#fr-b');
+  ok(!(await ringOn('#fr-b')), 'a click back out of a frame brings no ring');
+  // The window goes and comes back, told as the browser tells it: the control that had the focus gets it again, before any press.
+  const back = await p.evaluate(async () => {
+    const root = document.documentElement, b = document.querySelector('#fr-b'), told = (el) => { el.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); return root.hasAttribute('data-rk-pointer'); };
+    const leave = async () => { window.dispatchEvent(new Event('blur')); await new Promise((r) => setTimeout(r)); await new Promise((r) => setTimeout(r)); };
+    b.focus(); await leave(); const same = told(b), later = told(document.querySelector('#fr-a')); await leave(); return { same, later, other: told(document.querySelector('#fr-a')) };
+  });
+  ok(back.same && back.later && !back.other, 'the window giving the focus back to what had it brings no ring; focus that comes elsewhere does', JSON.stringify(back));
+  ok(await p.evaluate(() => { const r = document.querySelector('#fr-row'); return r.scrollWidth <= r.clientWidth; }), 'a row with a switch breaks a long name instead of pushing the switch out');
+  await p.close();
+  const q = await open({ forcedColors: 'active' }), first = '.rk-combo-list [role=option][aria-selected=true]';
+  await q.click('#find-token'); await q.keyboard.type('bg'); await until(q, async () => !!(await q.$(first)));
+  ok(await q.evaluate((s) => getComputedStyle(document.querySelector(s)).outlineStyle === 'solid', first), 'forced colours: the active entry of a clicked combobox keeps its ring, as its tint is gone');
+  await q.close();
+  const ctx = await browser.newContext(), s = await ctx.newPage(); await s.goto(base + 'none');
+  await s.setContent(`<link rel="stylesheet" href="${base}rekta.tokens.css"><link rel="stylesheet" href="${base}rekta.css"><body class="rk"><div id="part"><button class="rk-btn" id="x">x</button></div><button class="rk-btn" id="y">y</button><button class="rk-btn" id="z">z</button>`);
+  await s.addScriptTag({ url: `${base}rekta.global.js` }); await s.evaluate(() => { window.started = Rekta.start({ root: document.querySelector('#part'), restore: false }); });
+  await s.click('#x'); await s.click('#y'); await s.keyboard.press('Tab');
+  ok(await s.evaluate(() => document.activeElement.id === 'z' && getComputedStyle(document.activeElement).outlineStyle === 'solid'), 'start() on a part of the page: Tab outside it shows the ring after a press inside it');
+  const mark = () => s.evaluate(() => document.documentElement.hasAttribute('data-rk-pointer'));
+  await s.click('#y'); const running = await mark(); await s.evaluate(() => window.started.destroy()); const stopped = await mark(); await s.click('#y');
+  ok(running && !stopped && !(await mark()), 'stopped, it takes its mark off the page and hears no further press');
+  await ctx.close();
+}
 // Three heights (forms.md): the row at the density's control height, the bar's 48px, the tile.
 {
   const p = await open();
@@ -5314,10 +5354,10 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await p.evaluate(() => document.querySelector('#sb-quick').click());
   await p.evaluate(() => Promise.all(document.querySelector('#quick-panel').getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
   const at = await p.evaluate(() => {
-    const r = document.querySelector('#quick-panel .rk-toggle--row'), b = r.getBoundingClientRect(), slider = document.querySelector('#quick-panel .rk-slider').getBoundingClientRect(), grid = document.querySelector('#quick-panel .rk-tiles').getBoundingClientRect(), word = r.querySelector('.rk-toggle-word').getBoundingClientRect();
+    const r = document.querySelector('#quick-panel .rk-toggle--row:has(#qs-dark)'), b = r.getBoundingClientRect(), slider = document.querySelector('#quick-panel .rk-slider').getBoundingClientRect(), grid = document.querySelector('#quick-panel .rk-tiles').getBoundingClientRect(), word = r.querySelector('.rk-toggle-word').getBoundingClientRect();
     return { x: b.left + b.width / 2, y: b.top + b.height / 2, wide: Math.abs(b.width - slider.width) < 0.5, tall: b.height === Rekta.tokens.px('--rk-control-height'), above: b.bottom <= grid.top && r.nextElementSibling.matches('.rk-tiles'), end: Math.abs(word.right - b.right) < 0.5 };
   });
-  const state = () => p.evaluate(() => [document.querySelector('#qs-dark').checked, document.documentElement.dataset.theme || '', getComputedStyle(document.querySelector('#quick-panel .rk-toggle--row')).outlineStyle].join());
+  const state = () => p.evaluate(() => [document.querySelector('#qs-dark').checked, document.documentElement.dataset.theme || '', getComputedStyle(document.querySelector('#quick-panel .rk-toggle--row:has(#qs-dark)')).outlineStyle].join());
   await p.mouse.click(at.x, at.y); await until(p, async () => /dark/.test(await state()) && !(await p.evaluate(() => document.documentElement.hasAttribute('data-rk-crossfade'))));   /* the cross-fade takes no press */
   const on = await state();
   await p.mouse.click(at.x, at.y); await until(p, async () => /light/.test(await state())); const off = await state();
