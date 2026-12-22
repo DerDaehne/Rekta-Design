@@ -209,9 +209,11 @@ next to the control that opened them.
   `rk_menu_set_align(menu, RK_ALIGN_CENTER)`): its surface is centred on
   it instead, still inside the window. `place()` and `menu()` on the web
   and rekta-core's menus follow this one rule.
-- **Motion:** a fade and a 4px shift away from the control over
-  `motion.duration.short` (250ms) · `motion.easing.landing`; it leaves
-  at once.
+- **Motion:** it opens from its control: the edge at the control stands
+  still, and it gives free its last eighth
+  (`motion.transform.float-reveal`), the side away from the control,
+  with a fade, over `motion.duration.short` (250ms) ·
+  `motion.easing.landing`; it leaves at once.
 - **Rows:** one item per row at the density's control height, a lowercase
   verb or option. In a menu, a chosen option (a checkbox or radio item,
   a setting the menu toggles) shows a filled square. In a list that

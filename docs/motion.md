@@ -61,7 +61,7 @@ the pace.
 
 | Case | Duration · easing | Meaning |
 |---|---|---|
-| **Press** | `motion.duration.press` (100ms) in, `motion.duration.short` (250ms) out · tilt up to `motion.transform.tile-tilt` (8°) towards the pressed point, scale `tile-press-scale` | "This tile heard you." Only on tiles that open something; a quick tap still shows the whole sink. |
+| **Press** | `motion.duration.press` (100ms) in, `motion.duration.short` (250ms) back · `motion.easing.base` · a button, a word in a bar, a menu item: scale `row-press-scale` (99%), as a selectable row; a tile: tilt up to `motion.transform.tile-tilt` (8°) towards the pressed point, scale `tile-press-scale` | "This heard you." A tile only where it opens something; a tile and a row show the whole sink even after a quick tap. One answer per press: what answers by changing (a toggle, a toggle button, segments, a slider) does not sink as well. |
 | **Gesture hint** | `motion.transform.nudge-distance` (16px) the gesture's way and back, `motion.duration.short` (250ms) each way · `motion.easing.landing` | "Something goes this way here." Only on a part that answers a gesture nobody can see (a swipe), when someone taps it instead; it moves only after that tap, never on its own, and never on a part whose gesture shows itself. Words near it still name the gesture: the hint points at them, it does not replace them. Under reduced motion there is no hint; the words are enough. |
 
 ## Arrive and leave
@@ -207,7 +207,7 @@ A notification from another program enters from the window's edge too
 
 | Case | Duration · easing | Meaning |
 |---|---|---|
-| **Floating surface** | `motion.duration.short` (250ms) · `motion.easing.landing`, fade + 4px away from its control; leaves at once | "Options for this control, right here." |
+| **Floating surface** | `motion.duration.short` (250ms) · `motion.easing.landing`, from its control: the edge at the control stands still while its last eighth (`motion.transform.float-reveal`), the side away from the control, is given free with a fade; leaves at once | "Options for this control, right here." |
 
 ## News
 

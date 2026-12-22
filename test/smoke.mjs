@@ -4586,6 +4586,64 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const off = await press(5);
   ok(off.hovered.fill === NONE && scaleOf(off.down.transform) === 1, 'a disabled button takes no tint and does not sink', JSON.stringify(off));
 
+  // The same sink on a word in the app bar and a menu's item; a toggle button answers by changing alone. The way in
+  // takes duration-press, the way back duration-short. A tint that lies over a fill fades as every state change does.
+  await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'rk'; host.id = 'pk'; host.style.cssText = 'position:fixed;left:40px;top:320px;width:300px;z-index:9999;background:var(--rk-bg)';
+    host.innerHTML = '<button class="rk-ab" type="button">mail</button><button class="rk-menu-item" type="button">rename</button><button class="rk-btn" type="button" aria-pressed="false">bold</button><a class="rk-tile" href="#" style="height:80px">tile</a><button class="rk-btn rk-btn--primary" type="button">save</button>';
+    document.body.append(host);
+  });
+  const held = async (n) => {
+    const box = await (await p.$(`#pk > :nth-child(${n})`)).boundingBox();
+    const read = () => p.evaluate((i) => { const s = getComputedStyle(document.querySelector(`#pk > :nth-child(${i})`)), at = s.transitionProperty.split(', ').indexOf('transform'); return { transform: s.transform, time: s.transitionDuration.split(', ')[at] }; }, n);
+    const rest = await read();
+    await p.mouse.move(box.x + 20, box.y + box.height / 2); await p.mouse.down(); await p.waitForTimeout(300);
+    const down = await read();
+    await p.mouse.up(); await p.mouse.move(5, 5);
+    return { rest, down };
+  };
+  const word = await held(1), entry = await held(2), toggled = await held(3);
+  ok([word, entry].every((h) => Math.abs(scaleOf(h.down.transform) - sink) < 1e-6 && h.down.time === '0.1s' && h.rest.time === '0.25s'), 'a word in the app bar and a menu item sink over 100ms and come back over 250ms', JSON.stringify([word, entry]));
+  ok(scaleOf(toggled.down.transform) === 1, 'a toggle button does not sink: its change is the answer', JSON.stringify(toggled));
+  const tint = async (n) => {
+    await p.evaluate(() => document.documentElement.style.setProperty('--rk-duration-short', '3000ms'));
+    const box = await (await p.$(`#pk > :nth-child(${n})`)).boundingBox();
+    const alpha = () => p.evaluate((i) => { const c = getComputedStyle(document.querySelector(`#pk > :nth-child(${i})`)).getPropertyValue('--_rk-tint'); return +(c.match(/[\d.]+/g) || []).at(-1); }, n);
+    const before = await alpha();
+    await p.mouse.move(box.x + 20, box.y + box.height / 2); await p.waitForTimeout(700);
+    const between = await alpha();
+    await p.evaluate(() => document.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish()));
+    const full = await alpha();
+    await p.mouse.move(5, 5);
+    await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); document.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish()); });
+    return { before, between, full };
+  };
+  for (const [n, what] of [[4, 'a tile'], [5, 'the primary button']]) {
+    const t = await tint(n);
+    ok(t.before === 0 && t.between > 0 && t.between < t.full, `the hover tint of ${what} fades in over its fill`, JSON.stringify(t));
+  }
+  await p.evaluate(() => document.getElementById('pk').remove());
+
+  // A floating surface opens from the edge at its control: the side away from it is still hidden at first.
+  const opening = await p.evaluate(async () => {
+    const f = document.createElement('div'); f.className = 'rk-float'; f.style.cssText = 'position:fixed;inset:200px auto auto 200px;width:200px;height:160px'; f.setAttribute('popover', 'manual');
+    document.querySelector('.rk').append(f);
+    const out = {};
+    for (const side of ['below', 'above']) {
+      f.dataset.rkSide = side; f.showPopover();
+      const a = f.getAnimations().find((x) => x.animationName === 'rk-float-open'); a.pause(); a.currentTime = 0;
+      const s = getComputedStyle(f), t = a.effect.getTiming();
+      out[side] = [s.clipPath, s.opacity, s.transform, t.duration, a.effect.getKeyframes()[0].easing].join(' | ');
+      a.finish(); out[`${side}Rest`] = getComputedStyle(f).clipPath;
+      f.hidePopover();
+    }
+    f.remove();
+    return out;
+  });
+  const lands = '0 | none | 250 | cubic-bezier(0.1, 0.9, 0.2, 1)';
+  ok(opening.below === `inset(0px 0px 12.5%) | ${lands}` && opening.above === `inset(12.5% 0px 0px) | ${lands}`, 'a floating surface opens from the edge at its control and gives its last eighth free', JSON.stringify(opening));
+  ok(opening.belowRest === 'none' && opening.aboveRest === 'none', 'an open floating surface is not clipped', JSON.stringify(opening));
+
   // The focus ring: 2px, 2px outside the whole target, at 3:1 against the ground it lies on, on every ground a button stands on.
   const ringsOn = (q) => q.evaluate(() => {
     const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };

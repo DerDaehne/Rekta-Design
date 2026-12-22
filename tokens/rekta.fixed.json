@@ -580,9 +580,9 @@
     },
     "float-shift": {
       "px": 4,
-      "rule": "A floating surface, a tooltip and a refusal arrive from this far towards their control.",
+      "rule": "A tooltip and a refusal arrive from this far towards their control.",
       "see": "docs/motion.md",
-      "css": [[".rk-tip:is(:popover-open, [data-rk-open])", "--_rk-from"], [".rk-tip[data-rk-side='below']", "--_rk-from"], [".rk-cell-error", "--_rk-from"], [".rk-float.rk-ab-menu", "--_rk-from"], [".rk-float[data-rk-side='above']", "--_rk-from"], [".rk-palette", "--_rk-from"], ["@keyframes rk-float-in from", "transform"]]
+      "css": [[".rk-tip:is(:popover-open, [data-rk-open])", "--_rk-from"], [".rk-tip[data-rk-side='below']", "--_rk-from"], [".rk-cell-error", "--_rk-from"], ["@keyframes rk-float-in from", "transform"]]
     },
     "float-min-width": {
       "px": 192,

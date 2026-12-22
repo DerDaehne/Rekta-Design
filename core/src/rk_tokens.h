@@ -139,6 +139,7 @@ static const float rk_tok_durations[RK__DURATION_COUNT] = { 100.0f, 250.0f, 400.
 #define RK_TOK_TURNSTILE_REACH 1.2f
 #define RK_TOK_TURNSTILE_ROW 8.0f
 #define RK_TOK_TURNSTILE_FLUSH 2.0f
+#define RK_TOK_FLOAT_REVEAL 0.125f
 #define RK_TOK_SLIDE_DISTANCE 24.0f
 #define RK_TOK_ARRIVE_DISTANCE 32.0f
 #define RK_TOK_NUDGE_DISTANCE 16.0f

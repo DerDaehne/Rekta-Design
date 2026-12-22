@@ -112,13 +112,16 @@ img.rk-row-pic::after { content: ''; position: absolute; inset: 1px; background:
 /* A grid of opener tiles (docs/states.md): one tile unit high unless the product sets --rk-opener-h lower; a row never
    gets lower than what its tiles show, so 0 gives one height, the tiles' content. */
 .rk-tiles:has(> .rk-opener) { grid-auto-rows: minmax(var(--rk-opener-h, var(--rk-tile-unit)), auto); }
+/* The hover and press tint of a part that has a fill of its own lies over the fill as an image. An image cannot fade,
+   its colour can: registered as a colour, the tint takes duration-short · ease-base like every state change. */
+@property --_rk-tint { syntax: '<color>'; inherits: false; initial-value: transparent; }
 .rk-tile {
   position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--rk-space-s);
   padding: 12px; border: 0; border-radius: var(--rk-radius-tile);
   background-color: var(--_rk-fill, var(--rk-surface));
-  background-image: linear-gradient(var(--_rk-tint, transparent), var(--_rk-tint, transparent));
+  background-image: linear-gradient(var(--_rk-tint), var(--_rk-tint));
   color: var(--rk-text-primary); font: inherit; font-size: var(--rk-font-size-small); line-height: var(--rk-line-height-compact); text-align: left; text-decoration: none;
-  transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base);
+  transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base), --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
 }
 /* Build-in plays on arrival only (first paint, or a place a tile opened): a re-render never replays it. Each tile
    rises arrive-distance over duration-long on ease-landing, quick at first and settling long, and is whole after
@@ -227,7 +230,7 @@ a.rk-tile, button.rk-tile { cursor: pointer; touch-action: manipulation; -webkit
    and comes back over duration-short. */
 .rk-tile[data-rk-pressed] {
   transform: perspective(var(--rk-turnstile-perspective)) rotateX(calc(var(--_rk-py, 0) * -1 * var(--rk-tile-tilt))) rotateY(calc(var(--_rk-px, 0) * var(--rk-tile-tilt))) scale(var(--rk-tile-press-scale));
-  transition-duration: var(--rk-duration-short), var(--rk-duration-press);
+  transition-duration: var(--rk-duration-short), var(--rk-duration-press), var(--rk-duration-short);
 }
 /* The sink pulls the pressed edge inward, off the pointer. So the release still lands on the tile, its hit area
    reaches space-m past the resting box while pressed and for duration-short after. Content sits above it so it can
@@ -357,12 +360,15 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--rk-space-s);
   min-height: var(--rk-control-height); padding: 0 var(--rk-control-padding); border: 2px solid transparent; border-radius: 0;
   background-color: transparent; color: inherit; font: inherit; font-weight: var(--rk-font-weight-semibold); cursor: pointer;
-  transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-press) var(--rk-ease-base);
+  transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base), --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-btn:active, .rk-btn[aria-expanded='true'] { background-color: var(--rk-hover); }
-.rk-btn:active:not(:disabled, [aria-disabled='true']) { transform: scale(var(--rk-row-press-scale)); }
+/* The sink of a button, a word in the app bar and a menu's item. One answer per press: a toggle button answers by
+   changing, so it does not sink as well. */
+:is(.rk-btn:not([aria-pressed]), .rk-ab, .rk-menu-item):active:not(:disabled, [aria-disabled='true']) { transform: scale(var(--rk-row-press-scale)); transition-duration: var(--rk-duration-short), var(--rk-duration-press), var(--rk-duration-short); }
 .rk-btn--primary, .rk-btn--primary:active { background-color: var(--rk-accent); border-color: var(--rk-accent); color: var(--rk-on-accent); }
-.rk-btn--primary:active { background-image: linear-gradient(var(--rk-hover), var(--rk-hover)); }
+.rk-btn--primary { background-image: linear-gradient(var(--_rk-tint), var(--_rk-tint)); }
+.rk-btn--primary:active { --_rk-tint: var(--rk-hover); }
 /* An action that cannot be undone (docs/forms.md): its word in ink behind the error square, as a tag's; never filled,
    never primary. */
 .rk-btn[data-status='error']::before { content: ''; flex: none; width: 8px; height: 8px; background: var(--rk-status-error-full); }
@@ -375,7 +381,8 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
    beside the word, a state word (.rk-btn-state: "on", a network's name) below it; with data-on and data-off it writes
    the one that holds, as the toggle switch does. Disabled, it keeps its state: pressed, a disabled fill. */
 .rk-btn[aria-pressed='true'], .rk-btn[aria-pressed='true']:active { border-color: var(--rk-text-primary); background-color: var(--rk-text-primary); color: var(--rk-bg); }
-.rk-btn[aria-pressed='true']:active { background-image: linear-gradient(var(--rk-hover), var(--rk-hover)); }
+.rk-btn[aria-pressed='true'] { background-image: linear-gradient(var(--_rk-tint), var(--_rk-tint)); }
+.rk-btn[aria-pressed='true']:active { --_rk-tint: var(--rk-hover); }
 .rk-btn[aria-pressed='false'] { color: var(--rk-text-contrast-high); }
 .rk-btn[aria-pressed='true']:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: var(--rk-disabled); background-color: var(--rk-disabled); color: var(--rk-bg); }
 .rk-btn[aria-pressed] { justify-content: flex-start; text-align: start; }
@@ -541,6 +548,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-stepper > [data-rk-step] {
   flex: none; width: var(--rk-control-height); min-height: var(--rk-control-height); border: 1px solid var(--rk-text-contrast-medium); background: none; color: inherit; font: inherit; font-size: var(--rk-font-size-sub); line-height: 1; cursor: pointer;
 }
+.rk-stepper > [data-rk-step], .rk-combo-btn, :is(.rk-combo-list, .rk-palette) [role='option'] { transition: background-color var(--rk-duration-short) var(--rk-ease-base); }
 .rk-stepper > [data-rk-step]:first-child { border-right: 0; }
 .rk-stepper > [data-rk-step]:last-child { border-left: 0; }
 .rk-stepper > [data-rk-step]:active { background-color: var(--rk-hover); }
@@ -633,7 +641,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-tree-row {
   display: flex; align-items: center; gap: var(--rk-space-xs); min-height: var(--rk-control-height);
   padding: 0 var(--rk-space-s) 0 calc(var(--_rk-level, 0) * var(--rk-space-m)); cursor: pointer; user-select: none;
-  transition: background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base);
+  background-image: linear-gradient(var(--_rk-tint), var(--_rk-tint)); transition: background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base), --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-tree-row > a { color: inherit; text-decoration: none; }
 .rk-tree-twisty { position: relative; flex: none; width: 20px; height: 20px; }
@@ -666,7 +674,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-virtual-row {
   position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: var(--rk-space-m); height: var(--rk-control-height);
   padding: 0 var(--rk-space-s) 0 calc(14px + var(--rk-space-s)); border-bottom: 1px solid var(--rk-text-contrast-low); cursor: pointer; white-space: nowrap; overflow: hidden;
-  transition: background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base);
+  background-image: linear-gradient(var(--_rk-tint), var(--_rk-tint)); transition: background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base), --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-virtual:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
 .rk-virtual:focus-visible .rk-virtual-row[data-rk-active] { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
@@ -874,7 +882,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   display: inline-flex; flex: none; align-items: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 10px;
   border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer;
   font: inherit; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold);
-  transition: background-color var(--rk-duration-short) var(--rk-ease-base);
+  transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base);
 }
 /* A control whose surface is open (its menu, a month, a side panel: docs/navigation.md) holds the press tint until
    the surface closes, as a button does. */
@@ -934,7 +942,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-ab[data-rk-indicating] .rk-meter { display: block; flex: none; width: var(--rk-tile-unit); }
 /* "more" opens its menu above the bar at the bar's trailing edge. rekta.js places it as it places every floating
    surface; this holds without the script. */
-.rk-float.rk-ab-menu { inset: auto var(--rk-space-m) calc(var(--rk-appbar-height) + env(safe-area-inset-bottom) + var(--rk-space-xs)) auto; --_rk-from: 4px; }
+.rk-float.rk-ab-menu { inset: auto var(--rk-space-m) calc(var(--rk-appbar-height) + env(safe-area-inset-bottom) + var(--rk-space-xs)) auto; }
 @supports (anchor-name: --a) {
   .rk-ab-more { anchor-name: --rk-ab-more; }
   .rk-float.rk-ab-menu { position-anchor: --rk-ab-more; inset: auto anchor(right) calc(anchor(top) + var(--rk-space-xs)) auto; }
@@ -987,7 +995,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); white-space: nowrap;
 }
 .rk-table thead th:is([aria-sort='ascending'], [aria-sort='descending']) { color: var(--rk-text-primary); }
-.rk-table tbody tr { border-top: 1px solid var(--rk-text-contrast-low); }
+.rk-table tbody tr { background-image: linear-gradient(var(--_rk-tint), var(--_rk-tint)); transition: --_rk-tint var(--rk-duration-short) var(--rk-ease-base); border-top: 1px solid var(--rk-text-contrast-low); }
 .rk-table tbody tr:last-child { border-bottom: 1px solid var(--rk-text-contrast-low); }
 .rk-table tbody :is(th, td) { height: var(--rk-control-height); }
 .rk-table tbody th { font-weight: var(--rk-font-weight-semibold); }
@@ -1020,7 +1028,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    the focus ring (the accent, which would sink into its own fill) follow the fill, so tags, facts, links and a ring
    inside stay readable on it; a status square keeps its colour inside an on-accent ring. */
 [data-rk-press]:not(.rk-tile) {
-  transition: transform var(--rk-duration-short) var(--rk-ease-base), background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base);
+  background-image: linear-gradient(var(--_rk-tint), var(--_rk-tint));
+  transition: transform var(--rk-duration-short) var(--rk-ease-base), background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base), --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
   -webkit-tap-highlight-color: transparent; cursor: pointer;
 }
 [data-rk-press]:not(.rk-tile)[data-rk-pressed] {
@@ -1088,13 +1097,17 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   padding: var(--rk-space-xs) 0; border: 1px solid var(--rk-text-contrast-medium); border-radius: 0;
   background: var(--rk-bg); color: var(--rk-text-primary); font: inherit; font-size: var(--rk-font-size-body); line-height: var(--rk-line-height-compact);
 }
-.rk-float:is(:popover-open, [data-rk-open]) { animation: rk-float-in var(--rk-duration-short) var(--rk-ease-landing) both; }
-.rk-float[data-rk-side='above'] { --_rk-from: 4px; }
+/* It opens from the edge at its control: whole but for its last eighth (float-reveal), the side away from the control,
+   which it gives free while it fades in. No fill forwards: at rest nothing clips it. */
+.rk-float:is(:popover-open, [data-rk-open]) { animation: rk-float-open var(--rk-duration-short) var(--rk-ease-landing) backwards; }
+.rk-float:is([data-rk-side='above'], .rk-ab-menu, .rk-palette) { --_rk-hidden: calc(var(--rk-float-reveal) * 100%) 0 0; }
+@keyframes rk-float-open { from { opacity: 0; clip-path: inset(var(--_rk-hidden, 0 0 calc(var(--rk-float-reveal) * 100%))); } to { clip-path: inset(0); } }
 @keyframes rk-float-in { from { opacity: 0; transform: translateY(var(--_rk-from, -4px)); } }
 /* A menu: one item per row at the density's control height; a check for a chosen option, a key hint at the end. */
 .rk-menu-item {
   display: flex; align-items: center; gap: var(--rk-space-s); width: 100%; min-height: var(--rk-control-height); padding: 0 var(--rk-space-m);
   border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-menu-item:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: -2px; background-color: var(--rk-hover); }
 .rk-menu-item[aria-disabled='true'] { color: var(--rk-disabled); cursor: not-allowed; }
@@ -1125,7 +1138,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-menu-sep { height: 0; margin: var(--rk-space-xs) 0; border: 0; border-top: 1px solid var(--rk-text-contrast-low); }
 /* Palette: go to a place or run a command. It rises from the app bar at every width, centred, up to 40rem wide;
    the active option (aria-selected) looks focused while focus stays in the input. */
-.rk-palette { inset: auto 0 calc(var(--rk-appbar-height) + env(safe-area-inset-bottom) + var(--rk-space-s)); margin-inline: auto; width: min(40rem, calc(100% - 2 * var(--rk-space-m))); max-width: none; max-height: min(28rem, 70dvh); padding: 0; overflow: hidden; --_rk-from: 4px; }
+.rk-palette { inset: auto 0 calc(var(--rk-appbar-height) + env(safe-area-inset-bottom) + var(--rk-space-s)); margin-inline: auto; width: min(40rem, calc(100% - 2 * var(--rk-space-m))); max-width: none; max-height: min(28rem, 70dvh); padding: 0; overflow: hidden; }
 .rk-palette:is(:popover-open, [data-rk-open]) { display: flex; flex-direction: column; }
 .rk-palette > input { flex: none; border: 0; border-radius: 0; min-height: calc(var(--rk-control-height) + var(--rk-space-s)); padding-inline: var(--rk-space-m); }
 .rk-palette > input:focus-visible { outline-offset: -2px; }
@@ -1444,17 +1457,17 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   a.rk-tile:hover, button.rk-tile:hover { --_rk-tint: var(--rk-hover); }
   .rk-pivot > :hover { color: var(--rk-text-primary); }
   .rk-btn:hover { background-color: var(--rk-hover); }
-  .rk-btn--primary:hover { background-color: var(--rk-accent); background-image: linear-gradient(var(--rk-hover), var(--rk-hover)); }
+  .rk-btn--primary:hover { background-color: var(--rk-accent); --_rk-tint: var(--rk-hover); }
   .rk-accent-surface .rk-btn--primary:hover { background-color: var(--rk-on-accent); }
   .rk-btn:disabled:hover, .rk-btn[aria-disabled='true']:not([data-rk-pending]):hover { background: none; }
-  .rk-btn[aria-pressed='true']:hover { background-color: var(--rk-text-primary); background-image: linear-gradient(var(--rk-hover), var(--rk-hover)); }
+  .rk-btn[aria-pressed='true']:hover { background-color: var(--rk-text-primary); --_rk-tint: var(--rk-hover); }
   .rk-btn[aria-pressed='true']:is(:disabled, [aria-disabled='true']:not([data-rk-pending])):hover { background: var(--rk-disabled); }
   .rk-btn[aria-pressed='false']:hover { color: var(--rk-text-primary); }
   .rk-input:hover:not(:disabled, [aria-disabled='true']) { border-color: var(--rk-text-primary); }
   .rk-ab:hover:not([aria-disabled='true'], :disabled) { background-color: var(--rk-hover); }
   .rk-crumb:hover { color: var(--rk-text-primary); }
   .rk-menu-item:hover:not([aria-disabled='true']) { background-color: var(--rk-hover); }
-  .rk-table tbody tr:has(a, input, button):hover, [data-rk-select] > :hover { background-image: linear-gradient(var(--rk-hover), var(--rk-hover)); }
+  .rk-table tbody tr:has(a, input, button):hover, [data-rk-select] > :hover { --_rk-tint: var(--rk-hover); }
   .rk-sort:hover { color: var(--rk-text-primary); }
   .rk-btn--quiet:hover { color: var(--rk-text-primary); }
   .rk-split-handle:hover::after { width: 2px; background-color: var(--rk-text-contrast-medium); }
@@ -1462,7 +1475,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-segments:not([aria-disabled='true']) > label:hover:not(:has(> input:checked, > input:is(:disabled, [aria-disabled='true']))) { background-color: var(--rk-hover); }
   .rk-stepper:not(:has(> .rk-input:is(:disabled, [aria-disabled='true']))) > [data-rk-step]:hover:not([aria-disabled='true']), .rk-combo:not(:has(> .rk-input:is(:disabled, [aria-disabled='true']))) > .rk-combo-btn:hover { background-color: var(--rk-hover); }
   .rk-drop:hover:not(:has(> input:is(:disabled, [aria-disabled='true']))) { border-color: var(--rk-text-primary); color: var(--rk-text-primary); }
-  .rk-tree-row:hover, .rk-virtual-row:hover { background-image: linear-gradient(var(--rk-hover), var(--rk-hover)); }
+  .rk-tree-row:hover, .rk-virtual-row:hover { --_rk-tint: var(--rk-hover); }
   .rk-grip:hover { color: var(--rk-text-primary); }
   .rk-col-handle:hover::after { width: 2px; background: var(--rk-text-contrast-medium); }
   .rk-table td[data-rk-edit]:hover:not([data-rk-editing]) { text-decoration: underline dotted; text-underline-offset: 3px; }

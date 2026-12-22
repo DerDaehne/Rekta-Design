@@ -1379,6 +1379,11 @@
         },
         "$description": "Place change: a part whose top lies within this of the top of the box that clips it turns about its top instead of its middle, so the box's edge never cuts it."
       },
+      "float-reveal": {
+        "$type": "number",
+        "$value": 0.125,
+        "$description": "A floating surface opens from the edge at its control: this share of it, on the side away from the control, is still hidden at first and is given free while it fades in (duration-short · ease-landing)."
+      },
       "slide-distance": {
         "$type": "dimension",
         "$value": {
@@ -1431,7 +1436,7 @@
       "row-press-scale": {
         "$type": "number",
         "$value": 0.99,
-        "$description": "How far a selectable row or entry sinks while pressed."
+        "$description": "How far a button, a word in a bar, a menu item and a selectable row or entry sink while pressed."
       },
       "peek-travel": {
         "$type": "number",

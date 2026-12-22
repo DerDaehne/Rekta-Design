@@ -231,7 +231,7 @@ measures, and `--check` holds them to each other.
 | `titlebar-buttons-room` | 140 | Room at a title bar's end for the system's window buttons, until the system says how much (--rk-titlebar-controls). ([shell](shell.md#title-bar)) |
 | `tip-padding-block` | 4 | A tooltip's inner room above and below; a refusal under a cell is drawn the same. ([navigation](navigation.md#tooltips)) |
 | `tip-max-width` | 320 | A tooltip, or a refusal under a cell, is at most this wide. ([navigation](navigation.md#tooltips)) |
-| `float-shift` | 4 | A floating surface, a tooltip and a refusal arrive from this far towards their control. ([motion](motion.md)) |
+| `float-shift` | 4 | A tooltip and a refusal arrive from this far towards their control. ([motion](motion.md)) |
 | `float-min-width` | 192 | A floating surface is at least this wide. ([states](states.md#floating-surfaces)) |
 | `float-max` | 384 | A floating surface is at most this wide and this tall. ([states](states.md#floating-surfaces)) |
 | `menu-check` | 10 | A menu's check or radio box, with a hairline; beside icons it keeps an icon's room, the box and as much again after it. ([states](states.md#floating-surfaces)) |
