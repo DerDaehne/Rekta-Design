@@ -307,6 +307,13 @@ builds it from views or does without:
 - **A launch tile:** rekta-core's tiles carry a stat, a message, a
   sparkline and progress, not an icon and a count; a tile spans any
   number of units (`rk_view_set_span`).
+- **The newer motion rules** ([motion.md](motion.md#one-curve-per-verb-the-time-by-size)):
+  rekta-core still builds views in on `ease-in` over `duration-short`
+  and `duration-moderate`, takes them out over 0.6 × `duration-short`
+  and halves the waves of a place called up; it has no reversal in the
+  share of the time, no waving field, no stretch while scrolling, no
+  travelling ring and no rolling digit yet. [core.md](core.md) says what
+  it does today.
 - **Advice on a ground** ([shell.md](shell.md#advice-on-a-ground)):
   rekta-core draws no workspace's ground and has no `groundCheck`; a
   native shell measures a candidate as shell.md describes.

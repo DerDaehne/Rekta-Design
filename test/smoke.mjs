@@ -1163,7 +1163,7 @@ ok(elastic.most > 0.5 && elastic.most <= 10.05 && elastic.order, 'scrolled fast,
 ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end gives by up to 16px and comes back; at rest nothing is moved', JSON.stringify(elastic));
 // The section strip shows only while a section reaches out of the window, for a panorama and for facets side by side;
 // the keys go from section to section without it, and the strip that is a place's title stays.
-const aside = await p.evaluate(async () => {
+const strips = await p.evaluate(async () => {
   const frames = async (n = 4) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
   const host = document.createElement('div'); host.className = 'rk'; host.style.cssText = 'position:fixed;inset:0 auto auto 0;width:1400px;z-index:9;background:var(--rk-bg)'; document.body.append(host);
   const seen = (e) => e.getClientRects().length > 0, out = {};
@@ -1188,9 +1188,9 @@ const aside = await p.evaluate(async () => {
   host.remove();
   return out;
 });
-ok(!aside.few && aside.many && aside.title, 'the section strip shows only while a section reaches out of the window; a place title strip stays', JSON.stringify(aside));
-ok(aside.key === 'few1', 'without the strip the arrow keys still go from section to section', JSON.stringify(aside));
-ok(!aside.facetsFit && aside.facetsReach && aside.facetKey === 'as1 ap1', 'facets side by side do the same, the row taking the keys', JSON.stringify(aside));
+ok(!strips.few && strips.many && strips.title, 'the section strip shows only while a section reaches out of the window; a place title strip stays', JSON.stringify(strips));
+ok(strips.key === 'few1', 'without the strip the arrow keys still go from section to section', JSON.stringify(strips));
+ok(!strips.facetsFit && strips.facetsReach && strips.facetKey === 'as1 ap1', 'facets side by side do the same, the row taking the keys', JSON.stringify(strips));
 // The gesture hint (#149): nudge-distance the gesture's way and back, duration-short each way on ease-landing, added
 // to the part's own transform; it rests where it was.
 const nudged = await p.evaluate(async () => {

@@ -10,8 +10,8 @@ it; each entry says how.
 Rekta is first the design of a desktop shell and its apps; the web is a
 profile of it, for installable apps (PWAs). That changes no rule; the
 README, principles.md and platforms.md say so, and platforms.md gains a
-glossary. Two motion rules are settled: the end of a scroll, and the
-dots' fade in. Other programs' windows and the desktop gain the
+glossary. Every verb of motion has one curve, and its
+time follows the size of what moves; the dots' fade in is settled. Other programs' windows and the desktop gain the
 movements that had no meaning yet (a program starting, minimising,
 full screen, docking, the overview, unlocking, a screen changing,
 attention), all from existing tokens. The principles are new: seven of
@@ -22,6 +22,51 @@ but a tile's is square, and controls and rows share one height. Motion
 is ordered by twelve verbs, each with one meaning.
 
 ### Changed (may need a change in an app)
+
+- **One curve per verb, five times by size, and a side panel's and a
+  strip's layout** (motion.md, accessibility.md, forms.md, states.md,
+  navigation.md, layout.md, shell.md, behaviour.md, tokens, rekta.css,
+  rekta.js). An app that only uses the tokens' names and the classes
+  follows by itself; one that copied a duration, a factor or a curve
+  reads the table in motion.md.
+  - **Times.** `motion.duration.quick` (150ms) is new: leaving in place.
+    The factors 0.6, 0.7 and 0.8 of arriving and leaving are gone.
+    `motion.duration.float`, `pivot-glide` and `pivot-size` left the
+    scale and stay for this release as deprecated aliases of `short`,
+    `moderate` and `short`.
+  - **Arriving** is on `ease-landing`: small 250ms, a part 400ms, something
+    whole (a tile, a window, a side panel) 600ms. **Leaving** is on
+    `ease-out`: 150ms in place, a side panel 250ms. A toast and a banner
+    leave instead of running their arrival backwards.
+  - **Press:** buttons, words in the app bar and menu items sink to 99% in
+    100ms and come back in 250ms; toggle buttons no longer sink. Every tint
+    fades, a tile's and a menu item's too.
+  - **Floating surfaces** open from the edge at their control
+    (`motion.transform.float-reveal`) instead of shifting by 4px; the
+    fixed measure `float-shift` stays for tooltips and refusals.
+  - **Turning round:** a surface closed on its way in goes back from where
+    it stands in the share of the time left, 100ms at least. **A finger**
+    that throws a surface (`motion.transform.flick-speed`, 0.5px/ms)
+    decides by its direction before half the way too; under reduced
+    motion the surface still follows the finger.
+  - **Waves:** the parts of a surface come in at most four waves, 75ms
+    apart, everywhere; a place called up no longer halves the beat, and a
+    side panel's parts rise like its own.
+  - **Refusal:** the refused field waves once, 16px aside and back, and its
+    sentence arrives from above; `form()` does both.
+  - **Scrolling** (`motion.scroll.*`): gaps stretch by up to 10px while
+    someone scrolls fast, the end gives by up to 16px. `start()` turns it
+    on (`elastic()`).
+  - **Focus:** the ring travels to the next control of a group in 100ms and
+    jumps between groups (`ringTravels()`, turned on by `start()`).
+  - **Digits** of a clock or a countdown roll, only those that changed
+    (`roll()`). **The busy line** fades in and out, and a question that
+    takes a form's place steps in sideways.
+  - **The section strip** shows only while a section reaches out of the
+    window (`data-rk-whole` on it otherwise); give every facet a heading
+    of its own. **A side panel's** sliders, toggle buttons and tiles are
+    one block at its foot, under the free room.
+  rekta-core keeps its motions for now (platforms.md).
 
 - **On or off, one of many and waiting name one form per need**
   (forms.md "On or off: three controls" and "One of many: three controls",
@@ -876,9 +921,9 @@ is ordered by twelve verbs, each with one meaning.
   (navigation.md, forms.md), and the browser capabilities named in
   passing (anchor positioning, the top layer, view transitions, hover).
   No rule changes; behaviour.md stays the web contract.
-- motion.md: the end of a scroll belongs to the platform. Rekta adds no
-  give of its own there, for any input, and does not suppress the
-  platform's own answer (#150).
+- motion.md: scrolling fast stretches the gaps between items, and the
+  end of a scroll gives (above, "One curve per verb"). The end of a
+  scroll no longer belongs to the platform.
 
 ## 0.6.0 — 2026-11-02
 

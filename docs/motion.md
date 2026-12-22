@@ -13,7 +13,7 @@ maps their movements onto the same verbs
 
 | Verb | Means | Cases |
 |---|---|---|
-| [Press](#press) | "This heard you." | a press, a gesture hint |
+| [Press](#press) | "This heard you." | a press, a gesture hint, a refusal |
 | [Arrive and leave](#arrive-and-leave) | "This one is new; that one is gone." | tiles building in, a row or tile arriving or leaving, a row dragged away, the app bar's mode, a tree branch, a toast, a level indicator, a message in place, a status banner |
 | [Step sideways](#step-sideways) | "Same place, the next one beside it." | a facet change, the next item, choosing in place |
 | [Turn](#turn) | "You are now at a different place." | a place change, a place called up |
@@ -377,8 +377,7 @@ at once ([below](#reduced-motion)); the loading line stands still at
 full width, as everywhere.
 
 **The pointer, magnifying the whole screen and a visible bell** belong
-to the platform: Rekta adds nothing to
-them and suppresses nothing. A magnification a key changes shows as a
+to the platform: Rekta adds nothing to them and suppresses nothing. A magnification a key changes shows as a
 level indicator ([states.md](states.md#a-level-indicator)).
 
 **A window's box while it re-flows.** Only the program can draw its
