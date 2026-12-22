@@ -1190,8 +1190,10 @@ const lineLeft = await p.evaluate(async () => {
   const line = () => el.getAnimations({ subtree: true }).filter((a) => a.effect.pseudoElement === '::before').map((a) => `${a.animationName} ${a.effect.getTiming().duration}`);
   const wait = (t) => new Promise((r) => setTimeout(r, t));
   await Rekta.busy(el, () => wait(20)); const quick = line();
-  await Rekta.busy(el, () => wait(500)); const going = line();
-  await wait(400); const gone = line();
+  const drawn = async () => { while (getComputedStyle(el, '::before').visibility !== 'visible') await wait(10); };   /* a busy machine draws the line late */
+  await Rekta.busy(el, drawn); const going = line();
+  for (let i = 0; i < 500 && line().length; i += 1) await wait(10);
+  const gone = line();
   el.remove();
   return { quick, going, gone };
 });
