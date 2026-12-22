@@ -33,9 +33,24 @@ const browser = await chromium.launch();
 const errors = [], failures = [];
 let passed = 0;
 function ok(cond, what, detail = '') { if (cond) passed += 1; else failures.push(`${what}${detail !== '' ? ` (${detail})` : ''}`); }
+// A fixed wait ends only once the motion it was meant to outlast has ended, however late a busy machine runs it. Motion
+// that stands still, never ends or is slowed on purpose (3 s and more to go) is not waited for, so mid-motion reads stay.
+function outlast(p) {
+  const wait = p.waitForTimeout.bind(p);
+  p.waitForTimeout = async (ms) => {
+    await wait(ms);
+    await p.evaluate(async () => {
+      const frame = () => new Promise((r) => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 1000); });
+      const moving = () => document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime - (a.currentTime || 0) < 3000);
+      const end = performance.now() + 10000;
+      do await frame(); while (moving() && performance.now() < end);
+    }).catch(() => {});      // a page on its way elsewhere has nothing left to wait for
+  };
+  return p;
+}
 async function open(opts = {}, path = '') {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', reducedMotion: 'no-preference', ...opts });
-  const p = await ctx.newPage();
+  const p = outlast(await ctx.newPage());
   if (process.env.SMOKE_CPU) await (await ctx.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.SMOKE_CPU });   /* a busy runner, here */
   const tag = `${opts.viewport ? opts.viewport.width : 1440}${opts.reducedMotion === 'reduce' ? '/reduced' : ''}`;
   p.on('pageerror', (e) => errors.push(`${tag}: ${e.message}`));
@@ -51,7 +66,7 @@ const toast = (p) => text(p, '.rk-toast:not([data-rk-phase]) .rk-toast-msg');
 const isOpen = (p, sel) => p.evaluate((s) => document.querySelector(s).matches(':popover-open'), sel);
 // Waits until cond() holds (polling, up to ms) and says whether it did: a busy runner gets there, just later.
 const until = async (p, cond, ms = 2000) => {
-  for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(50)) if (await cond()) return true;
+  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50))) if (await cond()) return true;
   return !!(await cond());
 };
 // A place has arrived once it alone shows and nothing turns any more, however long a busy machine takes.
@@ -325,7 +340,7 @@ const growSetup = () => {
 // overflow ends. Classic scrollbars again, since the default browser hides them (the measured gutter is then 0).
 {
   const sb = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
-  const n = await sb.newPage({ viewport: { width: 1440, height: 900 } });
+  const n = outlast(await sb.newPage({ viewport: { width: 1440, height: 900 } }));
   n.on('pageerror', (e) => errors.push(`grow/scrollbars: ${e.message}`));
   await n.goto(base); await n.waitForTimeout(1200);
   await n.evaluate(growSetup);
@@ -441,7 +456,7 @@ const writes = (n) => n.evaluate(() => new Promise((done) => {
 }));
 for (const dir of ['ltr', 'rtl']) {
   const sb = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
-  const n = await sb.newPage({ viewport: { width: 1600, height: 900 } });
+  const n = outlast(await sb.newPage({ viewport: { width: 1600, height: 900 } }));
   n.on('pageerror', (e) => errors.push(`facet grow/${dir}: ${e.message}`));
   await n.goto(base); await n.waitForTimeout(1200);
   await n.evaluate((d) => { document.documentElement.dir = d; }, dir);
@@ -1152,33 +1167,37 @@ ok(!across.ring && across.focus === 'rg-c' && across.own && !landed.ring && land
 await p.evaluate(() => {
   const box = document.createElement('div'); box.id = 'tg'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:200px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
   box.innerHTML = '<button class="rk-btn" type="button" id="tg-a">one</button><div style="height:600px"></div><button class="rk-btn" type="button" id="tg-b">two</button>';
-  document.body.append(box); window.tgSeen = []; document.documentElement.style.setProperty('--rk-duration-short', '900ms');   /* slow, so a busy machine draws frames on the way */
+  document.body.append(box); window.tgSeen = []; document.documentElement.style.setProperty('--rk-duration-short', '4000ms');   /* so slow that a busy machine still draws frames on the way */
   const look = () => { if (document.activeElement.id === 'tg-b') window.tgSeen.push(Math.round(box.scrollTop)); window.tgRaf = requestAnimationFrame(() => setTimeout(look)); }; look();   /* after each frame, so as painted */
   document.getElementById('tg-a').focus();
 });
-await p.keyboard.press('Tab'); await p.waitForTimeout(1300);
+await p.keyboard.press('Tab');
+await until(p, () => p.evaluate(() => document.getElementById('tg-b').getBoundingClientRect().bottom <= document.getElementById('tg').getBoundingClientRect().bottom + 1), 15000);
 // On its way the glide gives way to a held key, which jumps, and to the wheel.
 const glideAgain = async (then) => {
   await p.evaluate(() => { window.tgFirst ??= [...window.tgSeen]; document.getElementById('tg-a').focus({ focusVisible: true }); document.getElementById('tg').scrollTop = 0; }); await p.waitForTimeout(100);
-  await p.keyboard.press('Tab'); await p.waitForTimeout(250);
-  const at = await p.evaluate(() => document.getElementById('tg').scrollTop); await p.evaluate(then); await p.waitForTimeout(900);
-  return { at, end: await p.evaluate(() => document.getElementById('tg').scrollTop) };
+  await p.keyboard.press('Tab');
+  await until(p, () => p.evaluate(() => document.getElementById('tg').scrollTop > 5), 15000);
+  const [at, stopped] = await p.evaluate(`(() => { const box = document.getElementById('tg'), at = box.scrollTop; (${then})(); return [at, box.scrollTop]; })()`);
+  // A glide still under way would have moved the box on by then: some frames and a while, not its end.
+  const end = await p.evaluate(async () => { const t0 = performance.now(); for (let i = 0; i < 3 || performance.now() - t0 < 500; i += 1) await new Promise((r) => requestAnimationFrame(r)); return document.getElementById('tg').scrollTop; });
+  return { at, stopped, end };
 };
 const heldOn = await glideAgain(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', repeat: true })); document.getElementById('tg-a').focus(); });
 const wheeled = await glideAgain(() => { document.getElementById('tg').dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 0 })); });
 await p.evaluate(() => { document.getElementById('tg-b').focus({ focusVisible: true }); document.getElementById('tg').scrollTop = 1e4; });
-ok(heldOn.at > 5 && heldOn.at < 460 && heldOn.end < 5 && wheeled.at > 5 && wheeled.end < 460, 'a glide on its way gives way to a held key and to the wheel', JSON.stringify({ heldOn, wheeled }));
+ok(heldOn.at > 5 && heldOn.at < 460 && heldOn.end < 5 && wheeled.at > 5 && wheeled.stopped < 460 && Math.abs(wheeled.end - wheeled.stopped) < 1, 'a glide on its way gives way to a held key and to the wheel', JSON.stringify({ heldOn, wheeled }));
 const glided = await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); cancelAnimationFrame(window.tgRaf); const box = document.getElementById('tg'), b = document.getElementById('tg-b').getBoundingClientRect(), r = box.getBoundingClientRect(); const out = { seen: window.tgFirst, end: box.scrollTop, inside: b.bottom <= r.bottom + 1 }; box.remove(); return out; });
 ok(glided.inside && glided.end > 300 && glided.seen.filter((y) => y > 5 && y < glided.end - 5).length > 3 && glided.seen.every((y, i) => !i || y >= glided.seen[i - 1]), 'a control that Tab brings in from outside the view glides in', JSON.stringify(glided));
 // A browser that scrolls only after it has told of the focus (WebKit), with a glide to the last control still under way: the box ends at the new one.
 const lateScroll = await p.evaluate(async () => {
   const box = document.createElement('div'); box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:200px;overflow-y:auto;z-index:99';
   box.innerHTML = '<button type="button">one</button><div style="height:600px"></div><button type="button">two</button><div style="height:900px"></div><button type="button">three</button>';
-  document.body.append(box); document.documentElement.style.setProperty('--rk-duration-short', '900ms');
-  const [one, two, three] = box.querySelectorAll('button'), wait = (t) => new Promise((r) => setTimeout(r, t));
+  document.body.append(box); document.documentElement.style.setProperty('--rk-duration-short', '4000ms');
+  const [one, two, three] = box.querySelectorAll('button'), arrives = async (there) => { for (const end = performance.now() + 15000; !there() && performance.now() < end;) await new Promise((r) => requestAnimationFrame(r)); };
   const tab = (el, y) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })); el.focus({ preventScroll: true }); box.scrollTop = y; document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab' })); };
-  one.focus({ preventScroll: true }); tab(two, 450); await wait(300); const mid = box.scrollTop;
-  tab(three, 1e4); await wait(1500);
+  one.focus({ preventScroll: true }); tab(two, 450); await arrives(() => box.scrollTop > 5); const mid = box.scrollTop;
+  tab(three, 1e4); await arrives(() => Math.abs(box.scrollTop - (box.scrollHeight - box.clientHeight)) < 2);
   const out = { mid, end: box.scrollTop, most: box.scrollHeight - box.clientHeight };
   box.remove(); document.documentElement.style.removeProperty('--rk-duration-short'); return out;
 });
@@ -1341,7 +1360,7 @@ const uneven = async (q, fill) => {
   }, fill);
   await q.mouse.move(...at);
   for (let i = 0; i < 12; i += 1) { await q.mouse.wheel(fill === 'sections' ? 200 : 0, fill === 'sections' ? 0 : 200); await q.waitForTimeout(16); }
-  await q.waitForTimeout(500);
+  await until(q, () => q.evaluate(() => ![...document.querySelectorAll('#un *')].some((el) => el.style.translate)), 15000);      // the stretch takes time to die away
   return q.evaluate(() => { const d = document.getElementById('un'), left = [...d.querySelectorAll('*')].filter((el) => el.style.translate).length; if (d.showModal) { d.close(); d.close(); } d.remove(); return { ...window.unSeen, left }; });
 };
 for (const [where, q] of kinds) for (const fill of ['rows', 'tiles', 'sections', 'side panel', 'virtual']) {
@@ -1717,7 +1736,7 @@ await p.uncheck('#m-off'); await p.waitForTimeout(200);
 
 // Sound: silent until a press, then the figure of the recipe (tokens/rekta.sound.json): each note's three sines.
 {
-  const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), s = await c.newPage(), { base: tone, partials, figures } = JSON.parse(readFileSync(join(root, 'tokens/rekta.sound.json'), 'utf8')).sound;
+  const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), s = outlast(await c.newPage()), { base: tone, partials, figures } = JSON.parse(readFileSync(join(root, 'tokens/rekta.sound.json'), 'utf8')).sound;
   await s.addInitScript(() => {
     window.heard = []; window.audios = 0;
     window.AudioContext = class extends AudioContext { constructor() { super(); window.audios++; } async resume() { await window.outputUp; return super.resume(); } };
@@ -3265,7 +3284,7 @@ await m.close();
 {
   const sb = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   for (const w of [375, 1000]) {
-    const n = await sb.newPage({ viewport: { width: w, height: 700 } });
+    const n = outlast(await sb.newPage({ viewport: { width: w, height: 700 } }));
     n.on('pageerror', (e) => errors.push(`${w}/scrollbars: ${e.message}`));
     await n.goto(base); await n.waitForTimeout(1200);
     await n.evaluate(() => { const d = document.createElement('div'); d.style.height = '3000px'; document.body.append(d); });
@@ -4193,8 +4212,9 @@ const sy = await open();
   ok(note.edge === 'edge' && note.title === 'Ana Ruiz' && note.pic && note.first === 'Ana Ruiz' && note.n === 4 && note.count === '4', 'a message arrives: a toast from the edge with its picture and title; on top of the centre; the count follows', JSON.stringify(note));
   await sy.click('#n-backup'); await sy.waitForTimeout(400);
   ok(await sy.evaluate(() => { const t = document.querySelector('.rk-toast:not([data-rk-phase])'); return !!t.querySelector('.rk-toast-msg svg.rk-icon') && t.querySelector('.rk-toast-title').textContent === 'Backup'; }), 'a backup finishes: its icon, drawn in the toast\'s colour');
-  await sy.click('#centre > li:nth-child(2) .centre-text'); await sy.waitForTimeout(80);
-  ok(await sy.evaluate(() => document.querySelector('#centre > li:nth-child(2)').getAnimations().length > 0), 'a tap on a notification hints at its swipe (nudge())');
+  await sy.evaluate(() => window.addEventListener('click', () => { window.hinted = document.querySelector('#centre > li:nth-child(2)').getAnimations().length; }, { once: true }));      // after the row's own handler
+  await sy.click('#centre > li:nth-child(2) .centre-text');
+  ok(await sy.evaluate(() => window.hinted > 0), 'a tap on a notification hints at its swipe (nudge())');
   await sy.click('#centre > li:first-child [data-rk-remove]');
   ok(await until(sy, () => sy.evaluate(() => { const t = document.querySelector('.rk-toast:not([data-rk-phase]) .rk-toast-msg'); return document.querySelectorAll('#centre > li').length === 4 && !!t && /Dismissed/.test(t.textContent); })), 'dismiss removes it, and a toast offers undo');
   await sy.click('.rk-toast:not([data-rk-phase]) .rk-toast-act'); await sy.waitForTimeout(700);
@@ -4252,7 +4272,7 @@ const sy = await open();
   // start() also finds a row's picture that failed before it ran (by its decode), and hears one that fails after.
   // A page of its own on the showcase's origin, so rekta.js can be imported and none of the showcase's script runs in it.
   const lateCtx = await browser.newContext();
-  const late = await lateCtx.newPage();
+  const late = outlast(await lateCtx.newPage());
   late.on('pageerror', (e) => errors.push(`late start: ${e.message}`));
   await late.goto(`${base}rekta.css`);
   await late.setContent('<!doctype html><link rel="stylesheet" href="rekta.tokens.css"><link rel="stylesheet" href="rekta.css"><ul class="rk rk-rows"><li><img class="rk-row-pic" id="before" alt="" src="data:image/png;base64,AAAA"><span>image</span></li></ul>');
@@ -4300,11 +4320,15 @@ const sy = await open();
     return { shown: !l.hidden, fromTile: /scale\(0\.\d+, 0\.\d+\)/.test(first.transform || '') && first.backgroundColor === getComputedStyle(t).backgroundColor, covers: l.offsetHeight < content.offsetHeight && l.getBoundingClientRect().bottom <= document.querySelector('#quick-panel .rk-levels').getBoundingClientRect().bottom + 0.5, stays: t.getBoundingClientRect().top === at.top, inert: content.inert, focus: document.activeElement.id, on: document.querySelector('#qs-bt').checked, back: (l.querySelector('.rk-in-back') || {}).textContent };
   });
   ok(grew.shown && grew.fromTile && grew.covers && grew.stays && grew.inert && grew.focus === 'qs-bt' && !grew.on && grew.back === 'back · bluetooth', 'a press grows the level out of the tile over the content, which stays put; focus in it; nothing switched', JSON.stringify(grew));
-  await sy.keyboard.press('Space'); await sy.keyboard.press('Escape');
+  await sy.keyboard.press('Space');
+  // the growth over, the way back slowed: it is still there however late the look comes
+  await sy.evaluate(() => { document.querySelector('#qs-bt-level').getAnimations({ subtree: true }).forEach((a) => a.finish()); document.documentElement.style.setProperty('--rk-duration-moderate', '20000ms'); });
+  await sy.keyboard.press('Escape');
   const shrank = await sy.evaluate(() => {
     const t = document.querySelector('#qs-bt-tile'), a = t.getAnimations().find((x) => !(x instanceof CSSTransition));
     return { hidden: document.querySelector('#qs-bt-level').hidden, grows: !!a && /scale/.test(a.effect.getKeyframes()[0].transform), focus: document.activeElement.id, inert: document.querySelector('#quick-panel .rk-levels > [data-rk-group]').inert, label: t.getAttribute('aria-label'), word: t.querySelector('.rk-opener-state').textContent };
   });
+  await sy.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-moderate'); document.querySelector('#qs-bt-tile').getAnimations({ subtree: true }).forEach((a) => a.finish()); });
   ok(shrank.hidden && shrank.grows && shrank.focus === 'qs-bt-tile' && !shrank.inert && shrank.label === 'bluetooth, on' && shrank.word === 'on', 'switched in the level; Escape shrinks it back into the tile, focus on it, its word says "on"', JSON.stringify(shrank));
   const still = await sy.evaluate(() => {
     document.documentElement.dataset.motion = 'off'; document.querySelector('#qs-mic-tile').click();
