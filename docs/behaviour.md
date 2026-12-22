@@ -1468,7 +1468,11 @@ gives one to a clicked select (Chromium, WebKit), to the first control
 of a dialog a click has opened (WebKit) and at a bare Shift (Chromium).
 So a press writes `data-rk-pointer` on the root, under which the
 stylesheet draws a ring only on a field that takes text (`:read-write`);
-a key that moves the focus takes it away. Without the script the
+a key that moves the focus takes it away. The attribute is the page's, so
+both are heard on the whole document, whatever part `start()` was given.
+A key pressed inside a frame or in the browser's own bar is not heard:
+focus that comes from there without a press counts as a key's, but not
+the focus a window gives back when someone returns to it. Without the script the
 browser's own answer stands. An element of your own that draws its ring
 elsewhere than on itself hides it under `:root[data-rk-pointer]`.
 
