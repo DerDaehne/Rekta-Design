@@ -5140,7 +5140,8 @@ export function ringTravels(root = document) {
   };
   // The browser scrolls with the focus. Where each box stood is read as Tab goes down, so a scroll for another reason that no
   // event has told of yet is not taken for the focus's own: put the box back there and glide.
-  const stood = new Map(), scrolled = (e) => { const n = e.target === document ? document.scrollingElement : e.target; stood.set(n, n.scrollTop); };
+  const stood = new Map(), prune = () => { for (const n of stood.keys()) if (!n.isConnected) stood.delete(n); };
+  const scrolled = (e) => { const n = e.target === document ? document.scrollingElement : e.target; if (!n) return; if (!stood.has(n)) prune(); stood.set(n, n.scrollTop); };
   const gliding = new Set(), stop = () => { gliding.forEach((n) => cancelAnimationFrame(n._rkRaf)); gliding.clear(); };
   // True once the browser has moved the box from where it stood; a glide under way gives way to it.
   const moved = (n, before, smooth) => {
@@ -5155,10 +5156,11 @@ export function ringTravels(root = document) {
   const glideIn = (el, smooth) => {
     const boxes = [];
     for (let n = el.parentElement; n; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 1) boxes.push([n, stood.get(n) ?? 0]);
-    const late = boxes.filter(([n, before]) => !moved(n, before, smooth) && !gliding.has(n));
+    const late = boxes.filter(([n, before]) => !moved(n, before, smooth));
+    late.forEach(([n]) => { if (gliding.delete(n)) cancelAnimationFrame(n._rkRaf); });     // where the browser has not scrolled, the control is in view, or it scrolls later: the glide to the last one would take it out again
     if (smooth) requestAnimationFrame(() => late.forEach(([n, before]) => moved(n, before, smooth)));     // a browser that scrolls after it tells of the focus
   };
-  const standNow = () => { stood.set(document.scrollingElement, 0); for (const n of stood.keys()) if (n.isConnected) stood.set(n, n.scrollTop); else stood.delete(n); };
+  const standNow = () => { prune(); for (let n = document.activeElement; n; n = n.parentElement) stood.set(n, 0); for (const n of stood.keys()) stood.set(n, n.scrollTop); };
   const key = (e) => { pressed = !e.repeat; tab = pressed && e.key === 'Tab'; if (tab) standNow(); }, up = () => { pressed = false; };
   const focusin = (e) => {
     const el = e.target, was = last, box = el.matches(':focus-visible') ? ringed(el) : null, group = el.closest(RING_GROUPS);

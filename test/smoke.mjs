@@ -1166,6 +1166,19 @@ await p.evaluate(() => { document.getElementById('tg-b').focus({ focusVisible: t
 ok(heldOn.at > 5 && heldOn.at < 460 && heldOn.end < 5 && wheeled.at > 5 && wheeled.end < 460, 'a glide on its way gives way to a held key and to the wheel', JSON.stringify({ heldOn, wheeled }));
 const glided = await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); cancelAnimationFrame(window.tgRaf); const box = document.getElementById('tg'), b = document.getElementById('tg-b').getBoundingClientRect(), r = box.getBoundingClientRect(); const out = { seen: window.tgFirst, end: box.scrollTop, inside: b.bottom <= r.bottom + 1 }; box.remove(); return out; });
 ok(glided.inside && glided.end > 300 && glided.seen.filter((y) => y > 5 && y < glided.end - 5).length > 3 && glided.seen.every((y, i) => !i || y >= glided.seen[i - 1]), 'a control that Tab brings in from outside the view glides in', JSON.stringify(glided));
+// A browser that scrolls only after it has told of the focus (WebKit), with a glide to the last control still under way: the box ends at the new one.
+const lateScroll = await p.evaluate(async () => {
+  const box = document.createElement('div'); box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:200px;overflow-y:auto;z-index:99';
+  box.innerHTML = '<button type="button">one</button><div style="height:600px"></div><button type="button">two</button><div style="height:900px"></div><button type="button">three</button>';
+  document.body.append(box); document.documentElement.style.setProperty('--rk-duration-short', '900ms');
+  const [one, two, three] = box.querySelectorAll('button'), wait = (t) => new Promise((r) => setTimeout(r, t));
+  const tab = (el, y) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })); el.focus({ preventScroll: true }); box.scrollTop = y; document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab' })); };
+  one.focus({ preventScroll: true }); tab(two, 450); await wait(300); const mid = box.scrollTop;
+  tab(three, 1e4); await wait(1500);
+  const out = { mid, end: box.scrollTop, most: box.scrollHeight - box.clientHeight };
+  box.remove(); document.documentElement.style.removeProperty('--rk-duration-short'); return out;
+});
+ok(lateScroll.mid > 5 && lateScroll.mid < 445 && Math.abs(lateScroll.end - lateScroll.most) < 2, 'a second Tab on the way takes the glide to the new control, also where the browser scrolls after the focus', JSON.stringify(lateScroll));
 // Scrolled fast, the gaps stretch, more towards the edges of the view, and the end gives; at rest nothing is left.
 const stretched = async (q) => {
   await q.evaluate(() => {
@@ -1199,7 +1212,7 @@ const lineLeft = await p.evaluate(async () => {
   const line = () => el.getAnimations({ subtree: true }).filter((a) => a.effect.pseudoElement === '::before').map((a) => `${a.animationName} ${a.effect.getTiming().duration}`);
   const wait = (t) => new Promise((r) => setTimeout(r, t));
   await Rekta.busy(el, () => wait(20)); const quick = line();
-  const drawn = async () => { while (getComputedStyle(el, '::before').visibility !== 'visible') await wait(10); };   /* a busy machine draws the line late */
+  const drawn = async () => { for (let i = 0; i < 1000 && getComputedStyle(el, '::before').visibility !== 'visible'; i += 1) await wait(10); };   /* a busy machine draws the line late */
   await Rekta.busy(el, drawn); const going = line();
   for (let i = 0; i < 500 && line().length; i += 1) await wait(10);
   const gone = line();
