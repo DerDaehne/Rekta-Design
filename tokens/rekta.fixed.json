@@ -77,7 +77,7 @@
       "px": 2,
       "rule": "The working line along a region's top or under a pending button.",
       "see": "docs/states.md#pending-actions",
-      "css": [[".rk-combo-list[aria-busy='true']::before", "height"], [".rk-region[aria-busy='true']::before", "height"], [".rk-btn[data-rk-pending]::after", "height"]]
+      "css": [[".rk-combo-list[aria-busy='true']::before", "height"], [".rk-region:is([aria-busy='true'], [data-rk-phase='done'])::before", "height"], [".rk-btn:is([data-rk-pending], [data-rk-phase='done'])::after", "height"]]
     },
     "pending-line-below": {
       "px": 6,
