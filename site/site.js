@@ -213,7 +213,7 @@
   });
   // Sound (docs/sound.md): a figure built from the recipe on a press, never before.
   const SOUND = JSON.parse($('#sound-data').textContent);
-  let audio = null;
+  let audio = null, newestSound = 0;
   function playNote(at, frequency) {
     const { partials, peak, floor, attack, decay } = SOUND, envelope = audio.createGain(), end = at + decay / 1000;
     envelope.gain.setValueAtTime(floor, at);
@@ -229,8 +229,11 @@
   $('#sounds').addEventListener('click', async (e) => {
     const event = e.target.closest('[data-sound]')?.dataset.sound;
     if (!event) return;
+    const sound = ++newestSound;
     audio ??= new AudioContext();
     await audio.resume();
+    // The output may come up late: only the newest press still sounds, never all of them at once.
+    if (sound !== newestSound) return;
     const now = audio.currentTime + 0.02;
     for (const [start, note] of SOUND.figures[event].notes) playNote(now + start / 1000, SOUND.base * note);
   });

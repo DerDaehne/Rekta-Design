@@ -19,12 +19,15 @@ A sound without one of these reasons is left out.
   cannot hear it, misses nothing.
 - **Arrival follows the toast; answer and refusal follow the hand.**
   Every notification that shows as a toast and brings no sound of its
-  own sounds with it. One that goes to the centre only
-  ([live.md](live.md#a-notification-centre)) is silent. An answer or a
-  refusal was called by the person, so do not disturb does not hold it
-  back.
+  own sounds with it, as far as [the table below](#when-it-is-silent)
+  lets it: in a call the toast comes without its sound. One that goes to
+  the centre only ([live.md](live.md#a-notification-centre)) is silent.
+  An answer or a refusal was called by the person, so do not disturb
+  does not hold it back.
 - **A program's own sound wins.** A notification that brings a sound is
-  heard with that one, in the figure's place, never with both.
+  heard with that one, in the figure's place, never with both. It also
+  takes the figure's row in the table below: silent where the figure is
+  silent, quieter where the figure is quieter.
 
 ## When it is silent
 
@@ -95,10 +98,13 @@ limited or compressed.
 
 ## One level, one switch
 
-- **One level for the family,** quieter than speech and music. It plays
-  on the system's channel for event sounds, so that channel's volume
-  sets it and muting the channel silences it. No sound is louder than
-  its family to be noticed.
+- **One level for the family,** quieter than speech and music. The
+  recipe does not bring that by itself: at full level it is about as
+  loud as speech. The platform sets the family's one level below both,
+  and how far below is judged by ear. The family plays on the system's
+  channel for event sounds, so that channel's volume sets it and muting
+  the channel silences it. No sound is louder than its family to be
+  noticed.
 - **The volume's answer** sounds at the new volume: it is the sample of
   what was set.
 - **One switch** in the settings turns the family off and on, and it is

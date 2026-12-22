@@ -837,8 +837,9 @@ export function soundSamples(sound, notes, rate = 48000) {
 // The tables of docs/sound.md as the recipe writes them.
 function soundTables({ figures, silence, partials, ...values }) {
   const by = (pairs) => pairs.map(([a, b]) => `${a} × ${b}`).join(', '), rows = (list) => list.map((cells) => `| ${cells.join(' | ')} |`);
+  const situations = Object.keys(silence.notification), head = ['Event', ...situations.map((name) => name.replaceAll('-', ' '))];
   return {
-    silence: rows(Object.entries(silence).map(([event, at]) => [`\`${event}\``, ...Object.values(at)])),
+    silence: rows([head, ...Object.entries(silence).map(([event, at]) => [`\`${event}\``, ...situations.map((name) => at[name])])]),
     figures: rows(Object.entries(figures).map(([event, f]) => [`\`${event}\``, f.reason, by(f.notes)])),
     values: Object.entries({ ...values, partials: by(partials) }).map(([name, v]) => `| \`${name}\` | ${v} |`),
   };
@@ -856,7 +857,7 @@ export function soundProblems(sound, doc) {
   const once = sound.figures.notification.notes, twice = sound.figures.critical.notes, again = twice[once.length]?.[0];
   if (JSON.stringify(twice) !== JSON.stringify([...once, ...once.map(([start, note]) => [start + again, note])])) say('critical is not the notification\'s figure twice');
   else if (loudest.critical > loudest.notification + 1e-3) say('critical is louder than a notification');
-  const tables = Object.values(soundTables(sound)).flat(), written = doc.split('\n').filter((line) => /^\| `/.test(line));
+  const tables = Object.values(soundTables(sound)).flat(), written = doc.split('\n').filter((line) => /^\| (`|Event \| calm)/.test(line));
   for (const row of tables) if (!written.some((line) => line.startsWith(row))) problems.push(`docs/sound.md lacks the row "${row}" of tokens/rekta.sound.json`);
   if (written.length !== tables.length) problems.push(`docs/sound.md has ${written.length} rows for the ${tables.length} of tokens/rekta.sound.json`);
   return problems;
@@ -1137,6 +1138,9 @@ function check(tokens) {
       ['a critical figure of its own', 'critical is not', edit((s) => { s.figures.critical.notes[3][1] = 2; })],
       ['a critical figure louder than a notification', 'critical is louder', edit((s) => { s.figures.critical.notes = [0, 5].flatMap((at) => s.figures.notification.notes.map(([start, note]) => [start + at, note])); })],
       ['another factor of silence', 'lacks the row "| `critical`', edit((s) => { s.silence.critical.call = 0; })],
+      ['two situations that change places', 'lacks the row "| Event', sound, doc.replace('| music | call |', '| call | music |')],
+      ['a factor under another situation', 'lacks the row "| `notification`', edit((s) => { const at = s.silence.notification; [at.music, at.call] = [at.call, at.music]; })],
+      ['a situation of another name', 'lacks the row "| `critical`', edit((s) => { const at = s.silence.critical; at.asleep = at.locked; delete at.locked; })],
       ['another note', 'lacks the row "| `volume`', edit((s) => { s.figures.volume.notes[0][1] = 2; })],
       ['another partial', 'lacks the row "| `partials`', edit((s) => { s.partials[2][1] = 0.06; })],
       ['a row the recipe lacks', 'rows for the', sound, `${doc}\n| \`planted\` | 1 |`],

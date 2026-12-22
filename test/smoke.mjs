@@ -1310,7 +1310,7 @@ await p.uncheck('#m-off'); await p.waitForTimeout(200);
   const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), s = await c.newPage(), { base: tone, partials, figures } = JSON.parse(readFileSync(join(root, 'tokens/rekta.sound.json'), 'utf8')).sound;
   await s.addInitScript(() => {
     window.heard = []; window.audios = 0;
-    window.AudioContext = class extends AudioContext { constructor() { super(); window.audios++; } };
+    window.AudioContext = class extends AudioContext { constructor() { super(); window.audios++; } async resume() { await window.outputUp; return super.resume(); } };
     const start = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (at) { window.heard.push([at, this.frequency.value]); return start.call(this, at); };
   });
@@ -1325,6 +1325,11 @@ await p.uncheck('#m-off'); await p.waitForTimeout(200);
     const heard = await s.evaluate(() => window.heard.map(([at, hz]) => [Math.round((at - window.heard[0][0]) * 1000), Math.round(hz)]));
     ok(JSON.stringify(heard) === JSON.stringify(want), `${event} plays its figure`, JSON.stringify(heard));
   }
+  await s.evaluate(() => { window.heard = []; window.outputUp = new Promise((up) => { window.bringUp = up; }); });
+  for (const event of ['critical', 'notification', 'volume']) await s.click(`[data-sound="${event}"]`);
+  await s.evaluate(() => window.bringUp()); await s.waitForTimeout(300);
+  const late = await s.evaluate(() => window.heard.map(([, hz]) => Math.round(hz)));
+  ok(JSON.stringify(late) === JSON.stringify(partials.map(([multiple]) => tone * multiple)), 'when the audio output comes up late, only the newest press sounds', JSON.stringify(late));
   await c.close();
 }
 
