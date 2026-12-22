@@ -52,10 +52,11 @@ settling. A press meets what arrives where it will stand, from the
 first frame on. Leaving is always shorter than arriving, and nothing
 leaves by running its arrival backwards.
 
-Two movements keep a share of a step until their verb is settled anew:
-the sideways step (0.75 × `moderate`, 300ms) and the turn of a place,
-whose times follow each part's heft and, for a place called up, half
-the pace.
+Three movements keep a share of a step until their verb is settled anew:
+the sideways step (0.75 × `moderate`, 300ms); [news](#news), whose old and new
+content share one `moderate`, a rolling digit's too; and the turn of a
+place, whose times follow each part's heft and, for a place called up,
+half the pace.
 
 ## One after another
 
@@ -87,7 +88,9 @@ its new direction, and takes only the share of that direction's time
 that is left of its way, `motion.duration.press` (100ms) at least: a
 panel closed halfway in leaves in half its leaving time. No surface
 finishes first, starts over or jumps to an end to turn. This holds for
-every surface, by whatever it is closed: a key, a press, a finger.
+every surface, by whatever it is closed: a key, a press, a finger. A
+state that changes back while it still changes (a tint, a switch) turns
+round the same way.
 
 ## A finger on a surface
 
@@ -110,7 +113,7 @@ animation. Let go, the rest is done in one frame.
 
 | Case | Duration · easing | Meaning |
 |---|---|---|
-| **Press** | `motion.duration.press` (100ms) in, `motion.duration.short` (250ms) back · `motion.easing.base` · a button, a word in a bar, a menu item: scale `row-press-scale` (99%), as a selectable row; a tile: tilt up to `motion.transform.tile-tilt` (8°) towards the pressed point, scale `tile-press-scale` | "This heard you." A tile only where it opens something; a tile and a row show the whole sink even after a quick tap. One answer per press: what answers by changing (a toggle, a toggle button, segments, a slider) does not sink as well. |
+| **Press** | `motion.duration.press` (100ms) in, `motion.duration.short` (250ms) back · `motion.easing.base` · a button, a word in a bar, a menu item, an entry of a floating list: scale `row-press-scale` (99%), as a selectable row; a tile: tilt up to `motion.transform.tile-tilt` (8°) towards the pressed point, scale `tile-press-scale` | "This heard you." A tile only where it opens something; a tile and a row show the whole sink even after a quick tap. One answer per press: what answers by changing (a toggle, a toggle button, segments, a slider) does not sink as well. |
 | **Gesture hint** | `motion.transform.nudge-distance` (16px) the gesture's way and back, `motion.duration.short` (250ms) each way · `motion.easing.landing` | "Something goes this way here." Only on a part that answers a gesture nobody can see (a swipe), when someone taps it instead; it moves only after that tap, never on its own, and never on a part whose gesture shows itself. Words near it still name the gesture: the hint points at them, it does not replace them. Under reduced motion there is no hint; the words are enough. |
 
 ## Arrive and leave
@@ -125,7 +128,7 @@ animation. Let go, the rest is done in one frame.
 | **Tree branch** | open `motion.duration.moderate` · `motion.easing.landing` to its height, with a fade; close `motion.duration.quick` · `motion.easing.out` | "These belong to it." |
 | **Toast** | `motion.duration.moderate` (400ms) · `motion.easing.landing`, 12px from its edge with a fade; leaving `motion.duration.quick` · `motion.easing.out`, 12px back | "Something happened"; a toast with an undo action shows a countdown rather than just vanishing, so the user can see their window closing. A notification from another program enters whole from the window's edge instead, without a fade, and leaves back out whole, in the same times: "this came from outside". |
 | **Level indicator** | arrives as a toast, once; pressed again, it stays and its meter glides to the new value over `motion.duration.moderate` · `motion.easing.base` (as progress); it goes `timing.level` after the last change, as a toast leaves | "The key did this, and this is where it stands now." It never arrives twice for one run of presses. |
-| **A message in place** (error summary, a refusal under a cell, waiting updates) | `motion.duration.moderate` · `motion.easing.landing`, fade + 8px from above; a cell's refusal and the button for waiting updates are small: `motion.duration.short` | "This needs you, here." Once on arrival; it does not move again. |
+| **A message in place** (error summary, a refusal under a cell, waiting updates) | `motion.duration.moderate` · `motion.easing.landing`, fade + 8px from above; a cell's refusal and the button for waiting updates are small: `motion.duration.short` | "This needs you, here." Once on arrival; it does not move again, also when its words change while someone types. |
 | **Status banner** | `motion.duration.moderate` (400ms) · `motion.easing.landing`, fade + 8px; it leaves over `motion.duration.quick` · `motion.easing.out`, 8px back up, whether its state ended or the person hid it. Its room opens and closes as a glide (`motion.duration.moderate` · `motion.easing.base`) | A persistent state change (e.g. "the system is halted") announces itself once via this fade-in, then stays static — its *colour* (not continued motion) carries which kind of halt it is. Hidden, it goes as an ended state goes: no motion of its own. |
 
 ## Step sideways
@@ -133,7 +136,7 @@ animation. Let go, the rest is done in one frame.
 | Case | Duration · easing | Meaning |
 |---|---|---|
 | **Facet change (pivot)** | 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, travels `motion.slide-distance` (24px) from the trailing edge, with a fade | "Same place, different facet." The direction of travel matches the facet's position in the pivot's fixed order. A pivot that picks the place (the top-level strip or list) turns it instead. |
-| **Next item, same place** (a queue, a wizard's step, a split's detail, a question or a countdown that takes a form's place, a deeper list in the same surface) | as a facet change: 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, `motion.slide-distance` (24px) with a fade, from the trailing edge going forward, from the leading edge going back; compact, a split's panes turn like places instead | "The next one, where the last one was." Only after a real advance (next, previous, done, picking another item); never on the first display, and never when the same item only gets new data. |
+| **Next item, same place** (a queue, a wizard's step, a split's detail, a question or a countdown that takes a form's place, a deeper list in the same surface, a menu's second level among them) | as a facet change: 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, `motion.slide-distance` (24px) with a fade, from the trailing edge going forward, from the leading edge going back; compact, a split's panes turn like places instead | "The next one, where the last one was." Only after a real advance (next, previous, done, picking another item); never on the first display, and never when the same item only gets new data. |
 | **Choosing in place** (a panel's group opens its list) | as the next item in a place: 0.75 × `motion.duration.moderate` · `motion.easing.out`, `motion.slide-distance` with a fade, the list from the trailing edge; back, the group from the leading edge | "One level down, in the same place." The panel and its width stay. |
 
 ## Turn
@@ -250,7 +253,9 @@ position, and both say something:
   along the way of the scroll by up to `motion.scroll.gap` (10px), in
   proportion to the speed, in full at `motion.scroll.speed` (1.8px a
   millisecond). It opens from the middle of the view, so items farther
-  out move farther. Lists, tiles and the sections of a panorama all do.
+  out move farther. No gap grows by more, and none closes, however
+  unequal the items are: what stands between them (a heading) moves
+  with them. Lists, tiles and the sections of a panorama all do.
 - **The edge gives: "this is the end."** Scrolled on at the end, the
   content gives by up to `motion.scroll.give` (16px), less for every
   further bit, and comes back without overshoot.

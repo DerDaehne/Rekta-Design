@@ -196,6 +196,8 @@ them:
 | `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place turn or a place called up, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
 | `data-rk-phase` | a toast, the banner, a busy region or button | `leaving` while it goes; `clear` on the banner when no state stands; `done` while the busy line fades out after the work (`busy()`, `pending()`). |
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
+| `data-rk-ringless` | a control, or the part of it that shows its ring | The focus ring is on its way here (`ringTravels()`): the control's own is transparent until it arrives. |
+| `data-rk-old` | the ghost of a rolling character | The character that leaves, drawn by the stylesheet so that nobody reads it twice (`roll()`). |
 | `data-rk-fit` | a panorama, a pivot | Everything fits: nothing scrolls (and the panorama's trailing spacer is gone). |
 | `data-rk-measured` | a pivot | `rekta.js` has measured its titles: inactive ones shrink by `typography.scale.pivot` as a scale that animates, instead of the stylesheet's measure-free font-size. |
 | `data-rk-whole` | a section strip | Every section shows whole: the strip steps aside (`panorama()`, `pivot()` when wide). |
@@ -292,7 +294,8 @@ embedded page whose host owns theme, density and motion), attaches
 `stepper` to every `.rk-stepper` and `grid` to every `.rk-tiles` that
 holds a tile that opens (unless it is a selection), keeps every `input.rk-range` filled
 to its value, gives every `.rk-toggle` checkbox `role="switch"`, turns on
-tooltips (`tips()`), gives a row's picture (`img.rk-row-pic`) that
+tooltips (`tips()`), the travelling focus ring (`ringTravels()`) and the
+answers to scrolling (`elastic()`), gives a row's picture (`img.rk-row-pic`) that
 cannot be shown a transparent pixel for its source, so no browser draws
 its broken-picture sign there ([collections.md](collections.md#a-picture-in-a-row)),
 and marks the first paint as an arrival. Returns `{ destroy }`.
@@ -555,7 +558,8 @@ Sideways:
 
 Compact, the sections stack; a pivot that is a direct child of the
 place sticks under the banner and publishes `--rk-pivot-h`. When no
-section reaches out of the window, the pivot steps aside
+section reaches out of the window, what stands above the panorama
+included, the pivot steps aside
 (`data-rk-whole`), unless it is the place's title (`rk-pivot--nav`).
 
 Returns `{ goTo(sectionOrId, { focus, instant }), current, destroy }`.
@@ -608,7 +612,9 @@ focus staying on the strip) glides its facet to the leading edge over
 title follows the facet at the leading edge as the user scrolls. When
 every facet shows whole the strip steps aside (`data-rk-whole` on it)
 and the row takes focus in its place: ← → Home End there go from facet
-to facet. Give every facet its title as a heading of its own.
+to facet. A role, a name or a `tabindex` the page gave the row stands, and
+the row gets its own tab stop back with the strip. Give every facet its
+title as a heading of its own.
 A facet that overflows grows by its scrollbar's gutter, as a section
 of `panorama()` does, so its content and tile columns keep their
 width; `pivot()` measures the gutter per facet, with the same
@@ -874,7 +880,9 @@ wait for it, and `close` fires after. The answer (`returnValue`) is given
 as it starts to leave: a further close request while it leaves (a tap on
 the shading, Escape, another button, `close()`) changes no answer and
 asks nothing, it only ends the leaving at once. Focus goes back once it
-has gone.
+has gone. `showModal()` while it leaves calls it back: it turns round
+where it stands and stays open, no `close` fires and the answer is
+taken back.
 
 With `dirty` (a function), a close request while it returns true
 (Escape, the shading, a `method=dialog` submit with `value="cancel"`)
@@ -1421,6 +1429,40 @@ Surfaces and parts that come and go keep it.
   `duration-long`; a different number of points redraws at once.
 - `crossfade(change)`: a change of the whole look cross-fades, where view
   transitions exist. `prefs.set('theme', …)` uses it.
+
+### `elastic(root)`
+
+The two answers to [scrolling](motion.md#scrolling), for every box that
+scrolls inside `root` (the document by default): the gaps between its
+items stretch while someone scrolls fast, and its content gives at its
+end. Down a box the items are its rows, tiles and virtual rows and what
+stands between them; sideways, its own children. What sticks
+(`position: sticky`, a table's head) stays. It writes only `translate`,
+takes it away at rest and computes nothing then. `start()` turns it on.
+Returns `{ destroy }`.
+
+Limits of the web:
+
+- it answers the wheel and a finger; a key or the scrollbar scrolls
+  without it, because the browser does not tell them from a script;
+- the page itself does not stretch, only boxes inside it;
+- `translate` moves what a pointer hits with the picture, so while the
+  gaps are open a press counts where the item is seen, at most a gap's
+  growth from its neighbour's place, not where it rests.
+
+### `ringTravels(root)`
+
+The keyboard's [focus ring](accessibility.md#focus-on-fills) goes from one control of a
+group (a menu, a tab list, a toolbar, a grid of tiles, rows, a row of
+actions) to the next over `duration-press`, and is simply there between
+groups, while a key is held and where no key led. Focus itself is there
+at once: only a picture of the ring (`.rk-ring`) travels, and the
+control's own is hidden until it arrives (`data-rk-ringless`). A control
+that Tab brings in from outside the view glides in over
+`duration-short`. `start()` turns it on. Returns `{ destroy }`.
+
+A limit of the web: it glides only down a box; sideways the browser's
+own jump stands, and so does a box with `scroll-behavior: smooth`.
 
 ### `icon(name, { label, src })`
 

@@ -246,6 +246,8 @@ next to the control that opened them.
   every level. Levels may nest, each the same way. The rows step
   in sideways like the next item of a place, and back from the other
   side ([motion.md](motion.md#step-sideways)); the surface stays put.
+  This replaces the earlier rule that a level changes without motion:
+  [nothing comes out of nothing](motion.md#nothing-out-of-nothing).
   A side panel that chooses in place (a setting's choices replacing its
   list) follows the same rule.
 - **Keys:** ↑ ↓ (wrapping), Home End, letters jump to the next item

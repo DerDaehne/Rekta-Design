@@ -909,8 +909,7 @@
       "px": 481,
       "token": "breakpoint.bp-short-height",
       "offset": 1,
-      "css": [["@media (min-width: 760px) and (min-height: 481px)", ""], ["@media (min-height: 481px)", ""]],
-      "js": ["(min-height: 481px)"]
+      "css": [["@media (min-width: 760px) and (min-height: 481px)", ""], ["@media (min-height: 481px)", ""]]
     },
     "ultrawide": {
       "px": 2560,

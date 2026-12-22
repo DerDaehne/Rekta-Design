@@ -38,14 +38,16 @@ is ordered by twelve verbs, each with one meaning.
     whole (a tile, a window, a side panel) 600ms. **Leaving** is on
     `ease-out`: 150ms in place, a side panel 250ms. A toast and a banner
     leave instead of running their arrival backwards.
-  - **Press:** buttons, words in the app bar and menu items sink to 99% in
+  - **Press:** buttons, words in the app bar, menu items and entries of a
+    floating list sink to 99% in
     100ms and come back in 250ms; toggle buttons no longer sink. Every tint
     fades, a tile's and a menu item's too.
   - **Floating surfaces** open from the edge at their control
     (`motion.transform.float-reveal`) instead of shifting by 4px; the
     fixed measure `float-shift` stays for tooltips and refusals.
   - **Turning round:** a surface closed on its way in goes back from where
-    it stands in the share of the time left, 100ms at least. **A finger**
+    it stands in the share of the time left, 100ms at least; `showModal()`
+    calls a leaving sheet back. **A finger**
     that throws a surface (`motion.transform.flick-speed`, 0.5px/ms)
     decides by its direction before half the way too; under reduced
     motion the surface still follows the finger.
@@ -62,7 +64,8 @@ is ordered by twelve verbs, each with one meaning.
     A control that Tab brings in from outside the view glides in.
   - **Digits** of a clock or a countdown roll, only those that changed
     (`roll()`). **The busy line** fades in and out, and a question that
-    takes a form's place steps in sideways, as a menu's second level does.
+    takes a form's place steps in sideways, as a menu's second level does,
+    which until now changed without motion.
   - **The section strip** shows only while a section reaches out of the
     window (`data-rk-whole` on it otherwise); give every facet a heading
     of its own. **A side panel's** sliders, toggle buttons and tiles are

@@ -1033,9 +1033,9 @@
   const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   function paintClock() {
     const d = new Date(), day = DAYS[(d.getDay() + 6) % 7][1];
-    Rekta.roll($('#clock-time'), hhmm(d)); $('#clock-date').textContent = `${day.slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+    Rekta.roll($('#clock-time'), hhmm(d)); Rekta.roll($('#clock-date'), `${day.slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`);
     $('#clock').setAttribute('aria-label', `${hhmm(d)}, ${day} ${d.getDate()} ${MONTHS[d.getMonth()]}: this month`);
-    Rekta.roll($('#lock-time'), hhmm(d)); $('#lock-date').textContent = `${day}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+    Rekta.roll($('#lock-time'), hhmm(d)); Rekta.roll($('#lock-date'), `${day}, ${d.getDate()} ${MONTHS[d.getMonth()]}`);
     const first = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7, days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     const cells = [...Array(first).fill('<td></td>'), ...Array.from({ length: days }, (_, i) => (i + 1 === d.getDate() ? `<td aria-current="date">${i + 1}</td>` : `<td>${i + 1}</td>`))];
     while (cells.length % 7) cells.push('<td></td>');
@@ -1214,8 +1214,9 @@
   });
   // Locking: the windows step back, then the lock screen comes from above, whole, as a sheet does.
   const behind = () => [$('#desk'), bar];
+  const steppedBack = () => ({ transform: `scale(${tok.number('--rk-step-back-scale')})`, filter: `brightness(${tok.number('--rk-step-back-brightness')})` });
   async function lockScreen() {
-    const d = tok.ms('--rk-duration-moderate'), to = { transform: `scale(${tok.number('--rk-step-back-scale')})`, filter: `brightness(${tok.number('--rk-step-back-brightness')})` };
+    const d = tok.ms('--rk-duration-moderate'), to = steppedBack();
     const back = behind().map((el) => el.animate([{ transform: 'none', filter: 'none' }, to], { duration: d, easing: tok.value('--rk-ease-out'), fill: 'forwards' }));
     await Promise.all(back.map((a) => a.finished.catch(() => {})));
     behind().forEach((el) => { el.inert = true; });
@@ -1230,9 +1231,12 @@
       $('#lock-dots').hidden = false;
       await wait(1500);
       $('#lock-dots').hidden = true;
-      // Signed in: the lock screen fades to the ground and the desktop is there again.
-      await $('#lock').animate([{ opacity: 1 }, { opacity: 0 }], { duration: tok.ms('--rk-duration-moderate'), easing: tok.value('--rk-ease-in') }).finished.catch(() => {});
-      $('#lock').hidden = true;
+      // Signed in: the lock screen leaves as a sheet does, and the windows come forward when it is turn-overlap out.
+      const d = tok.ms('--rk-duration-quick'), easing = tok.value('--rk-ease-out');
+      const leaving = $('#lock').animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px)' }], { duration: d, easing, fill: 'forwards' });
+      behind().forEach((el) => el.animate([steppedBack(), { transform: 'none', filter: 'none' }], { duration: tok.ms('--rk-duration-moderate'), delay: d * tok.number('--rk-turn-overlap'), easing, fill: 'backwards' }));
+      await leaving.finished.catch(() => {});
+      $('#lock').hidden = true; leaving.cancel();
       behind().forEach((el) => { el.inert = false; });
       $('#session-open').focus({ preventScroll: true });
       toasts.show('Welcome back, Ada.', { key: 'session' });
