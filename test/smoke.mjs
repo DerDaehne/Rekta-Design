@@ -1134,6 +1134,17 @@ await p.evaluate(() => document.getElementById('rg-a').focus()); const heldKey =
 await p.evaluate(() => { document.getElementById('rg').remove(); document.documentElement.style.removeProperty('--rk-duration-press'); });
 ok(inGroup.ring && inGroup.focus === 'rg-b' && !inGroup.own && inGroup.time === 900, 'the focus ring travels to the next control of a group, which has focus at once', JSON.stringify(inGroup));
 ok(!across.ring && across.focus === 'rg-c' && across.own && !landed.ring && landed.own && !heldKey.ring && heldKey.visible, 'it jumps between groups and while a key is held, and the control wears its own ring once it has landed', JSON.stringify({ across, landed, heldKey }));
+// A control that Tab brings in from outside the view: focus at once, the scroller glides there and takes the ring along.
+await p.evaluate(() => {
+  const box = document.createElement('div'); box.id = 'tg'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:200px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
+  box.innerHTML = '<button class="rk-btn" type="button" id="tg-a">one</button><div style="height:600px"></div><button class="rk-btn" type="button" id="tg-b">two</button>';
+  document.body.append(box); window.tgSeen = [];
+  const look = () => { if (document.activeElement.id === 'tg-b') window.tgSeen.push(Math.round(box.scrollTop)); window.tgRaf = requestAnimationFrame(() => setTimeout(look)); }; look();   /* after each frame, so as painted */
+  document.getElementById('tg-a').focus();
+});
+await p.keyboard.press('Tab'); await p.waitForTimeout(500);
+const glided = await p.evaluate(() => { cancelAnimationFrame(window.tgRaf); const box = document.getElementById('tg'), b = document.getElementById('tg-b').getBoundingClientRect(), r = box.getBoundingClientRect(); const out = { seen: window.tgSeen, end: box.scrollTop, inside: b.bottom <= r.bottom + 1 }; box.remove(); return out; });
+ok(glided.inside && glided.end > 300 && glided.seen.filter((y) => y > 5 && y < glided.end - 5).length > 3 && glided.seen.every((y, i) => !i || y >= glided.seen[i - 1]), 'a control that Tab brings in from outside the view glides in', JSON.stringify(glided));
 // Scrolled fast, the gaps stretch, more towards the edges of the view, and the end gives; at rest nothing is left.
 const stretched = async (q) => {
   await q.evaluate(() => {

@@ -1376,6 +1376,12 @@ The movements that follow a change of content ([motion.md](motion.md)).
 Each takes its duration from a token, so reduced motion makes it instant;
 the change itself always happens.
 
+One limit of the web: what the stylesheet alone moves (a tint, a press, a
+meter's fill, as CSS transitions) turns round by the browser's own rule,
+in proportion to the way it has gone, without the least time of
+`duration-press` that [turning round](motion.md#turning-round) asks for.
+Surfaces and parts that come and go keep it.
+
 - `reflow(scope, change, { items, size })`: FLIP. Runs `change()`; what it
   moved or resized among `items` (`scope`'s children by default) glides
   from where it was. A resized box scales from its old size and fades its

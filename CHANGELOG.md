@@ -59,6 +59,7 @@ is ordered by twelve verbs, each with one meaning.
     on (`elastic()`).
   - **Focus:** the ring travels to the next control of a group in 100ms and
     jumps between groups (`ringTravels()`, turned on by `start()`).
+    A control that Tab brings in from outside the view glides in.
   - **Digits** of a clock or a countdown roll, only those that changed
     (`roll()`). **The busy line** fades in and out, and a question that
     takes a form's place steps in sideways.

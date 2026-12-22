@@ -1035,7 +1035,7 @@
     const d = new Date(), day = DAYS[(d.getDay() + 6) % 7][1];
     Rekta.roll($('#clock-time'), hhmm(d)); $('#clock-date').textContent = `${day.slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
     $('#clock').setAttribute('aria-label', `${hhmm(d)}, ${day} ${d.getDate()} ${MONTHS[d.getMonth()]}: this month`);
-    $('#lock-time').textContent = hhmm(d); $('#lock-date').textContent = `${day}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+    Rekta.roll($('#lock-time'), hhmm(d)); $('#lock-date').textContent = `${day}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
     const first = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7, days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     const cells = [...Array(first).fill('<td></td>'), ...Array.from({ length: days }, (_, i) => (i + 1 === d.getDate() ? `<td aria-current="date">${i + 1}</td>` : `<td>${i + 1}</td>`))];
     while (cells.length % 7) cells.push('<td></td>');

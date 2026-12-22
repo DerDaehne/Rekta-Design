@@ -193,14 +193,14 @@ function typeAhead() {
     return order.find((x) => String(textOf(x)).replace(/\s+/g, ' ').trim().toLowerCase().startsWith(want)) ?? null;
   };
 }
-function animateScroll(el, to, duration, ease) {
+function animateScroll(el, to, duration, ease, side = 'left') {
   cancelAnimationFrame(el._rkRaf);
-  const from = el.scrollLeft;
-  if (!duration || Math.abs(from - to) < 1) { el.scrollTo({ left: to, behavior: 'instant' }); return; }
+  const from = side === 'left' ? el.scrollLeft : el.scrollTop;
+  if (!duration || Math.abs(from - to) < 1) { el.scrollTo({ [side]: to, behavior: 'instant' }); return; }
   const t0 = performance.now();
   const step = (now) => {
     const t = Math.min(1, (now - t0) / duration);
-    el.scrollTo({ left: from + (to - from) * ease(t), behavior: 'instant' });
+    el.scrollTo({ [side]: from + (to - from) * ease(t), behavior: 'instant' });
     el._rkRaf = t < 1 ? requestAnimationFrame(step) : 0;
   };
   el._rkRaf = requestAnimationFrame(step);
@@ -5068,11 +5068,12 @@ export function elastic(root = document) {
 
 // Focus --------------------------------------------------------------------------------------------------------------
 // ringTravels(root): the keyboard's focus ring goes from one control of a group to the next over duration-press, so the
-// eye follows it; between groups, while a key is held, and where no key led there, it is simply there. The control has focus from the first
-// frame, so Enter acts on it at once: only the ring's picture is on its way.
+// eye follows it; between groups, while a key is held, and where no key led there, it is simply there. The control has
+// focus from the first frame, so Enter acts on it at once: only the ring's picture is on its way. Where Tab brings a
+// control in from outside the view, the scroller glides there over duration-short instead, and the ring comes with it.
 const RING_GROUPS = '[role=menu], [role=tablist], [role=radiogroup], [role=toolbar], [role=listbox], [role=tree], [role=grid], .rk-tiles, .rk-rows, .rk-pivot, .rk-appbar, .rk-actions, tbody';
 export function ringTravels(root = document) {
-  let pressed = false, last = null, ring = null;
+  let pressed = false, tab = false, last = null, ring = null;
   // The box that shows a control's ring: its own, or that of the label or the track it stands in for.
   const ringed = (el) => [el, el.closest('label'), el.nextElementSibling, el.firstElementChild].find((b) => { if (!b) return false; const s = getComputedStyle(b); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; });
   const land = () => { if (!ring) return; ring.to.removeAttribute('data-rk-ringless'); ring.el.remove(); ring = null; };
@@ -5088,14 +5089,27 @@ export function ringTravels(root = document) {
     to.setAttribute('data-rk-ringless', '');
     el.animate([box(a), box(b)], { duration: d, easing: css('--rk-ease-base') }).finished.catch(() => {}).then(() => { if (ring === mine) land(); });
   };
-  const key = (e) => { pressed = !e.repeat; }, up = () => { pressed = false; };
+  // The browser scrolls with the focus and tells of it a frame later, so what the last scroll event said is where the
+  // box still stands for the eye: put it back there and glide.
+  const stood = new WeakMap(), scrolled = (e) => { const n = e.target === document ? document.scrollingElement : e.target; stood.set(n, n.scrollTop); };
+  const glideIn = (el) => {
+    const d = ms('--rk-duration-short'), boxes = [];
+    for (let n = el.parentElement; n; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 1 && !n._rkRaf) boxes.push([n, stood.get(n) ?? 0]);
+    if (d) requestAnimationFrame(() => boxes.forEach(([n, before]) => {
+      const to = n.scrollTop;
+      if (Math.abs(to - before) < 1 || n._rkRaf || getComputedStyle(n).scrollBehavior === 'smooth') return;
+      land(); n.scrollTo({ top: before, behavior: 'instant' }); animateScroll(n, to, d, bezier('--rk-ease-base'), 'top');
+    }));
+  };
+  const key = (e) => { pressed = !e.repeat; tab = pressed && e.key === 'Tab'; }, up = () => { pressed = false; };
   const focusin = (e) => {
     const el = e.target, was = last, box = el.matches(':focus-visible') ? ringed(el) : null, group = el.closest(RING_GROUPS);
     last = box ? { el, box } : null;
     if (box && was && pressed && group && group.contains(was.el) && was.el !== el) travel(was.box, box); else land();
+    if (tab) { tab = false; glideIn(el); }
   };
-  root.addEventListener('keydown', key, true); root.addEventListener('keyup', up, true); root.addEventListener('focusin', focusin);
-  return { destroy() { land(); root.removeEventListener('keydown', key, true); root.removeEventListener('keyup', up, true); root.removeEventListener('focusin', focusin); } };
+  root.addEventListener('keydown', key, true); root.addEventListener('keyup', up, true); root.addEventListener('focusin', focusin); root.addEventListener('scroll', scrolled, { capture: true, passive: true });
+  return { destroy() { land(); root.removeEventListener('scroll', scrolled, true); root.removeEventListener('keydown', key, true); root.removeEventListener('keyup', up, true); root.removeEventListener('focusin', focusin); } };
 }
 
 // Start --------------------------------------------------------------------------------------------------------------
