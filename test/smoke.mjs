@@ -3868,11 +3868,14 @@ const unitProbe = await sp.evaluate(async () => {
   {
     const { el, a } = bar('<span class="rk-ab-status"><span>offline</span></span>' + clockHtml + ab('p-cmd', 'notifications') + ab('p-more', 'more', ' rk-ab-more'));
     const clock = el.querySelector('#p-clock'); await wait(300);
+    const root = document.documentElement.style; root.setProperty('--rk-duration-moderate', '20000ms');   /* so slow that the re-flow still runs however long a busy machine takes to draw nine frames */
     const done = Rekta.reflow(el, () => { clock.insertAdjacentHTML('beforebegin', ab('p-r1', 'Run 1', ' rk-ab-run')); el.querySelector('#p-r1').style.opacity = '0'; a.layout(); }, { size: false });
+    root.removeProperty('--rk-duration-moderate');
     await frames(6);
     el.querySelector('#p-cmd').style.minWidth = '170px'; await frames(3);
     res.reflowStillRuns = clock.getAnimations().some((x) => x.id !== 'rk-unit');
     res.unitGlides = el.getAnimations({ subtree: true }).filter((x) => x.id === 'rk-unit').length;
+    el.getAnimations({ subtree: true }).forEach((x) => { if (x.id !== 'rk-unit' && x.effect.getTiming().iterations !== Infinity) x.finish(); });
     await done; await wait(500);
     const box = [el.querySelector('#p-r1'), clock].map((k) => k.getBoundingClientRect()), b = el.getBoundingClientRect();
     res.offAfterReflow = Math.round(((Math.min(...box.map((x) => x.left)) + Math.max(...box.map((x) => x.right))) / 2 - (b.left + b.width / 2)) * 10) / 10;
