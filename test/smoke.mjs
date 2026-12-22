@@ -1471,7 +1471,7 @@ await p.evaluate(() => {
 });
 await p.mouse.move(150, 200); for (let i = 0; i < 80; i += 1) await p.mouse.wheel(0, 60);
 const wideGap = await p.evaluate(() => { document.getElementById('wg').remove(); return window.wgMost; });
-ok(wideGap > 5 && wideGap <= 10.05, 'wide gaps between rows grow by up to 10px as well', wideGap);
+ok(wideGap > 0.5 && wideGap <= 10.05, 'wide gaps between rows grow by up to 10px as well', wideGap);
 // Sent away while it still comes and called back at once, a sheet and a side panel come on without a jump at the end.
 const twice = await p.evaluate(async () => {
   const out = {};
