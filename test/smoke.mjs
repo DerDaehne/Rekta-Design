@@ -5319,10 +5319,17 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(back.same && back.later && !back.other, 'the window giving the focus back to what had it brings no ring; focus that comes elsewhere does', JSON.stringify(back));
   ok(await p.evaluate(() => { const r = document.querySelector('#fr-row'); return r.scrollWidth <= r.clientWidth; }), 'a row with a switch breaks a long name instead of pushing the switch out');
   await p.close();
-  const q = await open({ forcedColors: 'active' }), first = '.rk-combo-list [role=option][aria-selected=true]';
-  await q.click('#find-token'); await q.keyboard.type('bg'); await until(q, async () => !!(await q.$(first)));
-  ok(await q.evaluate((s) => getComputedStyle(document.querySelector(s)).outlineStyle === 'solid', first), 'forced colours: the active entry of a clicked combobox keeps its ring, as its tint is gone');
-  await q.close();
+  // The active entry after a press and typing: the ring joins the tint under more contrast, asked by the system or set, and under forced colours.
+  const first = '.rk-combo-list [role=option][aria-selected=true]', found = '.rk-palette [role=option][aria-selected=true]', row = '#log .rk-virtual-row[data-rk-active]';
+  for (const [name, opts, set, want] of [['forced colours', { forcedColors: 'active' }, '', true], ['more contrast from the system', { contrast: 'more' }, '', true], ['more contrast set', {}, 'more', true], ['normal contrast', {}, '', false], ['normal contrast set against the system', { contrast: 'more' }, 'normal', false]]) {
+    const q = await open(opts), solid = (sel) => q.evaluate((s) => getComputedStyle(document.querySelector(s)).outlineStyle === 'solid', sel);
+    if (set) await q.evaluate((v) => Rekta.prefs.set('contrast', v), set);
+    await q.click('#find-token'); await q.keyboard.type('bg'); await until(q, async () => !!(await q.$(first))); const combo = await solid(first);
+    await q.keyboard.press('Escape'); await q.click('#log .rk-virtual-row'); await until(q, async () => !!(await q.$(row))); const list = await solid(row);
+    await q.click('#ab-goto'); await q.keyboard.type('tok'); await until(q, async () => !!(await q.$(found))); const palette = await solid(found);
+    ok(combo === want && list === want && palette === want, `${name}: after a press and typing, the active entry of a combobox, a long list and the palette ${want ? 'wears the ring' : 'is tinted, without a ring'}`, JSON.stringify({ combo, list, palette }));
+    await q.close();
+  }
   const ctx = await browser.newContext(), s = await ctx.newPage(); await s.goto(base + 'none');
   await s.setContent(`<link rel="stylesheet" href="${base}rekta.tokens.css"><link rel="stylesheet" href="${base}rekta.css"><body class="rk"><div id="part"><button class="rk-btn" id="x">x</button></div><button class="rk-btn" id="y">y</button><button class="rk-btn" id="z">z</button>`);
   await s.addScriptTag({ url: `${base}rekta.global.js` }); await s.evaluate(() => { window.started = Rekta.start({ root: document.querySelector('#part'), restore: false }); });

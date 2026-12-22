@@ -55,8 +55,9 @@
    select. A field that takes text keeps it. What can take focus is named: a bare :focus-visible here restyles every element
    of the page at each change of hands. */
 :root[data-rk-pointer] .rk :is(:is(a, button, input, select, summary, audio, video, iframe, [tabindex]):focus-visible:not(:read-write), :focus-visible + .rk-toggle-track, :focus-visible > .rk-tree-row, label:has(> :focus-visible)) { outline: none !important; }
-/* The entry Enter would take is tinted then; forced colours drop the tint, so there it keeps its ring. */
-@media (forced-colors: none) { :root[data-rk-pointer] .rk :is(.rk-virtual-row[data-rk-active], [role='option'][aria-selected='true']) { outline: none !important; } }
+/* The entry Enter would take is tinted then. Under more contrast the tint is too quiet alone and forced colours drop it, so there it keeps its ring. */
+@media (forced-colors: none) and (not (prefers-contrast: more)) { :root[data-rk-pointer]:not([data-contrast='more']) .rk :is(.rk-virtual-row[data-rk-active], [role='option'][aria-selected='true']) { outline: none !important; } }
+@media (forced-colors: none) { :root[data-rk-pointer][data-contrast='normal'] .rk :is(.rk-virtual-row[data-rk-active], [role='option'][aria-selected='true']) { outline: none !important; } }
 :root[data-rk-pointer] .rk-range::-webkit-slider-thumb { outline: none !important; }
 :root[data-rk-pointer] .rk-range::-moz-range-thumb { outline: none !important; }
 /* The thin scrollbar (layout.md): every scroller asks for the native thin bar in text-contrast-low. The colour inherits from
@@ -1730,18 +1731,22 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 
 /* More contrast (docs/colour.md): rekta.tokens.css switches to the contrast colours, every text pair at 7:1; these are
    the parts that are not colours. A status tile keeps its word and gains a 2px frame in its full colour, so the status
-   no longer rests on the calm fill alone; a button without a fill gets its 2px frame back, in its word's colour. Forced
+   no longer rests on the calm fill alone; a button without a fill gets its 2px frame back, in its word's colour; a long
+   list's active row wears its ring after a press too, as under forced colours. Forced
    colours stay as they are (they drop the tile's frame with every shadow, and frame buttons by themselves). */
 @media (prefers-contrast: more) {
   :root:not([data-contrast='normal']) .rk-tile[data-status] { box-shadow: inset 0 0 0 2px var(--_rk-mark); }
   :root:not([data-contrast='normal']) .rk-btn:not(.rk-btn--primary, [aria-pressed='true']) { border-color: currentColor; }
   :root:not([data-contrast='normal']) .rk-btn--primary:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: currentColor; }
   :root:not([data-contrast='normal']) .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low); }
+  :root:not([data-contrast='normal']) .rk-virtual:focus .rk-virtual-row[data-rk-active] { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
 }
 :root[data-contrast='more'] .rk-tile[data-status] { box-shadow: inset 0 0 0 2px var(--_rk-mark); }
 :root[data-contrast='more'] .rk-btn:not(.rk-btn--primary, [aria-pressed='true']) { border-color: currentColor; }
 :root[data-contrast='more'] .rk-btn--primary:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: currentColor; }
 :root[data-contrast='more'] .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low); }
+:root[data-contrast='more'] .rk-virtual:focus .rk-virtual-row[data-rk-active] { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
+@media (forced-colors: active) { .rk-virtual:focus .rk-virtual-row[data-rk-active] { outline: 2px solid var(--rk-focus); outline-offset: -2px; } }
 
 /* The black ground (data-ground="black", a dark theme only: dark, or dusk under a dark system): glass is the ground
    (rekta.tokens.css), so the app bar does not blur what is behind it, as under reduced transparency. The shading behind a sheet keeps its blur: it lies over the page. */

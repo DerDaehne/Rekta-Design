@@ -41,8 +41,8 @@ is ordered by twelve verbs, each with one meaning.
     `data-rk-pointer` on the root after a press, and the stylesheet hides
     every ring under it but a text field's. In a combobox and the
     palette the active entry is tinted; there and in a long list it wears
-    the ring only once a key led there (under forced colours, which drop
-    the tint, always). An app that draws a ring of its own elsewhere than on
+    the ring only once a key led there; under more contrast and forced
+    colours always. An app that draws a ring of its own elsewhere than on
     the focused element hides it under `:root[data-rk-pointer]`.
   - **Three heights** (forms.md "Three heights"): what is pressed is a row
     (`control-height`), 48px in the app bar, or a tile. An entry of a
