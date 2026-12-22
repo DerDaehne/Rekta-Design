@@ -5091,27 +5091,36 @@ export function ringTravels(root = document) {
     to.setAttribute('data-rk-ringless', '');
     el.animate([box(a), box(b)], { duration: d, easing: css('--rk-ease-base') }).finished.catch(() => {}).then(() => { if (ring === mine) land(); });
   };
-  // The browser scrolls with the focus and tells of it a frame later, so what the last scroll event said is where the
+  // The browser scrolls with the focus and tells of the scroll a frame later, so what the last scroll event said is where the
   // box still stands for the eye: put it back there and glide.
   const stood = new WeakMap(), scrolled = (e) => { const n = e.target === document ? document.scrollingElement : e.target; stood.set(n, n.scrollTop); };
-  const glideIn = (el) => {
-    const d = ms('--rk-duration-short'), boxes = [];
-    for (let n = el.parentElement; n; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 1 && !n._rkRaf) boxes.push([n, stood.get(n) ?? 0]);
-    if (d) requestAnimationFrame(() => boxes.forEach(([n, before]) => {
-      const to = n.scrollTop;
-      if (Math.abs(to - before) < 1 || n._rkRaf || getComputedStyle(n).scrollBehavior === 'smooth') return;
-      land(); n.scrollTo({ top: before, behavior: 'instant' }); animateScroll(n, to, d, bezier('--rk-ease-base'), 'top');
-    }));
+  const gliding = new Set(), stop = () => { gliding.forEach((n) => cancelAnimationFrame(n._rkRaf)); gliding.clear(); };
+  // True once the browser has moved the box from where it stood; a glide under way gives way to it.
+  const moved = (n, before, smooth) => {
+    const to = n.scrollTop;
+    if (Math.abs(to - before) < 1 || getComputedStyle(n).scrollBehavior === 'smooth') return false;
+    cancelAnimationFrame(n._rkRaf); gliding.delete(n); land();
+    if (!smooth) return true;
+    n.scrollTo({ top: before, behavior: 'instant' }); gliding.add(n);
+    animateScroll(n, to, ms('--rk-duration-short'), bezier('--rk-ease-base'), 'top');
+    return true;
+  };
+  const glideIn = (el, smooth) => {
+    const boxes = [];
+    for (let n = el.parentElement; n; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 1) boxes.push([n, stood.get(n) ?? 0]);
+    const late = boxes.filter(([n, before]) => !moved(n, before, smooth) && !gliding.has(n));
+    if (smooth) requestAnimationFrame(() => late.forEach(([n, before]) => moved(n, before, smooth)));     // a browser that scrolls after it tells of the focus
   };
   const key = (e) => { pressed = !e.repeat; tab = pressed && e.key === 'Tab'; }, up = () => { pressed = false; };
   const focusin = (e) => {
     const el = e.target, was = last, box = el.matches(':focus-visible') ? ringed(el) : null, group = el.closest(RING_GROUPS);
     last = box ? { el, box } : null;
     if (box && was && pressed && group && group.contains(was.el) && was.el !== el) travel(was.box, box); else land();
-    if (tab) { tab = false; glideIn(el); }
+    if (tab || gliding.size) glideIn(el, tab && ms('--rk-duration-short') > 0);
+    tab = false;
   };
-  root.addEventListener('keydown', key, true); root.addEventListener('keyup', up, true); root.addEventListener('focusin', focusin); root.addEventListener('scroll', scrolled, { capture: true, passive: true });
-  return { destroy() { land(); root.removeEventListener('scroll', scrolled, true); root.removeEventListener('keydown', key, true); root.removeEventListener('keyup', up, true); root.removeEventListener('focusin', focusin); } };
+  root.addEventListener('keydown', key, true); root.addEventListener('keyup', up, true); root.addEventListener('focusin', focusin); root.addEventListener('scroll', scrolled, { capture: true, passive: true }); root.addEventListener('wheel', stop, { passive: true });
+  return { destroy() { land(); stop(); root.removeEventListener('wheel', stop); root.removeEventListener('scroll', scrolled, true); root.removeEventListener('keydown', key, true); root.removeEventListener('keyup', up, true); root.removeEventListener('focusin', focusin); } };
 }
 
 // Start --------------------------------------------------------------------------------------------------------------

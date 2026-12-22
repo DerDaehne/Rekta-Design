@@ -33,7 +33,8 @@ ends, the label comes back and a toast reports the result; a failure is
 said at the control that caused it.
 
 The line goes with the label: once shown, it stays until the label comes
-back and leaves in the same moment, never before. No `timing.busy-min`
+back and starts to go in the same moment, never before, fading out as a
+state change (`duration-short`). No `timing.busy-min`
 holds it, as one holds a region's line: the label coming back says the
 action has ended, so the line ending with it is that answer, not a flash.
 

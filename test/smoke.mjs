@@ -531,7 +531,7 @@ ok(await p.evaluate(() => getComputedStyle(document.querySelector('#pan')).displ
   await c.close();
 }
 // Focus scrolled into a section brings its ring along: Tab and Shift+Tab to the scrolling edges leave no ring cut at the
-// top or bottom of the section's visible box.
+// top or bottom of the section's visible box, once the section has glided there, however fast the presses came.
 {
   const c = await open();
   await c.evaluate(() => {
@@ -545,9 +545,10 @@ ok(await p.evaluate(() => getComputedStyle(document.querySelector('#pan')).displ
     const reach = Math.max(parseFloat(s.outlineOffset) || 0, 0) + (parseFloat(s.outlineWidth) || 0);
     return { id: el.className, top: r.top - reach - Math.max(box.top, pan.top), bottom: Math.min(box.bottom, pan.bottom) - (r.bottom + reach) };
   });
+  const settled = () => c.evaluate(async () => { const n = document.querySelector('#t-scroll'); for (let last = NaN, same = 0; same < 4; same = n.scrollTop === last ? same + 1 : 0) { last = n.scrollTop; await new Promise((r) => requestAnimationFrame(r)); } });
   const bad = [];
-  for (const key of ['Tab', 'Shift+Tab']) {
-    for (let i = 0; i < 29; i += 1) { await c.keyboard.press(key); await c.waitForTimeout(30); const m = await cut(); if (m.id && (m.top < -0.5 || m.bottom < -0.5)) bad.push(`${key} ${i} ${JSON.stringify(m)}`); }
+  for (const presses of [1, 4]) for (const key of ['Tab', 'Shift+Tab']) {
+    for (let i = 0; i < Math.floor(29 / presses); i += 1) { for (let k = 0; k < presses; k += 1) await c.keyboard.press(key); await settled(); const m = await cut(); if (m.id && (m.top < -0.5 || m.bottom < -0.5)) bad.push(`${key} ${i} ${JSON.stringify(m)}`); }
   }
   ok(!bad.length, 'a focus scrolled into a section keeps its whole ring at the top and the bottom', bad.slice(0, 3).join('; '));
   await c.close();
@@ -1120,7 +1121,7 @@ await p.evaluate(() => {
   host.innerHTML = '<p class="rk-actions"><button class="rk-btn" type="button" id="rg-a">one</button><button class="rk-btn" type="button" id="rg-b">two</button></p><p class="rk-actions"><button class="rk-btn" type="button" id="rg-c">three</button></p>';
   document.body.append(host); document.documentElement.style.setProperty('--rk-duration-press', '900ms');
 });
-await p.focus('#rg-a');
+await p.evaluate(() => document.getElementById('rg-a').focus({ focusVisible: true }));
 const ringNow = () => p.evaluate(() => { const r = document.querySelector('.rk-ring'), f = document.activeElement; return { ring: !!r, focus: f.id, own: getComputedStyle(f).outlineColor !== 'rgba(0, 0, 0, 0)', visible: f.matches(':focus-visible'), time: r ? r.getAnimations()[0].effect.getTiming().duration : 0 }; });
 await p.keyboard.press('Tab'); const inGroup = await ringNow();
 await p.keyboard.press('Tab'); const across = await ringNow();
@@ -1138,12 +1139,12 @@ ok(!across.ring && across.focus === 'rg-c' && across.own && !landed.ring && land
 await p.evaluate(() => {
   const box = document.createElement('div'); box.id = 'tg'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:200px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
   box.innerHTML = '<button class="rk-btn" type="button" id="tg-a">one</button><div style="height:600px"></div><button class="rk-btn" type="button" id="tg-b">two</button>';
-  document.body.append(box); window.tgSeen = [];
+  document.body.append(box); window.tgSeen = []; document.documentElement.style.setProperty('--rk-duration-short', '900ms');   /* slow, so a busy machine draws frames on the way */
   const look = () => { if (document.activeElement.id === 'tg-b') window.tgSeen.push(Math.round(box.scrollTop)); window.tgRaf = requestAnimationFrame(() => setTimeout(look)); }; look();   /* after each frame, so as painted */
   document.getElementById('tg-a').focus();
 });
-await p.keyboard.press('Tab'); await p.waitForTimeout(500);
-const glided = await p.evaluate(() => { cancelAnimationFrame(window.tgRaf); const box = document.getElementById('tg'), b = document.getElementById('tg-b').getBoundingClientRect(), r = box.getBoundingClientRect(); const out = { seen: window.tgSeen, end: box.scrollTop, inside: b.bottom <= r.bottom + 1 }; box.remove(); return out; });
+await p.keyboard.press('Tab'); await p.waitForTimeout(1300);
+const glided = await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); cancelAnimationFrame(window.tgRaf); const box = document.getElementById('tg'), b = document.getElementById('tg-b').getBoundingClientRect(), r = box.getBoundingClientRect(); const out = { seen: window.tgSeen, end: box.scrollTop, inside: b.bottom <= r.bottom + 1 }; box.remove(); return out; });
 ok(glided.inside && glided.end > 300 && glided.seen.filter((y) => y > 5 && y < glided.end - 5).length > 3 && glided.seen.every((y, i) => !i || y >= glided.seen[i - 1]), 'a control that Tab brings in from outside the view glides in', JSON.stringify(glided));
 // Scrolled fast, the gaps stretch, more towards the edges of the view, and the end gives; at rest nothing is left.
 const stretched = async (q) => {
@@ -1795,7 +1796,7 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   ok(lv1.focus === 't-m-home' && lv1.back && lv1.back[0] === 'network' && lv1.back[1] === 'back: network' && lv1.back[2] && !lv1.list && lv1.expanded === 'true', '→ opens the level in place, under a back row with its name', JSON.stringify(lv1));
   ok(Math.abs(lv1.w - lv0.w) < 1 && Math.abs(lv1.l - lv0.l) < 1 && Math.abs(lv1.t - lv0.t) < 1 && lv1.own === 0 && lv1.step === 'translateX(24px) 300' && !lv1.bar, 'the surface keeps its width and place; the level steps in sideways in it', JSON.stringify([lv0, lv1]));
   await p.keyboard.press('Escape'); await p.waitForTimeout(50);
-  const lv2 = await p.evaluate(() => ({ back: document.querySelector('#t-m-net').getAnimations().map((a) => a.effect.getKeyframes()[0].transform).join(), focus: document.activeElement.id, open: document.querySelector('#t-tray').matches(':popover-open'), level: document.querySelector('#t-lvl').hidden }));
+  const lv2 = await p.evaluate(() => ({ back: document.querySelector('#t-m-net').getAnimations().map((a) => a.effect.getKeyframes()[0].transform).filter(Boolean).join(), focus: document.activeElement.id, open: document.querySelector('#t-tray').matches(':popover-open'), level: document.querySelector('#t-lvl').hidden }));
   ok(lv2.focus === 't-m-net' && lv2.open && lv2.level && lv2.back === 'translateX(-24px)', 'Escape goes back one level, to the item that opened it, the list stepping back in', JSON.stringify(lv2));
   await p.keyboard.press('Enter'); await p.waitForTimeout(50); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(50);
   const lv3 = await p.evaluate(() => ({ chosen: window.tMenuChosen, open: document.querySelector('#t-tray').matches(':popover-open'), level: document.querySelector('#t-lvl').hidden, focus: document.activeElement.id }));
@@ -2307,7 +2308,7 @@ const btns = await p.evaluate(async () => {
 ok(btns.pendingKeeps, 'a running button keeps its colours (it is not disabled)', JSON.stringify(btns));
 ok(btns.danger, 'a destructive button: its word in ink behind the error square, no frame, not filled', JSON.stringify(btns));
 ok(btns.quiet, 'a quiet button keeps its look while it runs (no frame appears)', JSON.stringify(btns));
-// A running button's line comes after busy-delay and goes with the label, in the same step: no busy-min (#110).
+// A running button's line comes after busy-delay and starts to go with the label, no busy-min holding it: it fades out over duration-short.
 const lineGoes = await p.evaluate(async () => {
   const b = document.createElement('button'); b.className = 'rk-btn'; b.type = 'button'; b.textContent = 'save';
   document.querySelector('#forms').append(b);
@@ -2318,12 +2319,13 @@ const lineGoes = await p.evaluate(async () => {
   while (!line() && performance.now() - t0 < 5000) await new Promise((r) => requestAnimationFrame(r));
   const delay = Rekta.tokens.ms('--rk-duration-busy-delay'), shown = line() && document.timeline.currentTime - anim0 >= delay - 20, during = b.textContent;
   release(); await run;
-  const out = { early, shown, during, after: line(), label: b.textContent };
+  const out = { early, shown, during, going: b.getAnimations({ subtree: true }).filter((a) => a.animationName === 'rk-line-out').map((a) => a.effect.getTiming().duration).join(), label: b.textContent };
+  await new Promise((r) => setTimeout(r, 400)); out.after = line();
   b.remove();
   return out;
 });
 ok(!lineGoes.early && lineGoes.shown && lineGoes.during === 'save…', 'a running button: the line only after busy-delay', JSON.stringify(lineGoes));
-ok(!lineGoes.after && lineGoes.label === 'save', 'and it goes with the label, in the same step', JSON.stringify(lineGoes));
+ok(lineGoes.going === '250' && !lineGoes.after && lineGoes.label === 'save', 'and it starts to go with the label, fading out over 250ms', JSON.stringify(lineGoes));
 // Every input disabled with a reason (aria-disabled) looks disabled, as a natively disabled one does (#108).
 const dis = await p.evaluate(async () => {
   const rgb = (c) => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
