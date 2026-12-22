@@ -5,94 +5,206 @@ tokens, public hooks, `data-rk-*` attributes, events and the `rekta.js`
 API are the public surface. Before 1.0, a minor version may still break
 it; each entry says how.
 
-## Unreleased
+## 0.7.0 — 2026-12-22
 
 Rekta is first the design of a desktop shell and its apps; the web is a
-profile of it, for installable apps (PWAs). That changes no rule; the
-README, principles.md and platforms.md say so, and platforms.md gains a
-glossary. Every verb of motion has one curve, and its
-time follows the size of what moves; the dots' fade in is settled. Other programs' windows and the desktop gain the
-movements that had no meaning yet (a program starting, minimising,
-full screen, docking, the overview, unlocking, a screen changing,
-attention), all from existing tokens. The principles are new: seven of
-them, six promises that never give way, defaults a component may leave
-with a reason, and every rule with a reason of its own. Lines stand
-only where they structure data, the colour roles are 26, every corner
-but a tile's is square, and controls and rows share one height. Motion
-is ordered by twelve verbs, each with one meaning.
+profile of it, for installable apps. 0.7 settles what every surface of
+it shares. In short:
+
+- **Principles.** Seven principles, six promises that never give way,
+  and defaults a component may leave with a reason. Every rule says its
+  own reason, and "Own elements" says how a product builds what Rekta
+  does not have.
+- **What stands still.** Lines only between a table's rows and a menu's
+  groups, square corners but for tiles, three heights, a focus ring for
+  the keyboard, buttons that are their words. The typeface is Figtree,
+  in nine sizes and four weights; the neutrals are warm, 26 colour
+  roles in each theme.
+- **Motion.** Twelve verbs, each with one meaning and one curve, and
+  five times by the size of what moves. What arrives comes in waves,
+  what turns round goes back from where it stands.
+- **Sound.** When a surface sounds and when it is silent, as a recipe.
+- **More to choose.** Dusk as a third theme, a black ground, any
+  picture behind a workspace, see-through windows.
+- **New parts.** The large busy line, opener tiles, a program at work, a
+  block to copy, a picture in a row, a lasting state the person may
+  hide.
+
+rekta-core has the new type, colours, buttons and the rise of a place
+called up; it keeps its motions, the lines of its lists and some gaps
+for now (platforms.md lists them).
+
+### Coming from 0.6.0: what an app must change
+
+No class but `.rk-tag--soft` lost its effect, and no token is gone. An
+app that uses the classes and the tokens' names follows by itself, but it
+looks different and its sizes move: look at every screen once. Beyond
+that:
+
+- **Typeface:** load `figtree-*-wght.woff2` instead of the `barlow-*`
+  files. Set metrics by hand to ascent 0.95 and descent 0.25. Name
+  `"ss02"` in any `font-feature-settings` of your own. Check texts in
+  tight boxes.
+- **Type sizes:** read the new names (list below). Four old names draw
+  another size now: `xl`, `group`, `xxl` and `pivot-active`; inactive
+  titles changed too. `--rk-pivot-scale` is a token, no longer a hook the
+  script writes.
+- **Colours:** replace copied values of the neutrals. Measure your own
+  accent again with `--check-product`: the focus ring takes it now.
+  Checked controls no longer take the accent, they stand in ink. Drop
+  `.rk-tag--soft`, and `--_rk-soft` if you read it.
+- **Corners:** `radius.s`, `m` and `l` are 0; only a tile is eased.
+- **Lines:** remove lines of your own between the rows of a list and
+  between sections. Use a table where columns are compared.
+- **Heights and space:** measure again what depends on a row's or a
+  section's height. A row of a list is 1px lower, a row to choose from is
+  at least `control-height`, a section keeps `space-xl` above and below
+  and `space-l` under its title.
+- **Buttons:** do not count on a frame. A destructive button is wider by
+  its square, and under a finger every button is at least 44px high. A
+  key's name has no frame either.
+- **Focus ring:** hide a ring you draw yourself under
+  `:root[data-rk-pointer]`.
+- **Radios:** replace the radio drawn by `.rk-switch` by segments or a
+  select. **Beads:** replace `rk-dots--beads` by `.rk-busy-large`.
+- **A single toggle button above a panel's tiles** becomes a row with a
+  switch, `.rk-toggle--row`.
+- **Motion:** replace copied durations, curves and the factors 0.6, 0.7
+  and 0.8 by the table in motion.md. A place marked `data-rk-called`
+  rises instead of turning in. `start()` now also turns on the ring's
+  travel, hides the ring after a press, and stretches gaps while someone
+  scrolls fast (`elastic()`).
+- **Panorama and pivot:** give every facet a heading of its own, as the
+  strip shows only while a section reaches out of the window. A section
+  that overflows grows by its scrollbar's gutter.
+- **Side panel:** its sliders, toggle buttons and tiles stand as one block
+  at its foot.
+- **App bar with a clock in the middle:** the clock is centred together
+  with the running things, not alone. A page that measured the clock's
+  place reads the unit's.
+- **Reading `rekta.tokens.json` yourself:** expect the new groups
+  `window`, `sound` and `fixed`, `units.frequency`, the dusk and black
+  themes, and `deprecated` with colours and densities in it.
+- **A native implementation of your own:** multiply an active title by
+  `typography.scale.pivot` for an inactive one; fade the dots in on
+  `dots-ease-arrive`.
+- **rekta-core:** relink, the soname is `librekta.so.0.7`. Content in an
+  `rk_scroll` is narrower by 10px while it overflows.
+
+### Deprecated since 0.7.0, removed with 0.8.0
+
+These still work in 0.7. `rekta.tokens.json` lists the tokens under
+`deprecated` with what to read instead.
+
+- **Type sizes:** `xxs` → `meta`, `xs` → `small`, `s` → `body`, `m` →
+  `sub`, `l`, `xl` and `group` → `lead`, `xxl` and `pivot-active` →
+  `title`, `nav-active` → `nav`; `pivot-inactive` and `nav-inactive` →
+  `title` and `nav` times `typography.scale.pivot`.
+- **Weight:** `bold` → `semibold`.
+- **Colours:** `surface-2` → `surface`; `status.<name>.soft` → no fill, a
+  status is its square and word. In rekta-core `RK_ROLE_SURFACE_2` and
+  `RK_ROLE_*_SOFT`.
+- **Radii:** `radius.s`, `m` and `l` → 0, or `radius.tile` for a tile.
+- **Height:** `density.*.row-height` → `control-height`.
+- **Durations:** `motion.duration.float` → `short`, `pivot-glide` →
+  `moderate`, `pivot-size` → `short`.
+- **The beads:** `rk-dots--beads`, `motion.duration.beads` and
+  `motion.beads.*` → `.rk-busy-large`.
+- **The radio drawn by `.rk-switch`** → `.rk-segments` or a select.
+- **The measures of both** in `fixed`: `bead`, `beads-rest-step`,
+  `beads-rest-start`, `radio-dot` and `radio-dot-edge`.
+
+`motion.transform.turnstile-angle` is deprecated since 0.6.0 and still
+there: read `turnstile-out-angle` and `turnstile-in-angle`.
 
 ### Changed (may need a change in an app)
 
-- **What stands still: no line between the rows of a list, the ring for the
-  keyboard, three heights, one state as a row** (layout.md, accessibility.md,
-  forms.md, states.md, collections.md, live.md, rekta.css, rekta.js).
-  - **Lines.** This takes back one part of "Lines only where they structure
-    data" below: the rows of a list (`.rk-rows`, `.rk-virtual`) lose their
-    hairlines, whatever they hold. A table and a menu's groups keep theirs.
-    The rows keep their space above and below, so each is 1px lower than
-    before. An app that uses the classes follows by itself. One that drew
-    its own line between rows removes it, one that measured a row's height
-    measures again, and one that needs columns compared uses a table.
+- **What stands still: lines only where they structure data, the ring for
+  the keyboard, three heights, one state as a row** (layout.md,
+  accessibility.md, forms.md, states.md, collections.md, live.md,
+  rekta.css, rekta.js).
+  - **Lines** stand only where they structure data: between a table's rows
+    and under its head, and between a menu's groups (`.rk-menu-sep`), five
+    declarations instead of 23. The rows of a list (`.rk-rows`,
+    `.rk-virtual`) have none, whatever they hold; they keep their space
+    above and below, so each is 1px lower than before. Space and type part
+    the rest: stacked sections stand `space-xl` apart (`.rk-sec + .rk-sec`
+    loses its top padding instead), and the error summary, a statement, an
+    empty region, a menu level's and a panel level's back row, the title
+    bar, the app bar, a sheet's bottom edge, a side panel's leading edge,
+    the palette's field, the compact sticky strip under a place and the
+    neutral banner lose theirs. A split's divider draws nothing at rest,
+    like a table column's: it shows while hovered, focused or dragged.
+    Where glass is the ground (more contrast, less transparency, the black
+    ground) the app bar keeps a hairline on its edge toward the page.
   - **The focus ring** goes with the next press of a pointer or a finger,
     also on the control that wears it, and comes with the next key that
     moves the focus. Browsers did most of this, not all: a control pressed
     again, a clicked select and, in WebKit, the first control of a sheet a
-    click had opened kept a ring. `ringTravels()` (on with `start()`) writes
-    `data-rk-pointer` on the root after a press, and the stylesheet hides
-    every ring under it but a text field's. In a combobox and the
+    click had opened kept a ring. `ringTravels()` (on with `start()`)
+    writes `data-rk-pointer` on the root after a press, and the stylesheet
+    hides every ring under it but a text field's. In a combobox and the
     palette the active entry is tinted; there and in a long list it wears
     the ring only once a key led there; under more contrast and forced
-    colours always. An app that draws a ring of its own elsewhere than on
-    the focused element hides it under `:root[data-rk-pointer]`.
+    colours always. The palette's field shows it inside its edge while no
+    option is active. An app that draws a ring of its own elsewhere than
+    on the focused element hides it under `:root[data-rk-pointer]`.
   - **Three heights** (forms.md "Three heights"): what is pressed is a row
     (`control-height`), 48px in the app bar, or a tile. An entry of a
-    selectable `.rk-rows` is now at least `control-height` high; a one-line
-    entry was 38px under the comfortable density.
+    selectable `.rk-rows` is now at least `control-height` high; a
+    one-line entry was 38px under the comfortable density.
+    `density.*.row-height`, always the same value, is a deprecated alias
+    of `control-height`.
   - **One state above a panel's tiles** is a row with a switch, new as
     `.rk-toggle--row`: the name leads, the switch ends the row, a press
     anywhere on it switches. Toggle buttons stay for two to four states
     side by side; a panel with a single one changes it to the row.
   rekta-core still draws the lines and has no such row (platforms.md).
-
 - **One curve per verb, five times by size, and a side panel's and a
   strip's layout** (motion.md, accessibility.md, forms.md, states.md,
   navigation.md, layout.md, shell.md, behaviour.md, tokens, rekta.css,
   rekta.js). An app that only uses the tokens' names and the classes
-  follows by itself; one that copied a duration, a factor or a curve
-  reads the table in motion.md.
+  follows by itself; one that copied a duration, a factor or a curve reads
+  the table in motion.md. Every motion is a case of one of twelve verbs,
+  each with one meaning (press, arrive and leave, step sideways, turn,
+  step back, glide, from the edge, float, news, draw, wait, state); a new
+  motion finds its verb first, and layers that scroll at different speeds
+  (a parallax) are no case of any. Each verb has an anchor in motion.md
+  (`#press`, `#turn` …).
   - **Times.** `motion.duration.quick` (150ms) is new: leaving in place.
     The factors 0.6, 0.7 and 0.8 of arriving and leaving are gone.
     `motion.duration.float`, `pivot-glide` and `pivot-size` left the
-    scale and stay for this release, deprecated, with the values they
-    had: read `short`, `moderate` and `short` instead.
-  - **Arriving** is on `ease-landing`: small 250ms, a part 400ms, something
-    whole (a tile, a window, a side panel) 600ms. **Leaving** is on
-    `ease-out`: 150ms in place, a side panel 250ms. A toast and a banner
-    leave instead of running their arrival backwards.
+    scale; they are deprecated and keep the values they had: read `short`,
+    `moderate` and `short` instead.
+  - **Arriving** is on `ease-landing`: small 250ms, a part 400ms,
+    something whole (a tile, a window, a side panel) 600ms. **Leaving** is
+    on `ease-out`: 150ms in place, a side panel 250ms. A toast and a
+    banner leave instead of running their arrival backwards.
   - **Press:** buttons, words in the app bar, menu items and entries of a
-    floating list sink to 99% in
-    100ms and come back in 250ms; toggle buttons no longer sink. Every tint
-    fades, a tile's and a menu item's too.
+    floating list sink to 99% in 100ms and come back in 250ms; toggle
+    buttons no longer sink. Every tint fades, a tile's and a menu item's
+    too.
   - **Floating surfaces** open from the edge at their control
-    (`motion.transform.float-reveal`) instead of shifting by 4px; the
-    fixed measure `float-shift` stays for tooltips and refusals.
+    (`motion.transform.float-reveal`) instead of shifting by 4px; tooltips
+    and refusals still shift.
   - **Turning round:** a surface closed on its way in goes back from where
     it stands in the share of the time left, 100ms at least; `showModal()`
-    calls a leaving sheet back. **A finger**
-    that throws a surface (`motion.transform.flick-speed`, 0.5px/ms)
-    decides by its direction before half the way too; under reduced
-    motion the surface still follows the finger.
+    calls a leaving sheet back. **A finger** that throws a surface
+    (`motion.transform.flick-speed`, 0.5px/ms) decides by its direction
+    before half the way too; under reduced motion the surface still
+    follows the finger.
   - **Waves:** the parts of a surface come in at most four waves, 75ms
     apart, everywhere; a place called up no longer halves the beat, and a
     side panel's parts rise like its own.
-  - **Refusal:** the refused field waves once, 16px aside and back, and its
-    sentence arrives from above; `form()` does both.
+  - **Refusal:** the refused field waves once, 16px aside and back, and
+    its sentence arrives from above; `form()` does both.
   - **Scrolling** (`motion.scroll.*`): gaps stretch by up to 10px while
-    someone scrolls fast, the end gives by up to 16px. `start()` turns it
-    on (`elastic()`).
-  - **Focus:** the ring travels to the next control of a group in 100ms and
-    jumps between groups (`ringTravels()`, turned on by `start()`).
-    A control that Tab brings in from outside the view glides in.
+    someone scrolls fast, the end gives by up to 16px; the end of a scroll
+    no longer belongs to the platform. `start()` turns it on
+    (`elastic()`).
+  - **Focus:** the ring travels to the next control of a group in 100ms
+    and jumps between groups (`ringTravels()`, turned on by `start()`). A
+    control that Tab brings in from outside the view glides in.
   - **Digits** of a clock or a countdown roll, only those that changed
     (`roll()`). **The busy line** fades in and out, and a question that
     takes a form's place steps in sideways, as a menu's second level does,
@@ -102,410 +214,126 @@ is ordered by twelve verbs, each with one meaning.
     of its own. **A side panel's** sliders, toggle buttons and tiles are
     one block at its foot, under the free room.
   rekta-core keeps its motions for now (platforms.md).
-
-- **On or off, one of many and waiting name one form per need**
-  (forms.md "On or off: three controls" and "One of many: three controls",
-  data.md "Progress", rekta.css, tokens): on or off is a toggle switch
-  (acts at once), a checkbox (waits for "save") or a toggle button (a
-  frequent state in a compact row); the checkmark of a chosen row is the
-  state of that row, no fourth control. One of many is segments (two to
-  five short options), a select (a list you know, more than five options
-  or long labels) or a combobox (a long list or one to search). Waiting
-  is the busy line (in place, or along a region's edge), the dots (a short
-  wait that blocks the screen) and the large busy line (a long wait that
-  holds the whole screen). The pulse is no wait: it says "live". What
-  fell stays for this release, deprecated (the next release removes it):
+- **On or off, one of many and waiting name one form per need** (forms.md
+  "On or off: three controls" and "One of many: three controls", data.md
+  "Progress", rekta.css, tokens): on or off is a toggle switch (acts at
+  once), a checkbox (waits for "save") or a toggle button (a frequent
+  state in a compact row); the checkmark of a chosen row is the state of
+  that row, no fourth control. One of many is segments (two to five short
+  options), a select (a list you know, more than five options or long
+  labels) or a combobox (a long list or one to search). Waiting is the
+  busy line (in place, or along a region's edge), the dots (a short wait
+  that blocks the screen) and the large busy line (a long wait that holds
+  the whole screen). The pulse is no wait: it says "live". What fell is
+  deprecated:
   - **The beads** (`rk-dots--beads`, `motion.duration.beads`,
-    `motion.beads.track`, `spacing` and `fade`, the fixed measures `bead`,
-    `beads-rest-step` and `beads-rest-start`): use the large busy line
-    (below). The tokens carry `$deprecated` and are listed under
-    `deprecated` in `rekta.tokens.json`; the stylesheet's rules for them sit
-    in one block, the only place `--check` lets a rule read them.
+    `motion.beads.*`): use the large busy line (below). The tokens carry
+    `$deprecated` and are listed under `deprecated` in
+    `rekta.tokens.json`; the stylesheet's rules for them sit in one block,
+    the only place `--check` lets a rule read them.
   - **The radio drawn by `.rk-switch`** (`<label class="rk-switch"><input
-    type="radio">`, the ring with its dot, fixed measures `radio-dot` and
-    `radio-dot-edge`): use segments, `<div class="rk-segments"
-    role="radiogroup" aria-label="…"><label><input type="radio" name="…"
-    value="…">word</label>…</div>`, or a select for more than five options.
-    `.rk-switch` stays the checkbox's label. `.rk-choices` stays the
-    group of checkboxes.
+    type="radio">`, the ring with its dot): use segments, `<div
+    class="rk-segments" role="radiogroup" aria-label="…"><label><input
+    type="radio" name="…" value="…">word</label>…</div>`, or a select for
+    more than five options. `.rk-switch` stays the checkbox's label.
+    `.rk-choices` stays the group of checkboxes.
   `node scripts/build.mjs --check` reports Rekta's own script and showcase
   when they use either (`deprecatedUses`), the way it reports a deprecated
-  token that Rekta reads; a product may keep both for this release.
-  rekta-core has no beads and no radios and changes nothing.
-
-- **Opener tiles: one height per grid, and one height for all levels**
-  (states.md, motion.md, behaviour.md, rekta.css, rekta.js): a tile is one
-  unit high or lower, down to what it shows (padding, icon, name and state
-  word, 107px at the default sizes), with one height for the whole grid;
-  the new public hook `--rk-opener-h` sets the rows (unset: one tile unit
-  as before, `0`: what the tiles show). A level no longer covers the whole
-  panel below its head: all the panel's levels share one height, the
-  tallest level's content (at most the room that shows), its top edge starts at its
-  tile's and moves up only as far as it needs to end at the panel's foot;
-  a longer level scrolls inside itself, not with the panel. What it does
-  not cover stays visible and out of reach, and a press there shrinks it
-  back; the second press of a double click on the tile acts on nothing in
-  the level. The motion is the same ("Growing into a level"), only its
-  target box differs. `.rk-levels` places a level instead of filling the
-  room, and `inPlace()` measures the panel's tile levels and sets the
-  shared height and top edge on the level that opens (`--_rk-level-h`,
-  `--_rk-level-top`), so an app that styles `.rk-levels > *` itself checks
-  it. rekta-core has no opener tiles or levels and changes nothing.
-- **Running things and the centred control are one unit in the middle of the
-  bar** (navigation.md "Running things in the bar" and "The middle of the
-  bar", behaviour.md `appbar()`, `rekta.css`, `rekta.js`): in a bar with a
-  control in the middle (a clock), the running things stand against its
-  leading edge and the group and the clock together are centred, not the
-  clock alone. The first running thing moves the clock half the group's
-  width (and its gap) towards the trailing side, the last one leaving moves
-  it back, mirrored in a right-to-left bar. Every change of the group's
-  width glides with the motion of a re-flow (`motion.duration.moderate` ·
-  `motion.easing.base`, a Web Animation on `translate` with the id
-  `rk-unit`), at once under reduced motion, and never from where the clock
-  was going: a change while a glide runs starts where the clock is seen. The
-  glide is the bar's own when it notices a change; inside `reflow()`
-  `layout()` adds none, as before. A change the bar sees only through its
-  observers glides from the frame that shows it; new running things are
-  inserted inside `reflow()` with a `layout()` call and shown once it has
-  ended, as the showcase does. The state
-  words keep the bar's leading edge and the middle line stands between them
-  and the unit; neither goes into "more" (the middle line is cut before the
-  unit and goes once something has given way). The running things give way
-  before the leading side's commands, and when the unit leaves the trailing
-  side less room than "more"; each side has half the bar less half the
-  unit. A clock marked `data-rk-give="aside"` moves the unit. Before, only a bar marked `data-rk-runs="recent"` grouped the
-  running things against the clock (the group is now the form of every bar
-  with a centred control; the attribute still says the page shows at most
-  three), and the clock alone stood in the middle. Tab and reading order
-  are the markup's, as before. A page that measured the clock's place
-  against the bar's centre reads the unit's now. rekta-core has no app bar
-  yet, so it has no such unit.
-- **Figtree is the typeface** (typography.md, platforms.md, rekta.fonts.css,
-  NOTICE, rekta-core): Rekta is drawn in Figtree (SIL OFL 1.1; was Barlow), a
-  friendlier face. `font-family.sans` is "Figtree", Arial,
-  sans-serif (no Arial Narrow); `typography.metrics` follow the face's
-  hhea values, ascent 0.95 em (was 1) and descent 0.25 em (was 0.2). The
-  site ships Figtree as two variable files (latin, latin-ext; weights 300
-  to 700) with `unicode-range`, so `rekta.fonts.css` has two rules instead
-  of five, and `dist/fonts/` holds `figtree-*-wght.woff2` instead of the
-  `barlow-*` files; rekta-core embeds static instances of the four weights.
-  A product that loads the old file names or sets the metrics by hand must
-  follow; the type scale is unchanged, the text budgets are measured again.
-  The font's `ss02` set is on everywhere (typography.md): the I has serifs, the
-  l a tail and the zero a slash, for readability; `rekta.css` sets it on `.rk`
-  and rekta-core's instances carry it. A stylesheet that writes its own
-  `font-feature-settings` must name `"ss02"` again.
-- **One size for the checkmark** (collections.md, rekta.css): a selection's
-  checkmark (check column, selectable list, virtual list) is 10 px long
-  like a combobox option's, was 11 px. The fixed measure `tick-width`
-  is one entry, `option-tick-width` is gone.
-- **Buttons are their words** (forms.md, navigation.md,
-  accessibility.md, rekta.css): a control is known by its word, the hand
+  token that Rekta reads; a product may keep both until 0.8.0. rekta-core
+  has no beads and no radios and changes nothing.
+- **Buttons are their words** (forms.md, navigation.md, accessibility.md,
+  rekta.css, rekta-core): a control is known by its word, the hand
   pointer, the hover tint over its whole target and a sink to
   `row-press-scale` when pressed, no longer by a frame. `.rk-btn` and
-  `.rk-btn--quiet` draw no frame (it stays, transparent, so nothing
-  moves when it comes back). The primary button is the one filled
-  block. A destructive button (`data-status="error"`) is its word in
-  `text-primary` behind the error square, a tag's 8px square, instead of
-  frame and words in `status-error-full`; disabled, the square turns
-  grey with the word. Under more contrast every button without a fill
-  gets its 2px frame back in its word's colour; under forced colours
-  every button is framed in the system's colours (`GrayText` when
-  disabled) and the square takes `CanvasText`. Under a coarse pointer every button is
-  at least `touch-target` (44px) high, whatever the density, as the icon
-  button already was. A key's name (`.rk-key`) is written in `meta`
-  semibold `text-contrast-high`, with no frame and no padding; the fixed
-  measure `key-padding` leaves, and with it rekta-core's
-  `RK_FIX_KEY_PADDING`. `build.mjs --check` no longer holds
-  `status-error-full` to 4.5:1 as a destructive button's words: it is a
-  mark now, held to 3:1 like every status mark. The smoke test measures
-  every kind and state of a button in light and dark, under more
-  contrast and under forced colours, the hover tint and the sink, the
-  focus ring at 3:1 on every ground a button stands on, and 44px under a
-  coarse pointer. Fields, switches and segments keep their frames for
-  now.
-- **rekta-core's buttons are their words too** (widgets.c, menu.c,
-  window.c): `RK_BUTTON_DEFAULT` and `RK_BUTTON_QUIET` draw no frame,
+  `.rk-btn--quiet` draw no frame (it stays, transparent, so nothing moves
+  when it comes back). The primary button is the one filled block. A
+  destructive button (`data-status="error"`) is its word in `text-primary`
+  behind the error square, a tag's 8px square, instead of frame and words
+  in `status-error-full`; disabled, the square turns grey with the word.
+  Under more contrast every button without a fill gets its 2px frame back
+  in its word's colour; under forced colours every button is framed in the
+  system's colours (`GrayText` when disabled) and the square takes
+  `CanvasText`. Under a coarse pointer every button is at least
+  `touch-target` (44px) high, whatever the density, as the icon button
+  already was. A key's name (`.rk-key`) is written in `meta` semibold
+  `text-contrast-high`, with no frame and no padding. Fields, switches and
+  segments keep their frames for now. rekta-core's buttons do the same:
+  `RK_BUTTON_DEFAULT` and `RK_BUTTON_QUIET` draw no frame,
   `RK_BUTTON_DESTRUCTIVE` is its word in `RK_ROLE_TEXT` behind the error
-  square (`RK_FIX_TAG_SQUARE`) instead of frame and words in
-  `RK_ROLE_ERROR_FULL`, and `RK_BUTTON_PRIMARY` stays its fill. Under
-  `rk_app_set_contrast(true)` a button without a fill draws its 2px
-  frame in its word's colour. A pressed button sinks to
-  `row-press-scale` without a tilt, as on the web; bar buttons and a
-  toast's action do not. A menu item's key is semibold, as `.rk-key`.
-  A destructive button is wider by its square and gap. The reference
-  gallery holds the web's and core's buttons alike again, now with a
-  primary and a destructive specimen beside the plain one; six reference
-  images changed.
-
-- **Lines only where they structure data** (layout.md, rekta.css): a
-  hairline parts a table's rows and head and a menu's groups
-  (`.rk-menu-sep`), five declarations instead of 23 (a list's rows: "What
-  stands still" above). Space and type part the rest: stacked
-  sections now stand `space-xl` apart with no line (`.rk-sec + .rk-sec`
-  loses its top padding instead), and the error summary, a statement,
-  an empty region, a menu level's and a panel level's back row, the
-  title bar, the app bar, a sheet's bottom edge, a side panel's leading
-  edge, the palette's field, the compact sticky strip under a place and
-  the neutral banner lose theirs, and a split's divider draws nothing
-  at rest, like a table column's (it shows while hovered, focused or
-  dragged). Where glass is the ground (more contrast, less transparency,
-  the black ground) the app bar keeps a hairline on its edge toward the
-  page; on glass it has none. The palette's field shows the focus ring inside its edge
-  while no option is active; an active option holds the ring alone.
-- **Colour roles:** 26 instead of 31 in each theme. `surface-2`, which
-  nothing drew, and the four `status.<name>.soft` tints leave; they stay
-  for this release as deprecated aliases, `surface-2` of `surface` and
-  each soft tint of `bg`. A status in running text is its square and
-  word like every tag: `.rk-tag--soft` no longer draws a tint or a
-  padding (the class does nothing now; drop it), and `[data-status]` no
-  longer sets `--_rk-soft`. rekta-core keeps its `RK_ROLE_SURFACE_2` and
-  `RK_ROLE_*_SOFT` for this release, with the aliases' values.
-- **One radius:** `radius.tile` (2px) for tiles; every control,
-  floating surface, toast, tip and sheet is square. `radius.s`, `m` and
-  `l` (4, 8 and 12px) are deprecated tokens of 0 for this release, so
-  anything that reads one, rekta-core included, draws square corners
-  now.
-- **One height for controls and rows:** `density.*.row-height` was
-  always `control-height`'s value; it is a deprecated alias of it for
-  this release. Read `control-height` (44px comfortable, 32px compact).
-- **`build.mjs --check`** holds them: the 26 roles in light and dark and
-  no other in any of the nine colour sets, a role that left an alias of
-  a role of its own theme and set nowhere else; one live radius
-  (`tile`, 0 to 2px) and the ones that left at 0; a density of
-  `control-height` and `control-padding` with `row-height` its alias;
-  every read of `text-contrast-low` in `rekta.css`, in any property,
-  one of the five lines above (every one of them still there), the app
-  bar's edge under those three states only, or a read
-  that draws no edge (a track, a meter, a scrollbar, a chart's grid, a
-  row picture's frame);
-  every `border-radius` and its longhands 0, `radius.tile` or a round
-  mark's 50%. `deprecatedTokens` (and `deprecated` in
-  `rekta.tokens.json`) now lists colours and densities too, so nothing
-  of Rekta's own reads `--rk-surface-2`, a soft tint, `--rk-radius-s`
-  or `--rk-row-height`. The smoke test measures the showcase light,
-  dark, black and under more contrast, on a desktop and a phone.
-
-- **Type scale** (typography.md, tokens, rekta.css, rekta.js): nine
-  sizes instead of fourteen, each far enough from the next to read as a
-  level: `meta` 12, `small` 13, `body` 15, `sub` 18, `lead` 22–28,
-  `title` 30–48, `nav` 40–72, `hero` 60–96 and `display` 80–144. The
-  sizes that left stay for this release as deprecated aliases, so
-  nothing that reads one breaks at once: `xxs` → `meta`, `xs` →
-  `small`, `s` → `body`, `m` → `sub`, `l`, `xl` and `group` →
-  `lead`, `xxl` and `pivot-active` → `title`, `nav-active` → `nav`.
-  Read the new name; the old ones go with the next release.
-  `rekta.tokens.json` lists each under `deprecated` with what to read
-  instead. Behind four of the aliases the value changes:
+  square, `RK_BUTTON_PRIMARY` stays its fill, and
+  `rk_app_set_contrast(true)` brings the 2px frame back. A pressed button
+  sinks to `row-press-scale` without a tilt; bar buttons and a toast's
+  action do not. A menu item's key is semibold.
+- **Figtree is the typeface** (typography.md, platforms.md,
+  rekta.fonts.css, NOTICE, rekta-core): Rekta is drawn in Figtree (SIL OFL
+  1.1; was Barlow), a friendlier face. `font-family.sans` is "Figtree",
+  Arial, sans-serif (no Arial Narrow); `typography.metrics` follow the
+  face's hhea values, ascent 0.95 em (was 1) and descent 0.25 em (was
+  0.2). The site ships Figtree as two variable files (latin, latin-ext;
+  weights 300 to 700) with `unicode-range`, so `rekta.fonts.css` has two
+  rules instead of five, and `dist/fonts/` holds `figtree-*-wght.woff2`
+  instead of the `barlow-*` files; rekta-core embeds static instances of
+  the four weights. A product that loads the old file names or sets the
+  metrics by hand must follow; the text budgets are measured again. The
+  font's `ss02` set is on everywhere (typography.md): the I has serifs,
+  the l a tail and the zero a slash, for readability; `rekta.css` sets it
+  on `.rk` and rekta-core's instances carry it. A stylesheet that writes
+  its own `font-feature-settings` must name `"ss02"` again.
+- **Type scale** (typography.md, tokens, rekta.css, rekta.js): nine sizes
+  instead of fourteen, each far enough from the next to read as a level:
+  `meta` 12, `small` 13, `body` 15, `sub` 18, `lead` 22–28, `title` 30–48,
+  `nav` 40–72, `hero` 60–96 and `display` 80–144. The sizes that left are
+  deprecated aliases: `xxs` → `meta`, `xs` → `small`, `s` → `body`, `m` →
+  `sub`, `l`, `xl` and `group` → `lead`, `xxl` and `pivot-active` →
+  `title`, `nav-active` → `nav`. Behind four of the aliases the value
+  changes:
   - `xl`: 26–34 → 22–28 (it is `lead` now).
   - `group` (`.rk-group`): 22–30 → 22–28.
   - `xxl` (a stat number, `.rk-stat`): 30–44 → 30–48.
   - `pivot-active` (a pivot's active facet title): 28–42 → 30–48.
-- **Inactive titles** are no sizes of their own: an inactive title of a
-  pivot or a place strip is its active size times the new token
-  `typography.scale.pivot` (0.6, `--rk-pivot-scale`). So they change
-  too: an inactive facet title 20–26 → 18–28.8, an inactive place title
-  22–32 → 24–43.2. `pivot-inactive` and `nav-inactive` stay for this
-  release as deprecated tokens with those values. `--rk-pivot-scale`
-  was a hook that `pivot()` wrote from the measured ratio of two sizes;
-  it is a token now, `rekta.js` no longer writes it, and it has left
-  `rekta.hooks.json`. A native implementation multiplies instead of
-  reading a second size.
-- **Weights:** four instead of five: light 300, regular 400, medium 500,
-  semibold 600. `typography.weight.bold` (700), which no rule of
-  Rekta's asked for, is a deprecated alias of `semibold` for this
-  release: text that read it is drawn at 600. `<b>` and `<strong>`
-  inside `.rk`, which kept the browser's 700, are semibold too.
-- **`build.mjs --check`** holds the scale: exactly these sizes and
-  weights, a deprecated one the alias of exactly the one that took its
-  place (the list above), `hero` twice `title` and `display` twice
-  `nav`, an inactive size its active size times the scale, nothing
-  under 12px, every `font-size` and the pivot's active size in
-  `rekta.css` a size token, every `font-weight` a weight token, the
-  `font` shorthand only `inherit`, and no deprecated token read by
-  Rekta's own stylesheet, script, showcase or its generator. The smoke
-  test holds every text of the showcase at 12px or more and at one of
-  the four weights, and an inactive pivot title at the active size
-  times the scale.
-
-### Changed
-
-- **A place called up rises instead of turning in, its title first**
-  (motion.md "Place called up", behaviour.md, rekta.css, rekta.js,
-  tokens): a place that is called up and left many times an hour (a
-  start surface, `data-rk-called`) was turned in like any place. It was
-  called, not travelled to, so its parts now rise as tiles build in:
-  `arrive-distance` on `ease-landing` over `duration-long`, in reading
-  order `duration-greet` apart, four steps at most, all at the place's
-  half pace (the distance stays). The place's title (its `.rk-title`, or the
-  strip that is its title) goes ahead alone; the other parts begin when it
-  is `turn-overlap` (75%) through. A carried title still flies, and the
-  rest rises from the middle of its travel. Leaving is unchanged, the turn
-  out of a place change at half the pace, and so is the way back (a back
-  turn) and a change between two places called up (a turn). `turn.enter()`
-  takes `rise` (default: forward into a place called up); `places()` and a
-  pivot that picks the place pass it. A place that rose is
-  `data-rk-arriving="turned"`: its tiles do not build in again. Reduced
-  motion: at once. No new token; the descriptions of `arrive-distance`,
-  `greet` and `turn-overlap` name the new use. rekta-core follows (next
-  entry).
-
-- **rekta-core: a place called up rises** (controller.c,
-  `rk_controller_set_called`, platforms.md): going forward into a place
-  marked as called, from one that is not, no longer turns it in. Its parts
-  rise as the web's do (motion.md "Place called up"): `arrive-distance`
-  on `ease-landing` over `duration-long` × 0.5, in reading order
-  `duration-greet` × 0.5 apart, four steps at most, fading in over
-  `duration-short` × 0.5. The first title (else the first pivot's strip)
-  goes ahead alone; the others begin when it is `turn-overlap` (75%)
-  through, plus a step. A carried title still flies and the rest rises
-  from the middle of its travel. Places and a pivot that picks the place
-  both do it; the way back into it and a change between two places called
-  up still turn, leaving stays the turn out at half the pace. Reduced
-  motion: at once. The tests read the plan and the frames; one new
-  reference image shows the wave. rekta-core has no right-to-left layout,
-  so the reading order runs from the left. platforms.md
-  no longer lists the rise among what rekta-core does not draw yet.
-
-- **A section of `panorama()` grows by its scrollbar's gutter**
-  (layout.md, behaviour.md, rekta.css, rekta.js): a panorama section that
-  overflows used to get narrower by the thin scrollbar's gutter, so an
-  `auto-fill` tile grid could lose a column and every tile move. It now
-  grows by the gutter while it overflows (`panorama()` measures it and
-  writes the private `--_rk-sec-gutter`), so its content keeps its width
-  and its columns; only the sections after it move on, by the gutter, and
-  the panorama's end spacer allows for it. With an overlay scrollbar
-  there is no gutter and nothing grows. The smoke test checks the column
-  count, the content's width, the section's width, its neighbour's move
-  and that text crossing the overflow edge settles.
-- **A facet shown side by side grows by its scrollbar's gutter too**
-  (layout.md, behaviour.md, rekta.css, rekta.js): the facets `pivot()`
-  shows wide are sections in tile units, and one that overflowed still
-  lost a tile column to its scrollbar's gutter. It now grows by the gutter
-  while it overflows, with the same measurement as a section of
-  `panorama()` (unrounded, one observer per facet, no gutter for an
-  overlay bar), so its content and columns keep their width. The smoke
-  test checks classic and overlay bars, both directions of writing, page
-  zoom 0.75 to 1.5 and a re-fit of the row.
-- **The checkmark is no longer drawn in** (motion.md, rekta.css): a
-  selected item's checkmark fades in with its fill over `duration-short`
-  on `ease-base`, as a state change, instead of drawing in from its
-  short stroke after the press. It said nothing the fill did not.
-- **rekta-core's frames follow the display** (core.md): while something
-  moves, frames come at the rate of the display that shows the window,
-  60, 120, 144 or 240 a second, no longer at a guessed 60 under X11,
-  the primary monitor's rate under Windows or the rate of the key
-  window's screen under macOS. The
-  rate is asked again as each motion starts, so a window moved to
-  another display moves at that display's rate. X11 reads it from
-  RandR, loaded at run time; Wayland from the outputs that show the
-  window. Windows puts up only the parts of a frame that changed, as
-  X11 and Wayland do. macOS reports a zoomed window as maximized.
-  `rk_stats` gains `hz`, the rate the frames follow.
-
-- **Principles** (principles.md, README, platforms.md): seven
-  principles, each with its reason and the page that applies it: one
-  language for every surface; decide what matters; content over chrome;
-  type creates the structure; words, shapes and motion are the controls;
-  every motion means one thing; and places, panorama, pivot and tiles,
-  the core. Six promises no component leaves: contrast, status means
-  status, keyboard, reduced motion, the focus ring, the 44px target.
-  Everything else is a default, which a component may leave with a
-  reason. A glossary says what their words mean (what matters, chrome,
-  box, hairline, shape, motion verb, pull-in, continuity, promise,
-  default); platforms.md's glossary points to it. The README lists the
-  principles with links. The pages that still draw boxes (fields,
-  toggles, segments) and the type scale follow in later changes.
-- **Own reasons** (docs, README, showcase, rekta.css, rekta.js, tokens,
-  rekta-core): every rule that was explained by another design system
-  says its own reason now (an item is chosen by a press on itself, the
-  row being the control; a content fill lets the eye find a program
-  before it reads the name; …). Where Rekta's ideas and some token
-  values come from is credited once, in the README ("Origin") and in
-  NOTICE. The showcase's "roots" section is headed "Type is the
-  structure." and links there, and its principles section lists the
-  seven and the promises. `build.mjs --check` fails when a file other
-  than README.md, NOTICE, the changelog and the build script names
-  another design system, also where a name of two words runs over a
-  line break. For that it reads the files git tracks or would add, so
-  `--check` needs git and a git checkout now; the plain build still runs
-  from a source archive. It also fails when a link to a heading in
-  README.md or docs/ does not resolve.
-
-- **Other programs' windows, from start to front** (motion.md): a window
-  opened from a tile no longer arrives as a place: it arrives as any
-  window does, a tile arriving, without a turn; where the tile's start
-  screen leaves with the press, it turns out as before and the window
-  starts arriving when the screen's last part is 75% out, with the
-  windows coming forward, or later, when the window comes. A new window
-  beside one already there arrives as a tile too, once the others have
-  re-flowed. Between the press and the first window, the program's
-  running thing arrives in the app bar at once and the loading line runs
-  under it after the busy delay; when the platform counts the start as
-  over without a window (the program ended, or the platform's own wait
-  ran out; Rekta names no time), the line ends and the running thing
-  leaves, and a program that runs on is then among the programs in the
-  background. A
-  minimised window leaves as a tile leaves (0.6 × `duration-short` ·
-  `ease-out`, 90%, a fade), 24px (`slide-distance`) towards its running
-  thing, or towards the edge of the place that holds it; restored, the
-  mirror over `duration-moderate` · `ease-in`. A modal dialog is a sheet
-  over its own window only; a dialog that leaves its window usable is a
-  window; a tooltip is a floating surface; a window brought to the front
-  has no motion of its own. No new token.
-- **See-through windows, two rules settled** (shell.md, colour.md): while
-  a surface of the shell itself (a menu, a panel, a sheet, a start
-  screen) holds the keyboard, the window that had it stays the active
-  one, so it does not turn see-through and opaque again at every menu.
-  Slight is the default step once the person turns see-through windows
-  on; it is the one at which both glass text colours keep 4.5:1. Every
-  window is opaque under forced colours too, as under more contrast and
-  less transparency. `--check` now measures the slight step over all 256
-  greys behind a window, and fails when a token group of
-  `rekta.tokens.json` reaches neither the stylesheet nor the resolved
-  JSON.
-- **Focus when the last entry goes** (collections.md, live.md,
-  behaviour.md): when no entry of a removable list is left, focus moves
-  to the control before the list in the focus order, else to the
-  place's focus fallback. `removable()` does it for Delete, the row's
-  button and a drag, and gains `focusBefore()` for a control that
-  empties the list and hides with it ("dismiss all"). rekta-core does
-  not yet (platforms.md).
-- **Warm neutrals** (colour.md): the seven neutral tokens of each theme
-  carry one warm cast, a yellow-red hue at a chroma of at most 0.021,
-  below the 0.05 under which Rekta counts a colour as grey. Light:
-  `bg` `#faf8f4`, `surface` `#efeae1`, `surface-2` `#e5dfd3`,
-  `text-primary` `#1f1a14`, `text-contrast-high` `#554e45`,
-  `-medium` `#6a6258`, `-low` `#d8d0c3`. Dark: `#1b1916`,
-  `#2a2723`, `#34302b`, `#f5f1ea`, `#b8b0a4`, `#9a9285`,
+  - Inactive titles are no sizes of their own: an inactive title of a
+    pivot or a place strip is its active size times the new token
+    `typography.scale.pivot` (0.6, `--rk-pivot-scale`). So they change
+    too: an inactive facet title 20–26 → 18–28.8, an inactive place title
+    22–32 → 24–43.2. `pivot-inactive` and `nav-inactive` are deprecated
+    tokens with those values. `--rk-pivot-scale` was a hook that `pivot()`
+    wrote from the measured ratio of two sizes; it is a token now,
+    `rekta.js` no longer writes it, and it has left `rekta.hooks.json`. A
+    native implementation multiplies instead of reading a second size.
+  - There are four weights instead of five: light 300, regular 400, medium
+    500, semibold 600. `typography.weight.bold` (700), which no rule of
+    Rekta's asked for, is a deprecated alias of `semibold`: text that read
+    it is drawn at 600. `<b>` and `<strong>` inside `.rk`, which kept the
+    browser's 700, are semibold too.
+- **Warm neutrals and 26 colour roles** (colour.md): each theme has 26
+  roles instead of 31. `surface-2`, which nothing drew, and the four
+  `status.<name>.soft` tints leave; they are deprecated aliases,
+  `surface-2` of `surface` and each soft tint of `bg`. A status in running
+  text is its square and word like every tag: `.rk-tag--soft` no longer
+  draws a tint or a padding (the class does nothing now; drop it), and
+  `[data-status]` no longer sets `--_rk-soft`. rekta-core keeps its
+  `RK_ROLE_SURFACE_2` and `RK_ROLE_*_SOFT` with the aliases' values. The
+  neutrals of each theme carry one warm cast, a yellow-red hue at a chroma
+  of at most 0.021, below the 0.05 under which Rekta counts a colour as
+  grey. Light: `bg` `#faf8f4`, `surface` `#efeae1`, `text-primary`
+  `#1f1a14`, `text-contrast-high` `#554e45`, `-medium` `#6a6258`, `-low`
+  `#d8d0c3`. Dark: `#1b1916`, `#2a2723`, `#f5f1ea`, `#b8b0a4`, `#9a9285`,
   `#4b463e`. `glass` is the new ground at 82%, `shading` the warm ink
   (light) and a warm step above the ground (dark) at 67%. The contrast
-  sets raise `text-contrast-medium` and `-high` in the same cast, at
-  7:1 or more on `bg` and `surface`. Status colours, content fills,
-  `focus`, `hover` and `disabled` keep their values, except where
-  `--check` asked: the light error tile `#cb6267` (ink at 4.5:1), the
-  dark `status-error-full` `#ff4d49` (a destructive button's words at
-  4.5:1 on the lighter surface), and under more contrast the light info
-  `#83a7fa`, success `#7ce0b8` and error `#ed8a89` tiles and the
-  dark success `#1e5a56` and warning `#664d06` tiles (ink at 7:1, 0.09
-  apart under red-green colour blindness, error still the darkest). Four
-  named accents move just enough to keep 3:1 on the new surfaces: teal
-  light `#009694`, pink light `#d556b4`, mauve dark `#7e6892`, magenta
-  dark `#d90a74`. The neutral square of a tag in the ink toast takes the
-  toast's words' colour in every contrast setting (the warm placeholder
-  grey sinks into the ink). rekta-core's reference images are drawn
-  again in the new colours; the showcase's icons and manifest take the
-  warm ink and ground.
-- **More space around sections and their titles** (layout.md, "A
-  section's space", now a rule of its own): a section's content stands
-  `space-xl` from its top and bottom (was `space-l`), and its title
-  `space-l` from what follows (was `space-m`). Other blocks of a
-  section keep `space-m`, rows and tiles `space-s`; no token changes.
-  On the web `.rk-sec` and `.rk-sec > .rk-group + *`, and a table head
-  sticking in a section moves with the padding. rekta-core: a panorama's
-  section sets its content `space-xl` in, and a group title that is a
-  direct child of the section stands `space-l` from what follows; three
-  reference images show it (`motion-turn-out`, `sheet`, `toast`).
+  sets raise `text-contrast-medium` and `-high` in the same cast, at 7:1
+  or more on `bg` and `surface`. Status colours, content fills, `hover`
+  and `disabled` keep their values, except where `--check` asked: the
+  light error tile `#cb6267` (ink at 4.5:1), the dark `status-error-full`
+  `#ff4d49`, and under more contrast the light info `#83a7fa`, success
+  `#7ce0b8` and error `#ed8a89` tiles and the dark success `#1e5a56` and
+  warning `#664d06` tiles (ink at 7:1, 0.09 apart under red-green colour
+  blindness, error still the darkest). Four named accents move just enough
+  to keep 3:1 on the new surfaces: teal light `#009694`, pink light
+  `#d556b4`, mauve dark `#7e6892`, magenta dark `#d90a74`. The neutral
+  square of a tag in the ink toast takes the toast's words' colour in
+  every contrast setting (the warm placeholder grey sinks into the ink).
+  rekta-core's reference images are drawn again in the new colours; the
+  showcase's icons and manifest take the warm ink and ground.
 - **A sparser accent** (colour.md, forms.md): the accent fills only the
   primary button, a selected item, selected text and the accent surface,
   and it is the focus ring. `focus` now takes the accent's value (ink by
@@ -521,39 +349,179 @@ is ordered by twelve verbs, each with one meaning.
   rekta-core draws the same; its chosen day keeps the accent and, with
   focus, an inset ring in `on-accent`. Nine reference images show the
   ink ring.
+- **One radius:** `radius.tile` (2px) for tiles; every control, floating
+  surface, toast, tip and sheet is square. `radius.s`, `m` and `l` (4, 8
+  and 12px) are deprecated tokens of 0, so anything that reads one,
+  rekta-core included, draws square corners now.
+- **More space around sections and their titles** (layout.md, "A
+  section's space", now a rule of its own): a section's content stands
+  `space-xl` from its top and bottom (was `space-l`), and its title
+  `space-l` from what follows (was `space-m`). Other blocks of a
+  section keep `space-m`, rows and tiles `space-s`; no token changes.
+  On the web `.rk-sec` and `.rk-sec > .rk-group + *`, and a table head
+  sticking in a section moves with the padding. rekta-core: a panorama's
+  section sets its content `space-xl` in, and a group title that is a
+  direct child of the section stands `space-l` from what follows; three
+  reference images show it (`motion-turn-out`, `sheet`, `toast`).
+- **Running things and the centred control are one unit in the middle of
+  the bar** (navigation.md "Running things in the bar" and "The middle of
+  the bar", behaviour.md `appbar()`, `rekta.css`, `rekta.js`): in a bar
+  with a control in the middle (a clock), the running things stand against
+  its leading edge and the group and the clock together are centred, not
+  the clock alone. The first running thing moves the clock half the
+  group's width (and its gap) towards the trailing side, the last one
+  leaving moves it back, mirrored in a right-to-left bar. Every change of
+  the group's width glides with the motion of a re-flow
+  (`motion.duration.moderate` · `motion.easing.base`, a Web Animation on
+  `translate` with the id `rk-unit`), at once under reduced motion, and
+  never from where the clock was going: a change while a glide runs starts
+  where the clock is seen. The glide is the bar's own when it notices a
+  change; inside `reflow()` `layout()` adds none, as before. A change the
+  bar sees only through its observers glides from the frame that shows it;
+  new running things are inserted inside `reflow()` with a `layout()` call
+  and shown once it has ended, as the showcase does. The state words keep
+  the bar's leading edge and the middle line stands between them and the
+  unit; neither goes into "more" (the middle line is cut before the unit
+  and goes once something has given way). The running things give way
+  before the leading side's commands, and when the unit leaves the
+  trailing side less room than "more"; each side has half the bar less
+  half the unit. A clock marked `data-rk-give="aside"` ("The control in
+  the middle may step aside", below) moves the unit. Before, the clock
+  alone stood in the middle. Tab and reading order are the markup's, as
+  before. A page that measured the clock's place against the bar's centre
+  reads the unit's now. rekta-core has no app bar yet, so it has no such
+  unit.
+- **A place called up rises instead of turning in, its title first**
+  (motion.md "Place called up", behaviour.md, rekta.css, rekta.js, tokens,
+  rekta-core): a place that is called up and left many times an hour (a
+  start surface, `data-rk-called`) was turned in like any place. It was
+  called, not travelled to, so its parts now rise as tiles build in:
+  `arrive-distance` on `ease-landing` over half of `duration-long`, in
+  reading order in at most four waves, `duration-greet` apart. The place's
+  title (its `.rk-title`, or the strip that is its title) goes ahead
+  alone; the other parts begin when it is `turn-overlap` (75%) through. A
+  carried title still flies, and the rest rises from the middle of its
+  travel. Leaving is unchanged, the turn out of a place change at half the
+  pace, and so is the way back (a back turn) and a change between two
+  places called up (a turn). `turn.enter()` takes `rise` (default: forward
+  into a place called up); `places()` and a pivot that picks the place
+  pass it. A place that rose is `data-rk-arriving="turned"`: its tiles do
+  not build in again. Reduced motion: at once. rekta-core does the same
+  for `rk_controller_set_called`, with the beat of the waves halved too
+  (platforms.md).
+- **A section that overflows grows by its scrollbar's gutter** (layout.md,
+  behaviour.md, rekta.css, rekta.js): a section of `panorama()`, and a
+  facet that `pivot()` shows side by side, used to get narrower by the
+  scrollbar's gutter, so an `auto-fill` tile grid could lose a column and
+  every tile move. It now grows by the gutter while it overflows, so its
+  content keeps its width and its columns; only the sections after it move
+  on, by the gutter, and the panorama's end spacer allows for it. With an
+  overlay scrollbar there is no gutter and nothing grows.
+- **The checkmark** (collections.md, motion.md, rekta.css): a selection's
+  checkmark (check column, selectable list, virtual list) is 10px long
+  like a combobox option's, was 11px. It fades in with its fill over
+  `duration-short` on `ease-base`, as a state change, instead of drawing
+  in from its short stroke after the press: that said nothing the fill did
+  not.
+- **rekta-core's `rk_scroll` draws the thin scrollbar** ("The thin
+  scrollbar", below) from its two tokens. It was 4px, a grip of at least
+  24px, `text-contrast-medium` and `text-primary` while dragged, hidden
+  900ms after the last scroll, and its rail took presses over the
+  content's trailing edge. Now the content is narrower by the gutter while
+  it overflows. `rekta.3` and `rekta.h` say so. Lists, tables, menus and
+  the panorama draw no bar yet (platforms.md).
+
+### Changed
+
+- **Principles** (principles.md, README, platforms.md): seven principles,
+  each with its reason and the page that applies it: one language for
+  every surface; decide what matters; content over chrome; type creates
+  the structure; words, shapes and motion are the controls; every motion
+  means one thing; and places, panorama, pivot and tiles, the core. Six
+  promises no component leaves: contrast, status means status, keyboard,
+  reduced motion, the focus ring, the 44px target. Everything else is a
+  default, which a component may leave with a reason. A glossary says what
+  their words mean (what matters, chrome, box, hairline, shape, motion
+  verb, pull-in, continuity, promise, default); platforms.md's glossary
+  points to it. The README lists the principles with links.
+- **Own reasons** (docs, README, showcase, rekta.css, rekta.js, tokens,
+  rekta-core): every rule that was explained by another design system says
+  its own reason now (an item is chosen by a press on itself, the row
+  being the control; a content fill lets the eye find a program before it
+  reads the name; …). Where Rekta's ideas and some token values come from
+  is credited once, in the README ("Origin") and in NOTICE. The showcase's
+  "roots" section is headed "Type is the structure." and links there, and
+  its principles section lists the seven and the promises.
+- **Other programs' windows, from start to front** (motion.md): a window
+  opened from a tile no longer arrives as a place: it arrives as any
+  window does, a tile arriving, without a turn; where the tile's start
+  screen leaves with the press, it turns out as before and the window
+  starts arriving when the screen's last part is 75% out, with the windows
+  coming forward, or later, when the window comes. A new window beside one
+  already there arrives as a tile too, once the others have re-flowed.
+  Between the press and the first window, the program's running thing
+  arrives in the app bar at once and the loading line runs under it after
+  the busy delay; when the platform counts the start as over without a
+  window (the program ended, or the platform's own wait ran out; Rekta
+  names no time), the line ends and the running thing leaves, and a
+  program that runs on is then among the programs in the background. A
+  minimised window leaves as a tile leaves (`duration-quick` · `ease-out`,
+  90%, a fade), 24px (`slide-distance`) towards its running thing, or
+  towards the edge of the place that holds it; restored, the mirror over
+  `duration-long` · `ease-landing`. A modal dialog is a sheet over its own
+  window only; a dialog that leaves its window usable is a window; a
+  tooltip is a floating surface; a window brought to the front has no
+  motion of its own. No new token.
+- **Focus when the last entry goes** (collections.md, live.md,
+  behaviour.md): when no entry of a removable list is left, focus moves
+  to the control before the list in the focus order, else to the
+  place's focus fallback. `removable()` does it for Delete, the row's
+  button and a drag, and gains `focusBefore()` for a control that
+  empties the list and hides with it ("dismiss all"). rekta-core does
+  not yet (platforms.md).
+- **rekta-core's frames follow the display** (core.md): while something
+  moves, frames come at the rate of the display that shows the window,
+  60, 120, 144 or 240 a second, no longer at a guessed 60 under X11,
+  the primary monitor's rate under Windows or the rate of the key
+  window's screen under macOS. The
+  rate is asked again as each motion starts, so a window moved to
+  another display moves at that display's rate. X11 reads it from
+  RandR, loaded at run time; Wayland from the outputs that show the
+  window. Windows puts up only the parts of a frame that changed, as
+  X11 and Wayland do. macOS reports a zoomed window as maximized.
+  `rk_stats` gains `hz`, the rate the frames follow.
 
 ### Added
 
-- **The large busy line at the start of a device** (data.md "Progress",
-  motion.md "Wait", `.rk-busy-large--start` with `.rk-busy-large-mark`): for
-  the first wait after a device is switched on, where an earlier stage left a
-  mark (a maker's logo, say), the mark stays where it was, unchanged; the word
-  stands centred at the bottom edge, the page padding above it (`space-xl` on
-  a sideways screen, `space-m` otherwise); the line runs between the mark's
-  lower edge and the word, centred in that space, with the same track, thickness,
-  movement and reduced motion as before. Without a mark the place is the same:
-  the mark's area stays empty. The host gives the line the whole screen and
-  the area its height, in a length, not a percentage; the mark is the host's. A screen that comes later keeps
-  the middle. No token changes; `<div class="rk-busy-large rk-busy-large--start"
-  role="progressbar" aria-labelledby="w"><span class="rk-busy-large-mark"
-  aria-hidden="true" style="height: 10rem"></span><span class="rk-busy-large-word"
-  id="w">starting up</span></div>`.
-
 - **The large busy line** (data.md "Progress", motion.md "Wait",
-  `.rk-busy-large` with `.rk-busy-large-word`, token `motion.busy.large-track`
-  = 0.8): the busy line made large, for a long wait that holds the whole
-  screen (starting up, signing in, installing). A line across the middle of
-  the screen, `busy-large-track` of its width, `space-s` (8px) thick, with
-  the word that says what is happening centred `space-l` above it, in the size
-  of a navigation title (`nav`, light). The busy line's segment passes along
-  it with the busy line's movement (`busy-segment`, `busy-from`, `busy-to`,
-  `duration-busy`, linear), always from the left to the right, also in a
-  language that reads from right to left. Under reduced motion it stands at
-  full width in `text-contrast-medium`; under forced colours in `CanvasText`.
-  `<div class="rk-busy-large" role="progressbar" aria-labelledby="w"><span
-  class="rk-busy-large-word" id="w">starting up</span></div>`, in a host that
-  puts the line in the middle. It replaces the beads.
-
+  `.rk-busy-large` with `.rk-busy-large-word`, token
+  `motion.busy.large-track` = 0.8): the busy line made large, for a long
+  wait that holds the whole screen (starting up, signing in, installing).
+  A line across the middle of the screen, `busy-large-track` of its width,
+  `space-s` (8px) thick, with the word that says what is happening centred
+  `space-l` above it, in the size of a navigation title (`nav`, light).
+  The busy line's segment passes along it with the busy line's movement
+  (`busy-segment`, `busy-from`, `busy-to`, `duration-busy`, linear),
+  always from the left to the right, also in a language that reads from
+  right to left. Under reduced motion it stands at full width in
+  `text-contrast-medium`; under forced colours in `CanvasText`. `<div
+  class="rk-busy-large" role="progressbar" aria-labelledby="w"><span
+  class="rk-busy-large-word" id="w">starting up</span></div>`, in a host
+  that puts the line in the middle. It replaces the beads. At the start of
+  a device, where an earlier stage left a mark (a maker's logo, say),
+  `.rk-busy-large--start` with `.rk-busy-large-mark` keeps the mark where
+  it was, unchanged: the word stands centred at the bottom edge, the page
+  padding above it (`space-xl` on a sideways screen, `space-m` otherwise);
+  the line runs between the mark's lower edge and the word, centred in
+  that space, with the same track, thickness, movement and reduced motion
+  as above. Without a mark the place is the same: the mark's area stays
+  empty. The host gives the line the whole screen and the area its height,
+  in a length, not a percentage; the mark is the host's. A screen that
+  comes later keeps the middle. `<div class="rk-busy-large
+  rk-busy-large--start" role="progressbar" aria-labelledby="w"><span
+  class="rk-busy-large-mark" aria-hidden="true" style="height:
+  10rem"></span><span class="rk-busy-large-word" id="w">starting
+  up</span></div>`.
 - **Own elements** (own-elements.md, `tokens/rekta.fixed.json`): how a
   product builds an element Rekta does not have, as twelve decisions in
   order, each with its rule; how to leave a default without losing the
@@ -590,22 +558,25 @@ is ordered by twelve verbs, each with one meaning.
   & undo" lets a writing aid tidy a note.
 - **See-through windows** (shell.md, colour.md, motion.md,
   accessibility.md, principles.md): a surface that shows other programs'
-  windows draws them opaque, and may let the person see through them:
-  none (the default), the inactive ones, or all but full screen, at
-  one of two steps named in words, slight or strong. A window and its
-  own dialogs and popups count as one; a window in full screen, one
-  kept above all others and the active window's dialogs and popups stay
-  opaque. What lies behind blurs, as behind glass; every window is
-  opaque wherever glass is (more contrast, less transparency, forced colours, the black
-  ground). Turning them on brings a hint once: other apps' text can be
-  harder to read, since its contrast is no longer measured. Becoming
-  active or inactive is a state change. A new token group, `window`:
-  `window-translucent-slight` (0.9), at which `text-primary` and
-  `text-contrast-high` keep 4.5:1 on `bg` and `surface` over any colour
-  behind, blended as stored sRGB values, and `window-translucent-strong`
-  (0.82), as much as glass lets through; `--check` holds both. The words
-  come in English and German. Neither rekta.css nor rekta-core draws
-  other programs' windows (platforms.md).
+  windows draws them opaque, and may let the person see through them: none
+  (the default), the inactive ones, or all but full screen, at one of two
+  steps named in words, slight or strong. A window and its own dialogs and
+  popups count as one; a window in full screen, one kept above all others
+  and the active window's dialogs and popups stay opaque. What lies behind
+  blurs, as behind glass; every window is opaque wherever glass is (more
+  contrast, less transparency, forced colours, the black ground). Turning
+  them on brings a hint once: other apps' text can be harder to read,
+  since its contrast is no longer measured. Becoming active or inactive is
+  a state change. A new token group, `window`: `window-translucent-slight`
+  (0.9), at which `text-primary` and `text-contrast-high` keep 4.5:1 on
+  `bg` and `surface` over any colour behind, blended as stored sRGB
+  values, and `window-translucent-strong` (0.82), as much as glass lets
+  through. The words come in English and German. Neither rekta.css nor
+  rekta-core draws other programs' windows (platforms.md). While a surface
+  of the shell itself (a menu, a panel, a sheet, a start screen) holds the
+  keyboard, the window that had it stays the active one, so it does not
+  turn see-through and opaque again at every menu. Slight is the default
+  step once the person turns see-through windows on.
 - **Any ground for a workspace** (shell.md, colour.md, platforms.md):
   the ground behind a desktop's windows may be a picture, a pattern (an
   imprint of tiles, say) or a gradient, the product's choice or the
@@ -639,30 +610,28 @@ is ordered by twelve verbs, each with one meaning.
   accent, with the other one as a choice beside it.
 - **Dusk, a third theme** (colour.md, platforms.md, behaviour.md,
   shell.md): made from the picture sky and picked by the person beside
-  light and dark, never from a system setting; the system's light or
-  dark setting picks its variant. Token sets `color.dusk-light` and
+  light and dark, never from a system setting; the system's light or dark
+  setting picks its variant. Token sets `color.dusk-light` and
   `color.dusk-dark` hold only what changes from light and dark: the
-  neutrals (light: `bg` `#f5f9fc`, `surface` `#e4ecf2`,
-  `surface-2` `#d7e1e9`, `text-primary` `#10181c`,
-  `text-contrast-high` `#475157`, `-medium` `#5a666c`, `-low`
-  `#c7d3dc`; dark: `#0e1a21`, `#1d292f`, `#273238`, `#faefef`,
-  `#bdadac`, `#a08e8e`, `#3f484e`), glass (the ground at 82%) and
-  shading; status, content fills and the accent stay the theme's below.
-  `color.dusk-light-contrast` and `color.dusk-dark-contrast` raise
-  `text-contrast-high` and `-medium` to 7:1 over the contrast sets.
-  The black ground lies over the dark variant. "Neutral surfaces" lets a
-  theme made from a picture carry its casts, at the same chroma.
-  `rekta.tokens.json` gains the themes `dusk-light`, `dusk-dark`,
-  their `-contrast` forms, `dusk-black` and `dusk-black-contrast`,
-  and each named accent's pair for them (the pair of the theme below);
-  `--check` measures every pair in them, holds every theme's neutrals
-  to a chroma of 0.022 (measured to three decimal places, as
-  colour.md now says) and dusk's sets to the neutrals, glass and
-  shading, and `--check-product` measures a product's accent and codes
-  in every theme they show in, saying each fault once with the themes
-  it holds in. On the web: `prefs` `theme` `dusk`,
-  `:root[data-theme="dusk"]`; the showcase offers it. rekta-core does
-  not have it yet.
+  neutrals (light: `bg` `#f5f9fc`, `surface` `#e4ecf2`, `text-primary`
+  `#10181c`, `text-contrast-high` `#475157`, `-medium` `#5a666c`, `-low`
+  `#c7d3dc`; dark: `#0e1a21`, `#1d292f`, `#faefef`, `#bdadac`, `#a08e8e`,
+  `#3f484e`), glass (the ground at 82%) and shading; status, content fills
+  and the accent stay the theme's below. `color.dusk-light-contrast` and
+  `color.dusk-dark-contrast` raise `text-contrast-high` and `-medium` to
+  7:1 over the contrast sets. The black ground lies over the dark variant.
+  "Neutral surfaces" lets a theme made from a picture carry its casts, at
+  the same chroma. `rekta.tokens.json` gains the themes `dusk-light`,
+  `dusk-dark`, their `-contrast` forms, `dusk-black` and
+  `dusk-black-contrast`, and each named accent's pair for them (the pair
+  of the theme below); `--check` measures every pair in them, holds every
+  theme's neutrals to a chroma of 0.022 (measured to three decimal places,
+  as colour.md now says) and dusk's sets to the neutrals, glass and
+  shading, and `--check-product` measures a product's accent and codes in
+  every theme they show in, saying each fault once with the themes it
+  holds in. On the web: `prefs` `theme` `dusk`,
+  `:root[data-theme="dusk"]`; the showcase offers it. rekta-core does not
+  have it yet.
 - **The black ground** (colour.md, platforms.md, behaviour.md): a
   person with an OLED screen may put the dark theme on `#000000`. A
   choice, never the default and never from a system setting; the light
@@ -681,31 +650,39 @@ is ordered by twelve verbs, each with one meaning.
 - **Opener tiles in a side panel** (states.md, tiles.md, motion.md): a
   panel whose areas no longer fit its height may put each area behind a
   tile at its foot, with the area's icon, name and state word. A press
-  opens the area's level and never switches; the area is switched in
-  the level. The level grows out of the tile over the panel below its
-  head and shrinks back into it ("Growing into a level": resize and
+  opens the area's level and never switches; the area is switched in the
+  level. The tiles of a grid share one height, one unit or lower, down to
+  what they show (107px at the default sizes; the public hook
+  `--rk-opener-h`: unset one tile unit, `0` what the tiles show). All
+  levels of a panel share one height, the tallest level's content, at most
+  the room that shows; a level's top edge starts at its tile's and moves
+  up only as far as it needs to end at the panel's foot, and a longer one
+  scrolls inside itself. What it does not cover stays visible and out of
+  reach, and a press there shrinks it back; the second press of a double
+  click on the tile acts on nothing in the level. The level grows out of
+  the tile and shrinks back into it ("Growing into a level": resize and
   re-flow, `duration-moderate` on `ease-base`, no new token); focus goes
   into the level and back to the tile at once; under reduced motion the
   level stands at once. Toggle buttons stay for the two to four most
   frequent states, with one action (forms.md). states.md no longer says
-  "never tiles" for a side panel; a tile still never toggles. On the
-  web: `.rk-opener` with `.rk-opener-name` and `.rk-opener-state`, and
+  "never tiles" for a side panel; a tile still never toggles. On the web:
+  `.rk-opener` with `.rk-opener-name` and `.rk-opener-state`, and
   `.rk-levels` around the panel's content and its levels; `inPlace()`
-  grows a level out of a tile that opens it and keeps the content
-  `inert` under it instead of `hidden`. The showcase's quick settings
-  have two.
+  grows a level out of a tile that opens it and keeps the content `inert`
+  under it instead of `hidden`. The showcase's quick settings have two.
+  rekta-core has no opener tiles or levels.
 - **A picture in a row** (collections.md): a list whose items may be
   pictures shows a small picture of such an item at its row's leading
-  edge, where an icon would stand: a square at `row-height`, cropped
-  about its centre, square-cornered, with the rows' hairline inside its
-  edge. While it loads and when it cannot be shown, the square stands
-  in `surface`, still. The words are two lines, what the item is over
-  where it came from and when, and they are the row's name; the picture
-  is hidden from assistive technology. On the web: `img.rk-row-pic`;
+  edge, where an icon would stand: a square at `control-height`, cropped
+  about its centre, square-cornered, with a hairline inside its edge.
+  While it loads and when it cannot be shown, the square stands in
+  `surface`, still. The words are two lines, what the item is over where
+  it came from and when, and they are the row's name; the picture is
+  hidden from assistive technology. On the web: `img.rk-row-pic`;
   `start()` gives one that cannot be shown a transparent pixel for its
   source, as WebKit draws its broken-picture sign over any cover.
-  rekta-core has no picture in a row yet (platforms.md). The showcase
-  has a list of what was copied.
+  rekta-core has no picture in a row yet (platforms.md). The showcase has
+  a list of what was copied.
 - **The thin scrollbar** (layout.md): only the grip, no track, square,
   `text-contrast-low` at rest and `text-contrast-medium` under the pointer
   and while dragged, always visible while the content overflows, in a
@@ -716,12 +693,6 @@ is ordered by twelve verbs, each with one meaning.
   session bar, `.rk-float`, palette list, table wrap, split panes and the
   page itself; the section strip and the recent stack keep `none`).
   `--rk-scrollbar` stays the sheet's hook, so no size is named `scrollbar`.
-- **rekta-core's `rk_scroll` draws that bar** from the two tokens. It was
-  4px, a grip of at least 24px, `text-contrast-medium` and `text-primary`
-  while dragged, hidden 900ms after the last scroll, and its rail took
-  presses over the content's trailing edge. Now the content is narrower
-  by the gutter while it overflows. `rekta.3` and `rekta.h` say so. Lists,
-  tables, menus and the panorama draw no bar yet (platforms.md).
 - **An app-bar control whose surface is open** (navigation.md) holds the
   press tint (`hover`) until the surface closes, as a button whose menu
   is open does, and says it is expanded; the tint comes and goes over
@@ -731,17 +702,14 @@ is ordered by twelve verbs, each with one meaning.
   settings write it for their month and side panel.
 - **A few running things, by last use** (navigation.md, behaviour.md,
   rekta.css, rekta.js): a bar with little room may show at most three
-  running things, the one used last first, instead of all of them in
-  the order of start: with three, the bar is the recent stack left
-  standing, and the rest are reached in the overview and the recent
-  stack. On a switch they reorder with the reorder motion. Next to a
-  control in the middle (a clock) they stand as one group against its
-  leading edge and move with it; the state words keep the bar's
-  leading edge. Each may name its program instead of its window, with
-  the window's name as its tooltip and in its accessible name. On the
-  web: `data-rk-runs="recent"` on `.rk-appbar`; the page keeps the
-  controls in their order of use, and `appbar()` gives way from the
-  end. The showcase's desktop bar shows it.
+  running things, the one used last first, instead of all of them in the
+  order of start: with three, the bar is the recent stack left standing,
+  and the rest are reached in the overview and the recent stack. On a
+  switch they reorder with the reorder motion. Each may name its program
+  instead of its window, with the window's name as its tooltip and in its
+  accessible name. On the web: `data-rk-runs="recent"` on `.rk-appbar`;
+  the page keeps the controls in their order of use, and `appbar()` gives
+  way from the end. The showcase's desktop bar shows it.
 - **The control in the middle may step aside** (navigation.md,
   behaviour.md, rekta.js): marked `data-rk-give="aside"`, a clock leaves
   the centre towards the trailing side, by as much room as that side
@@ -781,7 +749,6 @@ is ordered by twelve verbs, each with one meaning.
   `copyHint` (German "kopiert", "nicht kopiert", "… kopiert").
   rekta-core has no block to copy yet (platforms.md). The showcase's
   "get started" has one with its version and the browser.
-
 - **Sound** (sound.md, tokens): Rekta says when a surface sounds and when
   it is silent, and gives the family as a recipe, not as files. A sound
   is an arrival, an answer or a refusal, never the only sign; one level
@@ -793,19 +760,6 @@ is ordered by twelve verbs, each with one meaning.
   and every figure to its length and level. The showcase plays the
   figures on a press; rekta.js and rekta-core play none.
 
-### Contributing
-
-- CONTRIBUTING.md: the noreply identity in a fresh clone, the checks
-  before every push, findings as review comments that the author fixes,
-  merge commits on GitHub and the branch deleted after.
-- `scripts/scan-secrets.sh`: gitleaks, local home paths (in binary files
-  too), mail addresses, a private tracker's ticket ids and non-noreply
-  identities, in the working tree and in what each commit not yet on
-  `main` adds, and the patterns of a local, gitignored
-  `.privacy-patterns`, reported by their number only.
-  `scripts/scan-secrets.test.sh` plants each case in a throwaway
-  repository. CI runs both, without private patterns.
-
 ### Fixed
 
 - **Under forced colours the lines that stand full without motion are in the
@@ -814,7 +768,6 @@ is ordered by twelve verbs, each with one meaning.
   the large busy line were painted in `text-contrast-medium` (the reduced-motion
   colour came later and won); a forced-colours rule after it now makes them
   `CanvasText`, as they are with motion on.
-
 - **A part that leaves while it still arrives** (motion.md "Arriving,
   leaving", `leave()` in `rekta.js`): it leaves from where it stands,
   its opacity and path as at that instant, with the duration and curve
@@ -864,15 +817,13 @@ is ordered by twelve verbs, each with one meaning.
   out stays on `ease-base`.
 - `panorama()` no longer cancels the rest of a wheel gesture at a
   section's end, which took the platform's own answer there away (a
-  touchpad's bounce). The section holds its scroll chain while the
-  gesture lasts instead (`overscroll-behavior-y: contain`, inline, its
-  own value back after), so the gesture still never turns sideways or
-  reaches the page, and at the panorama's ends the wheel still falls
-  through. layout.md and behaviour.md say the rest of the gesture
-  "stays there" instead of "is swallowed" (#150).
-- `panorama()` holds a section's scroll chain during a gesture only
-  while its `overscroll-behavior-y` is `auto`; a product's own value
-  (`none`) stays, as motion.md says Rekta forces no answer.
+  touchpad's bounce). The section holds its scroll chain while the gesture
+  lasts instead (`overscroll-behavior-y: contain`, inline, its own value
+  back after), so the gesture still never turns sideways or reaches the
+  page, and at the panorama's ends the wheel still falls through.
+  layout.md and behaviour.md say the rest of the gesture "stays there"
+  instead of "is swallowed" (#150). Only while the section's
+  `overscroll-behavior-y` is `auto`: a product's own value (`none`) stays.
 - Less transparency also takes the blur from the shading behind the
   recent stack (`.rk-recent::backdrop`), as for a sheet and the scrim;
   platforms.md and colour.md already said nothing blurs there.
@@ -883,17 +834,6 @@ is ordered by twelve verbs, each with one meaning.
 
 ### Documented
 
-- **Motion as twelve verbs** (motion.md, the showcase): press, arrive
-  and leave, step sideways, turn, step back, glide, from the edge,
-  float, news, draw, wait and state, each with one meaning. Every
-  motion the page described is now a case of its verb, with its numbers
-  unchanged, and other programs' windows name the verb of each of their
-  movements; a new motion finds its verb first. Layers that scroll at
-  different speeds (a parallax) are no case of any verb. The anchors
-  `#place-change-in-detail`, `#other-programs-windows` and
-  `#reduced-motion` stay; the verbs add `#press`, `#arrive-and-leave`,
-  `#step-sideways`, `#turn`, `#step-back`, `#glide`, `#from-the-edge`,
-  `#float`, `#news`, `#draw`, `#wait` and `#state`.
 - Attention and feedback (motion.md, navigation.md): a window asking for
   attention, or a program not answering, gives its running thing a tag,
   the `warning` square and "waiting" or "not answering", as a state
@@ -967,9 +907,36 @@ is ordered by twelve verbs, each with one meaning.
   (navigation.md, forms.md), and the browser capabilities named in
   passing (anchor positioning, the top layer, view transitions, hover).
   No rule changes; behaviour.md stays the web contract.
-- motion.md: scrolling fast stretches the gaps between items, and the
-  end of a scroll gives (above, "One curve per verb"). The end of a
-  scroll no longer belongs to the platform.
+
+### Contributing
+
+- CONTRIBUTING.md: the noreply identity in a fresh clone, the checks
+  before every push, findings as review comments that the author fixes,
+  merge commits on GitHub and the branch deleted after.
+- `scripts/scan-secrets.sh`: gitleaks, local home paths (in binary files
+  too), mail addresses, a private tracker's ticket ids and non-noreply
+  identities, in the working tree and in what each commit not yet on
+  `main` adds, and the patterns of a local, gitignored
+  `.privacy-patterns`, reported by their number only.
+  `scripts/scan-secrets.test.sh` plants each case in a throwaway
+  repository. CI runs both, without private patterns.
+- **`build.mjs --check` holds more:** the 26 colour roles in every colour
+  set, each role that left an alias; neutrals at a chroma of at most
+  0.022; one live radius; one height per density; the nine sizes and four
+  weights, `hero` twice `title`, `display` twice `nav`, nothing under
+  12px, and every `font-size`, `font-weight` and `border-radius` in
+  `rekta.css` a token; every line in `rekta.css` one of the five that
+  structure data, or a read of the hairline colour that draws no edge; the
+  see-through windows' contrast over every colour behind; the sound's
+  figures. Nothing of Rekta's own reads a deprecated token. It fails when
+  a token group of `rekta.tokens.json` reaches neither the stylesheet nor
+  the resolved JSON, when a link to a heading in README.md or docs/ does
+  not resolve, and when a file other than README.md, NOTICE, the changelog
+  and the build script names another design system. For that it reads the
+  files git tracks or would add, so `--check` needs git and a git checkout
+  now; the plain build still runs from a source archive.
+  `status-error-full` is held to 3:1 like every status mark, no longer to
+  4.5:1 as a button's words.
 
 ## 0.6.0 — 2026-11-02
 
