@@ -4611,7 +4611,8 @@ const sy = await open();
     'the desktop\'s bar shows the three programs used last, the last one first, by program name with the window\'s name read and as its tooltip, against the clock', JSON.stringify(few));
   await sy.focus('#screen-bar .rk-ab-run[data-app="music"]'); await sy.keyboard.press('Tab');
   const chosen = await sy.evaluate(() => document.activeElement.dataset.app);
-  await sy.keyboard.press('Enter'); await sy.waitForTimeout(1500);
+  await sy.keyboard.press('Enter');
+  await until(sy, () => sy.evaluate(() => document.querySelector('#screen-bar .rk-ab-run').dataset.app === 'files' && !document.querySelector('#screen-bar').getAnimations({ subtree: true }).length), 15000);      // the bar takes one change of order after the other
   const kept = await sy.evaluate(() => { const f = document.activeElement; return { app: f.dataset.app, first: document.querySelector('#screen-bar .rk-ab-run') === f, ring: f.matches(':focus-visible') }; });
   ok(chosen === 'files' && kept.app === 'files' && kept.first && kept.ring, 'Enter on a running thing brings it to the front of the bar with the focus and its ring still on it', JSON.stringify({ chosen, ...kept }));
 }
@@ -5119,13 +5120,14 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const p = await open();
   await p.evaluate((fix) => { const host = document.createElement('div'); host.className = 'rk'; host.id = 'bk'; host.style.cssText = 'position:fixed;left:40px;top:120px;z-index:9999;background:var(--rk-bg);padding:16px'; host.innerHTML = fix; document.body.append(host); host.querySelectorAll('[data-bk=off]').forEach((b) => Rekta.disable(b, 'Nothing to act on yet.')); }, FIX);
   const state = (n) => p.evaluate((i) => { const b = document.querySelectorAll('#bk .rk-btn')[i], s = getComputedStyle(b); return { fill: s.backgroundColor, transform: s.transform, hover: getComputedStyle(document.documentElement).getPropertyValue('--rk-hover').trim() }; }, n);
+  const still = (n) => until(p, () => p.evaluate((i) => !document.querySelectorAll('#bk .rk-btn')[i].getAnimations().length, n), 15000);      // a busy runner shows the frames later
   const press = async (n) => {
     const box = await (await p.$(`#bk .rk-btn:nth-child(${n + 1})`)).boundingBox();
     await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(400);
     const hovered = await state(n);
-    await p.mouse.down(); await p.waitForTimeout(300);
+    await p.mouse.down(); await p.waitForTimeout(300); await still(n);
     const down = await state(n);
-    await p.mouse.up(); await p.mouse.move(5, 5); await p.waitForTimeout(400);
+    await p.mouse.up(); await p.mouse.move(5, 5); await p.waitForTimeout(400); await still(n);
     return { hovered, down, after: await state(n) };
   };
   const scaleOf = (m) => (m === 'none' ? 1 : +m.match(/matrix\(([^,]+)/)[1]);
@@ -5148,6 +5150,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     const read = () => p.evaluate((i) => { const s = getComputedStyle(document.querySelector(`#pk > :nth-child(${i})`)), at = s.transitionProperty.split(', ').indexOf('transform'); return { transform: s.transform, time: s.transitionDuration.split(', ')[at] }; }, n);
     const rest = await read();
     await p.mouse.move(box.x + 20, box.y + box.height / 2); await p.mouse.down(); await p.waitForTimeout(300);
+    await until(p, () => p.evaluate((i) => !document.querySelector(`#pk > :nth-child(${i})`).getAnimations().length, n), 15000);
     const down = await read();
     await p.mouse.up(); await p.mouse.move(5, 5);
     return { rest, down };
