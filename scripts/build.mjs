@@ -1017,6 +1017,11 @@ function check(tokens) {
     for (const h of HOOKS) if (!table.has(h) && !(/^series-[2-7]$/.test(h) && table.has('series-1') && table.has('series-8'))) problems.push(`docs/behaviour.md (Public hooks) lacks --rk-${h}`);
     for (const h of table) if (!HOOKS.has(h)) problems.push(`docs/behaviour.md (Public hooks) lists --rk-${h}, which tokens/rekta.hooks.json does not`);
   }
+  // Every function the script exports has its words in the docs.
+  {
+    const doc = readFileSync(join(root, 'docs', 'behaviour.md'), 'utf8'), script = readFileSync(join(root, 'src', 'js', 'rekta.js'), 'utf8');
+    for (const [, name] of script.matchAll(/^export (?:async )?function (\w+)/gm)) if (!new RegExp(`\`${name}\\b`).test(doc)) problems.push(`docs/behaviour.md does not name ${name}(), which src/js/rekta.js exports`);
+  }
   // Every content fill has its rule in rekta.css (docs/tiles.md), and no rule names one that is not a token.
   {
     const fills = Object.keys(t.themes.light).filter((n) => n.startsWith('content-')).map((n) => n.slice(8));
@@ -1096,6 +1101,7 @@ function check(tokens) {
     // The check itself: each case planted fails with exactly one problem that names it, and nothing else fails.
     const edit = (change) => { const l = structuredClone(list); change(l); return l; };
     const withRow = doc.replace('| `hairline` |', '| `planted` | 3 | x |\n| `hairline` |');
+    const IN_SCRIPT = ['export function start('];      // a place that is there
     const plants = [
       ['a length no entry has', '.rk-planted', { css: '.rk-planted { margin: 7px; }' }],
       ['a common measure in a new rule', '.rk-planted', { css: '.rk-planted { gap: 6px; }' }],
@@ -1112,12 +1118,12 @@ function check(tokens) {
       ['an entry written nowhere', 'planted (3px) is written nowhere', { list: edit((l) => { l.fixed.planted = { ...l.fixed['toggle-width'], px: 3 }; }), doc: withRow }],
       ['a js text that is gone', 'planted expects rekta.js', { list: edit((l) => { l.fixed.planted = { px: 3, rule: 'x', see: 'docs/principles.md', js: ['rk-planted-text'] }; }), doc: withRow }],
       ['a link to a missing heading', 'no such heading', { list: edit((l) => { l.fixed.hairline.see = 'docs/principles.md#rk-planted'; }) }],
-      ['a token written out with another value', 'planted writes 761px', { list: edit((l) => { l.writtenOut.planted = { ...l.writtenOut.sideways, css: undefined, js: l.writtenOut['above-short'].js, px: 761 }; }) }],
+      ['a token written out with another value', 'planted writes 761px', { list: edit((l) => { l.writtenOut.planted = { ...l.writtenOut.sideways, css: undefined, js: IN_SCRIPT, px: 761 }; }) }],
       ['an entry claiming a property under any selector', 'mark-gap claims gap under any selector', { list: edit((l) => { l.fixed['mark-gap'].css.push(['', 'gap']); }) }],
       ['an entry with no rule', 'hairline names no rule', { list: edit((l) => { l.fixed.hairline.rule = ''; }) }],
       ['a link to something that is no docs page', 'README.md, which is no page of docs/', { list: edit((l) => { l.fixed.hairline.see = 'README.md'; }) }],
       ['a name that is not lowercase', '"Sideways" is not a lowercase name', { list: edit((l) => { l.writtenOut.Sideways = l.writtenOut.sideways; delete l.writtenOut.sideways; }) }],
-      ['an entry with no length', 'planted has no length in px', { list: edit((l) => { l.writtenOut.planted = { ...l.writtenOut['above-short'], css: undefined, px: 'x' }; }) }],
+      ['an entry with no length', 'planted has no length in px', { list: edit((l) => { l.writtenOut.planted = { ...l.writtenOut['above-short'], css: undefined, js: IN_SCRIPT, px: 'x' }; }) }],
       ['an entry that names no place and is not derived', 'planted names no place', { list: edit((l) => { l.writtenOut.planted = { ...l.writtenOut['above-short'], css: undefined, js: undefined }; }) }],
       ['a table row with another length', 'says 3px for hairline', { doc: doc.replace('| `hairline` | 1 |', '| `hairline` | 3 |') }],
       ['a table row the list lacks', 'names planted', { doc: withRow }],

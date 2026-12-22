@@ -33,7 +33,8 @@ ends, the label comes back and a toast reports the result; a failure is
 said at the control that caused it.
 
 The line goes with the label: once shown, it stays until the label comes
-back and leaves in the same moment, never before. No `timing.busy-min`
+back and starts to go in the same moment, never before, fading out as a
+state change (`duration-short`). No `timing.busy-min`
 holds it, as one holds a region's line: the label coming back says the
 action has ended, so the line ending with it is that answer, not a flash.
 
@@ -209,8 +210,11 @@ next to the control that opened them.
   `rk_menu_set_align(menu, RK_ALIGN_CENTER)`): its surface is centred on
   it instead, still inside the window. `place()` and `menu()` on the web
   and rekta-core's menus follow this one rule.
-- **Motion:** a fade and a 4px shift away from the control over
-  `motion.duration.float` (150ms); it leaves at once.
+- **Motion:** it opens from its control: the edge at the control stands
+  still, and it gives free its last eighth
+  (`motion.transform.float-reveal`), the side away from the control,
+  with a fade, over `motion.duration.short` (250ms) ·
+  `motion.easing.landing`; it leaves at once.
 - **Rows:** one item per row at the density's control height, a lowercase
   verb or option. In a menu, a chosen option (a checkbox or radio item,
   a setting the menu toggles) shows a filled square. In a list that
@@ -239,8 +243,11 @@ next to the control that opened them.
   the surface keeps its width and its place (moved back inside the
   window only when the level does not fit there). ← and Escape go back
   one level, to the item that opened it; Tab or a click outside close
-  every level. Levels may nest, each the same way. The change has no
-  motion: the surface stays put, and the back row says where you are.
+  every level. Levels may nest, each the same way. The rows step
+  in sideways like the next item of a place, and back from the other
+  side ([motion.md](motion.md#step-sideways)); the surface stays put.
+  This replaces the earlier rule that a level changes without motion:
+  [nothing comes out of nothing](motion.md#nothing-out-of-nothing).
   A side panel that chooses in place (a setting's choices replacing its
   list) follows the same rule.
 - **Keys:** ↑ ↓ (wrapping), Home End, letters jump to the next item
@@ -267,8 +274,9 @@ and run by `sheet()` like any sheet.
   never wider than the window (a phone: the whole width). The width is
   the same on every facet, so the panel never jumps; a longer text is cut
   with an ellipsis (`data-rk-tip="overflow"` shows it whole).
-- **Motion:** whole from the trailing edge over `duration-moderate`, and
-  back the same way ([motion.md](motion.md)).
+- **Motion:** whole from the trailing edge over `duration-long`, its
+  parts rising in it in waves, the title first, and back the same way
+  over `duration-short` ([motion.md](motion.md#from-the-edge)).
 - **Behaves as a sheet:** it shades the rest (`shading` and the blur), a
   tap on the shading closes it, it holds focus, Escape closes it, it sits
   in the platform's modal layer and has a visible way out (its close
@@ -331,11 +339,14 @@ in the panel.
   grid; only the width is one unit or two.
 - **At the foot.** The tiles are one grid at the panel's bottom edge,
   inside its padding, in a fixed order. What is not in a tile stands
-  above it, from the top, and the free space lies between the two. A
-  panel taller than the window scrolls as one, the grid last. The grid
+  directly above it, so all of it is one block at the foot, near the
+  hand and near the control that opened the panel; the panel's title
+  stays at the top, the free space lies between the title and the block,
+  and the block grows upward. Tab goes as the eye does, from the top
+  down. A panel taller than the window scrolls as one, the grid last. The grid
   is one tab stop, as every grid of tiles
   ([navigation.md](navigation.md#a-grid-of-tiles)).
-- **Above the grid** stays what is used most and acts at once: the most
+- **Directly above the grid** stands what is used most and acts at once: the most
   frequent sliders (volume, brightness) and, where wanted, toggle
   buttons ([forms.md](forms.md#inputs)) for the two to four most
   frequent on/off states, besides any group with rows that has no tile.

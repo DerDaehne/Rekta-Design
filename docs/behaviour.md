@@ -194,10 +194,13 @@ them:
 | `data-rk-pressed` | a tile, a `[data-rk-press]` item | Being pressed, or held for the rest of `duration-press` after a quick tap. |
 | `data-rk-turn` | units of a place, or the place | `out`, `back-out`, `pressed` while leaving; `in`, `back-in` while arriving. |
 | `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place turn or a place called up, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
-| `data-rk-phase` | a toast, the banner | `leaving` while it goes; `clear` on the banner when no state stands. |
+| `data-rk-phase` | a toast, the banner, a busy region or button | `leaving` while it goes; `clear` on the banner when no state stands; `done` while the busy line fades out after the work (`busy()`, `pending()`). |
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
+| `data-rk-ringless` | a control, or the part of it that shows its ring | The focus ring is on its way here (`ringTravels()`): the control's own is transparent until it arrives. |
+| `data-rk-old` | the ghost of a rolling character | The character that leaves, drawn by the stylesheet so that nobody reads it twice (`roll()`). |
 | `data-rk-fit` | a panorama, a pivot | Everything fits: nothing scrolls (and the panorama's trailing spacer is gone). |
 | `data-rk-measured` | a pivot | `rekta.js` has measured its titles: inactive ones shrink by `typography.scale.pivot` as a scale that animates, instead of the stylesheet's measure-free font-size. |
+| `data-rk-whole` | a section strip | Every section shows whole: the strip steps aside (`panorama()`, `pivot()` when wide). |
 | `data-rk-wide` | a pivot and its facets' parent | The facets show side by side (`pivot()`, from `size.pivot-wide` up). |
 | `data-rk-narrow` | the facets' parent | One facet at a time: `pivot()` has decided (below `size.pivot-wide`). With `data-rk-wide`, it tells the first paint's rules (`.rk-facets`) to step back. |
 | `data-rk-state` | the app bar | `halted` or `paused`, following the banner. |
@@ -291,7 +294,8 @@ embedded page whose host owns theme, density and motion), attaches
 `stepper` to every `.rk-stepper` and `grid` to every `.rk-tiles` that
 holds a tile that opens (unless it is a selection), keeps every `input.rk-range` filled
 to its value, gives every `.rk-toggle` checkbox `role="switch"`, turns on
-tooltips (`tips()`), gives a row's picture (`img.rk-row-pic`) that
+tooltips (`tips()`), the travelling focus ring (`ringTravels()`) and the
+answers to scrolling (`elastic()`), gives a row's picture (`img.rk-row-pic`) that
 cannot be shown a transparent pixel for its source, so no browser draws
 its broken-picture sign there ([collections.md](collections.md#a-picture-in-a-row)),
 and marks the first paint as an arrival. Returns `{ destroy }`.
@@ -447,7 +451,7 @@ to the leave and `carry: newEl.querySelector('.rk-title')` to the enter;
 
 A place that is called up and left again many times an hour (a
 launcher, a start surface) carries `data-rk-called`: a change to or
-from it turns at half the pace, every duration and the stagger halved,
+from it turns at half the pace, every duration halved,
 the curves, angles and hand-over as they are ([motion.md](motion.md)).
 `places()` and a pivot that picks the place see the attribute on either
 side; `called` defaults to whether `place` has it, so a router of its
@@ -553,7 +557,10 @@ Sideways:
   side by side grow the same way (below).
 
 Compact, the sections stack; a pivot that is a direct child of the
-place sticks under the banner and publishes `--rk-pivot-h`.
+place sticks under the banner and publishes `--rk-pivot-h`. When no
+section reaches out of the window, what stands above the panorama
+included, the pivot steps aside
+(`data-rk-whole`), unless it is the place's title (`rk-pivot--nav`).
 
 Returns `{ goTo(sectionOrId, { focus, instant }), current, destroy }`.
 
@@ -598,11 +605,16 @@ history.
 Wide: when the panels share a parent at least `--rk-pivot-wide` wide
 (`size.pivot-wide`, 1300px; 0 never; any length, `calc()` included),
 every facet shows, side by side as panorama sections sized in tile
-units, and both the pivot and that parent get `data-rk-wide`. The strip
-stays visible as a jump list: a title (a click, or ← → Home End with
+units, and both the pivot and that parent get `data-rk-wide`. While a
+facet reaches out of the row the strip stays visible as a jump list: a title (a click, or ← → Home End with
 focus staying on the strip) glides its facet to the leading edge over
-`duration-pivot-glide`, Tab moves focus into the facet chosen, and the
-title follows the facet at the leading edge as the user scrolls.
+`duration-moderate`, Tab moves focus into the facet chosen, and the
+title follows the facet at the leading edge as the user scrolls. When
+every facet shows whole the strip steps aside (`data-rk-whole` on it)
+and the row takes focus in its place: ← → Home End there go from facet
+to facet. A role, a name or a `tabindex` the page gave the row stands, and
+the row gets its own tab stop back with the strip. Give every facet its
+title as a heading of its own.
 A facet that overflows grows by its scrollbar's gutter, as a section
 of `panorama()` does, so its content and tile columns keep their
 width; `pivot()` measures the gutter per facet, with the same
@@ -858,7 +870,8 @@ Returns `{ set(name, on, { from, since, text }), update(name, text), toggle(name
 
 For `<dialog class="rk-sheet">` opened with `showModal()`, and for a
 side panel, `<dialog class="rk-sheet rk-sheet--side">`, which leaves
-whole towards its trailing edge over 0.8 × `duration-moderate`. A tap on the
+whole towards its trailing edge over `duration-short` (a sheet takes
+`duration-quick`). A tap on the
 shading cancels where `closedby` is not supported. Use
 `closedby="closerequest"` on a sheet with unsaved input. The sheet leaves
 the way it came before it closes (`data-rk-phase="leaving"`), its
@@ -867,7 +880,9 @@ wait for it, and `close` fires after. The answer (`returnValue`) is given
 as it starts to leave: a further close request while it leaves (a tap on
 the shading, Escape, another button, `close()`) changes no answer and
 asks nothing, it only ends the leaving at once. Focus goes back once it
-has gone.
+has gone. `showModal()` while it leaves calls it back: it turns round
+where it stands and stays open, no `close` fires and the answer is
+taken back.
 
 With `dirty` (a function), a close request while it returns true
 (Escape, the shading, a `method=dialog` submit with `value="cancel"`)
@@ -919,8 +934,8 @@ work. See [states.md](states.md).
 The button says what it is doing (`label`, its `data-rk-pending-label`,
 or its text plus "…") at the same width, refuses more clicks and writes
 `data-rk-pending` (the line under it, after `timing.busy-delay`) until
-`work` settles; the label and the line go in the same step, with no
-`busy-min` (states.md, "Pending actions"). Resolves or rejects with the
+`work` settles; the label comes back and the line starts to fade out in
+the same step, with no `busy-min` (states.md, "Pending actions"). Resolves or rejects with the
 work.
 
 ### `menu(trigger, el, { onSelect, summary, align })`
@@ -1275,8 +1290,9 @@ ways call it:
   focus fallback (see above); a list in a sheet looks only inside the
   sheet and falls back to its title, as a sheet holds focus;
 - a drag towards the trailing edge: the entry follows the pointer, and
-  let go past half its width it leaves that way, with a fade over
-  0.6 × `duration-short`; `left` is then true, and the entry, already out
+  let go past half its width, or thrown that way
+  ([motion.md](motion.md#a-finger-on-a-surface)), it leaves, with a fade
+  over `duration-quick`; `left` is then true, and the entry, already out
   of sight, is removed at once (no `leave()` of its own). Let go before,
   it glides back. The drag starts only sideways, never on a control in
   the entry, and on touch never within `space-l` of the window's edges;
@@ -1362,11 +1378,17 @@ Returns `{ update(options), active, destroy }`: `update` with new values
 on the same labels moves the line or the bars to them, and the axis with
 them, over `duration-long`; new labels redraw.
 
-### Motion: `reflow`, `enter`, `leave`, `presence`, `tileUpdate`, `nudge`, `sparkTo`, `crossfade`
+### Motion: `reflow`, `enter`, `leave`, `presence`, `tileUpdate`, `roll`, `nudge`, `sparkTo`, `crossfade`
 
 The movements that follow a change of content ([motion.md](motion.md)).
 Each takes its duration from a token, so reduced motion makes it instant;
 the change itself always happens.
+
+One limit of the web: what the stylesheet alone moves (a tint, a press, a
+meter's fill, as CSS transitions) turns round by the browser's own rule,
+in proportion to the way it has gone, without the least time of
+`duration-press` that [turning round](motion.md#turning-round) asks for.
+Surfaces and parts that come and go keep it.
 
 - `reflow(scope, change, { items, size })`: FLIP. Runs `change()`; what it
   moved or resized among `items` (`scope`'s children by default) glides
@@ -1393,6 +1415,10 @@ the change itself always happens.
   `duration-moderate` move one after another in document order,
   `duration-greet` apart, four steps at most; `change()` still runs at
   once (for a flip, at the half as before).
+- `roll(el, text)`: a clock's or a countdown's figures change: only the
+  characters that changed roll over `duration-moderate`, compared from
+  the end; the element's text is the new one at once. Give it tabular
+  figures.
 - `nudge(el, direction)`: a part that answers a gesture nobody can see (a
   swipe) hints at it when someone only taps it: it moves
   `nudge-distance` the gesture's way (`'left'`, `'right'`, `'up'`,
@@ -1403,6 +1429,40 @@ the change itself always happens.
   `duration-long`; a different number of points redraws at once.
 - `crossfade(change)`: a change of the whole look cross-fades, where view
   transitions exist. `prefs.set('theme', …)` uses it.
+
+### `elastic(root)`
+
+The two answers to [scrolling](motion.md#scrolling), for every box that
+scrolls inside `root` (the document by default): the gaps between its
+items stretch while someone scrolls fast, and its content gives at its
+end. Down a box the items are its rows, tiles and virtual rows and what
+stands between them; sideways, its own children. What sticks
+(`position: sticky`, a table's head) stays. It writes only `translate`,
+takes it away at rest and computes nothing then. `start()` turns it on.
+Returns `{ destroy }`.
+
+Limits of the web:
+
+- it answers the wheel and a finger; a key or the scrollbar scrolls
+  without it, because the browser does not tell them from a script;
+- the page itself does not stretch, only boxes inside it;
+- `translate` moves what a pointer hits with the picture, so while the
+  gaps are open a press counts where the item is seen, at most a gap's
+  growth from its neighbour's place, not where it rests.
+
+### `ringTravels(root)`
+
+The keyboard's [focus ring](accessibility.md#focus-on-fills) goes from one control of a
+group (a menu, a tab list, a toolbar, a grid of tiles, rows, a row of
+actions) to the next over `duration-press`, and is simply there between
+groups, while a key is held and where no key led. Focus itself is there
+at once: only a picture of the ring (`.rk-ring`) travels, and the
+control's own is hidden until it arrives (`data-rk-ringless`). A control
+that Tab brings in from outside the view glides in over
+`duration-short`. `start()` turns it on. Returns `{ destroy }`.
+
+A limit of the web: it glides only down a box; sideways the browser's
+own jump stands, and so does a box with `scroll-behavior: smooth`.
 
 ### `icon(name, { label, src })`
 

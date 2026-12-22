@@ -143,8 +143,8 @@ indented `space-m` per level, a chevron that turns as an item opens.
   closes an open item or goes up to its parent, Home End, Enter or Space
   shows, `*` opens all siblings, letters jump to the next item that
   starts with them ([navigation.md](navigation.md#typing-filter-or-jump)).
-- Opening slides the children in by 4px over `duration-short`; closing
-  is instant.
+- Opening and closing move as a tree branch does
+  ([motion.md](motion.md#arrive-and-leave)).
 
 ## Long lists
 
@@ -248,8 +248,9 @@ a queue) offers three ways, and every one is followed by the undo toast
   control that empties the list (live.md's "dismiss all") hides itself
   with it.
 - **Dragging it away:** the entry follows the pointer sideways towards
-  its trailing edge only; let go past half its width it leaves that way
-  and the rest close the gap, let go before it glides back. The drag
+  its trailing edge only; let go past half its width, or thrown that
+  way, it leaves and the rest close the gap, let go before it glides
+  back. The drag
   starts only when the movement is sideways (a vertical one stays a
   scroll) and never within `space-l` of the window's edges, where a
   phone's back gesture begins ([layout.md](layout.md)). It never starts

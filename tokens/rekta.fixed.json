@@ -77,7 +77,7 @@
       "px": 2,
       "rule": "The working line along a region's top or under a pending button.",
       "see": "docs/states.md#pending-actions",
-      "css": [[".rk-combo-list[aria-busy='true']::before", "height"], [".rk-region[aria-busy='true']::before", "height"], [".rk-btn[data-rk-pending]::after", "height"]]
+      "css": [[".rk-combo-list[aria-busy='true']::before", "height"], [".rk-region:is([aria-busy='true'], [data-rk-phase='done'])::before", "height"], [".rk-btn:is([data-rk-pending], [data-rk-phase='done'])::after", "height"]]
     },
     "pending-line-below": {
       "px": 6,
@@ -580,9 +580,9 @@
     },
     "float-shift": {
       "px": 4,
-      "rule": "A floating surface, a tooltip and a refusal arrive from this far towards their control.",
+      "rule": "A tooltip and a refusal arrive from this far towards their control.",
       "see": "docs/motion.md",
-      "css": [[".rk-tip:is(:popover-open, [data-rk-open])", "--_rk-from"], [".rk-tip[data-rk-side='below']", "--_rk-from"], [".rk-cell-error", "--_rk-from"], [".rk-float.rk-ab-menu", "--_rk-from"], [".rk-float[data-rk-side='above']", "--_rk-from"], [".rk-palette", "--_rk-from"], ["@keyframes rk-float-in from", "transform"]]
+      "css": [[".rk-tip:is(:popover-open, [data-rk-open])", "--_rk-from"], [".rk-tip[data-rk-side='below']", "--_rk-from"], [".rk-cell-error", "--_rk-from"], ["@keyframes rk-float-in from", "transform"]]
     },
     "float-min-width": {
       "px": 192,
@@ -713,9 +713,10 @@
     },
     "message-drop": {
       "px": 8,
+      "js": ["translateY(-8px)"],
       "rule": "A message in place and a banner arrive from this far above.",
       "see": "docs/motion.md",
-      "css": [["@keyframes rk-arrive from", "transform"], ["@keyframes rk-banner-in from", "transform"], ["@keyframes rk-banner-out from", "transform"]]
+      "css": [["@keyframes rk-arrive from", "transform"], ["@keyframes rk-banner-in from", "transform"], ["@keyframes rk-banner-out to", "transform"]]
     },
     "sheet-drop": {
       "px": 16,
@@ -908,8 +909,7 @@
       "px": 481,
       "token": "breakpoint.bp-short-height",
       "offset": 1,
-      "css": [["@media (min-width: 760px) and (min-height: 481px)", ""], ["@media (min-height: 481px)", ""]],
-      "js": ["(min-height: 481px)"]
+      "css": [["@media (min-width: 760px) and (min-height: 481px)", ""], ["@media (min-height: 481px)", ""]]
     },
     "ultrawide": {
       "px": 2560,

@@ -492,6 +492,12 @@ export declare function presence(scope: Element, options: { items?: (() => Eleme
 export declare function tileUpdate(tile: HTMLElement, change: () => void, options?: { kind?: 'peek' | 'flip' }): Promise<void>;
 /** A short indicator stands in place of an app-bar control and turns back `timing.level` after the last call. */
 export declare function indicate(control: HTMLElement, content: Element): void;
+/** A clock's or countdown's figures change: only the characters that changed roll. */
+export declare function roll(el: Element, text: string): Promise<void>;
+/** Gaps between items stretch while someone scrolls fast, and the content gives at the end. start() calls it. */
+export declare function elastic(root?: ParentNode): { destroy(): void };
+/** The keyboard's focus ring travels from one control of a group to the next. start() calls it. */
+export declare function ringTravels(root?: ParentNode): { destroy(): void };
 /** A part that answers a gesture nobody can see hints at it when tapped: the gesture's way and back. */
 export declare function nudge(el: Element, direction: 'left' | 'right' | 'up' | 'down'): Promise<void>;
 /** `points` as in the polyline's attribute ("0,4 10,2 20,6"). */

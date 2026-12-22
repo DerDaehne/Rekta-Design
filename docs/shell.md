@@ -267,7 +267,7 @@ question).
   without a status, the sheet's shading behind it: a modal surface, like
   every sheet (on the web `dialog.rk-sheet.rk-session`, run by
   `sheet()`). It comes in once as the banner does, a fade and 8px over
-  `duration-short`.
+  `duration-moderate`, and leaves as every sheet does.
 - **The actions.** The most frequent (lock) is the primary button, the
   others quiet, each an icon beside its word. Restart and power off ask
   nothing more: calling the bar was the question, and the bar is the
@@ -296,7 +296,7 @@ question).
 windows step back as they do under a full-screen place, without shading
 or blur, over `duration-moderate` · `ease-out` ("you are leaving this
 session; it stays as it was"); then the lock or sign-in screen comes
-from above, whole, as a sheet does (`duration-short` · `ease-in`, 16px
+from above, whole, as a sheet does (`duration-moderate` · `ease-landing`, 16px
 and a fade), over the whole screen ("who are you?"); its parts do not
 build in again. Where switching sessions is a hard cut (a console of
 its own, another display), the session being left draws the first and
@@ -308,11 +308,11 @@ windows have stepped back, a window that closes has no motion of its
 own: the session stays as it stepped back until the next screen comes.
 
 **Coming back.** Once the answer is taken, the lock screen leaves as a
-sheet does (0.8 × `duration-short` · `ease-out`, 16px back up, with a
+sheet does (`duration-quick` · `ease-out`, 16px back up, with a
 fade), on every screen at once, a second screen's time with it. When it
 is `turn-overlap` (75%) out, the windows come forward from stepping back
 over `duration-moderate` · `ease-out`, as they do when a full-screen
-place closes: about 0.55s in all. Reduced motion: at once.
+place closes: about half a second in all. Reduced motion: at once.
 
 ### The lock and sign-in screen
 
@@ -327,8 +327,9 @@ middle:
   name as the screen's one bold title, the password field under it with
   its label, and the button. While the answer is awaited, the dots run
   between field and button at the field's width (a wait that blocks,
-  [data.md](data.md#progress)); a refusal is said under the field and
-  the input stays ([forms.md](forms.md)). A quiet button below switches
+  [data.md](data.md#progress)); a refusal is said under the field, the
+  field waves once ([motion.md](motion.md#refusal)) and the input stays
+  ([forms.md](forms.md#when-the-server-says-no)). A quiet button below switches
   the account.
 - **A status area**, at the trailing bottom: what is playing, the
   number of new messages; figures and words, no controls and no

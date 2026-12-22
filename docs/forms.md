@@ -13,8 +13,11 @@ A control is known by four things, never by a box drawn around it:
 - **the hover tint** (`hover`) over its whole target, where a pointer
   can rest;
 - **the sink** when it is pressed: it scales to `row-press-scale` over
-  `duration-press`, and back when let go. A disabled control does not
-  sink.
+  `duration-press`, and back over `duration-short` when let go
+  ([motion.md](motion.md#press)); a word in the app bar and a menu's
+  item do the same. A control that answers the press by changing (a
+  toggle button, segments, a toggle, a slider) does not sink as well,
+  nor does a disabled one.
 
 Its target is `control-height` high, and a button's never under
 `size.touch-target` (44px) under a coarse pointer, whatever the density and
@@ -273,7 +276,8 @@ The showcase's accent form shows it: send it with an empty name.
 ## When the server says no
 
 The send runs as a pending action (the button says "saving…"). A refusal
-shows the same way as a check: at the field when it names one ("A
+shows the same way as a check, and the refused field waves once
+([motion.md](motion.md#refusal)): at the field when it names one ("A
 project called 'Release notes' already exists. Choose another name."),
 or in the summary for the whole form ("Could not save: the database is
 read-only until 15:00. Your changes are still here."). Input is never

@@ -73,7 +73,7 @@ async function calledPlaceRises(p) {
       durations: [...new Set(units.map((u) => u.style.getPropertyValue('--_rk-turn-duration')))].join(), fades: [...new Set(units.map((u) => u.style.getPropertyValue('--_rk-turn-fade')))].join(),
     };
     // what the tokens say, at the pace of a place called up
-    rec.want = { d: ms('--rk-duration-long') / 2, fade: ms('--rk-duration-short') / 2, step: ms('--rk-duration-greet') / 2, lead: tok.number('--rk-turn-overlap') * ms('--rk-duration-long') / 2, dist: tok.px('--rk-arrive-distance'), from: `translateY(${tok.px('--rk-arrive-distance')}px)`, ease: tok.value('--rk-ease-landing') };
+    rec.want = { d: ms('--rk-duration-long') / 2, fade: ms('--rk-duration-short') / 2, step: ms('--rk-duration-greet'), lead: tok.number('--rk-turn-overlap') * ms('--rk-duration-long') / 2, dist: tok.px('--rk-arrive-distance'), from: `translateY(${tok.px('--rk-arrive-distance')}px)`, ease: tok.value('--rk-ease-landing') };
     const names = (el) => el.getAnimations().map((a) => a.animationName).join();
     rec.anims = names(tiles[0]);
     const grow = tiles[0].getAnimations().find((a) => a.animationName === 'rk-build-in');
@@ -102,7 +102,7 @@ async function calledPlaceRises(p) {
   ok(r.kinds === 'rise' && r.count === 8 && r.arriving === 'turned', 'a place called up rises: every part, no turn, tiles do not build in again', JSON.stringify([r.kinds, r.count, r.arriving]));
   ok(r.durations === `${d}ms` && r.fades === `${fade}ms` && r.anims.split(',').sort().join() === 'rk-build-in,rk-build-in-fade', 'a rising part takes duration-long at half the pace and fades over duration-short at half the pace, on the tile build-in keyframes', JSON.stringify([r.durations, r.fades, r.anims]));
   ok(r.from === r.want.from && r.ease === r.want.ease && r.fill === 'backwards', 'it rises arrive-distance (32px) on ease-landing and ends on its resting pixels', JSON.stringify([r.from, r.ease, r.fill]));
-  ok(r.titleDelay === 0 && steps.every((x, i) => near(x, Math.min(i + 1, 3), 0.01)) && near((r.lineDelay - lead) / step, 3, 0.01), 'the rest follow in reading order, duration-greet at half the pace apart, four steps at most (the title is the first)', JSON.stringify([r.titleDelay, r.tileDelays, r.lineDelay]));
+  ok(r.titleDelay === 0 && steps.every((x, i) => near(x, Math.min(i + 1, 3), 0.01)) && near((r.lineDelay - lead) / step, 3, 0.01), 'the rest follow in reading order, duration-greet apart, four waves at most (the title is the first)', JSON.stringify([r.titleDelay, r.tileDelays, r.lineDelay]));
   const first = (i) => r.rows.find((f) => f.op[i] > 0);
   const firstOther = r.rows.find((f) => f.op.slice(1).some((o) => o > 0));
   ok(firstOther && firstOther.title >= lead - 20 && r.rows.filter((f) => f.title !== null && f.title < lead - 20).every((f) => f.op.slice(1).every((o) => o === 0)) && first(0) && first(0).t < firstOther.t, 'the title goes ahead alone: the others show only once it is turn-overlap (75%) through', JSON.stringify([firstOther && firstOther.title, first(0) && first(0).t, firstOther && firstOther.t]));
@@ -531,7 +531,7 @@ ok(await p.evaluate(() => getComputedStyle(document.querySelector('#pan')).displ
   await c.close();
 }
 // Focus scrolled into a section brings its ring along: Tab and Shift+Tab to the scrolling edges leave no ring cut at the
-// top or bottom of the section's visible box.
+// top or bottom of the section's visible box, once the section has glided there, however fast the presses came.
 {
   const c = await open();
   await c.evaluate(() => {
@@ -545,9 +545,10 @@ ok(await p.evaluate(() => getComputedStyle(document.querySelector('#pan')).displ
     const reach = Math.max(parseFloat(s.outlineOffset) || 0, 0) + (parseFloat(s.outlineWidth) || 0);
     return { id: el.className, top: r.top - reach - Math.max(box.top, pan.top), bottom: Math.min(box.bottom, pan.bottom) - (r.bottom + reach) };
   });
+  const settled = () => c.evaluate(async () => { const n = document.querySelector('#t-scroll'); for (let last = NaN, same = 0; same < 4; same = n.scrollTop === last ? same + 1 : 0) { last = n.scrollTop; await new Promise((r) => requestAnimationFrame(r)); } });
   const bad = [];
-  for (const key of ['Tab', 'Shift+Tab']) {
-    for (let i = 0; i < 29; i += 1) { await c.keyboard.press(key); await c.waitForTimeout(30); const m = await cut(); if (m.id && (m.top < -0.5 || m.bottom < -0.5)) bad.push(`${key} ${i} ${JSON.stringify(m)}`); }
+  for (const presses of [1, 4]) for (const key of ['Tab', 'Shift+Tab']) {
+    for (let i = 0; i < Math.floor(29 / presses); i += 1) { for (let k = 0; k < presses; k += 1) await c.keyboard.press(key); await settled(); const m = await cut(); if (m.id && (m.top < -0.5 || m.bottom < -0.5)) bad.push(`${key} ${i} ${JSON.stringify(m)}`); }
   }
   ok(!bad.length, 'a focus scrolled into a section keeps its whole ring at the top and the bottom', bad.slice(0, 3).join('; '));
   await c.close();
@@ -576,10 +577,10 @@ const count = await p.evaluate(() => JSON.parse(document.querySelector('#tokens-
 ok((await text(p, '#token-count')) === String(count), 'the tokens tile counts the tokens');
 ok(await p.evaluate(() => [...document.querySelectorAll('[data-ratio]')].every((b) => /^\d+\.\d:1$/.test(b.textContent))), 'contrast is measured live');
 ok(!(await p.evaluate(() => /\{\{|<!--@/.test(document.body.innerHTML))), 'every placeholder was filled at build time');
-// The pivot's size change and the live pulse take the in-out curve from its token, not from the CSS keyword.
+// The pivot's size change takes ease-base and the live pulse the in-out curve from their tokens, not CSS keywords.
 {
   const c = await p.evaluate(() => ({ pivot: getComputedStyle(document.querySelector('.rk-pivot > a')).transitionTimingFunction.split(', cubic')[0], pulse: getComputedStyle(document.querySelector('.rk-pulse')).animationTimingFunction }));
-  ok(c.pivot === 'cubic-bezier(0.42, 0, 0.58, 1)' && c.pulse === 'cubic-bezier(0.42, 0, 0.58, 1)', 'the pivot size change and the pulse use ease-in-out from its token', JSON.stringify(c));
+  ok(c.pivot === 'cubic-bezier(0.25, 0.1, 0.25, 1)' && c.pulse === 'cubic-bezier(0.42, 0, 0.58, 1)', 'the pivot size change uses ease-base and the pulse ease-in-out, each from its token', JSON.stringify(c));
 }
 ok((await p.evaluate(() => { const seen = new Set(), twice = []; document.querySelectorAll('[id]').forEach((e) => { if (seen.has(e.id)) twice.push(e.id); seen.add(e.id); }); return twice.join(); })) === '', 'every id is unique');
 
@@ -1018,7 +1019,7 @@ const leaveMid = await p.evaluate(async () => {
     el.className = kind === 'tile' ? 'rk-tile' : kind === 'inline' ? 'rk-btn' : 'rk-row';
     box.append(el); document.querySelector('.rk').append(box);
     Rekta.enter(el);
-    const arrival = el.getAnimations()[0]; arrival.pause(); arrival.currentTime = arrival.effect.getComputedTiming().activeDuration / 2;
+    const arrival = el.getAnimations()[0]; arrival.pause(); arrival.currentTime = arrival.effect.getComputedTiming().activeDuration / 10;   /* the landing curve is past nine tenths of its way at half its time */
     const was = getComputedStyle(el), start = parseFloat(was.opacity), path = was.transform, samples = [];
     const a = Rekta.leave(el);
     const first = getComputedStyle(el).transform;
@@ -1095,7 +1096,7 @@ const follows = await p.evaluate(async () => {
   pan.focus();
   const seen = new Set();
   pan.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-  const end = performance.now() + Rekta.tokens.ms('--rk-duration-pivot-glide') + 300;
+  const end = performance.now() + Rekta.tokens.ms('--rk-duration-moderate') + 300;
   while (performance.now() < end) { await new Promise((r) => requestAnimationFrame(r)); seen.add(marked()); }
   out.during = [...seen].join();
   api.destroy(); place.remove();
@@ -1103,6 +1104,412 @@ const follows = await p.evaluate(async () => {
 });
 ok(follows.mid !== 'a' && follows.start === 'a', 'at its start the panorama marks its first section, however narrow the sections', JSON.stringify(follows));
 ok(follows.during === 'b', 'a jump by key keeps its target marked for the whole glide', JSON.stringify(follows));
+// A clock's digit rolls: only what changed moves, and the text is the new one from the first frame.
+const rolled = await p.evaluate(async () => {
+  const el = document.createElement('p'); el.className = 'rk-display'; el.textContent = '22:59'; document.querySelector('.rk').append(el);
+  const run = Rekta.roll(el, '22:50'), one = [...el.querySelectorAll('.rk-digit')], out = { text: el.textContent, moving: one.length, end: Math.max(...one[0].getAnimations({ subtree: true }).map((a) => a.effect.getComputedTiming().endTime)) };
+  await run; out.rest = el.innerHTML;
+  const more = Rekta.roll(el, '23:00'); out.three = el.querySelectorAll('.rk-digit').length; await more;
+  Rekta.roll(el, '9:00'); out.shorter = `${el.textContent} ${el.querySelectorAll('.rk-digit').length}`;
+  el.remove();
+  return out;
+});
+ok(rolled.text === '22:50' && rolled.moving === 1 && rolled.end === 400 && rolled.rest === '22:50' && rolled.three === 2 && rolled.shorter === '9:00 1', 'only the digits that changed roll, over 400ms, and the text is the new one at once', JSON.stringify(rolled));
+// The focus ring travels inside a group, jumps between groups and while a key is held; focus is there at once.
+await p.evaluate(() => {
+  const host = document.createElement('div'); host.className = 'rk'; host.id = 'rg'; host.style.cssText = 'position:fixed;left:40px;top:40px;z-index:99;background:var(--rk-bg)';
+  host.innerHTML = '<p class="rk-actions"><button class="rk-btn" type="button" id="rg-a">one</button><button class="rk-btn" type="button" id="rg-b">two</button></p><p class="rk-actions"><button class="rk-btn" type="button" id="rg-c">three</button></p>';
+  document.body.append(host); document.documentElement.style.setProperty('--rk-duration-press', '20000ms');   /* so slow that the ring is still on its way however long a busy machine takes to look */
+});
+await p.keyboard.press('Shift');                                              // the last input was a key: an older Chromium knows no `focusVisible` and goes by that
+await p.evaluate(() => document.getElementById('rg-a').focus({ focusVisible: true }));
+const ringNow = () => p.evaluate(() => { const r = document.querySelector('.rk-ring'), f = document.activeElement; return { ring: !!r, focus: f.id, own: getComputedStyle(f).outlineColor !== 'rgba(0, 0, 0, 0)', visible: f.matches(':focus-visible'), time: r ? r.getAnimations()[0].effect.getTiming().duration : 0, page: [document.scrollingElement.scrollTop, document.scrollingElement.scrollHeight, innerHeight], hasFocus: document.hasFocus() }; });
+await p.keyboard.press('Tab'); const inGroup = await ringNow();
+await p.keyboard.press('Tab'); const across = await ringNow();
+await p.keyboard.press('Shift+Tab'); await p.keyboard.down('Shift');
+await p.keyboard.down('Tab'); await p.evaluate(() => document.getAnimations().forEach((a) => a.effect.target && a.effect.target.className === 'rk-ring' && a.finish())); await p.waitForTimeout(50);
+const landed = await ringNow();
+await p.keyboard.up('Tab'); await p.keyboard.up('Shift');
+await p.evaluate(() => document.getElementById('rg-b').focus());
+await p.keyboard.down('Shift'); await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', repeat: true })));
+await p.evaluate(() => document.getElementById('rg-a').focus()); const heldKey = await ringNow(); await p.keyboard.up('Shift');
+// The page moves for another reason just as Tab goes down, before any event has told of it: the ring still travels and the page stays.
+await p.evaluate(() => {
+  const tall = document.createElement('div'); tall.id = 'rg-tall'; tall.style.height = '3000px'; document.body.append(tall);
+  document.getElementById('rg-a').focus({ focusVisible: true });
+  window.addEventListener('keydown', () => { document.scrollingElement.scrollTop = 300; }, { once: true, capture: true });
+});
+await p.keyboard.press('Tab'); const shifted = await ringNow(); await p.waitForTimeout(400);
+shifted.later = await p.evaluate(() => { const y = document.scrollingElement.scrollTop; document.getElementById('rg-tall').remove(); return y; });
+await p.evaluate(() => { document.getElementById('rg').remove(); document.documentElement.style.removeProperty('--rk-duration-press'); });
+ok(inGroup.ring && inGroup.focus === 'rg-b' && !inGroup.own && inGroup.time === 20000, 'the focus ring travels to the next control of a group, which has focus at once', JSON.stringify(inGroup));
+ok(shifted.ring && shifted.page[0] === 300 && shifted.later === 300, 'a page that moves for another reason as Tab goes down does not stop the ring, nor is it pulled back', JSON.stringify(shifted));
+ok(!across.ring && across.focus === 'rg-c' && across.own && !landed.ring && landed.own && !heldKey.ring && heldKey.visible, 'it jumps between groups and while a key is held, and the control wears its own ring once it has landed', JSON.stringify({ across, landed, heldKey }));
+// A control that Tab brings in from outside the view: focus at once, the scroller glides there and takes the ring along.
+await p.evaluate(() => {
+  const box = document.createElement('div'); box.id = 'tg'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:200px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
+  box.innerHTML = '<button class="rk-btn" type="button" id="tg-a">one</button><div style="height:600px"></div><button class="rk-btn" type="button" id="tg-b">two</button>';
+  document.body.append(box); window.tgSeen = []; document.documentElement.style.setProperty('--rk-duration-short', '900ms');   /* slow, so a busy machine draws frames on the way */
+  const look = () => { if (document.activeElement.id === 'tg-b') window.tgSeen.push(Math.round(box.scrollTop)); window.tgRaf = requestAnimationFrame(() => setTimeout(look)); }; look();   /* after each frame, so as painted */
+  document.getElementById('tg-a').focus();
+});
+await p.keyboard.press('Tab'); await p.waitForTimeout(1300);
+// On its way the glide gives way to a held key, which jumps, and to the wheel.
+const glideAgain = async (then) => {
+  await p.evaluate(() => { window.tgFirst ??= [...window.tgSeen]; document.getElementById('tg-a').focus({ focusVisible: true }); document.getElementById('tg').scrollTop = 0; }); await p.waitForTimeout(100);
+  await p.keyboard.press('Tab'); await p.waitForTimeout(250);
+  const at = await p.evaluate(() => document.getElementById('tg').scrollTop); await p.evaluate(then); await p.waitForTimeout(900);
+  return { at, end: await p.evaluate(() => document.getElementById('tg').scrollTop) };
+};
+const heldOn = await glideAgain(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', repeat: true })); document.getElementById('tg-a').focus(); });
+const wheeled = await glideAgain(() => { document.getElementById('tg').dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 0 })); });
+await p.evaluate(() => { document.getElementById('tg-b').focus({ focusVisible: true }); document.getElementById('tg').scrollTop = 1e4; });
+ok(heldOn.at > 5 && heldOn.at < 460 && heldOn.end < 5 && wheeled.at > 5 && wheeled.end < 460, 'a glide on its way gives way to a held key and to the wheel', JSON.stringify({ heldOn, wheeled }));
+const glided = await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); cancelAnimationFrame(window.tgRaf); const box = document.getElementById('tg'), b = document.getElementById('tg-b').getBoundingClientRect(), r = box.getBoundingClientRect(); const out = { seen: window.tgFirst, end: box.scrollTop, inside: b.bottom <= r.bottom + 1 }; box.remove(); return out; });
+ok(glided.inside && glided.end > 300 && glided.seen.filter((y) => y > 5 && y < glided.end - 5).length > 3 && glided.seen.every((y, i) => !i || y >= glided.seen[i - 1]), 'a control that Tab brings in from outside the view glides in', JSON.stringify(glided));
+// A browser that scrolls only after it has told of the focus (WebKit), with a glide to the last control still under way: the box ends at the new one.
+const lateScroll = await p.evaluate(async () => {
+  const box = document.createElement('div'); box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:200px;overflow-y:auto;z-index:99';
+  box.innerHTML = '<button type="button">one</button><div style="height:600px"></div><button type="button">two</button><div style="height:900px"></div><button type="button">three</button>';
+  document.body.append(box); document.documentElement.style.setProperty('--rk-duration-short', '900ms');
+  const [one, two, three] = box.querySelectorAll('button'), wait = (t) => new Promise((r) => setTimeout(r, t));
+  const tab = (el, y) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })); el.focus({ preventScroll: true }); box.scrollTop = y; document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab' })); };
+  one.focus({ preventScroll: true }); tab(two, 450); await wait(300); const mid = box.scrollTop;
+  tab(three, 1e4); await wait(1500);
+  const out = { mid, end: box.scrollTop, most: box.scrollHeight - box.clientHeight };
+  box.remove(); document.documentElement.style.removeProperty('--rk-duration-short'); return out;
+});
+ok(lateScroll.mid > 5 && lateScroll.mid < 445 && Math.abs(lateScroll.end - lateScroll.most) < 2, 'a second Tab on the way takes the glide to the new control, also where the browser scrolls after the focus', JSON.stringify(lateScroll));
+// Scrolled fast, the gaps stretch, more towards the edges of the view, and the end gives; at rest nothing is left.
+const stretched = async (q) => {
+  await q.evaluate(() => {
+    const box = document.createElement('div'); box.id = 'el'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:400px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
+    box.innerHTML = `<ul class="rk-rows">${Array.from({ length: 120 }, (_, i) => `<li style="height:40px;box-sizing:border-box">${i}</li>`).join('')}</ul>`;
+    document.body.append(box);
+    window.elSeen = { most: 0, order: true, give: 0 };
+    const shift = (li) => parseFloat((li.style.translate || '0 0').split(' ')[1]) || 0;
+    window.elWatch = setInterval(() => {
+      const b = box.getBoundingClientRect(), inView = [...box.querySelectorAll('li')].filter((li) => { const t = li.offsetTop - box.scrollTop; return t > 0 && t < 360; }), by = inView.map(shift);
+      const gaps = by.slice(1).map((v, i) => v - by[i]); window.elSeen.most = Math.max(window.elSeen.most, ...gaps);
+      if (gaps.some((g) => g < -0.05)) window.elSeen.order = false;
+      if (box.scrollTop >= box.scrollHeight - box.clientHeight - 1 && by.length) window.elSeen.give = Math.min(window.elSeen.give, (by[0] + by.at(-1)) / 2);
+    }, 8);
+  });
+  await q.mouse.move(150, 200);
+  for (let i = 0; i < 12; i += 1) await q.mouse.wheel(0, 300);
+  await q.waitForTimeout(400);
+  await q.evaluate(() => { const b = document.getElementById('el'); b.scrollTo({ top: b.scrollHeight, behavior: 'instant' }); }); await q.waitForTimeout(200);
+  const quiet = await q.evaluate(() => { const m = window.elSeen.most; window.elSeen.most = 0; return m; });
+  for (let i = 0; i < 6; i += 1) await q.mouse.wheel(0, 200);
+  await q.waitForTimeout(900);
+  return q.evaluate((most) => { clearInterval(window.elWatch); const b = document.getElementById('el'), left = [...b.querySelectorAll('li')].filter((li) => li.style.translate).length; b.remove(); return { ...window.elSeen, most, left }; }, quiet);
+};
+const elastic = await stretched(p);
+ok(elastic.most > 0.5 && elastic.most <= 10.05 && elastic.order, 'scrolled fast, the gaps between items stretch by up to 10px and never close', JSON.stringify(elastic));
+ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end gives by up to 16px and comes back; at rest nothing is moved', JSON.stringify(elastic));
+// The busy line goes as a state change once the work is done; work that ends before it shows leaves no line behind.
+const lineLeft = await p.evaluate(async () => {
+  const el = document.createElement('div'); el.className = 'rk-region'; el.style.height = '40px'; document.querySelector('.rk').append(el);
+  const line = () => el.getAnimations({ subtree: true }).filter((a) => a.effect.pseudoElement === '::before').map((a) => `${a.animationName} ${a.effect.getTiming().duration}`);
+  const wait = (t) => new Promise((r) => setTimeout(r, t));
+  await Rekta.busy(el, () => wait(20)); const quick = line();
+  const drawn = async () => { for (let i = 0; i < 1000 && getComputedStyle(el, '::before').visibility !== 'visible'; i += 1) await wait(10); };   /* a busy machine draws the line late */
+  await Rekta.busy(el, drawn); const going = line();
+  for (let i = 0; i < 500 && line().length; i += 1) await wait(10);
+  const gone = line();
+  el.remove();
+  return { quick, going, gone };
+});
+ok(lineLeft.going.includes('rk-line-out 250') && !lineLeft.quick.length && !lineLeft.gone.length, 'the busy line fades out over 250ms after the work, and one that never showed does not', JSON.stringify(lineLeft));
+// The question that takes a form's place steps in sideways, and the form steps back in from the other side.
+const asks = await p.evaluate(async () => {
+  const dlg = document.createElement('dialog'); dlg.className = 'rk-sheet'; dlg.innerHTML = '<h2 class="rk-group">edit</h2><p id="ask-form">form</p>'; document.querySelector('.rk').append(dlg);
+  const handle = Rekta.sheet(dlg, { dirty: () => true }); dlg.showModal();
+  const step = (el) => el.getAnimations().map((a) => `${a.effect.getKeyframes()[0].transform} ${a.effect.getTiming().duration}`).find((s) => s.includes('24px'));
+  dlg.dispatchEvent(new Event('cancel', { cancelable: true })); const inn = step(dlg.querySelector('.rk-sheet-ask'));
+  dlg.querySelector('.rk-sheet-ask .rk-btn--primary').click(); const back = step(dlg.querySelector('#ask-form'));
+  if (handle && handle.destroy) handle.destroy(); dlg.close(); dlg.remove();
+  return { inn, back };
+});
+ok(asks.inn === 'translateX(24px) 300' && asks.back === 'translateX(-24px) 300', 'a question that takes a form\'s place steps in over 300ms, and the form back from the other side', JSON.stringify(asks));
+// Reduced motion takes away what moves by itself, not what the hand moves: the entry follows, and stands at its end once let go.
+const still = await open({ reducedMotion: 'reduce' });
+const byHand = await still.evaluate(() => {
+  const ul = document.createElement('ul'); ul.className = 'rk-rows'; ul.style.cssText = 'position:fixed;left:200px;top:200px;width:400px;margin:0'; document.body.append(ul);
+  const handle = Rekta.removable(ul, { onRemove: (li) => li.remove() });
+  const drag = (to) => {
+    const li = document.createElement('li'); li.textContent = 'entry'; ul.replaceChildren(li);
+    const send = (name, x) => li.dispatchEvent(new PointerEvent(name, { bubbles: true, button: 0, pointerId: 7, pointerType: 'mouse', clientX: 300 + x, clientY: 205 }));
+    send('pointerdown', 0); send('pointermove', 20); send('pointermove', to); const during = getComputedStyle(li).transform; send('pointerup', to);
+    return { during, after: li.isConnected ? getComputedStyle(li).transform : 'removed', moving: li.getAnimations().length };
+  };
+  const out = { half: drag(80), past: drag(300) };
+  handle.destroy(); ul.remove();
+  return out;
+});
+await still.close();
+ok(byHand.half.during === 'matrix(1, 0, 0, 1, 80, 0)' && byHand.half.after === 'none' && !byHand.half.moving && byHand.past.during === 'matrix(1, 0, 0, 1, 300, 0)' && byHand.past.after === 'removed', 'under reduced motion an entry follows the hand and stands at its end once let go', JSON.stringify(byHand));
+// The section strip shows only while a section reaches out of the window, for a panorama and for facets side by side;
+// the keys go from section to section without it, and the strip that is a place's title stays.
+const strips = await p.evaluate(async () => {
+  const frames = async (n = 4) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
+  const host = document.createElement('div'); host.className = 'rk'; host.style.cssText = 'position:fixed;inset:0 auto auto 0;width:1400px;z-index:9;background:var(--rk-bg)'; document.body.append(host);
+  const seen = (e) => e.getClientRects().length > 0, out = {};
+  const secs = (id, n) => Array.from({ length: n }, (_, i) => `<section class="rk-sec" id="${id}${i}" style="--rk-sec-w:300px"><h2>s${i}</h2></section>`).join('');
+  const links = (id, n) => Array.from({ length: n }, (_, i) => `<a href="#${id}${i}">s${i}</a>`).join('');
+  for (const [name, n, nav] of [['few', 2, ''], ['many', 9, ''], ['title', 2, ' rk-pivot--nav']]) {
+    host.innerHTML = `<main class="rk-place" style="height:600px"><nav class="rk-pivot${nav}" aria-label="s">${links(name, n)}</nav><div class="rk-panorama" aria-label="p">${secs(name, n)}</div></main>`;
+    const el = host.querySelector('.rk-panorama'), strip = host.querySelector('nav'), pan = Rekta.panorama(el, { pivot: strip });
+    await frames();
+    out[name] = seen(strip);
+    if (name === 'few') { el.focus(); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); out.key = pan.current.id; }
+    pan.destroy();
+  }
+  for (const [name, w] of [['facetsFit', 200], ['facetsReach', 900]]) {
+    host.innerHTML = `<div class="rk-pivot" role="tablist" aria-label="facets" style="--rk-pivot-wide:900px">${[0, 1, 2].map((i) => `<button role="tab" id="as${i}" aria-controls="ap${i}" aria-selected="${!i}">f${i}</button>`).join('')}</div><div>${[0, 1, 2].map((i) => `<div role="tabpanel" id="ap${i}" style="--rk-sec-w:${w}px"><h2>f${i}</h2></div>`).join('')}</div>`;
+    const strip = host.querySelector('.rk-pivot'), row = strip.nextElementSibling, pv = Rekta.pivot(strip);
+    await frames();
+    out[name] = seen(strip);
+    if (name === 'facetsFit') { row.focus(); row.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); out.facetKey = `${pv.chosen} ${document.activeElement.id}`; }
+    pv.destroy();
+  }
+  host.remove();
+  return out;
+});
+ok(!strips.few && strips.many && strips.title, 'the section strip shows only while a section reaches out of the window; a place title strip stays', JSON.stringify(strips));
+ok(strips.key === 'few1', 'without the strip the arrow keys still go from section to section', JSON.stringify(strips));
+ok(!strips.facetsFit && strips.facetsReach && strips.facetKey === 'as1 ap1', 'facets side by side do the same, the row taking the keys', JSON.stringify(strips));
+// The ring's picture lies on the controls it goes between in every kind of box they can stand in, not only on the page.
+const narrowPage = await open({ viewport: { width: 390, height: 800 } }), kinds = [['a wide window', p], ['a narrow window', narrowPage]];
+for (const [where, q] of kinds) for (const kind of ['page', 'sheet', 'side panel', 'question in a sheet', 'floating surface']) {
+  await q.evaluate((kind) => {
+    const d = document.createElement(/page|floating/.test(kind) ? 'div' : 'dialog'); d.id = 't-ring';
+    d.className = { page: '', 'side panel': 'rk-sheet rk-sheet--side', 'floating surface': 'rk-float' }[kind] ?? 'rk-sheet';
+    d.innerHTML = '<h2 class="rk-group">ring</h2><div class="rk-actions"><button class="rk-btn" type="button">one</button><button class="rk-btn" type="button">two</button></div>';
+    document.querySelector('.rk').prepend(d);
+    if (kind === 'floating surface') { d.popover = 'manual'; d.showPopover(); }
+    if (d.showModal) { Rekta.sheet(d, { dirty: () => kind.startsWith('question') }); d.showModal(); }
+    if (kind.startsWith('question')) d.dispatchEvent(new Event('cancel', { cancelable: true }));
+    d.getAnimations({ subtree: true }).forEach((a) => a.finish());
+    document.documentElement.style.setProperty('--rk-duration-press', '20000ms');   /* so slow that the ring is still on its way however long a busy machine takes to look */
+    window.ringPair = [...(d.querySelector('.rk-sheet-ask') || d).querySelectorAll('.rk-actions .rk-btn')];
+  }, kind);
+  await q.keyboard.press('Shift'); await q.evaluate(() => { document.activeElement.blur(); window.ringPair[0].focus(); });
+  await q.keyboard.press('Tab');
+  const off = await q.evaluate(() => {
+    const ring = document.querySelector('.rk-ring'); if (!ring) return null;
+    const a = ring.getAnimations()[0], [one, two] = window.ringPair, away = (el) => { const r = ring.getBoundingClientRect(), b = el.getBoundingClientRect(); return Math.max(...['left', 'top', 'width', 'height'].map((k) => Math.abs(r[k] - b[k]))); };
+    a.pause(); a.currentTime = 0; const start = away(one); a.currentTime = 19999.9; return { start, end: away(two) };
+  });
+  await q.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-press'); document.querySelector('.rk-ring')?.getAnimations()[0].finish(); const d = document.getElementById('t-ring'); if (d.showModal) { d.close(); d.close(); } d.remove(); });
+  ok(off && off.start < 1 && off.end < 1, `${where}, ${kind}: the travelling ring starts and ends on the controls`, JSON.stringify(off));
+}
+// Unequal items: no gap grows by more than scroll.gap and none closes, whatever stands between the items and whichever box
+// scrolls. A virtual list, whose rows are made anew as it scrolls, stretches as well, in every frame that shows new rows.
+const uneven = async (q, fill) => {
+  const at = await q.evaluate((fill) => {
+    const rows = (n) => `<ul class="rk-rows">${Array.from({ length: n }, (_, i) => `<li style="box-sizing:border-box;height:${i % 3 ? 32 : 180}px">${i}</li>`).join('')}</ul>`;
+    const box = document.createElement(fill === 'side panel' ? 'dialog' : 'div'); box.id = 'un';
+    if (fill !== 'side panel') box.style.cssText = 'position:fixed;left:20px;top:40px;width:340px;height:400px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
+    document.querySelector('.rk').append(box);
+    if (fill === 'virtual') Rekta.virtual(box, { count: 5000, render: (i, row) => { row.textContent = `row ${i}`; } });
+    else if (fill === 'sections') { box.className = 'rk-panorama'; box.style.cssText += ';display:flex;gap:48px;overflow:auto hidden'; box.innerHTML = Array.from({ length: 30 }, (_, i) => `<section style="flex:none;width:${i % 3 ? 120 : 700}px"><h2>${i}</h2><div class="rk-tiles"><button class="rk-tile">x</button></div></section>`).join(''); }
+    else if (fill === 'tiles') box.innerHTML = `<div class="rk-tiles" style="display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:60px;grid-auto-flow:dense;gap:8px">${Array.from({ length: 200 }, (_, i) => `<div class="rk-tile" style="min-height:0;height:auto;aspect-ratio:auto;grid-column:auto;grid-row:span ${i % 5 ? 1 : 3}">${i}</div>`).join('')}</div>`;
+    else if (fill === 'side panel') { box.className = 'rk-sheet rk-sheet--side'; box.innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<h2 class="rk-group">${n}</h2>${rows(9)}`).join(''); Rekta.sheet(box); box.showModal(); box.getAnimations({ subtree: true }).forEach((a) => a.finish()); }
+    else box.innerHTML = rows(90);
+    const x = fill === 'sections', edge = x ? ['left', 'right'] : ['top', 'bottom'];
+    window.unSeen = { most: 0, least: 0, frames: 0, still: 0 };
+    const read = () => {
+      if (!box.isConnected) return;
+      const b = box.getBoundingClientRect(), fast = Math.abs((x ? box.scrollLeft : box.scrollTop) - (box.was ?? 0)) > 20; box.was = x ? box.scrollLeft : box.scrollTop;
+      const seen = [...box.querySelectorAll(x ? ':scope > section' : 'li, h2, .rk-tile, .rk-virtual-row')].map((el) => ({ r: el.getBoundingClientRect(), by: parseFloat((el.style.translate || '0 0').split(' ')[x ? 0 : 1]) || 0 })).filter(({ r }) => r[edge[1]] > b[edge[0]] && r[edge[0]] < b[edge[1]]);
+      // Neighbours: each item and those that start next after its end.
+      let grew = 0, pairs = 0;
+      for (const a of seen) {
+        const after = seen.filter((o) => o.r[edge[0]] - o.by >= a.r[edge[1]] - a.by - 1), next = Math.min(...after.map((o) => o.r[edge[0]] - o.by));
+        for (const o of after.filter((o) => o.r[edge[0]] - o.by < next + 1)) { const g = o.by - a.by; pairs += 1; grew = Math.max(grew, g); window.unSeen.most = Math.max(window.unSeen.most, g); window.unSeen.least = Math.min(window.unSeen.least, g); }
+      }
+      if (fast && pairs) { window.unSeen.frames += 1; if (!grew) window.unSeen.still += 1; }
+    };
+    // Read after the frame is laid out: the answer to a scroll is written in the same frame.
+    const look = () => { if (!box.isConnected) return; const c = new MessageChannel(); c.port1.onmessage = read; c.port2.postMessage(0); requestAnimationFrame(look); };
+    requestAnimationFrame(look);
+    const b = box.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2];
+  }, fill);
+  await q.mouse.move(...at);
+  for (let i = 0; i < 12; i += 1) { await q.mouse.wheel(fill === 'sections' ? 200 : 0, fill === 'sections' ? 0 : 200); await q.waitForTimeout(16); }
+  await q.waitForTimeout(500);
+  return q.evaluate(() => { const d = document.getElementById('un'), left = [...d.querySelectorAll('*')].filter((el) => el.style.translate).length; if (d.showModal) { d.close(); d.close(); } d.remove(); return { ...window.unSeen, left }; });
+};
+for (const [where, q] of kinds) for (const fill of ['rows', 'tiles', 'sections', 'side panel', 'virtual']) {
+  const s = await uneven(q, fill);
+  ok(s.most > 0.5 && s.most <= 10.05 && s.least >= -0.05 && s.left === 0, `${where}, ${fill}: unequal items stretch by up to 10px and never close, and rest as they were`, JSON.stringify(s));
+  ok(s.frames > 2 && s.still <= 1, `${where}, ${fill}: every frame of a fast scroll shows its gaps open`, JSON.stringify(s));
+}
+// Stacked, what stands above the panorama counts: a section it pushes out of the window keeps the strip.
+{
+  const c = await open({ viewport: { width: 390, height: 800 } });
+  const strip = await c.evaluate(async () => {
+    const out = {};
+    for (const [name, intro] of [['fits', 20], ['pushed', 500]]) {
+      const place = document.createElement('main'); place.className = 'rk-place';
+      place.innerHTML = `<h1 class="rk-title">a title</h1><p style="height:${intro}px">intro</p><nav class="rk-pivot" aria-label="sections"><a href="#ts1">one</a><a href="#ts2">two</a></nav><div class="rk-panorama" tabindex="0">${[1, 2].map((n) => `<section class="rk-sec" id="ts${n}"><h2 class="rk-group">${n}</h2><div style="height:100px"></div></section>`).join('')}</div>`;
+      document.querySelectorAll('[data-rk-place]').forEach((x) => { x.hidden = true; }); document.querySelector('.rk').prepend(place);
+      const api = Rekta.panorama(place.querySelector('.rk-panorama'), { pivot: place.querySelector('.rk-pivot') });
+      await new Promise((r) => setTimeout(r, 300)); scrollTo(0, 0);
+      out[name] = place.querySelector('.rk-pivot').getClientRects().length > 0; 
+      if (name === 'fits') {
+        const shows = () => new Promise((r) => setTimeout(() => r(place.querySelector('.rk-pivot').getClientRects().length > 0), 200));
+        const p = place.querySelector('p'); p.style.height = '500px'; out.grown = await shows();
+        scrollTo(0, 400); dispatchEvent(new Event('resize')); out.scrolled = await shows();
+        p.style.height = '20px'; out.shrunk = await shows();
+      }
+      api.destroy(); place.remove();
+    }
+    return out;
+  });
+  ok(!strip.fits && strip.pushed, 'stacked, the strip shows when what stands above the sections pushes one out of the window', JSON.stringify(strip));
+  ok(strip.grown && strip.scrolled && !strip.shrunk, 'the strip comes and goes as what stands above the sections grows and shrinks, wherever the page is scrolled to', JSON.stringify(strip));
+  await c.context().close();
+}
+// Called back while it leaves, a sheet and a side panel turn round and stay.
+for (const [where, q] of kinds) {
+  const calledBack = await q.evaluate(async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r)), out = {};
+  for (const side of [false, true]) {
+    const d = document.createElement('dialog'); d.className = `rk-sheet${side ? ' rk-sheet--side' : ''}`; d.innerHTML = '<button>x</button>'; document.querySelector('.rk').append(d);
+    let closed = 0; d.addEventListener('close', () => { closed += 1; });
+    const s = Rekta.sheet(d); d.showModal(); d.getAnimations({ subtree: true }).forEach((a) => a.finish());
+    d.close('gone'); d.getAnimations().filter((a) => a.playState === 'running').forEach((a) => { a.pause(); a.currentTime = 60; });
+    const at = getComputedStyle(d).transform; d.showModal(); const from = getComputedStyle(d).transform; await frame();
+    const times = d.getAnimations().filter((a) => a.playState === 'running' && a.id !== 'rk-rise').map((a) => a.effect.getTiming().duration);
+    await new Promise((r) => setTimeout(r, 800));
+    out[side ? 'panel' : 'sheet'] = d.open && !closed && from === at && !d.hasAttribute('data-rk-phase') && times.every((t) => t >= 100 && t < (side ? 600 : 400)) && getComputedStyle(d).opacity === '1' && ['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(d).transform);
+    if (d.open) { d.close(); d.close(); } s.destroy(); d.remove();
+  }
+  return out;
+});
+  ok(calledBack.sheet && calledBack.panel, `${where}: a sheet and a side panel called back while they leave turn round where they stand and stay open`, JSON.stringify(calledBack));
+}
+// The row that stands in for the strip keeps what the page gave it.
+const ownRow = await p.evaluate(async () => {
+  const w = document.createElement('div'); w.style.cssText = 'position:fixed;inset:0;width:1400px;z-index:99;background:var(--rk-bg)';
+  w.innerHTML = `<div class="rk-pivot" role="tablist" aria-label="facets">${[0, 1].map((i) => `<button role="tab" id="ot${i}" aria-controls="op${i}" aria-selected="${!i}">t${i}</button>`).join('')}</div><section role="region" aria-label="mail" tabindex="-1">${[0, 1].map((i) => `<div role="tabpanel" id="op${i}" aria-labelledby="ot${i}"><h2>t${i}</h2></div>`).join('')}</section>`;
+  document.querySelector('.rk').append(w);
+  const row = w.querySelector('section'), said = () => ['role', 'aria-label', 'tabindex'].map((a) => row.getAttribute(a)).join(), pivot = Rekta.pivot(w.querySelector('.rk-pivot')), wait = () => new Promise((r) => setTimeout(r, 200));
+  await wait(); const out = { aside: said() }; w.style.width = '500px'; await wait(); out.back = said(); pivot.destroy(); w.remove();
+  return out;
+});
+ok(ownRow.aside === 'region,mail,0' && ownRow.back === 'region,mail,-1', 'the row that takes the strip\'s keys keeps its own role and name, and gets its tab stop back', JSON.stringify(ownRow));
+// A sentence under a field that says something new while someone types changes in place: it arrived once.
+const counting = await p.evaluate(() => {
+  const f = document.createElement('form'); f.innerHTML = '<p class="rk-field"><label for="t-cn">name</label><input class="rk-input" id="t-cn"></p>'; document.querySelector('.rk').append(f);
+  const form = Rekta.form(f, { validators: { 't-cn': (v) => (v.length < 6 ? `${6 - v.length} more letters.` : null) } }), hint = () => f.querySelector('.rk-hint').getAnimations();
+  form.check(); const first = hint().length; hint().forEach((a) => a.finish());
+  const c = f.querySelector('input'); c.value = 'ab'; c.dispatchEvent(new Event('input', { bubbles: true }));
+  const out = { first, again: hint().filter((a) => a.playState === 'running').length, says: f.querySelector('.rk-hint').textContent }; form.destroy(); f.remove(); return out;
+});
+ok(counting.first === 1 && counting.again === 0 && counting.says === '4 more letters.', 'a refusal that changes its words while someone types does not arrive again', JSON.stringify(counting));
+// An entry of a floating list sinks as a menu's item does.
+const optionSinks = await p.evaluate(() => {
+  const sel = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules]; } catch { return []; } }).filter((r) => r.selectorText && r.selectorText.includes(':active') && r.style.transform.includes('row-press-scale')).map((r) => r.selectorText.replaceAll(':active', ''));
+  const h = document.createElement('div'); h.innerHTML = '<div class="rk-combo-list"><div role="option">a</div></div><div class="rk-palette"><div role="option">b</div></div>'; document.querySelector('.rk').append(h);
+  const out = [...h.querySelectorAll('[role=option]')].map((o) => sel.some((s) => o.matches(s))); h.remove(); return out;
+});
+ok(optionSinks.every(Boolean), 'an entry of a combobox list and of the palette sinks when pressed', JSON.stringify(optionSinks));
+// Turning round in the parts a finger or a click calls back: each takes the share of the time that is left of its way.
+const turnsBack = await p.evaluate(async () => {
+  const out = {}, host = document.querySelector('.rk'), near = (a, b) => Math.abs(a - b) < 2;
+  const ul = document.createElement('ul'); ul.setAttribute('role', 'tree'); ul.className = 'rk-tree'; ul.innerHTML = '<li role="treeitem" aria-expanded="false"><div class="rk-tree-row">a</div><ul role="group" hidden><li role="treeitem"><div class="rk-tree-row">b</div></li></ul></li>'; host.append(ul);
+  const t = Rekta.tree(ul), li = ul.firstElementChild, sub = li.querySelector('ul');
+  t.expand(li, true); let a = sub.getAnimations()[0]; a.pause(); a.currentTime = 40; const o1 = +getComputedStyle(sub).opacity;
+  t.expand(li, false); a = sub.getAnimations()[0]; out.close = near(a.effect.getTiming().duration, Math.max(100, 150 * o1));
+  a.pause(); a.currentTime = 50; const o2 = +getComputedStyle(sub).opacity;
+  t.expand(li, true); a = sub.getAnimations()[0]; out.open = near(a.effect.getTiming().duration, Math.max(100, 400 * (1 - o2))) && a.effect.getTiming().duration < 399;
+  t.destroy && t.destroy(); ul.remove();
+  // A toast sent away midway in, and a banner whose state returns midway out.
+  const tr = document.createElement('div'); tr.className = 'rk-toasts'; host.append(tr);
+  const tt = Rekta.toaster(tr); tt.show('saved'); const te = tr.querySelector('.rk-toast'), ta = te.getAnimations().find((x) => x.animationName); ta.pause(); ta.currentTime = 30; const o3 = +getComputedStyle(te).opacity;
+  ta.play(); tt.dismiss(); out.toast = o3 < 0.9 && near(parseFloat(te.style.getPropertyValue('--_rk-at-time')), Math.max(100, 150 * o3)); tr.remove();
+  const be = document.createElement('div'); be.className = 'rk-banner'; be.innerHTML = '<div role="alert"></div><div role="status"></div><p class="rk-actions"><button class="rk-btn">x</button></p>'; host.append(be);
+  const b = Rekta.banner(be, { states: { s: { word: 's', text: 'a state' } } }); b.set('s', true); be.getAnimations().forEach((x) => x.finish()); b.set('s', false);
+  a = be.getAnimations().find((x) => x.animationName === 'rk-banner-out'); a.pause(); a.currentTime = 30; const o4 = +getComputedStyle(be).opacity;
+  b.set('s', true); out.banner = o4 > 0 && o4 < 1 && near(parseFloat(be.style.getPropertyValue('--_rk-at-time')), Math.max(100, 400 * (1 - o4))); b.destroy(); be.remove();
+  // A level called back midway into its tile's place.
+  const pl = document.createElement('div'); pl.className = 'rk-levels'; pl.innerHTML = '<div data-rk-group><button class="rk-tile" data-rk-in="tl" data-rk-in-name="t" style="width:120px;height:80px">t</button></div><div id="tl" hidden style="width:300px;height:200px"><button class="rk-btn">x</button></div>'; host.append(pl);
+  const ip = Rekta.inPlace(pl), grown = () => pl.getAnimations({ subtree: true }).filter((x) => x.playState === 'running' && x.effect.getKeyframes()[0].zIndex === '2'); pl.querySelector('.rk-tile').click();
+  a = grown()[0]; a.pause(); a.currentTime = 120; const pr = a.effect.getComputedTiming().progress; a.play(); ip.back(); out.level = near(grown().at(-1).effect.getTiming().duration, Math.max(100, 400 * pr)); ip.destroy(); pl.remove();
+  return out;
+});
+ok(turnsBack.close && turnsBack.open && turnsBack.toast && turnsBack.banner && turnsBack.level, 'a tree branch, a toast, a banner and a level turned round midway take the share of the time that is left', JSON.stringify(turnsBack));
+// Fields a server refused wave as those a check refused, towards the trailing edge.
+const serverSaid = await p.evaluate(() => {
+  const go = (dir) => {
+    const f = document.createElement('form'); f.dir = dir; f.innerHTML = '<p class="rk-field"><label for="t-sv">name</label><input class="rk-input" id="t-sv"></p>'; document.querySelector('.rk').append(f);
+    const form = Rekta.form(f, {}); form.setErrors({ 't-sv': 'Taken. Choose another.' });
+    const w = f.querySelector('input').getAnimations().filter((a) => a.id === 'rk-refuse'), to = w[0] && w[0].effect.getKeyframes()[1].transform; form.destroy(); f.remove(); return `${w.length} ${to}`;
+  };
+  return { ltr: go('ltr'), rtl: go('rtl') };
+});
+ok(serverSaid.ltr === '1 translateX(16px)' && serverSaid.rtl === '1 translateX(-16px)', 'fields a server refused wave once, towards their trailing edge', JSON.stringify(serverSaid));
+// Reduced motion stretches nothing.
+await p.evaluate(() => {
+  document.documentElement.dataset.motion = 'off';
+  const box = document.createElement('div'); box.id = 'qb'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:400px;overflow-y:auto;z-index:99'; box.innerHTML = `<ul class="rk-rows">${'<li style="height:40px">x</li>'.repeat(90)}</ul>`; document.querySelector('.rk').append(box);
+  window.qMoved = 0; new MutationObserver((l) => { window.qMoved += l.length; }).observe(box, { subtree: true, attributes: true, attributeFilter: ['style'] });
+});
+await p.mouse.move(150, 200); for (let i = 0; i < 6; i += 1) { await p.mouse.wheel(0, 200); await p.waitForTimeout(16); }
+const quietMoved = await p.evaluate(() => { document.getElementById('qb').remove(); delete document.documentElement.dataset.motion; return window.qMoved; });
+ok(quietMoved === 0, 'under reduced motion scrolling stretches nothing', quietMoved);
+// A window that only changes its height measures the strip anew: stacked, and where a low window stacks a wide one.
+{
+  const c = await open({ viewport: { width: 390, height: 800 } }), seen = {};
+  await c.evaluate(() => {
+    const place = document.createElement('main'); place.className = 'rk-place'; place.id = 't-h';
+    place.innerHTML = `<h1 class="rk-title">a title</h1><nav class="rk-pivot" aria-label="sections"><a href="#th1">one</a><a href="#th2">two</a></nav><div class="rk-panorama" tabindex="0">${[1, 2].map((n) => `<section class="rk-sec" id="th${n}"><h2 class="rk-group">${n}</h2><div style="height:100px"></div></section>`).join('')}</div>`;
+    document.querySelectorAll('[data-rk-place]').forEach((x) => { x.hidden = true; }); document.querySelector('.rk').prepend(place);
+    Rekta.panorama(place.querySelector('.rk-panorama'), { pivot: place.querySelector('.rk-pivot') });
+  });
+  for (const [name, width, height] of [['tall', 390, 800], ['low', 390, 380], ['tallAgain', 390, 800], ['wide', 1200, 800], ['wideLow', 1200, 380], ['wideAgain', 1200, 800]]) {
+    await c.setViewportSize({ width, height }); await c.waitForTimeout(250);
+    seen[name] = await c.evaluate(() => document.querySelector('#t-h .rk-pivot').getClientRects().length > 0);
+  }
+  ok(!seen.tall && seen.low && !seen.tallAgain && !seen.wide && seen.wideLow && !seen.wideAgain, 'the strip comes and goes as the window alone gets lower and higher', JSON.stringify(seen));
+  await c.context().close();
+}
+// What sticks in a scrolling list stays where it sticks while the rows stretch.
+const stuck = await p.evaluate(() => {
+  const box = document.createElement('div'); box.id = 'st'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:400px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
+  box.innerHTML = `<h2 style="position:sticky;top:0;margin:0">head</h2><ul class="rk-rows">${'<li style="height:40px">x</li>'.repeat(90)}</ul>`; document.querySelector('.rk').append(box);
+  window.stSeen = { head: 0, rows: 0 };
+  new MutationObserver((l) => l.forEach((m) => { if (m.target.style.translate) window.stSeen[m.target.localName === 'h2' ? 'head' : 'rows'] += 1; })).observe(box, { subtree: true, attributes: true, attributeFilter: ['style'] });
+});
+await p.mouse.move(150, 200); for (let i = 0; i < 6; i += 1) { await p.mouse.wheel(0, 200); await p.waitForTimeout(16); }
+const stick = await p.evaluate(() => { document.getElementById('st').remove(); return window.stSeen; });
+ok(stick.rows > 0 && stick.head === 0, 'what sticks in a list stays while its rows stretch', JSON.stringify(stick));
+// Equal rows with wide gaps between them: the gap counts in the pitch, so it grows by no more than scroll.gap.
+await p.evaluate(() => {
+  const box = document.createElement('div'); box.id = 'wg'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:400px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
+  box.innerHTML = `<ul class="rk-rows" style="display:grid;gap:40px">${'<li style="box-sizing:border-box;height:40px">x</li>'.repeat(90)}</ul>`; document.querySelector('.rk').append(box);
+  window.wgMost = 0; const rows = [...box.querySelectorAll('li')], by = (li) => parseFloat((li.style.translate || '0 0').split(' ')[1]) || 0;
+  new MutationObserver(() => { const b = box.getBoundingClientRect(), seen = rows.filter((li) => { const r = li.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom; }); seen.slice(1).forEach((li, i) => { window.wgMost = Math.max(window.wgMost, by(li) - by(seen[i])); }); }).observe(box, { subtree: true, attributes: true, attributeFilter: ['style'] });
+});
+await p.mouse.move(150, 200); for (let i = 0; i < 80; i += 1) await p.mouse.wheel(0, 60);
+const wideGap = await p.evaluate(() => { document.getElementById('wg').remove(); return window.wgMost; });
+ok(wideGap > 0.5 && wideGap <= 10.05, 'wide gaps between rows grow by up to 10px as well', wideGap);
+// Sent away while it still comes and called back at once, a sheet and a side panel come on without a jump at the end.
+const twice = await p.evaluate(async () => {
+  const out = {};
+  for (const side of [false, true]) {
+    const d = document.createElement('dialog'); d.className = `rk-sheet${side ? ' rk-sheet--side' : ''}`; d.innerHTML = '<button>x</button>'; document.querySelector('.rk').append(d);
+    const s = Rekta.sheet(d), of = (name) => d.getAnimations().filter((a) => a.playState === 'running' && !!a.animationName === name); d.showModal(); d.getAnimations().forEach((a) => { a.pause(); a.currentTime = 40; a.play(); });
+    d.close(); d.showModal();
+    out[side ? 'panel' : 'sheet'] = [d.open, of(true).length, of(false).length > 0].join(); d.close(); d.close(); s.destroy(); d.remove();
+  }
+  return out;
+});
+ok(twice.sheet === 'true,0,true' && twice.panel === 'true,0,true', 'called back after it was sent away on its way in, a sheet ends its first arrival and comes on by one movement', JSON.stringify(twice));
+await narrowPage.context().close();
 // The gesture hint (#149): nudge-distance the gesture's way and back, duration-short each way on ease-landing, added
 // to the part's own transform; it rests where it was.
 const nudged = await p.evaluate(async () => {
@@ -1678,14 +2085,14 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   const lv1 = await p.evaluate(() => {
     const m = document.querySelector('#t-tray'), back = m.querySelector('.rk-menu-back'), shown = (id) => m.querySelector(id).getClientRects().length > 0;
     return { focus: document.activeElement.id, back: back ? [back.textContent, back.getAttribute('aria-label'), shown('.rk-menu-back')] : null, list: shown('#t-m-net') || shown('#t-m-sound'), expanded: m.querySelector('#t-m-net').getAttribute('aria-expanded'),
-      w: m.getBoundingClientRect().width, l: m.getBoundingClientRect().left, t: m.getBoundingClientRect().top, anims: m.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length };
+      w: m.getBoundingClientRect().width, l: m.getBoundingClientRect().left, t: m.getBoundingClientRect().top, own: m.getAnimations().filter((a) => a.playState === 'running').length, step: m.querySelector('#t-lvl').getAnimations().map((a) => `${a.effect.getKeyframes()[0].transform} ${a.effect.getTiming().duration}`).join(), bar: m.scrollWidth > m.clientWidth && getComputedStyle(m).overflowX !== 'hidden' };
   });
   ok(lv0.focus === 't-m-net' && lv0.chevron && lv0.aligned, 'an item with a level ends in a chevron; once one item has an icon, every row\'s words start at one edge', JSON.stringify(lv0));
   ok(lv1.focus === 't-m-home' && lv1.back && lv1.back[0] === 'network' && lv1.back[1] === 'back: network' && lv1.back[2] && !lv1.list && lv1.expanded === 'true', '→ opens the level in place, under a back row with its name', JSON.stringify(lv1));
-  ok(Math.abs(lv1.w - lv0.w) < 1 && Math.abs(lv1.l - lv0.l) < 1 && Math.abs(lv1.t - lv0.t) < 1 && lv1.anims === 0, 'the surface keeps its width and place; nothing moves', JSON.stringify([lv0, lv1]));
+  ok(Math.abs(lv1.w - lv0.w) < 1 && Math.abs(lv1.l - lv0.l) < 1 && Math.abs(lv1.t - lv0.t) < 1 && lv1.own === 0 && lv1.step === 'translateX(24px) 300' && !lv1.bar, 'the surface keeps its width and place; the level steps in sideways in it', JSON.stringify([lv0, lv1]));
   await p.keyboard.press('Escape'); await p.waitForTimeout(50);
-  const lv2 = await p.evaluate(() => ({ focus: document.activeElement.id, open: document.querySelector('#t-tray').matches(':popover-open'), level: document.querySelector('#t-lvl').hidden }));
-  ok(lv2.focus === 't-m-net' && lv2.open && lv2.level, 'Escape goes back one level, to the item that opened it', JSON.stringify(lv2));
+  const lv2 = await p.evaluate(() => ({ back: document.querySelector('#t-m-net').getAnimations().map((a) => a.effect.getKeyframes()[0].transform).filter(Boolean).join(), focus: document.activeElement.id, open: document.querySelector('#t-tray').matches(':popover-open'), level: document.querySelector('#t-lvl').hidden }));
+  ok(lv2.focus === 't-m-net' && lv2.open && lv2.level && lv2.back === 'translateX(-24px)', 'Escape goes back one level, to the item that opened it, the list stepping back in', JSON.stringify(lv2));
   await p.keyboard.press('Enter'); await p.waitForTimeout(50); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(50);
   const lv3 = await p.evaluate(() => ({ chosen: window.tMenuChosen, open: document.querySelector('#t-tray').matches(':popover-open'), level: document.querySelector('#t-lvl').hidden, focus: document.activeElement.id }));
   ok(lv3.chosen === 't-m-office' && !lv3.open && lv3.level && lv3.focus === 't-menu-btn', 'a choice in the level closes every level, focus back to the control', JSON.stringify(lv3));
@@ -2196,7 +2603,7 @@ const btns = await p.evaluate(async () => {
 ok(btns.pendingKeeps, 'a running button keeps its colours (it is not disabled)', JSON.stringify(btns));
 ok(btns.danger, 'a destructive button: its word in ink behind the error square, no frame, not filled', JSON.stringify(btns));
 ok(btns.quiet, 'a quiet button keeps its look while it runs (no frame appears)', JSON.stringify(btns));
-// A running button's line comes after busy-delay and goes with the label, in the same step: no busy-min (#110).
+// A running button's line comes after busy-delay and starts to go with the label, no busy-min holding it: it fades out over duration-short.
 const lineGoes = await p.evaluate(async () => {
   const b = document.createElement('button'); b.className = 'rk-btn'; b.type = 'button'; b.textContent = 'save';
   document.querySelector('#forms').append(b);
@@ -2207,12 +2614,43 @@ const lineGoes = await p.evaluate(async () => {
   while (!line() && performance.now() - t0 < 5000) await new Promise((r) => requestAnimationFrame(r));
   const delay = Rekta.tokens.ms('--rk-duration-busy-delay'), shown = line() && document.timeline.currentTime - anim0 >= delay - 20, during = b.textContent;
   release(); await run;
-  const out = { early, shown, during, after: line(), label: b.textContent };
+  const out = { early, shown, during, going: b.getAnimations({ subtree: true }).filter((a) => a.animationName === 'rk-line-out').map((a) => a.effect.getTiming().duration).join(), label: b.textContent };
+  await new Promise((r) => setTimeout(r, 400)); out.after = line();
   b.remove();
   return out;
 });
 ok(!lineGoes.early && lineGoes.shown && lineGoes.during === 'save…', 'a running button: the line only after busy-delay', JSON.stringify(lineGoes));
-ok(!lineGoes.after && lineGoes.label === 'save', 'and it goes with the label, in the same step', JSON.stringify(lineGoes));
+ok(lineGoes.going === '250' && !lineGoes.after && lineGoes.label === 'save', 'and it starts to go with the label, fading out over 250ms', JSON.stringify(lineGoes));
+// The line is told to go by what is drawn, not by the clock: a frame can show it just before the clock passes busy-delay.
+const lineEarly = await p.evaluate(async () => {
+  const host = document.querySelector('.rk'), real = performance.now.bind(performance), delay = Rekta.tokens.ms('--rk-duration-busy-delay'), out = {};
+  const b = document.createElement('button'); b.className = 'rk-btn'; b.type = 'button'; b.textContent = 'save';
+  const r = document.createElement('div'); r.className = 'rk-region'; r.style.height = '40px'; host.append(b, r);
+  for (const [name, el, part, start] of [['button', b, '::after', Rekta.pending], ['region', r, '::before', Rekta.busy]]) {
+    let release; const t0 = real(); performance.now = () => Math.min(real(), t0 + delay - 5);
+    const run = start(el, new Promise((done) => { release = done; }));
+    while (getComputedStyle(el, part).visibility !== 'visible' && real() - t0 < 5000) await new Promise((next) => requestAnimationFrame(next));
+    release(); await run; performance.now = real;
+    out[name] = el.getAnimations({ subtree: true }).filter((a) => a.animationName === 'rk-line-out').length;
+  }
+  b.remove(); r.remove();
+  return out;
+});
+ok(lineEarly.button === 1 && lineEarly.region === 1, 'a busy line that is drawn fades out even when the clock has not passed busy-delay', JSON.stringify(lineEarly));
+// Work whose line never showed is not held up: a hidden region, two loads of one region at once, of which the first ends
+// the line for both, and a box that draws no line. The delay is out of reach and the hold long, so no machine is too slow.
+const heldUp = await p.evaluate(async () => {
+  const root = document.documentElement.style, host = document.querySelector('.rk'), wait = (n) => new Promise((r) => { setTimeout(r, n); });
+  root.setProperty('--rk-duration-busy-delay', '60s'); root.setProperty('--rk-duration-busy-min', '8s');
+  const box = (cls, hidden = false) => { const el = document.createElement('div'); el.className = cls; el.style.height = '40px'; el.hidden = hidden; host.append(el); return el; };
+  const held = async (el, n) => { let ended = 0; await Rekta.busy(el, wait(n).then(() => { ended = performance.now(); })); return performance.now() - ended > 4000; };
+  const r = box('rk-region'), plain = box(''), away = box('rk-region', true);
+  const [first, second, noLine, hidden] = await Promise.all([held(r, 10), held(r, 60), held(plain, 10), held(away, 10)]);
+  for (const el of [r, plain, away]) el.remove();
+  root.removeProperty('--rk-duration-busy-delay'); root.removeProperty('--rk-duration-busy-min');
+  return { first, second, noLine, hidden };
+});
+ok(!Object.values(heldUp).some(Boolean), 'work whose busy line never showed is not held up: hidden, two loads of one region at once, a box that draws no line', JSON.stringify(heldUp));
 // Every input disabled with a reason (aria-disabled) looks disabled, as a natively disabled one does (#108).
 const dis = await p.evaluate(async () => {
   const rgb = (c) => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
@@ -2611,10 +3049,10 @@ ok(await until(p, () => p.evaluate(() => !document.querySelector('#sheet').open)
 await p.click('#reset'); await p.waitForTimeout(300); await p.click('#sheet button[value=reset]'); await p.waitForTimeout(600);
 ok((await toast(p)).startsWith('Demo reset') && (await text(p, '#presses')) === '0', 'reset restores the demo');
 // The answer is given as a sheet starts to leave: a tap on the shading while it leaves changes no answer, asks nothing,
-// and only ends the leaving at once; focus comes back once it has gone. A long duration-short keeps it leaving while
+// and only ends the leaving at once; focus comes back once it has gone. A long duration-quick keeps it leaving while
 // the pointer gets there, on a busy runner too.
 await p.evaluate(() => {
-  document.documentElement.style.setProperty('--rk-duration-short', '1500ms');
+  document.documentElement.style.setProperty('--rk-duration-quick', '1500ms');
   const b = document.createElement('button'); b.id = 'fx-opener'; b.textContent = 'opener'; document.querySelector('.rk').append(b); b.focus();
   window.fxAnswer = 'none'; Rekta.confirm({ title: 'Archive 3 builds?' }).then((v) => { window.fxAnswer = v; });
   window.fxShadeIn = document.getAnimations().some((a) => a.effect && a.effect.pseudoElement === '::backdrop' && a.animationName === 'rk-shade-in');
@@ -2640,7 +3078,7 @@ const dirtyLeave = await p.evaluate(async () => {
   d.querySelector('button[value="cancel"]').click(); await wait(50);
   const out = { leaving, asked: !!d.querySelector('.rk-sheet-ask'), open: d.open, value: d.returnValue };
   s.destroy(); d.remove(); document.getElementById('fx-opener').remove();
-  document.documentElement.style.removeProperty('--rk-duration-short');
+  document.documentElement.style.removeProperty('--rk-duration-quick');
   return out;
 });
 ok(dirtyLeave.leaving && !dirtyLeave.asked && !dirtyLeave.open && dirtyLeave.value === 'save', 'a close request while a dirty sheet leaves asks nothing and keeps its answer', JSON.stringify(dirtyLeave));
@@ -3026,6 +3464,79 @@ ok(Math.round(followed) === 60 && short.removed === 2 && short.there && short.x 
 await dragRow('#t-r-d', 200);
 ok(await until(sp, async () => (await sp.evaluate(() => window.tRemoved.join())) === 'b:false,a:false,d:true'), 'dragged past half its width, it leaves that way and is removed', await sp.evaluate(() => window.tRemoved.join()));
 await sp.evaluate(() => document.querySelector('#t-rem').remove());
+// A refused send: the sentence arrives under the field, the field waves once and takes input at once. A check while
+// someone fills the form shows its sentence only.
+const refusedSend = await sp.evaluate(() => {
+  const f = document.createElement('form'); f.innerHTML = '<p class="rk-field"><label for="t-pw">password</label><input class="rk-input" id="t-pw"></p><button type="submit">sign in</button>';
+  document.querySelector('.rk').append(f);
+  const form = Rekta.form(f, { validators: { 't-pw': (v) => (v === 'right' ? null : 'That is not the password. Type it again.') } }), input = f.querySelector('input');
+  const waves = () => input.getAnimations().filter((a) => a.id === 'rk-refuse');
+  const out = {};
+  form.check(); out.checked = waves().length;
+  form.clear(); f.requestSubmit();
+  const w = waves()[0], k = w.effect.getKeyframes(), h = f.querySelector('.rk-hint').getAnimations()[0], g = h.effect.getKeyframes();
+  out.waves = waves().length; out.to = k[1].transform; out.first = Math.round(k[1].computedOffset * w.effect.getTiming().duration); out.all = w.effect.getTiming().duration;
+  out.sentence = [g[0].transform, g[0].opacity, h.effect.getTiming().duration, h.effect.getTiming().easing].join(' '); out.input = !input.disabled && !input.readOnly && !input.inert;
+  form.destroy(); f.remove();
+  return out;
+});
+ok(refusedSend.checked === 0 && refusedSend.waves === 1 && refusedSend.to === 'translateX(16px)' && refusedSend.first === 100 && refusedSend.all === 350 && refusedSend.input, 'a refused send waves its field once, 16px aside in 100ms and back in 250ms, and the field takes input', JSON.stringify(refusedSend));
+ok(refusedSend.sentence === 'translateY(-8px) 0 400 cubic-bezier(0.1, 0.9, 0.2, 1)', 'its sentence arrives from 8px above over 400ms', JSON.stringify(refusedSend));
+// A side panel's parts rise in four waves at most, the title and the way out beside it first.
+const panelWaves = await sp.evaluate(() => {
+  const d = document.createElement('dialog'); d.className = 'rk-sheet rk-sheet--side';
+  d.innerHTML = '<form method="dialog"><p class="rk-kicker">k</p><h2 class="rk-group">title</h2><button class="rk-sheet-close" value="cancel">x</button><div class="rk-levels"><div data-rk-group><p>a</p><p>b</p><p>c</p><p>d</p></div><div id="t-l" hidden>level</div></div></form>';
+  document.querySelector('.rk').append(d);
+  const s = Rekta.sheet(d); d.showModal();
+  const rises = [...d.querySelectorAll('*')].map((el) => [el, el.getAnimations().find((a) => a.id === 'rk-rise')]).filter(([, a]) => a);
+  const out = { order: rises.map(([el, a]) => `${el.textContent}${a.effect.getTiming().delay}`).join(), from: rises[1][1].effect.getKeyframes()[0].transform, time: rises[1][1].effect.getTiming().duration };
+  d.close(); d.close(); s.destroy(); d.remove();
+  return out;
+});
+ok(panelWaves.order === 'k0,title0,x0,a75,b150,c225,d225' && panelWaves.from === 'translateY(32px)' && panelWaves.time === 600, 'the parts of a side panel rise in waves 75ms apart, the title first, the rest with the fourth', JSON.stringify(panelWaves));
+// A finger's momentum decides before half the way too, in its direction; slow or resting, and for a mouse, half the way
+// decides. What is left of the way takes its share of the time, 100ms at least. The events carry times of their own.
+const throws = await sp.evaluate(async () => {
+  const ul = document.createElement('ul'); ul.className = 'rk-rows'; ul.style.cssText = 'position:fixed;left:200px;top:200px;width:400px;margin:0';
+  document.body.append(ul);
+  const handle = Rekta.removable(ul, { onRemove: (li) => li.remove() });
+  const go = (type, path) => {
+    const li = document.createElement('li'); li.textContent = 'entry'; ul.replaceChildren(li);
+    const send = (name, x, t) => { const e = new PointerEvent(name, { bubbles: true, button: 0, pointerId: 7, pointerType: type, clientX: 300 + x, clientY: li.getBoundingClientRect().top + 5 }); Object.defineProperty(e, 'timeStamp', { value: t }); li.dispatchEvent(e); };
+    send('pointerdown', 0, 0);
+    for (const [x, t] of path) send('pointermove', x, t);
+    const [x, t] = path.at(-1); send('pointerup', x, path.rest ? t + path.rest : t + 5);
+    const a = li.getAnimations().at(-1), k = a.effect.getKeyframes().at(-1), time = a.effect.getTiming().duration;
+    a.cancel();
+    return `${'opacity' in k && k.opacity === '0' ? 'gone' : 'back'} ${Math.round(time)}`;
+  };
+  const resting = Object.assign([[20, 20], [100, 60]], { rest: 400 });
+  const out = {
+    flick: go('touch', [[20, 20], [60, 40], [100, 60]]), slow: go('touch', [[20, 20], [60, 500], [70, 560], [80, 620]]), resting: go('touch', resting), paused: go('touch', Object.assign([[20, 20], [90, 60]], { rest: 60 })),
+    thrownBack: go('touch', [[200, 200], [300, 300], [280, 420], [240, 440]]), mouse: go('mouse', [[20, 20], [60, 40], [100, 60]]), pastHalf: go('touch', [[200, 900], [240, 1500], [300, 3000]]),
+  };
+  handle.destroy(); ul.remove();
+  return out;
+});
+ok(throws.flick === 'gone 113' && throws.thrownBack === 'back 150', 'a finger that throws an entry decides by its direction, before half the way and past it', JSON.stringify(throws));
+ok(throws.slow === 'back 100' && throws.resting === 'back 100' && throws.paused === 'back 100' && throws.mouse === 'back 100' && throws.pastHalf === 'gone 100', 'slow, at rest or with a mouse half the way decides; the rest takes its share of the time, 100ms at least', JSON.stringify(throws));
+// Turning round: closed while they still come, a sheet and a side panel start back from where they stand and take the
+// share of the leaving time that is left of the way; an entry that leaves while it arrives does the same.
+const turned = await sp.evaluate(async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r)), out = {};
+  for (const side of [false, true]) {
+    const d = document.createElement('dialog'); d.className = `rk-sheet${side ? ' rk-sheet--side' : ''}`; d.innerHTML = '<button>x</button>'; document.querySelector('.rk').append(d);
+    const s = Rekta.sheet(d); d.showModal(); await frame();
+    const coming = d.getAnimations().find((a) => a.animationName); coming.pause(); coming.currentTime = side ? 90 : 60;
+    const at = getComputedStyle(d), way = side ? 1 - Math.abs(new DOMMatrix(at.transform).m41) / d.offsetWidth : +at.opacity, from = at.transform;
+    d.close();
+    const back = d.getAnimations().find((a) => !a.animationName && !a.effect.pseudoElement), full = side ? 250 : 150;
+    out[side ? 'panel' : 'sheet'] = { way: way > 0.2 && way < 0.95, from: back.effect.getKeyframes()[0].transform === from, time: Math.abs(back.effect.getTiming().duration - Math.max(100, full * way)) < 1 };
+    d.close(); s.destroy(); d.remove();
+  }
+  return out;
+});
+ok(Object.values(turned).every((x) => x.way && x.from && x.time), 'a sheet and a side panel closed on their way in turn round where they stand, in the share of the time', JSON.stringify(turned));
 // When no entry is left, focus goes to the control before the list, else to the focus fallback: Delete, the row's
 // button, a swipe, and a "dismiss all" that hides itself with the list.
 const lastGone = async (how) => {
@@ -3422,11 +3933,14 @@ const unitProbe = await sp.evaluate(async () => {
   {
     const { el, a } = bar('<span class="rk-ab-status"><span>offline</span></span>' + clockHtml + ab('p-cmd', 'notifications') + ab('p-more', 'more', ' rk-ab-more'));
     const clock = el.querySelector('#p-clock'); await wait(300);
+    const root = document.documentElement.style; root.setProperty('--rk-duration-moderate', '20000ms');   /* so slow that the re-flow still runs however long a busy machine takes to draw nine frames */
     const done = Rekta.reflow(el, () => { clock.insertAdjacentHTML('beforebegin', ab('p-r1', 'Run 1', ' rk-ab-run')); el.querySelector('#p-r1').style.opacity = '0'; a.layout(); }, { size: false });
+    root.removeProperty('--rk-duration-moderate');
     await frames(6);
     el.querySelector('#p-cmd').style.minWidth = '170px'; await frames(3);
     res.reflowStillRuns = clock.getAnimations().some((x) => x.id !== 'rk-unit');
     res.unitGlides = el.getAnimations({ subtree: true }).filter((x) => x.id === 'rk-unit').length;
+    el.getAnimations({ subtree: true }).forEach((x) => { if (x.id !== 'rk-unit' && x.effect.getTiming().iterations !== Infinity) x.finish(); });
     await done; await wait(500);
     const box = [el.querySelector('#p-r1'), clock].map((k) => k.getBoundingClientRect()), b = el.getBoundingClientRect();
     res.offAfterReflow = Math.round(((Math.min(...box.map((x) => x.left)) + Math.max(...box.map((x) => x.right))) / 2 - (b.left + b.width / 2)) * 10) / 10;
@@ -4613,6 +5127,64 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(Math.abs(scaleOf(plain.down.transform) - sink) < 1e-6 && scaleOf(plain.after.transform) === 1, `a pressed button sinks to row-press-scale (${sink}) and comes back`, JSON.stringify(plain));
   const off = await press(5);
   ok(off.hovered.fill === NONE && scaleOf(off.down.transform) === 1, 'a disabled button takes no tint and does not sink', JSON.stringify(off));
+
+  // The same sink on a word in the app bar and a menu's item; a toggle button answers by changing alone. The way in
+  // takes duration-press, the way back duration-short. A tint that lies over a fill fades as every state change does.
+  await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'rk'; host.id = 'pk'; host.style.cssText = 'position:fixed;left:40px;top:320px;width:300px;z-index:9999;background:var(--rk-bg)';
+    host.innerHTML = '<button class="rk-ab" type="button">mail</button><button class="rk-menu-item" type="button">rename</button><button class="rk-btn" type="button" aria-pressed="false">bold</button><a class="rk-tile" href="#" style="height:80px">tile</a><button class="rk-btn rk-btn--primary" type="button">save</button>';
+    document.body.append(host);
+  });
+  const held = async (n) => {
+    const box = await (await p.$(`#pk > :nth-child(${n})`)).boundingBox();
+    const read = () => p.evaluate((i) => { const s = getComputedStyle(document.querySelector(`#pk > :nth-child(${i})`)), at = s.transitionProperty.split(', ').indexOf('transform'); return { transform: s.transform, time: s.transitionDuration.split(', ')[at] }; }, n);
+    const rest = await read();
+    await p.mouse.move(box.x + 20, box.y + box.height / 2); await p.mouse.down(); await p.waitForTimeout(300);
+    const down = await read();
+    await p.mouse.up(); await p.mouse.move(5, 5);
+    return { rest, down };
+  };
+  const word = await held(1), entry = await held(2), toggled = await held(3);
+  ok([word, entry].every((h) => Math.abs(scaleOf(h.down.transform) - sink) < 1e-6 && h.down.time === '0.1s' && h.rest.time === '0.25s'), 'a word in the app bar and a menu item sink over 100ms and come back over 250ms', JSON.stringify([word, entry]));
+  ok(scaleOf(toggled.down.transform) === 1, 'a toggle button does not sink: its change is the answer', JSON.stringify(toggled));
+  const tint = async (n) => {
+    await p.evaluate(() => document.documentElement.style.setProperty('--rk-duration-short', '3000ms'));
+    const box = await (await p.$(`#pk > :nth-child(${n})`)).boundingBox();
+    const alpha = () => p.evaluate((i) => { const c = getComputedStyle(document.querySelector(`#pk > :nth-child(${i})`)).getPropertyValue('--_rk-tint'); return +(c.match(/[\d.]+/g) || []).at(-1); }, n);
+    const before = await alpha();
+    await p.mouse.move(box.x + 20, box.y + box.height / 2); await p.waitForTimeout(700);
+    const between = await alpha();
+    await p.evaluate(() => document.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish()));
+    const full = await alpha();
+    await p.mouse.move(5, 5);
+    await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); document.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish()); });
+    return { before, between, full };
+  };
+  for (const [n, what] of [[4, 'a tile'], [5, 'the primary button']]) {
+    const t = await tint(n);
+    ok(t.before === 0 && t.between > 0 && t.between < t.full, `the hover tint of ${what} fades in over its fill`, JSON.stringify(t));
+  }
+  await p.evaluate(() => document.getElementById('pk').remove());
+
+  // A floating surface opens from the edge at its control: the side away from it is still hidden at first.
+  const opening = await p.evaluate(async () => {
+    const f = document.createElement('div'); f.className = 'rk-float'; f.style.cssText = 'position:fixed;inset:200px auto auto 200px;width:200px;height:160px'; f.setAttribute('popover', 'manual');
+    document.querySelector('.rk').append(f);
+    const out = {};
+    for (const side of ['below', 'above']) {
+      f.dataset.rkSide = side; f.showPopover();
+      const a = f.getAnimations().find((x) => x.animationName === 'rk-float-open'); a.pause(); a.currentTime = 0;
+      const s = getComputedStyle(f), t = a.effect.getTiming();
+      out[side] = [s.clipPath, s.opacity, s.transform, t.duration, a.effect.getKeyframes()[0].easing].join(' | ');
+      a.finish(); out[`${side}Rest`] = getComputedStyle(f).clipPath;
+      f.hidePopover(); f.getBoundingClientRect();                                             /* hidden for a style pass, or the next opening is no new one */
+    }
+    f.remove();
+    return out;
+  });
+  const lands = '0 | none | 250 | cubic-bezier(0.1, 0.9, 0.2, 1)';
+  ok(opening.below === `inset(0px 0px 12.5%) | ${lands}` && opening.above === `inset(12.5% 0px 0px) | ${lands}`, 'a floating surface opens from the edge at its control and gives its last eighth free', JSON.stringify(opening));
+  ok(opening.belowRest === 'none' && opening.aboveRest === 'none', 'an open floating surface is not clipped', JSON.stringify(opening));
 
   // The focus ring: 2px, 2px outside the whole target, at 3:1 against the ground it lies on, on every ground a button stands on.
   const ringsOn = (q) => q.evaluate(() => {

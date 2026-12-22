@@ -141,7 +141,8 @@ outweighs them, and no reason lets a component leave them.
    ([accessibility.md](accessibility.md#keyboard-first),
    [navigation.md](navigation.md#keyboard)).
 4. **Reduced motion.** Under reduced motion every motion is instant,
-   never skipped: the end state still comes, only the way there goes
+   never skipped: the end state still comes, only the way there goes.
+   What the hand draws still follows it, since that is no animation
    ([motion.md](motion.md#reduced-motion)).
 5. **The focus ring.** Keyboard focus always shows its ring, visible on
    every ground and fill it lands on and never cut by what holds it

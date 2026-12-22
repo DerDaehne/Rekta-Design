@@ -88,8 +88,8 @@ following the newest and holding still while the person reads.
 - **Detail in place.** A step with more to show (a tool's input and
   output, a command and what it printed) opens its detail under its row
   as a tree item opens its children ([collections.md](collections.md#tree)):
-  the chevron turns, the detail slides in by 4px over `duration-short`,
-  closing is instant. The row is a button that says whether it is open
+  the chevron turns, the detail opens and closes as a tree branch does
+  ([motion.md](motion.md#arrive-and-leave)). The row is a button that says whether it is open
   (on the web `aria-expanded`); Enter or Space opens and closes it. Code
   and output stand in a block to copy
   ([typography.md](typography.md#a-block-to-copy)).
