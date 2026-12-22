@@ -50,10 +50,11 @@
 
   /* ---------- the environment, read out live ---------- */
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const darkNow = () => root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
   function env() {
     const h = Math.round(tok.px('--rk-control-height'));
     $('#env-density').textContent = `${prefs.get('density') === 'auto' ? 'by pointer' : prefs.get('density')} · ${h}px controls`;
-    const dark = root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+    const dark = darkNow();
     $('#env-theme').textContent = `${prefs.get('theme')} · ${dark ? (prefs.get('ground') === 'black' ? 'dark on black' : 'dark') : 'light'}`;
     const m = prefs.get('motion');
     $('#env-motion').textContent = m === 'system' ? (reduced.matches ? 'system · reduced' : 'system · on') : m;
@@ -1217,7 +1218,8 @@
   paintCentre();
   // Quick settings: a side panel from the trailing edge; a group gives its place to the list it opens.
   const quick = $('#quick-panel'), quickIn = Rekta.inPlace(quick);
-  $('#sb-quick').addEventListener('click', () => { quick.showModal(); $('#sb-quick').setAttribute('aria-expanded', 'true'); });
+  $('#qs-dark').addEventListener('change', (e) => prefs.set('theme', e.target.checked ? 'dark' : 'light'));
+  $('#sb-quick').addEventListener('click', () => { $('#qs-dark').checked = darkNow(); quick.showModal(); $('#sb-quick').setAttribute('aria-expanded', 'true'); });
   quick.addEventListener('close', () => { quickIn.reset(); $('#sb-quick').setAttribute('aria-expanded', 'false'); });
   for (const [name, out] of [['qs-net', '#qs-net-v'], ['qs-out', '#qs-out-v']]) {
     $$(`[name=${name}]`).forEach((r) => r.addEventListener('change', () => { $(out).textContent = r.value; quickIn.back(); }));

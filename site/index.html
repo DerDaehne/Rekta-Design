@@ -280,7 +280,7 @@
       </section>
 
       <section class="rk-sec sec-wide" id="lists" aria-labelledby="lists-title">
-        <div class="sec-head"><h2 class="rk-group" id="lists-title">Rows on hairlines, chosen with a press.</h2><p class="rk-actions"><button class="rk-btn" type="button" id="comp-cols">columns</button><button class="rk-btn" type="button" id="comp-more">more</button></p></div>
+        <div class="sec-head"><h2 class="rk-group" id="lists-title">Rows set apart by space, chosen with a press.</h2><p class="rk-actions"><button class="rk-btn" type="button" id="comp-cols">columns</button><button class="rk-btn" type="button" id="comp-more">more</button></p></div>
         <div id="comp-cols-menu">
           <p class="rk-menu-label">show columns</p>
           <button class="rk-menu-item" role="menuitemcheckbox" aria-checked="true" type="button" data-col="2">group</button>
@@ -1029,7 +1029,7 @@
         <div data-rk-group>
           <section class="rk-region" data-rk-group aria-labelledby="qs-net-k">
             <h3 class="rk-kicker" id="qs-net-k">network</h3>
-            <label class="rk-toggle"><span class="rk-toggle-label">wi-fi</span><input type="checkbox" id="qs-wifi" checked><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
+            <label class="rk-toggle rk-toggle--row"><span class="rk-toggle-label">wi-fi</span><input type="checkbox" id="qs-wifi" checked><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
             <button class="rk-btn rk-btn--quiet qs-in" type="button" id="qs-net" data-rk-in="qs-nets" data-rk-in-name="wi-fi"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-wireless"/></svg><span>wi-fi · <span id="qs-net-v">Home</span></span><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-chevron-right"/></svg></button>
           </section>
           <section class="rk-region" id="qs-nets" aria-label="wi-fi" hidden>
@@ -1045,17 +1045,18 @@
               <div class="rk-segments" role="radiogroup" aria-label="play the sound on"><label><input type="radio" name="qs-out" value="speakers" checked>speakers</label><label><input type="radio" name="qs-out" value="headphones">headphones</label></div>
             </fieldset>
           </section>
+          <label class="rk-toggle rk-toggle--row"><span class="rk-toggle-label">dark</span><input type="checkbox" id="qs-dark"><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
           <div class="rk-tiles">
             <button class="rk-tile rk-opener" type="button" id="qs-bt-tile" data-rk-in="qs-bt-level" aria-label="bluetooth, off"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-bluetooth"/></svg><span class="rk-opener-name">bluetooth</span><span class="rk-opener-state">off</span></button>
             <button class="rk-tile rk-opener" type="button" id="qs-mic-tile" data-rk-in="qs-mic-level" aria-label="microphone, on"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-microphone"/></svg><span class="rk-opener-name">microphone</span><span class="rk-opener-state">on</span></button>
           </div>
         </div>
         <section class="rk-region" id="qs-bt-level" aria-label="bluetooth" hidden>
-          <label class="rk-toggle"><span class="rk-toggle-label">bluetooth</span><input type="checkbox" id="qs-bt"><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
+          <label class="rk-toggle rk-toggle--row"><span class="rk-toggle-label">bluetooth</span><input type="checkbox" id="qs-bt"><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
           <ul class="rk-rows"><li>Headphones<span>paired</span></li><li>Keyboard<span>paired</span></li></ul>
         </section>
         <section class="rk-region" id="qs-mic-level" aria-label="microphone" hidden>
-          <label class="rk-toggle"><span class="rk-toggle-label">microphone</span><input type="checkbox" id="qs-mic" checked><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
+          <label class="rk-toggle rk-toggle--row"><span class="rk-toggle-label">microphone</span><input type="checkbox" id="qs-mic" checked><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
           <fieldset class="rk-field rk-choices-plain"><legend class="rk-label">record from</legend>
             <div class="rk-segments" role="radiogroup" aria-label="record from"><label><input type="radio" name="qs-rec" value="built-in" checked>built-in</label><label><input type="radio" name="qs-rec" value="headset">headset</label></div>
           </fieldset>

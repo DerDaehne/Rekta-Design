@@ -54,6 +54,8 @@ const until = async (p, cond, ms = 2000) => {
   for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(50)) if (await cond()) return true;
   return !!(await cond());
 };
+// A place has arrived once it alone shows and nothing turns any more, however long a busy machine takes.
+const arrived = (p, place) => until(p, () => p.evaluate((n) => { const shown = [...document.querySelectorAll('[data-rk-place]:not([hidden])')]; return shown.length === 1 && shown[0].dataset.rkPlace === n && !document.querySelector('[data-rk-turn]'); }, place), 15000);
 // A place called up rises (motion.md "Place called up"): drives Rekta.turn on a synthetic place and samples every frame.
 async function calledPlaceRises(p) {
   const run = (dir, back = false) => p.evaluate(async ({ dir, back }) => {
@@ -80,11 +82,12 @@ async function calledPlaceRises(p) {
     if (grow) { const t = grow.effect.getTiming(), k = grow.effect.getKeyframes(); rec.from = k[0].transform; rec.ease = k[0].easing; rec.fill = t.fill; }
     // frames: where each part is and how far the title's own motion is, until everything has landed
     const t0 = performance.now(), rows = [], titleAnim = title.getAnimations().find((a) => a.animationName === 'rk-build-in');
+    const sample = () => rows.push({ t: performance.now() - t0, title: titleAnim ? titleAnim.currentTime ?? Infinity : null, ty: [title, ...tiles, line].map((el) => new DOMMatrix(getComputedStyle(el).transform).m42), op: [title, ...tiles, line].map((el) => +getComputedStyle(el).opacity) });
     for (let t = 0; t < 900; t = performance.now() - t0) {
       await frame();
-      rows.push({ t: performance.now() - t0, title: titleAnim ? titleAnim.currentTime : null, ty: [title, ...tiles, line].map((el) => new DOMMatrix(getComputedStyle(el).transform).m42), op: [title, ...tiles, line].map((el) => +getComputedStyle(el).opacity) });
+      sample();
     }
-    await entered;
+    await entered; await frame(); sample();      // the last row is the state at rest, however late it comes
     rec.rows = rows; rec.left = m.querySelectorAll('[data-rk-turn]').length; rec.leftProps = [...m.querySelectorAll('*')].filter((e) => e.style.cssText.includes('--_rk-')).length;
     rec.lefts = tiles.map((t) => Math.round(t.getBoundingClientRect().left));
     // leaving: the turn-out, as always
@@ -649,18 +652,18 @@ ok((await focused(p)) === 'tile-notes', 'focus back on the opening tile', await 
 }
 
 // Browser back and forward; Escape; a navigation during a turn.
-await p.click('#tile-tokens'); await p.waitForTimeout(TURN);
-ok(await visible(p, 'tokens'), 'the tokens place shows');
+await p.click('#tile-tokens');
+ok(await arrived(p, 'tokens'), 'the tokens place shows');
 await p.screenshot({ path: join(shots, 'tokens.png') });
-await p.goBack(); await p.waitForTimeout(TURN);
-ok(await visible(p, 'home'), 'browser back shows home');
-await p.goForward(); await p.waitForTimeout(TURN);
-ok(await visible(p, 'tokens'), 'browser forward shows the tokens');
-await p.keyboard.press('Escape'); await p.waitForTimeout(TURN);
-ok(await visible(p, 'home') && (await focused(p)) === 'tile-tokens', 'Escape goes back, focus on the tile', await focused(p));
+await p.goBack();
+ok(await arrived(p, 'home'), 'browser back shows home');
+await p.goForward();
+ok(await arrived(p, 'tokens'), 'browser forward shows the tokens');
+await p.keyboard.press('Escape');
+ok(await arrived(p, 'home') && (await focused(p)) === 'tile-tokens', 'Escape goes back, focus on the tile', await focused(p));
 await p.click('#tile-notes'); await p.waitForTimeout(80);
-await p.goBack(); await p.waitForTimeout(TURN + 300);
-ok(await visible(p, 'home') && (await p.evaluate(() => document.querySelectorAll('[data-rk-place]:not([hidden])').length === 1)), 'back during a turn lands home, one place shows');
+await p.goBack(); await p.waitForTimeout(TURN + 300);   /* home shows alone before the turn begins, too */
+ok(await arrived(p, 'home'), 'back during a turn lands home, one place shows');
 
 // Panorama: keys, the pivot, the wheel; the sections-seen tile.
 await p.focus('#pan');
@@ -2492,10 +2495,10 @@ await p.keyboard.press('Escape');
 ok((await p.inputValue('#palette input')) === '' && await isOpen(p, '#palette'), 'Escape clears first');
 await p.keyboard.type('--rk-accent'); await p.waitForTimeout(150);
 ok((await activeOpt()) === '--rk-accent', 'a token in the palette', await activeOpt());
-await p.keyboard.press('Enter'); await p.waitForTimeout(TURN);
-ok(await visible(p, 'tokens') && (await p.evaluate(() => location.hash)) === '#tokens/accent', 'the palette goes to a token', await p.evaluate(() => location.hash));
-await p.keyboard.press('Escape'); await p.waitForTimeout(TURN);
-ok(await visible(p, 'home'), 'and back');
+await p.keyboard.press('Enter');
+ok(await arrived(p, 'tokens') && (await p.evaluate(() => location.hash)) === '#tokens/accent', 'the palette goes to a token', await p.evaluate(() => location.hash));
+await p.keyboard.press('Escape');
+ok(await arrived(p, 'home'), 'and back');
 await p.locator('#navigation-title').focus(); await p.keyboard.press('?'); await p.waitForTimeout(300);
 ok((await sheetTitle(p)) === 'Keyboard shortcuts', '? opens the shortcuts');
 await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -2750,7 +2753,7 @@ ok((await sheetTitle(p)) === 'Leave without saving?', 'leaving with changes asks
 await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 ok(await visible(p, 'home') && (await p.inputValue('#a-name')) === 'sea-2', 'Escape keeps editing');
 await p.click('#tile-notes'); await p.waitForTimeout(400); await p.click('dialog[open] button[value=ok]');
-ok(await until(p, () => visible(p, 'notes'), TURN * 2) && (await p.inputValue('#a-name')) === 'sea', 'discard leaves and puts the form back', await p.inputValue('#a-name'));
+ok(await arrived(p, 'notes') && (await p.inputValue('#a-name')) === 'sea', 'discard leaves and puts the form back', await p.inputValue('#a-name'));
 await p.keyboard.press('Escape'); await p.waitForTimeout(TURN);
 await go(p, 'feedback');
 await p.check('#s-readonly'); await p.waitForTimeout(300);
@@ -4599,6 +4602,7 @@ const sy = await open();
   for (const id of ['files', 'music']) {
     await sy.evaluate(() => window.site.router.navigate('apps')); await sy.waitForTimeout(900);
     await sy.click(`#apps-grid [data-app="${id}"]`); await sy.waitForTimeout(1500);
+    await until(sy, () => sy.evaluate(() => document.activeElement.id === 'system-title' && !document.querySelector('#screen-bar').getAnimations({ subtree: true }).length), 15000);      // the place that arrives takes the focus, later on a busy runner
   }
   const few = await sy.evaluate(() => {
     const d = window.site.desk(), runs = [...document.querySelectorAll('#screen-bar .rk-ab-run')];
@@ -4609,7 +4613,8 @@ const sy = await open();
     'the desktop\'s bar shows the three programs used last, the last one first, by program name with the window\'s name read and as its tooltip, against the clock', JSON.stringify(few));
   await sy.focus('#screen-bar .rk-ab-run[data-app="music"]'); await sy.keyboard.press('Tab');
   const chosen = await sy.evaluate(() => document.activeElement.dataset.app);
-  await sy.keyboard.press('Enter'); await sy.waitForTimeout(1500);
+  await sy.keyboard.press('Enter');
+  await until(sy, () => sy.evaluate(() => document.querySelector('#screen-bar .rk-ab-run').dataset.app === 'files' && !document.querySelector('#screen-bar').getAnimations({ subtree: true }).length), 15000);      // the bar takes one change of order after the other
   const kept = await sy.evaluate(() => { const f = document.activeElement; return { app: f.dataset.app, first: document.querySelector('#screen-bar .rk-ab-run') === f, ring: f.matches(':focus-visible') }; });
   ok(chosen === 'files' && kept.app === 'files' && kept.first && kept.ring, 'Enter on a running thing brings it to the front of the bar with the focus and its ring still on it', JSON.stringify({ chosen, ...kept }));
 }
@@ -4989,8 +4994,8 @@ for (const scheme of ['light', 'dark']) {
   ok(tapped.narrowest >= tapped.target - 0.5, 'touch: every segment is at least the touch target wide', JSON.stringify(tapped));
   await p.close();
 }
-// Lines, corners and surfaces (layout.md, tiles.md, colour.md): a hairline parts only a table's, a list's and a menu's
-// rows; stacked sections stand space-xl apart with no line; nothing is rounded but a tile (and a radio's dot); a sheet
+// Lines, corners and surfaces (layout.md, tiles.md, colour.md): a hairline parts only a table's rows and a menu's
+// groups, never a list's rows; stacked sections stand space-xl apart with no line; nothing is rounded but a tile (and a radio's dot); a sheet
 // has no edge and square corners; the neutral banner is its surface alone; a tag in running text is its square and word;
 // the app bar has a hairline toward the page only where glass is the ground (more contrast and black here).
 // Light, dark, black and more contrast, a desktop and a phone.
@@ -5010,14 +5015,19 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
       || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && cs.outlineColor === low) || cs.boxShadow.includes(low)
       || (cs.backgroundColor === low && Math.min(...[cs.width, cs.height].map(parseFloat).filter(Number.isFinite)) <= 2);
     const hairline = (el) => [null, '::before', '::after'].some((pe) => { const cs = getComputedStyle(el, pe); return (!pe || cs.content !== 'none') && lowLine(cs); });
-    // The showcase's own pictures of a device (.phone, .screen), its swatches and its icon list are not Rekta's components; a row
+    // The showcase's own pictures of a device (.phone, .screen), and its swatches are not Rekta's components; a row
     // picture's frame is the picture's edge, not a line between things.
-    const data = '.swatch, .token-swatches > span, .rk-row-pic, .rk-rows > li, .rk-virtual, .rk-virtual-row, .rk-table thead th, .rk-table tbody tr, .rk-table thead tr, .rk-menu-sep, .icon-gallery > li, .phone, .screen';
+    const data = '.swatch, .token-swatches > span, .rk-row-pic, .rk-table thead th, .rk-table tbody tr, .rk-table thead tr, .rk-menu-sep, .phone, .screen';
     const all = [...document.querySelectorAll('body *')];
     const lines = all.filter(hairline).filter((el) => !el.matches(data) && !el.matches('.rk-appbar')).map(label);
     const appbar = document.querySelector('#bar'), appbarEdge = { shadow: getComputedStyle(appbar).boxShadow, line: hairline(appbar), low };
     const rows = [...document.querySelectorAll('#lists .rk-rows > li')].filter((li) => li.getClientRects().length);
-    const rowLines = rows.length > 1 && rows.every((li) => getComputedStyle(li).borderTopColor === low && getComputedStyle(li).borderTopWidth === '1px');
+    // No line of any colour between a list's rows, whatever draws it; the space above and below each parts them.
+    const noLine = (el) => { const cs = getComputedStyle(el); return ['Top', 'Bottom'].every((s) => parseFloat(cs[`border${s}Width`]) === 0) && cs.boxShadow === 'none' && cs.outlineStyle === 'none'; };
+    const long = [...document.querySelectorAll('.rk-virtual, .rk-virtual-row')], bare = rows.length > 1 && long.length > 2 && [...rows, ...long].every(noLine);
+    const spaced = rows.filter((li) => li.matches('#pick-rows > li')).every((li) => ['paddingTop', 'paddingBottom'].every((k) => parseFloat(getComputedStyle(li)[k]) === Rekta.tokens.px('--rk-space-s')));
+    const table = [...document.querySelectorAll('#lists .rk-table tbody tr')].filter((tr) => tr.getClientRects().length && tr.getAttribute('aria-selected') !== 'true');
+    const tableLines = table.length > 1 && table.every((tr) => getComputedStyle(tr).borderTopColor === low && getComputedStyle(tr).borderTopWidth === '1px');
     const round = all.filter((el) => { const cs = getComputedStyle(el); return ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].some((c) => parseFloat(cs[`border${c}Radius`]) > 0); })
       .filter((el) => !el.matches('.rk-tile, input[type=radio]')).map(label);
     const tiles = [...document.querySelectorAll('.rk-tile')].filter((el) => el.getClientRects().length).map((el) => getComputedStyle(el).borderTopLeftRadius);
@@ -5034,11 +5044,12 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     const ss = getComputedStyle(sheet), edge = sides.some((s) => ss[`border${s}Style`] !== 'none' && parseFloat(ss[`border${s}Width`]) > 0);
     const sheetLook = { edge, radius: ss.borderBottomLeftRadius, rr: ss.borderBottomRightRadius };
     sheet.close();
-    return { lines, appbarEdge, rowLines, rows: rows.length, round, tiles, stacked, gap, xl, tags, banner, sheet: sheetLook };
+    return { lines, appbarEdge, bare, spaced, tableLines, rows: rows.length, round, tiles, stacked, gap, xl, tags, banner, sheet: sheetLook };
   });
   const tag = `${w}px ${look}`;
-  ok(r.lines.length === 0, `${tag}: a hairline parts only a table's, a list's and a menu's rows`, r.lines.slice(0, 8).join(', '));
-  ok(r.rowLines, `${tag}: the rows of a list keep their hairline`, String(r.rows));
+  ok(r.lines.length === 0, `${tag}: a hairline parts only a table's rows and a menu's groups`, r.lines.slice(0, 8).join(', '));
+  ok(r.bare && r.spaced, `${tag}: no line stands between the rows of a list, and space-s above and below each stays`, JSON.stringify([r.rows, r.bare, r.spaced]));
+  ok(r.tableLines, `${tag}: the rows of a table keep their hairline`);
   const glassIsGround = look === 'more' || look === 'black';
   ok(glassIsGround ? r.appbarEdge.line && r.appbarEdge.shadow === `${r.appbarEdge.low} 0px 1px 0px 0px inset` : !r.appbarEdge.line, `${tag}: the app bar has a hairline on its edge toward the page ${glassIsGround ? 'where glass is the ground' : 'only where glass is the ground, not on glass'}`, JSON.stringify(r.appbarEdge));
   ok(r.round.length === 0 && r.tiles.length > 0 && r.tiles.every((x) => x === '2px'), `${tag}: square corners everywhere but a tile's (radius.tile) and a radio's dot`, `${r.round.slice(0, 8).join(', ')} | tiles ${[...new Set(r.tiles)].join(' ')}`);
@@ -5111,13 +5122,14 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const p = await open();
   await p.evaluate((fix) => { const host = document.createElement('div'); host.className = 'rk'; host.id = 'bk'; host.style.cssText = 'position:fixed;left:40px;top:120px;z-index:9999;background:var(--rk-bg);padding:16px'; host.innerHTML = fix; document.body.append(host); host.querySelectorAll('[data-bk=off]').forEach((b) => Rekta.disable(b, 'Nothing to act on yet.')); }, FIX);
   const state = (n) => p.evaluate((i) => { const b = document.querySelectorAll('#bk .rk-btn')[i], s = getComputedStyle(b); return { fill: s.backgroundColor, transform: s.transform, hover: getComputedStyle(document.documentElement).getPropertyValue('--rk-hover').trim() }; }, n);
+  const still = (n) => until(p, () => p.evaluate((i) => !document.querySelectorAll('#bk .rk-btn')[i].getAnimations().length, n), 15000);      // a busy runner shows the frames later
   const press = async (n) => {
     const box = await (await p.$(`#bk .rk-btn:nth-child(${n + 1})`)).boundingBox();
     await p.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await p.waitForTimeout(400);
     const hovered = await state(n);
-    await p.mouse.down(); await p.waitForTimeout(300);
+    await p.mouse.down(); await p.waitForTimeout(300); await still(n);
     const down = await state(n);
-    await p.mouse.up(); await p.mouse.move(5, 5); await p.waitForTimeout(400);
+    await p.mouse.up(); await p.mouse.move(5, 5); await p.waitForTimeout(400); await still(n);
     return { hovered, down, after: await state(n) };
   };
   const scaleOf = (m) => (m === 'none' ? 1 : +m.match(/matrix\(([^,]+)/)[1]);
@@ -5140,6 +5152,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     const read = () => p.evaluate((i) => { const s = getComputedStyle(document.querySelector(`#pk > :nth-child(${i})`)), at = s.transitionProperty.split(', ').indexOf('transform'); return { transform: s.transform, time: s.transitionDuration.split(', ')[at] }; }, n);
     const rest = await read();
     await p.mouse.move(box.x + 20, box.y + box.height / 2); await p.mouse.down(); await p.waitForTimeout(300);
+    await until(p, () => p.evaluate((i) => !document.querySelector(`#pk > :nth-child(${i})`).getAnimations().length, n), 15000);
     const down = await read();
     await p.mouse.up(); await p.mouse.move(5, 5);
     return { rest, down };
@@ -5228,6 +5241,142 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   }, FIX);
   ok(tall.coarse && tall.control === 32 && tall.heights.every((h) => h >= 44), 'a coarse pointer: every button stays 44px high under the compact density', JSON.stringify(tall));
   await m.close();
+}
+
+// When the focus ring shows (accessibility.md): it comes with the key that moves the focus and goes with the next press,
+// whatever draws it; a field that takes text always shows it; it never marks the chosen entry.
+{
+  const p = await open();
+  await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'rk'; host.id = 'hr'; host.style.cssText = 'position:fixed;left:0;top:0;width:420px;padding:16px;display:grid;gap:8px;z-index:99;background:var(--rk-bg)';
+    host.innerHTML = '<button class="rk-btn" type="button" id="hr-btn">go</button><select class="rk-input" id="hr-select"><option>one<option>two</select>'
+      + '<label class="rk-toggle" id="hr-toggle"><span class="rk-toggle-label">a</span><input type="checkbox"><span class="rk-toggle-track"></span></label>'
+      + '<label class="rk-toggle rk-toggle--row" id="hr-row"><span class="rk-toggle-label">dark</span><input type="checkbox"><span class="rk-toggle-track"></span></label>'
+      + '<div class="rk-segments" role="radiogroup"><label id="hr-seg"><input type="radio" name="hr" checked>a</label><label><input type="radio" name="hr">b</label></div>'
+      + '<ul class="rk-tree" role="tree"><li role="treeitem" tabindex="0" id="hr-tree"><div class="rk-tree-row">leaf</div></li></ul>'
+      + '<input class="rk-input" id="hr-text" value="words"><p id="hr-ground">ground</p><button class="rk-btn" type="button" id="hr-open">open</button><input class="rk-range" type="range" id="hr-range">'
+      + '<dialog class="rk-sheet" id="hr-dlg"><form method="dialog"><button class="rk-btn" id="hr-first">first</button></form></dialog>';
+    document.body.append(host);
+    document.getElementById('hr-open').onclick = () => document.getElementById('hr-dlg').showModal();
+    // every box in sight that draws the ring, by the id of the control it belongs to
+    window.hrRings = () => [...new Set([...document.querySelectorAll('body *')].filter((e) => {
+      const cs = getComputedStyle(e); return e.getClientRects().length && cs.outlineStyle === 'solid' && parseFloat(cs.outlineWidth) >= 2 && !/, 0\)$|transparent/.test(cs.outlineColor);
+    }).map((e) => (e.closest('[id]') || e).id))];
+  });
+  const rings = () => p.evaluate(() => window.hrRings().join());
+  const ids = ['hr-btn', 'hr-select', 'hr-toggle', 'hr-row', 'hr-seg', 'hr-tree', 'hr-text', 'hr-open'], keys = [], pressed = []; let rowRing;
+  await p.click('#hr-ground'); await p.evaluate(() => { const s = document.createElement('button'); s.id = 'hr-start'; document.getElementById('hr').prepend(s); s.focus(); });
+  for (const id of ids) {
+    await p.keyboard.press('Tab'); await until(p, async () => !(await p.$('.rk-ring')));
+    keys.push(await rings());
+    if (id === 'hr-row') rowRing = await p.evaluate(() => ['#hr-row', '#hr-row .rk-toggle-track'].map((s) => getComputedStyle(document.querySelector(s)).outlineStyle).join());
+    await p.click(`#${id}`); if (id === 'hr-open') await p.keyboard.press('Escape'); if (id === 'hr-select') await p.keyboard.press('Escape');
+    if (id === 'hr-open') break;
+    pressed.push(await rings());
+  }
+  ok(keys.join() === ids.join(), 'a key that moves the focus brings the ring, on every kind of control', JSON.stringify(keys));
+  ok(rowRing === 'solid,none', 'a row with a switch wears the ring as one control, its track none of its own', rowRing);
+  ok(pressed.join('|') === ids.slice(0, -1).map((x) => (x === 'hr-text' ? x : '')).join('|'), 'a press takes the ring away, also from the control that wears it; a text field keeps it', JSON.stringify(pressed));
+  await p.click('#hr-text'); const typed = await rings();
+  await p.click('#hr-btn'); await p.keyboard.press('Shift'); const shift = await rings();
+  await p.click('#hr-open'); const opened = await rings(); await p.keyboard.press('Escape'); await until(p, () => p.evaluate(() => !document.getElementById('hr-dlg').open));
+  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Tab'); await p.keyboard.press('Enter'); const byKey = await rings();
+  await p.keyboard.press('Escape'); await until(p, () => p.evaluate(() => !document.getElementById('hr-dlg').open));
+  ok(typed === 'hr-text' && shift === '' && opened === '' && byKey === 'hr-first', 'a clicked text field shows the ring, a bare Shift brings none, and a sheet shows it on its first control only when a key opened it', JSON.stringify({ typed, shift, opened, byKey }));
+  // A slider's ring lies around its thumb, which no style reads out: its picture does.
+  const range = async () => (await p.locator('#hr-range').screenshot()).toString('base64');
+  await p.focus('#hr-open'); await p.keyboard.press('Tab'); const thumbKey = await range(); await p.click('#hr-range'); const thumbPress = await range(); await p.click('#hr-ground'); const thumbRest = await range();
+  ok(thumbKey !== thumbRest && thumbPress === thumbRest, 'a slider: a key brings the ring around its thumb, a press takes it away');
+  await p.evaluate(() => document.getElementById('hr').remove());
+  // A list that keeps the focus: the entry Enter would take is tinted; the ring comes to it with an arrow key only.
+  await p.evaluate(() => document.querySelector('#find-token').scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const entry = (q) => p.evaluate((s) => { const o = document.querySelector(s), cs = getComputedStyle(o); return { ring: cs.outlineStyle === 'solid', tint: cs.backgroundColor !== 'rgba(0, 0, 0, 0)' }; }, q);
+  await p.click('#find-token'); await p.keyboard.type('bg'); const first = '.rk-combo-list [role=option][aria-selected=true]';
+  await until(p, async () => !!(await p.$(first))); await p.waitForTimeout(400); const byHand = await entry(first), fieldToo = await rings();
+  await p.keyboard.press('ArrowDown'); const led = await entry(first); await p.keyboard.press('Escape');
+  ok(!byHand.ring && byHand.tint && fieldToo === 'find-token' && led.ring, 'a combobox: the active entry is tinted, the field wears the ring, and an arrow key brings it to the entry', JSON.stringify({ byHand, fieldToo, led }));
+  await p.click('#log .rk-virtual-row'); const row = () => p.evaluate(() => { const r = document.querySelector('#log .rk-virtual-row[data-rk-active]'); return !!r && getComputedStyle(r).outlineStyle === 'solid'; });
+  const clicked = await row(); await p.keyboard.press('ArrowDown'); const moved = await row();
+  ok(!clicked && moved, 'a long list: a clicked row wears no ring, a key brings it to the active one', JSON.stringify({ clicked, moved }));
+  await p.close();
+}
+// The ring's hand where the page does not hear the key: focus that comes back out of a frame shows its ring, start() on a
+// part of the page never leaves the rest without one, and forced colours, which drop the tint, keep it on the active entry.
+{
+  const p = await open(), ringOn = (sel) => p.evaluate((s) => { const e = document.querySelector(s), cs = getComputedStyle(e); return cs.outlineStyle === 'solid' && parseFloat(cs.outlineWidth) >= 2; }, sel);
+  await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'rk'; host.id = 'fr'; host.style.cssText = 'position:fixed;left:0;top:0;width:220px;z-index:99;background:var(--rk-bg)';
+    host.innerHTML = '<button class="rk-btn" type="button" id="fr-a">a</button><iframe id="fr-in" srcdoc="<button id=i>in</button>" style="height:50px"></iframe><button class="rk-btn" type="button" id="fr-b">b</button>'
+      + '<label class="rk-toggle rk-toggle--row" id="fr-row"><span class="rk-toggle-label">Donaudampfschifffahrtsgesellschaftskapitänsmütze</span><input type="checkbox"><span class="rk-toggle-track"></span><span class="rk-toggle-word" data-on="on" data-off="off"></span></label>';
+    document.body.append(host);
+  });
+  await p.click('#fr-a'); await p.frameLocator('#fr-in').locator('#i').click(); await p.keyboard.press('Tab');
+  ok(await until(p, () => ringOn('#fr-b')), 'Tab out of a frame shows the ring, though the last press in the page was a click');
+  await p.click('#fr-b'); ok(!(await ringOn('#fr-b')), 'a press after a frame had the focus still takes the ring away');
+  await p.click('#fr-a'); await p.frameLocator('#fr-in').locator('#i').click(); await p.keyboard.press('Shift+Tab');
+  ok(await until(p, () => ringOn('#fr-a')), 'Shift+Tab out of a frame shows the ring, also on the control pressed before');
+  await p.click('#fr-b'); await p.frameLocator('#fr-in').locator('#i').click(); await p.click('#fr-b');
+  ok(!(await ringOn('#fr-b')), 'a click back out of a frame brings no ring');
+  // The window goes and comes back, told as the browser tells it: the control that had the focus gets it again, before any press.
+  const back = await p.evaluate(async () => {
+    const root = document.documentElement, b = document.querySelector('#fr-b'), told = (el) => { el.dispatchEvent(new FocusEvent('focusin', { bubbles: true })); return root.hasAttribute('data-rk-pointer'); };
+    const leave = async () => { window.dispatchEvent(new Event('blur')); await new Promise((r) => setTimeout(r)); await new Promise((r) => setTimeout(r)); };
+    b.focus(); await leave(); const same = told(b), later = told(document.querySelector('#fr-a')); await leave(); return { same, later, other: told(document.querySelector('#fr-a')) };
+  });
+  ok(back.same && back.later && !back.other, 'the window giving the focus back to what had it brings no ring; focus that comes elsewhere does', JSON.stringify(back));
+  ok(await p.evaluate(() => { const r = document.querySelector('#fr-row'); return r.scrollWidth <= r.clientWidth; }), 'a row with a switch breaks a long name instead of pushing the switch out');
+  await p.close();
+  // The active entry after a press and typing: the ring joins the tint under more contrast, asked by the system or set, and under forced colours.
+  const first = '.rk-combo-list [role=option][aria-selected=true]', found = '.rk-palette [role=option][aria-selected=true]', row = '#log .rk-virtual-row[data-rk-active]';
+  for (const [name, opts, set, want] of [['forced colours', { forcedColors: 'active' }, '', true], ['more contrast from the system', { contrast: 'more' }, '', true], ['more contrast set', {}, 'more', true], ['normal contrast', {}, '', false], ['normal contrast set against the system', { contrast: 'more' }, 'normal', false]]) {
+    const q = await open(opts), solid = (sel) => q.evaluate((s) => getComputedStyle(document.querySelector(s)).outlineStyle === 'solid', sel);
+    if (set) await q.evaluate((v) => Rekta.prefs.set('contrast', v), set);
+    await q.click('#find-token'); await q.keyboard.type('bg'); await until(q, async () => !!(await q.$(first))); const combo = await solid(first);
+    await q.keyboard.press('Escape'); await q.click('#log .rk-virtual-row'); await until(q, async () => !!(await q.$(row))); const list = await solid(row);
+    await q.click('#ab-goto'); await q.keyboard.type('tok'); await until(q, async () => !!(await q.$(found))); const palette = await solid(found);
+    ok(combo === want && list === want && palette === want, `${name}: after a press and typing, the active entry of a combobox, a long list and the palette ${want ? 'wears the ring' : 'is tinted, without a ring'}`, JSON.stringify({ combo, list, palette }));
+    await q.close();
+  }
+  const ctx = await browser.newContext(), s = await ctx.newPage(); await s.goto(base + 'none');
+  await s.setContent(`<link rel="stylesheet" href="${base}rekta.tokens.css"><link rel="stylesheet" href="${base}rekta.css"><body class="rk"><div id="part"><button class="rk-btn" id="x">x</button></div><button class="rk-btn" id="y">y</button><button class="rk-btn" id="z">z</button>`);
+  await s.addScriptTag({ url: `${base}rekta.global.js` }); await s.evaluate(() => { window.started = Rekta.start({ root: document.querySelector('#part'), restore: false }); });
+  await s.click('#x'); await s.click('#y'); await s.keyboard.press('Tab');
+  ok(await s.evaluate(() => document.activeElement.id === 'z' && getComputedStyle(document.activeElement).outlineStyle === 'solid'), 'start() on a part of the page: Tab outside it shows the ring after a press inside it');
+  const mark = () => s.evaluate(() => document.documentElement.hasAttribute('data-rk-pointer'));
+  await s.click('#y'); const running = await mark(); await s.evaluate(() => window.started.destroy()); const stopped = await mark(); await s.click('#y');
+  ok(running && !stopped && !(await mark()), 'stopped, it takes its mark off the page and hears no further press');
+  await ctx.close();
+}
+// Three heights (forms.md): the row at the density's control height, the bar's 48px, the tile.
+{
+  const p = await open();
+  const heights = await p.evaluate(() => {
+    const out = {}, off = [];
+    for (const d of ['comfortable', 'compact']) {
+      document.documentElement.dataset.density = d;
+      const row = Rekta.tokens.px('--rk-control-height'), h = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => e.offsetHeight);
+      out[d] = row;
+      for (const s of ['.rk-actions > .rk-btn:not([aria-pressed])', '.rk-field > input.rk-input', 'select.rk-input', '.rk-segments > label', '.rk-toggle', '.rk-range', '.rk-stepper', '.rk-virtual-row', '.rk-tree-row', '#lists .rk-table .rk-sort']) { const all = h(s); if (!all.length || all.some((x) => Math.abs(x - row) > 0.5)) off.push(`${d} ${s}: ${[...new Set(all)]}`); }
+      for (const s of ['.rk-rows[data-rk-select] > li', '.rk-table tbody tr', '.rk-btn[aria-pressed]']) { const all = h(s); if (!all.length || all.some((x) => x < row - 0.5)) off.push(`${d} ${s}: at least ${row}, is ${[...new Set(all)]}`); }
+      const bar = h('#bar > .rk-ab, #bar :not(.rk-ab-places) > .rk-ab'); if (!bar.length || bar.some((x) => x !== 48)) off.push(`${d} bar: ${[...new Set(bar)]}`);
+    }
+    delete document.documentElement.dataset.density;
+    return { out, off };
+  });
+  ok(heights.out.comfortable === 44 && heights.out.compact === 32 && !heights.off.length, 'whatever is pressed is a row (control-height, or more with a second line), 48px in the bar, or a tile', JSON.stringify(heights));
+  // A single state above a panel's tiles: a row whose every part switches it.
+  await p.evaluate(() => document.querySelector('#sb-quick').click());
+  await p.evaluate(() => Promise.all(document.querySelector('#quick-panel').getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))));
+  const at = await p.evaluate(() => {
+    const r = document.querySelector('#quick-panel .rk-toggle--row:has(#qs-dark)'), b = r.getBoundingClientRect(), slider = document.querySelector('#quick-panel .rk-slider').getBoundingClientRect(), grid = document.querySelector('#quick-panel .rk-tiles').getBoundingClientRect(), word = r.querySelector('.rk-toggle-word').getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2, wide: Math.abs(b.width - slider.width) < 0.5, tall: b.height === Rekta.tokens.px('--rk-control-height'), above: b.bottom <= grid.top && r.nextElementSibling.matches('.rk-tiles'), end: Math.abs(word.right - b.right) < 0.5 };
+  });
+  const state = () => p.evaluate(() => [document.querySelector('#qs-dark').checked, document.documentElement.dataset.theme || '', getComputedStyle(document.querySelector('#quick-panel .rk-toggle--row:has(#qs-dark)')).outlineStyle].join());
+  await p.mouse.click(at.x, at.y); await until(p, async () => /dark/.test(await state()) && !(await p.evaluate(() => document.documentElement.hasAttribute('data-rk-crossfade'))));   /* the cross-fade takes no press */
+  const on = await state();
+  await p.mouse.click(at.x, at.y); await until(p, async () => /light/.test(await state())); const off = await state();
+  ok(at.wide && at.tall && at.above && at.end && on === 'true,dark,none' && off === 'false,light,none', 'a single state above the tiles is a row with its switch at the end, and a press in the middle of the row switches it', JSON.stringify({ at, on, off }));
+  await p.close();
 }
 
 await browser.close();

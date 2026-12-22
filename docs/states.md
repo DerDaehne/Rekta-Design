@@ -281,8 +281,9 @@ and run by `sheet()` like any sheet.
   tap on the shading closes it, it holds focus, Escape closes it, it sits
   in the platform's modal layer and has a visible way out (its close
   button).
-- **Content:** groups, each a heading over rows with a toggle
-  (`rk-toggle`) or a slider (`rk-range`). A panel whose areas no longer
+- **Content:** groups, each a heading over rows with a switch
+  (`rk-toggle rk-toggle--row`: the name leads, the switch ends the row)
+  or a slider (`rk-range`). A panel whose areas no longer
   fit its height puts them behind opener tiles at its foot
   ([below](#opener-tiles)): a tile there opens, it never switches.
   It may carry a pivot for its facets (settings and notifications), in
@@ -347,13 +348,16 @@ in the panel.
   is one tab stop, as every grid of tiles
   ([navigation.md](navigation.md#a-grid-of-tiles)).
 - **Directly above the grid** stands what is used most and acts at once: the most
-  frequent sliders (volume, brightness) and, where wanted, toggle
-  buttons ([forms.md](forms.md#inputs)) for the two to four most
-  frequent on/off states, besides any group with rows that has no tile.
-  A toggle button switches and does nothing else; its area's details
-  are in that area's level. A state that is only on or off, with nothing
-  more to it, has no tile of its own: it is a toggle button, or a toggle
-  switch in a level that holds it.
+  frequent sliders (volume, brightness) and the most frequent on/off
+  states, besides any group with rows that has no tile. A single state
+  is a row with a switch, like the sliders' rows above it, and a press
+  anywhere on the row switches it; two to four side by side are toggle
+  buttons ([forms.md](forms.md#inputs)). So above the grid a row sets
+  something, and in the grid a tile opens something. Either switches
+  and does nothing else; its area's details are in that area's level. A
+  state that is only on or off, with nothing more to it, has no tile of
+  its own: it is one of these, or a toggle switch in a level that holds
+  it.
 - **The level grows out of the tile.** A press makes the tile grow in
   place into its level, on the panel's ground. It starts with the back
   row "back · name", then the area's groups with rows; choosing in
@@ -402,7 +406,7 @@ for as low as the tiles' content).
 ```html
 <div class="rk-levels">
   <div data-rk-group>
-    …sliders, toggle buttons, groups…
+    …sliders, a row with a switch, groups…
     <div class="rk-tiles">
       <button class="rk-tile rk-opener" type="button" data-rk-in="bt" aria-label="bluetooth, off"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-bluetooth"/></svg><span class="rk-opener-name">bluetooth</span><span class="rk-opener-state">off</span></button>
     </div>

@@ -50,6 +50,16 @@
 /* Out of the flow wherever it hangs, so a sheet's rules for its parts (their space, hidden behind a question) are not its. */
 .rk-ring { position: fixed; margin: 0 !important; z-index: var(--rk-layer-float); pointer-events: none; outline-style: solid; }
 [data-rk-ringless] { outline-color: transparent !important; }
+/* After a press of the pointer or a finger no control wears the ring until a key moves the focus (docs/accessibility.md):
+   ringTravels() tells the hands apart, since a browser keeps the ring on a control that is pressed again and on a pressed
+   select. A field that takes text keeps it. What can take focus is named: a bare :focus-visible here restyles every element
+   of the page at each change of hands. */
+:root[data-rk-pointer] .rk :is(:is(a, button, input, select, summary, audio, video, iframe, [tabindex]):focus-visible:not(:read-write), :focus-visible + .rk-toggle-track, :focus-visible > .rk-tree-row, label:has(> :focus-visible)) { outline: none !important; }
+/* The entry Enter would take is tinted then. Under more contrast the tint is too quiet alone and forced colours drop it, so there it keeps its ring. */
+@media (forced-colors: none) and (not (prefers-contrast: more)) { :root[data-rk-pointer]:not([data-contrast='more']) .rk :is(.rk-virtual-row[data-rk-active], [role='option'][aria-selected='true']) { outline: none !important; } }
+@media (forced-colors: none) { :root[data-rk-pointer][data-contrast='normal'] .rk :is(.rk-virtual-row[data-rk-active], [role='option'][aria-selected='true']) { outline: none !important; } }
+:root[data-rk-pointer] .rk-range::-webkit-slider-thumb { outline: none !important; }
+:root[data-rk-pointer] .rk-range::-moz-range-thumb { outline: none !important; }
 /* The thin scrollbar (layout.md): every scroller asks for the native thin bar in text-contrast-low. The colour inherits from
    the root; the width does not, so each scroller names it. The pivot strip and the recent stack hide theirs (none). */
 :root { scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent; }
@@ -84,10 +94,9 @@
    banner (a meta, a facts line, an age, a stale value) takes it, and size and weight carry the hierarchy. */
 :is(.rk-tile, .rk-banner)[data-status] { --rk-text-contrast-high: var(--rk-text-primary); }
 
-/* Hairline rows: content over chrome. */
+/* Rows set apart by space alone, never by a line (docs/layout.md): content over chrome. */
 .rk-rows { list-style: none; padding: 0; }
-.rk-rows > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--rk-space-m); padding: var(--rk-space-s) 0; border-top: 1px solid var(--rk-text-contrast-low); }
-.rk-rows > li:last-child { border-bottom: 1px solid var(--rk-text-contrast-low); }
+.rk-rows > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 var(--rk-space-m); padding: var(--rk-space-s) 0; }
 .rk-rows b { font-weight: var(--rk-font-weight-semibold); }
 /* A row whose item is a picture (docs/collections.md): a small picture of it at the leading edge, a square at the
    density's control height, cropped about its centre, square-cornered, a hairline inside its edge; the surface shows
@@ -550,6 +559,16 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-toggle-word { min-width: 2.2em; font-weight: var(--rk-font-weight-regular); color: var(--rk-text-contrast-high); }
 .rk-toggle-word::before { content: attr(data-off); }
 .rk-toggle > input:checked ~ .rk-toggle-word::before { content: attr(data-on); }
+/* One state as a row (docs/states.md, above a panel's tiles): its name leads, the switch ends the row. The whole row is
+   the target, so the row takes the tint and the ring. */
+.rk-toggle--row {
+  display: flex; background: var(--_rk-tint); transition: --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
+  box-shadow: calc(-1 * var(--rk-space-s)) 0 var(--_rk-tint), var(--rk-space-s) 0 var(--_rk-tint);   /* its words stand on the edge the sliders keep, so the tint reaches past it */
+}
+.rk-toggle--row > .rk-toggle-label { flex: 1 1 auto; min-width: 0; margin-right: 0; overflow-wrap: anywhere; }
+.rk-toggle--row:active:not(:has(> input:is(:disabled, [aria-disabled='true']))) { --_rk-tint: var(--rk-hover); }
+.rk-toggle--row:has(> input:focus-visible) { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
+.rk-toggle--row > input:focus-visible + .rk-toggle-track { outline: none; }
 
 /* Stepper: − field +, joined; the field centred in tabular figures. */
 .rk-stepper { display: inline-flex; align-items: stretch; }
@@ -683,12 +702,12 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 [data-rk-dragging] .rk-grip { cursor: grabbing; }
 [data-rk-grabbed] .rk-grip { color: var(--rk-text-primary); }
 
-/* Virtual list: a bounded scroller; rows sit at their place by top, at the density's control height, on hairlines. */
-.rk-virtual { position: relative; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--rk-text-contrast-low); outline: none; scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent; }
+/* Virtual list: a bounded scroller; rows sit at their place by top, at the density's control height, with no line between. */
+.rk-virtual { position: relative; overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent; }
 .rk-virtual-body { position: relative; }
 .rk-virtual-row {
   position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: var(--rk-space-m); height: var(--rk-control-height);
-  padding: 0 var(--rk-space-s) 0 calc(14px + var(--rk-space-s)); border-bottom: 1px solid var(--rk-text-contrast-low); cursor: pointer; white-space: nowrap; overflow: hidden;
+  padding: 0 var(--rk-space-s) 0 calc(14px + var(--rk-space-s)); cursor: pointer; white-space: nowrap; overflow: hidden;
   background-image: linear-gradient(var(--_rk-tint), var(--_rk-tint)); transition: background-color var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base), --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-virtual:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
@@ -1077,7 +1096,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 [data-rk-select] > :focus-visible { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
 [data-rk-select] > [aria-selected='true']:focus-visible { outline-color: currentColor; outline-offset: -4px; }
 /* A selectable list: each entry starts with a slot for the checkmark. */
-.rk-rows[data-rk-select] > li { position: relative; padding-left: calc(14px + var(--rk-space-s)); padding-right: var(--rk-space-s); }
+.rk-rows[data-rk-select] > li { position: relative; min-height: var(--rk-control-height); align-content: center; padding-left: calc(14px + var(--rk-space-s)); padding-right: var(--rk-space-s); }
 .rk-rows[data-rk-select] > li[aria-selected='true']::before {
   content: ''; position: absolute; left: var(--rk-space-xs); top: 50%; width: 10px; height: 6px; margin-top: -5px;
   border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
@@ -1093,8 +1112,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-ab-count { margin-right: auto; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); white-space: nowrap; }
 
 /* Split ---------------------------------------------------------------------------------------------------------- */
-/* A list and the detail of its current item. Sideways, side by side: each pane scrolls itself, divided by a hairline
-   with an invisible 9px handle (role="separator") that thickens while hovered, focused or dragged. Compact, one pane
+/* A list and the detail of its current item. Sideways, side by side: each pane scrolls itself, with no line between
+   them at rest: an invisible 9px handle (role="separator") that shows itself while hovered, focused or dragged. Compact, one pane
    at a time: rekta.js hides the other. */
 .rk-split-handle { display: none; }
 .rk-split-detail .rk-split-back { display: inline-flex; }
@@ -1162,7 +1181,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-palette:is(:popover-open, [data-rk-open]) { display: flex; flex-direction: column; }
 .rk-palette > input { flex: none; border: 0; border-radius: 0; min-height: calc(var(--rk-control-height) + var(--rk-space-s)); padding-inline: var(--rk-space-m); }
 .rk-palette > input:focus-visible { outline-offset: -2px; }
-.rk-palette:has([role='option'][aria-selected='true']) > input:focus-visible { outline-color: transparent; }
+:root:not([data-rk-pointer]) .rk-palette:has([role='option'][aria-selected='true']) > input:focus-visible { outline-color: transparent; }
 .rk-palette > :is(ul, ol) { flex: 1 1 auto; margin: 0; padding: var(--rk-space-xs) 0; overflow-y: auto; list-style: none; }
 .rk-palette [role='option'][aria-selected='true'] { outline: 2px solid var(--rk-focus); outline-offset: -2px; background-color: var(--rk-hover); }
 .rk-palette-empty { margin: 0 var(--rk-space-m); }
@@ -1496,6 +1515,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-segments:not([aria-disabled='true']) > label:hover:not(:has(> input:checked, > input:is(:disabled, [aria-disabled='true']))) { background-color: var(--rk-hover); }
   .rk-stepper:not(:has(> .rk-input:is(:disabled, [aria-disabled='true']))) > [data-rk-step]:hover:not([aria-disabled='true']), .rk-combo:not(:has(> .rk-input:is(:disabled, [aria-disabled='true']))) > .rk-combo-btn:hover { background-color: var(--rk-hover); }
   .rk-drop:hover:not(:has(> input:is(:disabled, [aria-disabled='true']))) { border-color: var(--rk-text-primary); color: var(--rk-text-primary); }
+  .rk-toggle--row:hover:not(:has(> input:is(:disabled, [aria-disabled='true']))) { --_rk-tint: var(--rk-hover); }
   .rk-tree-row:hover, .rk-virtual-row:hover { --_rk-tint: var(--rk-hover); }
   .rk-grip:hover { color: var(--rk-text-primary); }
   .rk-col-handle:hover::after { width: 2px; background: var(--rk-text-contrast-medium); }
@@ -1711,18 +1731,22 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 
 /* More contrast (docs/colour.md): rekta.tokens.css switches to the contrast colours, every text pair at 7:1; these are
    the parts that are not colours. A status tile keeps its word and gains a 2px frame in its full colour, so the status
-   no longer rests on the calm fill alone; a button without a fill gets its 2px frame back, in its word's colour. Forced
+   no longer rests on the calm fill alone; a button without a fill gets its 2px frame back, in its word's colour; a long
+   list's active row wears its ring after a press too, as under forced colours. Forced
    colours stay as they are (they drop the tile's frame with every shadow, and frame buttons by themselves). */
 @media (prefers-contrast: more) {
   :root:not([data-contrast='normal']) .rk-tile[data-status] { box-shadow: inset 0 0 0 2px var(--_rk-mark); }
   :root:not([data-contrast='normal']) .rk-btn:not(.rk-btn--primary, [aria-pressed='true']) { border-color: currentColor; }
   :root:not([data-contrast='normal']) .rk-btn--primary:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: currentColor; }
   :root:not([data-contrast='normal']) .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low); }
+  :root:not([data-contrast='normal']) .rk-virtual:focus .rk-virtual-row[data-rk-active] { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
 }
 :root[data-contrast='more'] .rk-tile[data-status] { box-shadow: inset 0 0 0 2px var(--_rk-mark); }
 :root[data-contrast='more'] .rk-btn:not(.rk-btn--primary, [aria-pressed='true']) { border-color: currentColor; }
 :root[data-contrast='more'] .rk-btn--primary:is(:disabled, [aria-disabled='true']:not([data-rk-pending])) { border-color: currentColor; }
 :root[data-contrast='more'] .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low); }
+:root[data-contrast='more'] .rk-virtual:focus .rk-virtual-row[data-rk-active] { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
+@media (forced-colors: active) { .rk-virtual:focus .rk-virtual-row[data-rk-active] { outline: 2px solid var(--rk-focus); outline-offset: -2px; } }
 
 /* The black ground (data-ground="black", a dark theme only: dark, or dusk under a dark system): glass is the ground
    (rekta.tokens.css), so the app bar does not blur what is behind it, as under reduced transparency. The shading behind a sheet keeps its blur: it lies over the page. */

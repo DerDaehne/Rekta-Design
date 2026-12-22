@@ -28,7 +28,7 @@
         "contrast-low": {
           "$type": "color",
           "$value": "#d8d0c3",
-          "$description": "Hairlines (1px) where they structure data: a table's rows, a list's rows, a menu's groups (docs/layout.md). A track's empty part and disabled borders. Decorative, never the only edge of a control, never text."
+          "$description": "Hairlines (1px) where they structure data: a table's rows, a menu's groups (docs/layout.md). A track's empty part and disabled borders. Decorative, never the only edge of a control, never text."
         },
         "contrast-medium": {
           "$type": "color",
@@ -204,7 +204,7 @@
         "contrast-low": {
           "$type": "color",
           "$value": "#4b463e",
-          "$description": "Hairlines (1px) where they structure data: a table's rows, a list's rows, a menu's groups (docs/layout.md). A track's empty part and disabled borders. Decorative, never the only edge of a control, never text."
+          "$description": "Hairlines (1px) where they structure data: a table's rows, a menu's groups (docs/layout.md). A track's empty part and disabled borders. Decorative, never the only edge of a control, never text."
         },
         "contrast-medium": {
           "$type": "color",

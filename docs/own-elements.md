@@ -137,7 +137,7 @@ measures, and `--check` holds them to each other.
 
 | Measure | px | Rule |
 |---|---|---|
-| `hairline` | 1 | Parts the rows of data (a table's, a list's, a menu's groups) and, where glass is the ground, the app bar from the page, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too. ([principles](principles.md#glossary)) |
+| `hairline` | 1 | Parts a table's rows and a menu's groups, never the rows of a list, and, where glass is the ground, the app bar from the page, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too. ([principles](principles.md#glossary)) |
 | `stroke` | 2 | The heavier line that is a control's own shape: a button's frame under more contrast, a check box, a toggle's track, a segment, an error's frame, a tick, a handle in use, a status tile's frame under more contrast, a legend's line. ([principles](principles.md#words-shapes-and-motion-are-the-controls)) |
 | `focus-ring` | 2 | The keyboard focus ring's width, in focus (the accent, ink by default), on every control. ([accessibility](accessibility.md#focus-on-fills)) |
 | `focus-ring-offset` | 2 | The ring stands this far off the control; inside a row, a list or anything clipped at its edge it stands as far inside instead. ([accessibility](accessibility.md#focus-on-fills)) |

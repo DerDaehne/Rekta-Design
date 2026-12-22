@@ -3,7 +3,7 @@
   "fixed": {
     "hairline": {
       "px": 1,
-      "rule": "Parts the rows of data (a table's, a list's, a menu's groups) and, where glass is the ground, the app bar from the page, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too.",
+      "rule": "Parts a table's rows and a menu's groups, never the rows of a list, and, where glass is the ground, the app bar from the page, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too.",
       "see": "docs/principles.md#glossary",
       "css": [["", "border"], ["", "outline"], [".rk-split", "grid-template-columns"], [".rk-col-handle::after", "width"], [".rk-split-handle::after", "width"], ["img.rk-row-pic::after", "inset"], [".rk-combo-btn", "inset"], [".rk-row-pic", "outline-offset"], ["[data-rk-dragging]", "outline-offset"], [".rk-toast", "outline-offset"], [".rk-banner", "outline-offset"], [".rk-tile", "outline-offset"], ["[data-rk-grabbed]", "outline-offset"], [".rk-accent-surface", "outline-offset"], [".rk-appbar", "box-shadow"]]
     },

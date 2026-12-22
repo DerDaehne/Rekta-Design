@@ -88,7 +88,9 @@ only while a section reaches out of the window
 ## A section's space
 
 Sections, and the titles in them, are set apart by space, not by
-frames. The large steps go between the large things; rows and tiles
+frames. A space says how near two things are: the wider the step, the
+less they belong together. The large steps go between the large things;
+rows and tiles
 stay close, so a list and a tile grid keep what they hold:
 
 | Between | Token |
@@ -106,12 +108,24 @@ the sections stand `space-xl` apart, as above.
 
 ## Lines only where they structure data
 
-A hairline (1px `text-contrast-low`) parts the rows of data and nothing
-else:
+A line parts groups, never the rows of a list. A hairline (1px
+`text-contrast-low`) stands in two places and nowhere else:
 
-- a table's rows and its head (`rk-table`),
-- a list's rows (`rk-rows`, a long list `rk-virtual`),
-- a menu's groups (`rk-menu-sep`).
+- between a table's rows and under its head (`rk-table`): the eye
+  follows a row across its columns, and where a narrow table stacks,
+  each row is a group of its cells,
+- between a menu's groups (`rk-menu-sep`).
+
+**The rows of a list have no line** (`rk-rows`, a long list
+`rk-virtual`), whatever stands in them and however many there are:
+`space-s` above and below each parts them, its first words, semibold
+where a row has more than one line, say where it begins, and the row
+under the pointer or the keyboard shows itself whole, tinted. A line
+between narrow entries is one more thing to read for each of them.
+
+An edge or a mark is no line between things and stays: a floating
+surface's edge, a picture's, the frame around today in a month, and the
+divider before a toast's action, which parts two groups.
 
 One more line stands only where glass is the ground, under more
 contrast, less transparency and on the black ground: the app bar's edge
@@ -223,7 +237,8 @@ their natural height.
 
 The user can choose either (a setting with "by pointer", "comfortable"
 and "compact"). The app bar stays 56px high (`size.appbar-height`) with
-48px controls in both (on a phone it may also hold an app's top-level
+48px controls in both ([three heights](forms.md#three-heights); on a
+phone it may also hold an app's top-level
 places: [navigation.md](navigation.md#places-in-the-bar-compact)); touch
 targets on a touch screen never drop below 44px.
 
