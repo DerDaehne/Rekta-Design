@@ -39,10 +39,11 @@ is ordered by twelve verbs, each with one meaning.
     again, a clicked select and, in WebKit, the first control of a sheet a
     click had opened kept a ring. `ringTravels()` (on with `start()`) writes
     `data-rk-pointer` on the root after a press, and the stylesheet hides
-    every ring under it but a text field's. In a combobox, the palette and a
-    long list the active entry is tinted, and wears the ring only once a key
-    led there. An app that draws a ring of its own elsewhere than on the
-    focused element hides it under `:root[data-rk-pointer]`.
+    every ring under it but a text field's. In a combobox and the
+    palette the active entry is tinted; there and in a long list it wears
+    the ring only once a key led there (under forced colours, which drop
+    the tint, always). An app that draws a ring of its own elsewhere than on
+    the focused element hides it under `:root[data-rk-pointer]`.
   - **Three heights** (forms.md "Three heights"): what is pressed is a row
     (`control-height`), 48px in the app bar, or a tile. An entry of a
     selectable `.rk-rows` is now at least `control-height` high; a one-line

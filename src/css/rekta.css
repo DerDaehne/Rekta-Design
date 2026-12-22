@@ -54,8 +54,9 @@
    ringTravels() tells the hands apart, since a browser keeps the ring on a control that is pressed again and on a pressed
    select. A field that takes text keeps it. What can take focus is named: a bare :focus-visible here restyles every element
    of the page at each change of hands. */
-:root[data-rk-pointer] .rk :is(:is(a, button, input, select, summary, audio, video, iframe, [tabindex]):focus-visible:not(:read-write), :focus-visible + .rk-toggle-track, :focus-visible > .rk-tree-row, label:has(> :focus-visible),
-  .rk-virtual-row[data-rk-active], [role='option'][aria-selected='true']) { outline: none !important; }
+:root[data-rk-pointer] .rk :is(:is(a, button, input, select, summary, audio, video, iframe, [tabindex]):focus-visible:not(:read-write), :focus-visible + .rk-toggle-track, :focus-visible > .rk-tree-row, label:has(> :focus-visible)) { outline: none !important; }
+/* The entry Enter would take is tinted then; forced colours drop the tint, so there it keeps its ring. */
+@media (forced-colors: none) { :root[data-rk-pointer] .rk :is(.rk-virtual-row[data-rk-active], [role='option'][aria-selected='true']) { outline: none !important; } }
 :root[data-rk-pointer] .rk-range::-webkit-slider-thumb { outline: none !important; }
 :root[data-rk-pointer] .rk-range::-moz-range-thumb { outline: none !important; }
 /* The thin scrollbar (layout.md): every scroller asks for the native thin bar in text-contrast-low. The colour inherits from
@@ -563,7 +564,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   display: flex; background: var(--_rk-tint); transition: --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
   box-shadow: calc(-1 * var(--rk-space-s)) 0 var(--_rk-tint), var(--rk-space-s) 0 var(--_rk-tint);   /* its words stand on the edge the sliders keep, so the tint reaches past it */
 }
-.rk-toggle--row > .rk-toggle-label { flex: 1 1 auto; margin-right: 0; }
+.rk-toggle--row > .rk-toggle-label { flex: 1 1 auto; min-width: 0; margin-right: 0; overflow-wrap: anywhere; }
 .rk-toggle--row:active:not(:has(> input:is(:disabled, [aria-disabled='true']))) { --_rk-tint: var(--rk-hover); }
 .rk-toggle--row:has(> input:focus-visible) { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
 .rk-toggle--row > input:focus-visible + .rk-toggle-track { outline: none; }
@@ -1110,8 +1111,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-ab-count { margin-right: auto; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); white-space: nowrap; }
 
 /* Split ---------------------------------------------------------------------------------------------------------- */
-/* A list and the detail of its current item. Sideways, side by side: each pane scrolls itself, divided by a hairline
-   with an invisible 9px handle (role="separator") that thickens while hovered, focused or dragged. Compact, one pane
+/* A list and the detail of its current item. Sideways, side by side: each pane scrolls itself, with no line between
+   them at rest: an invisible 9px handle (role="separator") that shows itself while hovered, focused or dragged. Compact, one pane
    at a time: rekta.js hides the other. */
 .rk-split-handle { display: none; }
 .rk-split-detail .rk-split-back { display: inline-flex; }

@@ -42,7 +42,7 @@ the next key goes there. The ring never stands for "chosen": that is a
 fill of ink or accent, a check or a square
 ([colour.md](colour.md#focus-hover-disabled)), and the entry of a list
 that Enter would take is tinted, with the ring only where a key led
-there.
+there (forced colours drop the tint, so there it always wears the ring).
 
 The ring travels: from one
 control of a group (a menu, a bar, a grid of tiles, a list) to the next
