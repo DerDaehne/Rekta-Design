@@ -242,8 +242,9 @@ next to the control that opened them.
   the surface keeps its width and its place (moved back inside the
   window only when the level does not fit there). ← and Escape go back
   one level, to the item that opened it; Tab or a click outside close
-  every level. Levels may nest, each the same way. The change has no
-  motion: the surface stays put, and the back row says where you are.
+  every level. Levels may nest, each the same way. The rows step
+  in sideways like the next item of a place, and back from the other
+  side ([motion.md](motion.md#step-sideways)); the surface stays put.
   A side panel that chooses in place (a setting's choices replacing its
   list) follows the same rule.
 - **Keys:** ↑ ↓ (wrapping), Home End, letters jump to the next item

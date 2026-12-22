@@ -2359,7 +2359,7 @@ export function menu(trigger, el, { onSelect, summary = null, align } = {}) {
   const levelOf = (item) => { const id = item && item.getAttribute('aria-haspopup') === 'menu' && item.getAttribute('aria-controls'); const l = id && document.getElementById(id); return l && el.contains(l) ? l : null; };
   const openLevels = () => [...el.querySelectorAll('.rk-menu-level:not([hidden])')];
   // The level in sight: its rows stand in place of the list, under a back row with the level's name. The surface
-  // keeps its width and place (moved back inside the window only when the level does not fit there); nothing moves.
+  // keeps its width and place (moved back inside the window only when the level does not fit there); the rows step in sideways.
   function enter(item) {
     const level = levelOf(item);
     if (!level || item.getAttribute('aria-disabled') === 'true') return false;
@@ -2374,6 +2374,7 @@ export function menu(trigger, el, { onSelect, summary = null, align } = {}) {
     level.hidden = false;
     item.setAttribute('aria-expanded', 'true');
     reflow();
+    stepIn(level, 1);
     const rows = items();
     (rows[rows.indexOf(back) + 1] || back).focus();
     return true;
@@ -2386,6 +2387,7 @@ export function menu(trigger, el, { onSelect, summary = null, align } = {}) {
     if (item) { item.setAttribute('aria-expanded', 'false'); item.focus(); }
     if (!openLevels().length) el.style.minWidth = '';
     reflow();
+    for (const row of (openLevels().pop() || el).children) stepIn(row, -1);
     return true;
   }
   const reset = () => { openLevels().forEach((l) => { l.hidden = true; }); el.querySelectorAll('[aria-haspopup="menu"][aria-expanded]').forEach((i) => i.setAttribute('aria-expanded', 'false')); el.style.minWidth = ''; };

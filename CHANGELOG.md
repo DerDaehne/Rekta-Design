@@ -62,7 +62,7 @@ is ordered by twelve verbs, each with one meaning.
     A control that Tab brings in from outside the view glides in.
   - **Digits** of a clock or a countdown roll, only those that changed
     (`roll()`). **The busy line** fades in and out, and a question that
-    takes a form's place steps in sideways.
+    takes a form's place steps in sideways, as a menu's second level does.
   - **The section strip** shows only while a section reaches out of the
     window (`data-rk-whole` on it otherwise); give every facet a heading
     of its own. **A side panel's** sliders, toggle buttons and tiles are

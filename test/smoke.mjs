@@ -1789,14 +1789,14 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   const lv1 = await p.evaluate(() => {
     const m = document.querySelector('#t-tray'), back = m.querySelector('.rk-menu-back'), shown = (id) => m.querySelector(id).getClientRects().length > 0;
     return { focus: document.activeElement.id, back: back ? [back.textContent, back.getAttribute('aria-label'), shown('.rk-menu-back')] : null, list: shown('#t-m-net') || shown('#t-m-sound'), expanded: m.querySelector('#t-m-net').getAttribute('aria-expanded'),
-      w: m.getBoundingClientRect().width, l: m.getBoundingClientRect().left, t: m.getBoundingClientRect().top, anims: m.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length };
+      w: m.getBoundingClientRect().width, l: m.getBoundingClientRect().left, t: m.getBoundingClientRect().top, own: m.getAnimations().filter((a) => a.playState === 'running').length, step: m.querySelector('#t-lvl').getAnimations().map((a) => `${a.effect.getKeyframes()[0].transform} ${a.effect.getTiming().duration}`).join(), bar: m.scrollWidth > m.clientWidth && getComputedStyle(m).overflowX !== 'hidden' };
   });
   ok(lv0.focus === 't-m-net' && lv0.chevron && lv0.aligned, 'an item with a level ends in a chevron; once one item has an icon, every row\'s words start at one edge', JSON.stringify(lv0));
   ok(lv1.focus === 't-m-home' && lv1.back && lv1.back[0] === 'network' && lv1.back[1] === 'back: network' && lv1.back[2] && !lv1.list && lv1.expanded === 'true', '→ opens the level in place, under a back row with its name', JSON.stringify(lv1));
-  ok(Math.abs(lv1.w - lv0.w) < 1 && Math.abs(lv1.l - lv0.l) < 1 && Math.abs(lv1.t - lv0.t) < 1 && lv1.anims === 0, 'the surface keeps its width and place; nothing moves', JSON.stringify([lv0, lv1]));
+  ok(Math.abs(lv1.w - lv0.w) < 1 && Math.abs(lv1.l - lv0.l) < 1 && Math.abs(lv1.t - lv0.t) < 1 && lv1.own === 0 && lv1.step === 'translateX(24px) 300' && !lv1.bar, 'the surface keeps its width and place; the level steps in sideways in it', JSON.stringify([lv0, lv1]));
   await p.keyboard.press('Escape'); await p.waitForTimeout(50);
-  const lv2 = await p.evaluate(() => ({ focus: document.activeElement.id, open: document.querySelector('#t-tray').matches(':popover-open'), level: document.querySelector('#t-lvl').hidden }));
-  ok(lv2.focus === 't-m-net' && lv2.open && lv2.level, 'Escape goes back one level, to the item that opened it', JSON.stringify(lv2));
+  const lv2 = await p.evaluate(() => ({ back: document.querySelector('#t-m-net').getAnimations().map((a) => a.effect.getKeyframes()[0].transform).join(), focus: document.activeElement.id, open: document.querySelector('#t-tray').matches(':popover-open'), level: document.querySelector('#t-lvl').hidden }));
+  ok(lv2.focus === 't-m-net' && lv2.open && lv2.level && lv2.back === 'translateX(-24px)', 'Escape goes back one level, to the item that opened it, the list stepping back in', JSON.stringify(lv2));
   await p.keyboard.press('Enter'); await p.waitForTimeout(50); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(50);
   const lv3 = await p.evaluate(() => ({ chosen: window.tMenuChosen, open: document.querySelector('#t-tray').matches(':popover-open'), level: document.querySelector('#t-lvl').hidden, focus: document.activeElement.id }));
   ok(lv3.chosen === 't-m-office' && !lv3.open && lv3.level && lv3.focus === 't-menu-btn', 'a choice in the level closes every level, focus back to the control', JSON.stringify(lv3));

@@ -71,7 +71,8 @@ there are no waves: every part stands at once.
 
 What was not there a moment ago comes by its verb, however small it is:
 a figure or a line on a lock screen arrives as something small, a
-question that takes a form's place steps in sideways, a busy line fades
+deeper list or a question that takes a form's place steps in sideways, a
+busy line fades
 in and out as a state change, a new ground or picture cross-fades.
 Nothing is simply there from one frame to the next.
 
@@ -133,7 +134,7 @@ animation. Let go, the rest is done in one frame.
 | Case | Duration · easing | Meaning |
 |---|---|---|
 | **Facet change (pivot)** | 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, travels `motion.slide-distance` (24px) from the trailing edge, with a fade | "Same place, different facet." The direction of travel matches the facet's position in the pivot's fixed order. A pivot that picks the place (the top-level strip or list) turns it instead. |
-| **Next item, same place** (a queue, a wizard's step, a split's detail, a question or a countdown that takes a form's place) | as a facet change: 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, `motion.slide-distance` (24px) with a fade, from the trailing edge going forward, from the leading edge going back; compact, a split's panes turn like places instead | "The next one, where the last one was." Only after a real advance (next, previous, done, picking another item); never on the first display, and never when the same item only gets new data. |
+| **Next item, same place** (a queue, a wizard's step, a split's detail, a question or a countdown that takes a form's place, a deeper list in the same surface) | as a facet change: 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, `motion.slide-distance` (24px) with a fade, from the trailing edge going forward, from the leading edge going back; compact, a split's panes turn like places instead | "The next one, where the last one was." Only after a real advance (next, previous, done, picking another item); never on the first display, and never when the same item only gets new data. |
 | **Choosing in place** (a panel's group opens its list) | as the next item in a place: 0.75 × `motion.duration.moderate` · `motion.easing.out`, `motion.slide-distance` with a fade, the list from the trailing edge; back, the group from the leading edge | "One level down, in the same place." The panel and its width stay. |
 
 ## Turn

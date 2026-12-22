@@ -1111,7 +1111,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    live in the top layer (popover); rekta.js places them below the control, or above when there is no room. */
 .rk-float {
   position: fixed; inset: auto; margin: 0; z-index: var(--rk-layer-float);
-  min-width: 12rem; max-width: min(24rem, calc(100vw - 2 * var(--rk-space-m))); max-height: min(24rem, 60dvh); overflow-y: auto; overscroll-behavior: contain;
+  min-width: 12rem; max-width: min(24rem, calc(100vw - 2 * var(--rk-space-m))); max-height: min(24rem, 60dvh); overflow: hidden auto; overscroll-behavior: contain;
   padding: var(--rk-space-xs) 0; border: 1px solid var(--rk-text-contrast-medium); border-radius: 0;
   background: var(--rk-bg); color: var(--rk-text-primary); font: inherit; font-size: var(--rk-font-size-body); line-height: var(--rk-line-height-compact);
 }
