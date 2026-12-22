@@ -5127,7 +5127,7 @@ export function ringTravels(root = document) {
   const page = document.documentElement, shows = () => page.removeAttribute('data-rk-pointer');
   const hides = () => { byKey = gone = false; land(); page.setAttribute('data-rk-pointer', ''); };
   const keyed = (e) => { byKey = true; if (/^(Tab|Arrow|Home|End|Page)/.test(e.key)) shows(); }, led = (e) => { if (byKey || (gone && e.target !== left)) shows(); gone = false; };
-  const away = () => { gone = true; left = document.activeElement; setTimeout(() => { left = document.activeElement; }); };     // a frame is the active element only after the blur
+  const away = () => { gone = true; left = document.activeElement; };
   // The box that shows a control's ring: its own, or that of the label or the track it stands in for.
   const ringed = (el) => [el, el.closest('label'), el.nextElementSibling, el.firstElementChild].find((b) => { if (!b) return false; const s = getComputedStyle(b); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; });
   const land = () => { if (!ring) return; ring.to.removeAttribute('data-rk-ringless'); ring.el.remove(); ring = null; };
