@@ -3297,7 +3297,7 @@ export function form(el, { validators = {}, onSubmit = null, submit = el.querySe
   }
   function setError(c, msg) {
     const f = fieldOf(c), h = hintOf(c);
-    if (msg) { const said = h.textContent; f.dataset.status = 'error'; c.setAttribute('aria-invalid', 'true'); h.textContent = msg; if (msg !== said) messageIn(h); }
+    if (msg) { const already = f.dataset.status === 'error'; f.dataset.status = 'error'; c.setAttribute('aria-invalid', 'true'); h.textContent = msg; if (!already) messageIn(h); }
     else { if (f.dataset.status === 'error') delete f.dataset.status; c.removeAttribute('aria-invalid'); h.textContent = h.dataset.rkHint; }
   }
   const run = (c) => { const v = validators[c.id]; return v ? v(c.type === 'checkbox' ? c.checked : c.value, c) || null : null; };
