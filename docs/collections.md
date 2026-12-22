@@ -248,8 +248,9 @@ a queue) offers three ways, and every one is followed by the undo toast
   control that empties the list (live.md's "dismiss all") hides itself
   with it.
 - **Dragging it away:** the entry follows the pointer sideways towards
-  its trailing edge only; let go past half its width it leaves that way
-  and the rest close the gap, let go before it glides back. The drag
+  its trailing edge only; let go past half its width, or thrown that
+  way, it leaves and the rest close the gap, let go before it glides
+  back. The drag
   starts only when the movement is sideways (a vertical one stays a
   scroll) and never within `space-l` of the window's edges, where a
   phone's back gesture begins ([layout.md](layout.md)). It never starts

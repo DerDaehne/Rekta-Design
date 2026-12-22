@@ -1696,8 +1696,11 @@ export function toaster(region) {
       const end = () => { if (doUndo && undo) undo(); if (onEnd) onEnd(doUndo && undo ? 'undone' : reason); };
       if (waiting) { clearTimeout(waiting); waiting = 0; if (open === api) open = null; end(); return; }
       const hadFocus = el.contains(document.activeElement);
+      const d = ms('--rk-duration-quick'), coming = el.getAnimations().find((a) => /^rk-toast-/.test(a.animationName) && a.playState === 'running');
+      const share = coming ? bezier('--rk-ease-landing')(coming.currentTime / coming.effect.getTiming().duration) : 1;
+      standsAt(el, d, share);
       el.setAttribute('data-rk-phase', 'leaving');
-      setTimeout(() => el.remove(), ms('--rk-duration-quick'));
+      setTimeout(() => el.remove(), timeFor(d, share));
       if (open === api) open = null;
       end();
       if (hadFocus) returnFocus(from);
@@ -1842,6 +1845,7 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
     const s = states[name];
     clearTimeout(clearing);
     const standing = el.getAttribute('data-rk-phase') !== 'clear', h0 = el.getBoundingClientRect().height;
+    if (el.getAttribute('data-rk-phase') === 'leaving') standsAt(el, ms('--rk-duration-moderate'), 1 - getComputedStyle(el).opacity); else standsAnew(el);
     el.removeAttribute('data-rk-phase');
     if (s.status) el.dataset.status = s.status; else delete el.dataset.status;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -1860,8 +1864,10 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
   }
   function clear(then) {
     if (el.contains(document.activeElement)) returnFocus(setBy);
+    standsAt(el, ms('--rk-duration-quick'));
     el.setAttribute('data-rk-phase', 'leaving');
     clearing = setTimeout(() => {
+      standsAnew(el);
       el.setAttribute('data-rk-phase', 'clear');
       delete el.dataset.status;
       alertRegion.replaceChildren(); statusRegion.replaceChildren();
@@ -1963,13 +1969,16 @@ export function sheet(dialog, opts = {}) {
     if (leaving) { leaving.end(); return; }
     if (ask) unask(false);
     if (!d) { close.call(dialog, value); return; }
+    // Closed while it still comes, it turns round where it stands.
+    const now = getComputedStyle(dialog), at = { opacity: now.opacity, transform: now.transform }, shade = getComputedStyle(dialog, '::backdrop').opacity;
+    const share = side ? 1 - Math.abs(new DOMMatrix(now.transform).m41) / (dialog.offsetWidth || 1) : +now.opacity, time = timeFor(d, share);
     dialog.setAttribute('data-rk-phase', 'leaving');
     // The sheet and its shading leave together, as they came: duration-quick, easing out; a side panel whole towards
     // its trailing edge, a long way, over duration-short.
     const ease = css('--rk-ease-out'), away = getComputedStyle(dialog).direction === 'rtl' ? '-100%' : '100%';
-    const frames = side ? [{ transform: 'none' }, { transform: `translateX(${away})` }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px)' }];
-    const anims = [dialog.animate(frames, { duration: d, easing: ease, fill: 'forwards' })];
-    try { anims.push(dialog.animate([{ opacity: 1 }, { opacity: 0 }], { duration: d, easing: ease, fill: 'forwards', pseudoElement: '::backdrop' })); } catch { /* no pseudo-element animation */ }
+    const frames = side ? [{ transform: at.transform }, { transform: `translateX(${away})` }] : [at, { opacity: 0, transform: 'translateY(-16px)' }];
+    const anims = [dialog.animate(frames, { duration: time, easing: ease, fill: 'forwards' })];
+    try { anims.push(dialog.animate([{ opacity: shade }, { opacity: 0 }], { duration: time, easing: ease, fill: 'forwards', pseudoElement: '::backdrop' })); } catch { /* no pseudo-element animation */ }
     const run = leaving = {
       value,
       end() {
@@ -2077,11 +2086,13 @@ export function inPlace(scope) {
   };
   // Resize and re-flow from one box to another (docs/motion.md, "Growing into a level"): el scales from the box `from`
   // to its own and its fill from `fill` to its own, above what it passes over; its content fades in over the last 45%.
+  let growing = null;
   const grow = (el, from, fill) => {
-    const d = ms('--rk-duration-moderate'), b = el.getBoundingClientRect();
+    const back = growing && growing.playState === 'running' ? growing.effect.getComputedTiming().progress : 1;
+    const d = timeFor(ms('--rk-duration-moderate'), back), b = el.getBoundingClientRect();
     if (!d || !b.width || !b.height || !from.width) return;
     const own = getComputedStyle(el).backgroundColor, ease = css('--rk-ease-base');
-    el.animate([
+    growing = el.animate([
       { transformOrigin: '0 0', transform: `translate(${from.left - b.left}px, ${from.top - b.top}px) scale(${from.width / b.width}, ${from.height / b.height})`, backgroundColor: fill, zIndex: 2 },
       { transformOrigin: '0 0', transform: 'none', backgroundColor: own, zIndex: 2 },
     ], { duration: d, easing: ease });
@@ -3631,16 +3642,15 @@ export function tree(el, { onShow = null, onToggle = null } = {}) {
     const sub = li.querySelector(':scope > ul');
     if (!sub || (li.getAttribute('aria-expanded') === 'true') === open) return;
     li.setAttribute('aria-expanded', String(open));
-    const d = ms('--rk-duration-moderate');
+    const d = ms('--rk-duration-moderate'), from = sub.hidden ? { h: 0, o: 0 } : { h: sub.getBoundingClientRect().height, o: +getComputedStyle(sub).opacity };
     sub.getAnimations().forEach((a) => a.cancel());
     if (!d) sub.hidden = !open;
     else if (open) {
       sub.hidden = false;
       const h = sub.offsetHeight;
-      sub.animate([{ height: '0px', opacity: 0, overflow: 'hidden' }, { height: `${h}px`, opacity: 1, overflow: 'hidden' }], { duration: d, easing: css('--rk-ease-landing') });
+      sub.animate([{ height: `${from.h}px`, opacity: from.o, overflow: 'hidden' }, { height: `${h}px`, opacity: 1, overflow: 'hidden' }], { duration: timeFor(d, 1 - from.o), easing: css('--rk-ease-landing') });
     } else {
-      const h = sub.offsetHeight;
-      sub.animate([{ height: `${h}px`, opacity: 1, overflow: 'hidden' }, { height: '0px', opacity: 0, overflow: 'hidden' }], { duration: ms('--rk-duration-quick'), easing: css('--rk-ease-out') })
+      sub.animate([{ height: `${from.h}px`, opacity: from.o, overflow: 'hidden' }, { height: '0px', opacity: 0, overflow: 'hidden' }], { duration: timeFor(ms('--rk-duration-quick'), from.o), easing: css('--rk-ease-out') })
         .finished.then(() => { if (li.getAttribute('aria-expanded') === 'false') sub.hidden = true; }, () => {});
     }
     if (onToggle) onToggle(li, open);
@@ -3881,6 +3891,7 @@ export function removable(list, { items = ':scope > li, :scope > tr', onRemove =
     if (!item) return;
     e.preventDefault(); remove(item, false);
   };
+  const MOMENTUM = 100;                                // ms of the finger's last way that its speed is read from
   let drag = null, swallow = false;
   const down = (e) => {
     if (e.button !== 0 || drag) return;
@@ -3888,7 +3899,7 @@ export function removable(list, { items = ':scope > li, :scope > tr', onRemove =
     if (!item || e.target.closest('a, button, input, select, textarea, label, .rk-grip, [data-rk-remove]')) return;
     const edge = px('--rk-space-l');
     if (e.pointerType !== 'mouse' && (e.clientX < edge || e.clientX > innerWidth - edge)) return;
-    drag = { item, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
+    drag = { item, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false, trail: [] };
   };
   const move = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
@@ -3901,23 +3912,30 @@ export function removable(list, { items = ':scope > li, :scope > tr', onRemove =
       for (const a of drag.item.getAnimations()) a.cancel();
     }
     drag.dx = Math.max(0, dx * away()) * away();
+    drag.trail = [...drag.trail, { t: e.timeStamp, x: e.clientX }].filter((p) => e.timeStamp - p.t < MOMENTUM);
     drag.item.style.transform = `translateX(${drag.dx}px)`;
+  };
+  // A finger's speed as it lets go, in px/ms towards the way out; a mouse has none, half the way decides for it.
+  const momentum = (e) => {
+    const first = drag.trail.find((p) => e.timeStamp - p.t < MOMENTUM);
+    return e.pointerType === 'mouse' || !first || e.timeStamp === first.t ? 0 : ((e.clientX - first.x) / (e.timeStamp - first.t)) * away();
   };
   const end = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    const { item, dx, on } = drag;
+    const { item, dx, on } = drag, speed = momentum(e), flick = num('--rk-flick-speed');
     drag = null;
     if (!on) return;
     swallow = true; setTimeout(() => { swallow = false; });
-    const w = item.getBoundingClientRect().width, gone = e.type === 'pointerup' && Math.abs(dx) > w / 2;
+    const w = item.getBoundingClientRect().width, way = Math.min(1, Math.abs(dx) / w);
+    const gone = e.type === 'pointerup' && (Math.abs(speed) >= flick ? speed > 0 : way > 0.5);
     item.style.transform = '';
     const from = `translateX(${dx}px)`;
     if (gone) {
-      const d = ms('--rk-duration-quick');
+      const d = timeFor(ms('--rk-duration-quick'), 1 - way);
       if (d) item.animate([{ transform: from, opacity: 1 }, { transform: `translateX(${away() * w}px)`, opacity: 0 }], { duration: d, easing: css('--rk-ease-out'), fill: 'forwards' }).finished.then(() => remove(item, true), () => {});
       else { item.style.opacity = '0'; remove(item, true); }
     } else {
-      const d = ms('--rk-duration-short');
+      const d = timeFor(ms('--rk-duration-short'), way);
       if (d) item.animate([{ transform: from }, { transform: 'none' }], { duration: d, easing: css('--rk-ease-base') });
     }
   };
@@ -4425,6 +4443,16 @@ export function pwa({ sw = 'sw.js', toaster: toasts = null, onChange = null } = 
 // from a token, so reduced motion makes it instant, never skipped.
 const shown = (el) => el.getClientRects().length > 0;
 const finished = (anims) => Promise.all(anims.map((a) => a.finished.catch(() => {})));
+// A movement turned round before its end starts from where the part stands and takes only the share of its time that
+// is left of its way, duration-press at least (docs/motion.md#turning-round). share: 0 to 1 of the whole way.
+const timeFor = (d, share) => d && Math.max(ms('--rk-duration-press'), d * Math.min(1, Math.max(0, share)));
+// Writes where a part stands into the custom properties its leaving or returning keyframes start from.
+function standsAt(el, d, share = +getComputedStyle(el).opacity) {
+  const now = getComputedStyle(el);
+  el.style.setProperty('--_rk-at-opacity', now.opacity); el.style.setProperty('--_rk-at-transform', now.transform);
+  el.style.setProperty('--_rk-at-time', `${timeFor(d, share)}ms`);
+}
+const standsAnew = (el) => ['opacity', 'transform', 'time'].forEach((x) => el.style.removeProperty(`--_rk-at-${x}`));
 // A control in a one-line bar (the app bar, a row of actions, a row of tags marked data-rk-motion="inline") is neither
 // a row nor a tile: a path would lead out of a bar of fixed height, or into the next control. It arrives and leaves
 // by a fade only, and grows or shrinks without scaling, its content standing.
@@ -4466,7 +4494,7 @@ function arrival(el) {
 }
 // leave(el): something goes: a row fades and drifts 12px towards its trailing edge, a tile shrinks and fades, a bar
 // control fades. It starts from where the element stands (opacity and path as at that instant, so a part still arriving
-// does not jump to full), with the duration and curve of leaving; it lies over the arrival, which needs no cancelling.
+// does not jump to full), on the curve of leaving, in the share of its time that is left of the way; it lies over the arrival, which needs no cancelling.
 // The animation holds its end until the caller hides or removes the element; resolves with it (cancel it afterwards).
 export function leave(el) {
   const d = ms('--rk-duration-quick');
@@ -4475,7 +4503,7 @@ export function leave(el) {
   const now = getComputedStyle(el), at = { opacity: now.opacity, transform: now.transform };
   const frames = tile ? [at, { opacity: 0, transform: 'scale(0.9)' }]
     : el.matches(INLINE) ? [{ opacity: at.opacity }, { opacity: 0 }] : [at, { opacity: 0, transform: 'translateX(12px)' }];
-  const a = el.animate(frames, { duration: d, easing: css('--rk-ease-out'), fill: 'forwards' });
+  const a = el.animate(frames, { duration: timeFor(d, +at.opacity), easing: css('--rk-ease-out'), fill: 'forwards' });
   return a.finished.then(() => a, () => a);
 }
 // presence(scope, { items, show }): items come and go by show(item). Those that go leave first; then the rest close

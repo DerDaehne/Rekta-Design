@@ -2998,6 +2998,49 @@ ok(Math.round(followed) === 60 && short.removed === 2 && short.there && short.x 
 await dragRow('#t-r-d', 200);
 ok(await until(sp, async () => (await sp.evaluate(() => window.tRemoved.join())) === 'b:false,a:false,d:true'), 'dragged past half its width, it leaves that way and is removed', await sp.evaluate(() => window.tRemoved.join()));
 await sp.evaluate(() => document.querySelector('#t-rem').remove());
+// A finger's momentum decides before half the way too, in its direction; slow or resting, and for a mouse, half the way
+// decides. What is left of the way takes its share of the time, 100ms at least. The events carry times of their own.
+const throws = await sp.evaluate(async () => {
+  const ul = document.createElement('ul'); ul.className = 'rk-rows'; ul.style.cssText = 'position:fixed;left:200px;top:200px;width:400px;margin:0';
+  document.body.append(ul);
+  const handle = Rekta.removable(ul, { onRemove: (li) => li.remove() });
+  const go = (type, path) => {
+    const li = document.createElement('li'); li.textContent = 'entry'; ul.replaceChildren(li);
+    const send = (name, x, t) => { const e = new PointerEvent(name, { bubbles: true, button: 0, pointerId: 7, pointerType: type, clientX: 300 + x, clientY: li.getBoundingClientRect().top + 5 }); Object.defineProperty(e, 'timeStamp', { value: t }); li.dispatchEvent(e); };
+    send('pointerdown', 0, 0);
+    for (const [x, t] of path) send('pointermove', x, t);
+    const [x, t] = path.at(-1); send('pointerup', x, path.rest ? t + path.rest : t + 5);
+    const a = li.getAnimations().at(-1), k = a.effect.getKeyframes().at(-1), time = a.effect.getTiming().duration;
+    a.cancel();
+    return `${'opacity' in k && k.opacity === '0' ? 'gone' : 'back'} ${Math.round(time)}`;
+  };
+  const resting = Object.assign([[20, 20], [100, 60]], { rest: 400 });
+  const out = {
+    flick: go('touch', [[20, 20], [60, 40], [100, 60]]), slow: go('touch', [[20, 20], [60, 500], [70, 560], [80, 620]]), resting: go('touch', resting),
+    thrownBack: go('touch', [[200, 200], [300, 300], [280, 420], [240, 440]]), mouse: go('mouse', [[20, 20], [60, 40], [100, 60]]), pastHalf: go('touch', [[200, 900], [240, 1500], [300, 3000]]),
+  };
+  handle.destroy(); ul.remove();
+  return out;
+});
+ok(throws.flick === 'gone 113' && throws.thrownBack === 'back 150', 'a finger that throws an entry decides by its direction, before half the way and past it', JSON.stringify(throws));
+ok(throws.slow === 'back 100' && throws.resting === 'back 100' && throws.mouse === 'back 100' && throws.pastHalf === 'gone 100', 'slow, at rest or with a mouse half the way decides; the rest takes its share of the time, 100ms at least', JSON.stringify(throws));
+// Turning round: closed while they still come, a sheet and a side panel start back from where they stand and take the
+// share of the leaving time that is left of the way; an entry that leaves while it arrives does the same.
+const turned = await sp.evaluate(async () => {
+  const frame = () => new Promise((r) => requestAnimationFrame(r)), out = {};
+  for (const side of [false, true]) {
+    const d = document.createElement('dialog'); d.className = `rk-sheet${side ? ' rk-sheet--side' : ''}`; d.innerHTML = '<button>x</button>'; document.querySelector('.rk').append(d);
+    const s = Rekta.sheet(d); d.showModal(); await frame();
+    const coming = d.getAnimations().find((a) => a.animationName); coming.pause(); coming.currentTime = side ? 90 : 60;
+    const at = getComputedStyle(d), way = side ? 1 - Math.abs(new DOMMatrix(at.transform).m41) / d.offsetWidth : +at.opacity, from = at.transform;
+    d.close();
+    const back = d.getAnimations().find((a) => !a.animationName && !a.effect.pseudoElement), full = side ? 250 : 150;
+    out[side ? 'panel' : 'sheet'] = { way: way > 0.2 && way < 0.95, from: back.effect.getKeyframes()[0].transform === from, time: Math.abs(back.effect.getTiming().duration - Math.max(100, full * way)) < 1 };
+    d.close(); s.destroy(); d.remove();
+  }
+  return out;
+});
+ok(Object.values(turned).every((x) => x.way && x.from && x.time), 'a sheet and a side panel closed on their way in turn round where they stand, in the share of the time', JSON.stringify(turned));
 // When no entry is left, focus goes to the control before the list, else to the focus fallback: Delete, the row's
 // button, a swipe, and a "dismiss all" that hides itself with the list.
 const lastGone = async (how) => {

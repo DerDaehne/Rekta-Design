@@ -1276,8 +1276,9 @@ ways call it:
   focus fallback (see above); a list in a sheet looks only inside the
   sheet and falls back to its title, as a sheet holds focus;
 - a drag towards the trailing edge: the entry follows the pointer, and
-  let go past half its width it leaves that way, with a fade over
-  `duration-quick`; `left` is then true, and the entry, already out
+  let go past half its width, or thrown that way
+  ([motion.md](motion.md#a-finger-on-a-surface)), it leaves, with a fade
+  over `duration-quick`; `left` is then true, and the entry, already out
   of sight, is removed at once (no `leave()` of its own). Let go before,
   it glides back. The drag starts only sideways, never on a control in
   the entry, and on touch never within `space-l` of the window's edges;

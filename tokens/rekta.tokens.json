@@ -1379,6 +1379,11 @@
         },
         "$description": "Place change: a part whose top lies within this of the top of the box that clips it turns about its top instead of its middle, so the box's edge never cuts it."
       },
+      "flick-speed": {
+        "$type": "number",
+        "$value": 0.5,
+        "$description": "A finger that lets go of a surface at this speed or faster decides by its direction, also before half the way; slower, half the way decides. px/ms."
+      },
       "float-reveal": {
         "$type": "number",
         "$value": 0.125,

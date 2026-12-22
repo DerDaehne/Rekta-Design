@@ -1293,7 +1293,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   animation: rk-toast-in var(--rk-duration-moderate) var(--rk-ease-landing) both;
 }
 .rk-toasts > .rk-toast { grid-area: 1 / 1; }
-.rk-toast[data-rk-phase='leaving'] { pointer-events: none; animation: rk-toast-out var(--rk-duration-quick) var(--rk-ease-out) both; }
+.rk-toast[data-rk-phase='leaving'] { pointer-events: none; animation: rk-toast-out var(--_rk-at-time, var(--rk-duration-quick)) var(--rk-ease-out) both; }
 /* A toast with a status takes its fill, as a banner does: a failure whose control has gone (docs/states.md). */
 .rk-toast[data-status] { background-color: var(--_rk-fill); color: var(--rk-text-primary); }
 /* A tag in the plain (ink) toast: its word takes the toast's text colour, as on the ground it takes the ground's, and
@@ -1323,9 +1323,9 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
    (motion.md, Toast). Sideways that is the top edge; compact, where toasts rise from the app bar, the bottom. */
 .rk-toasts { --_rk-edge: calc(-100% - var(--rk-banner-h, 0px) - env(safe-area-inset-top, 0px) - var(--rk-space-m)); }
 .rk-toast[data-rk-from='edge'] { animation: rk-toast-edge var(--rk-duration-moderate) var(--rk-ease-landing) both; }
-.rk-toast[data-rk-from='edge'][data-rk-phase='leaving'] { animation: rk-toast-edge-out var(--rk-duration-quick) var(--rk-ease-out) both; }
+.rk-toast[data-rk-from='edge'][data-rk-phase='leaving'] { animation: rk-toast-edge-out var(--_rk-at-time, var(--rk-duration-quick)) var(--rk-ease-out) both; }
 @keyframes rk-toast-edge { from { transform: translateY(var(--_rk-edge)); } }
-@keyframes rk-toast-edge-out { to { transform: translateY(var(--_rk-edge)); } }
+@keyframes rk-toast-edge-out { from { transform: var(--_rk-at-transform, none); } to { transform: translateY(var(--_rk-edge)); } }
 .rk-toast-act {
   position: relative; flex: none; display: inline-flex; align-items: center; gap: var(--rk-space-s);
   min-width: var(--rk-control-height); padding: 0 var(--rk-space-m); border: 0; background: none; color: inherit;
@@ -1358,7 +1358,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 .rk-toast-level { flex: none; min-width: 4ch; font-weight: var(--rk-font-weight-medium); font-variant-numeric: tabular-nums; text-align: end; }
 .rk-toast-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes rk-toast-in { from { opacity: 0; transform: translateY(var(--_rk-from)); visibility: hidden; } }
-@keyframes rk-toast-out { to { opacity: 0; transform: translateY(var(--_rk-from)); visibility: hidden; } }
+@keyframes rk-toast-out { from { opacity: var(--_rk-at-opacity, 1); transform: var(--_rk-at-transform, none); } to { opacity: 0; transform: translateY(var(--_rk-from)); visibility: hidden; } }
 
 /* Status banner: in flow at the top of the app root, sticky under the safe area, full bleed. No radius, border or
    shadow on a fill; the neutral state's surface parts it from bg. Mounted once; data-rk-phase="clear" when
@@ -1368,9 +1368,9 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--rk-space-m) var(--rk-space-l);
   padding: var(--rk-space-m); overflow: clip; outline: 1px solid transparent; outline-offset: -1px;
   background-color: var(--_rk-fill, var(--rk-surface)); color: var(--rk-text-primary);
-  animation: rk-banner-in var(--rk-duration-moderate) var(--rk-ease-landing) both;
+  animation: rk-banner-in var(--_rk-at-time, var(--rk-duration-moderate)) var(--rk-ease-landing) both;
 }
-.rk-banner[data-rk-phase='leaving'] { pointer-events: none; animation: rk-banner-out var(--rk-duration-quick) var(--rk-ease-out) both, rk-banner-room var(--rk-duration-moderate) var(--rk-ease-base) both; }
+.rk-banner[data-rk-phase='leaving'] { pointer-events: none; animation: rk-banner-out var(--_rk-at-time, var(--rk-duration-quick)) var(--rk-ease-out) both, rk-banner-room var(--rk-duration-moderate) var(--rk-ease-base) both; }
 .rk-banner[data-rk-phase='clear'] { height: 0; padding-block: 0; border: 0; outline: 0; animation: none; transition: none; }
 .rk-banner[data-rk-phase='clear'] > .rk-actions { display: none; }
 /* Two live regions (alert, status); the one in use lays out word column and sentence, the other stays empty. Wrap
@@ -1383,8 +1383,9 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 .rk-banner-msg { flex: 1 1 calc(2 * var(--rk-tile-unit) + var(--rk-space-s)); max-width: calc(4 * var(--rk-tile-unit) + 3 * var(--rk-space-s)); text-wrap: pretty; }
 /* The ring takes the fill's text colour, which holds its contrast on it; a primary button's own words would not. */
 .rk-banner[data-status] :focus-visible { outline-color: var(--rk-text-primary); }
-@keyframes rk-banner-in { from { opacity: 0; transform: translateY(-8px); } }
-@keyframes rk-banner-out { to { opacity: 0; transform: translateY(-8px); } }
+/* Both start from where the banner stands when it turns round on its way (--_rk-at-*, rekta.js). */
+@keyframes rk-banner-in { from { opacity: var(--_rk-at-opacity, 0); transform: var(--_rk-at-transform, translateY(-8px)); } }
+@keyframes rk-banner-out { from { opacity: var(--_rk-at-opacity, 1); transform: var(--_rk-at-transform, none); } to { opacity: 0; transform: translateY(-8px); } }
 @supports (interpolate-size: allow-keywords) {
   .rk-banner { interpolate-size: allow-keywords; transition: height var(--rk-duration-moderate) var(--rk-ease-base), padding-block var(--rk-duration-moderate) var(--rk-ease-base); }
   @keyframes rk-banner-room { to { height: 0; padding-block: 0; } }

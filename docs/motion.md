@@ -57,6 +57,33 @@ the sideways step (0.75 × `moderate`, 300ms) and the turn of a place,
 whose times follow each part's heft and, for a place called up, half
 the pace.
 
+## Turning round
+
+What is still coming can be sent away, and what is leaving can be called
+back. Either turns round at once, from where it stands, on the curve of
+its new direction, and takes only the share of that direction's time
+that is left of its way, `motion.duration.press` (100ms) at least: a
+panel closed halfway in leaves in half its leaving time. No surface
+finishes first, starts over or jumps to an end to turn. This holds for
+every surface, by whatever it is closed: a key, a press, a finger.
+
+## A finger on a surface
+
+A surface a finger moves (a panel or a start screen drawn in from an
+edge, a row dragged away) follows it one to one: nothing eases, lags or
+runs ahead of the hand. Let go, it goes on or back as in
+[Turning round](#turning-round), and two things decide which way:
+
+- **its speed.** At `motion.transform.flick-speed` (0.5px a
+  millisecond) or faster, the direction decides, also before half the
+  way;
+- slower, or at rest, **half the way** decides.
+
+A mouse has no momentum: half the way decides for it. Under reduced
+motion the surface still follows the finger, always: reduced motion
+takes away what moves by itself, and what the hand moves is no
+animation. Let go, the rest is done in one frame.
+
 ## Press
 
 | Case | Duration · easing | Meaning |
@@ -70,7 +97,7 @@ the pace.
 |---|---|---|
 | **Tiles building in** | Each tile rises `motion.transform.arrive-distance` (32px) over `motion.duration.long` (600ms) · `motion.easing.landing`, very quick at first and settling long; it is whole after `motion.duration.short` (250ms), on the same curve. Tiles follow one another in their order (`--rk-i`), `motion.duration.greet` (75ms) apart, four steps at most: the rest go with the fourth. Everything rests after 3 × 75 + 600 = 825ms | "This view is assembling itself from live data right now" — a first paint should not look like a static printed page. The travel is long enough to be seen arriving, not appearing, and it ends on the exact resting pixels, without overshoot. Only on arrival: the first paint, or a place a tile opened without a turn. After a place turn the turn was the arrival, and tiles do not rise again; nor after a place called up, whose parts rose; sparklines draw in either way. A re-render of live data never replays it. The arrival lasts 3 × `duration-greet` + 2 × `duration-long` + 50ms (1.475s), the time the last tile and a sparkline after it need; it is `data-rk-arriving` on the place (`turned` after a turn or a place called up), which `arrive(el)` sets and removes (a framework router calls it after a client navigation), and a page without `rekta.js` sets and removes itself ([behaviour.md](behaviour.md)). |
 | **Arriving, leaving** | Arriving, on `motion.easing.landing`: a row `motion.duration.moderate`, 6px from above with a fade; a tile `motion.duration.long`, 6px rise, from 96%. Leaving: `motion.duration.quick` (150ms) · `motion.easing.out`, a row drifts 12px towards its trailing edge, a tile shrinks to 90%, with a fade. Then the rest close the gap (reorder). A control in a one-line bar (the app bar, a toolbar, a row of tags) has no path: it arrives and leaves by the fade alone: `motion.duration.short` arriving, being small, `motion.duration.quick` leaving, on the same curves. The bar's middle line arrives the same way. Leaving, it fades first and then its neighbours close the gap; arriving, the mirror: its neighbours glide apart first and it fades in once they have made room, so nothing lies over anything. A part that leaves while it is still arriving leaves from where it stands: its opacity and path as at that instant, with the duration and curve of leaving, so nothing jumps; under reduced motion it is gone at once | "This one is new; that one is gone." Filtering, archiving and undoing it, a live event, a pinned tile, a file dropped in. More than 60 changes at a time apply at once: motion is for a few things moving, not a whole list replaced. A path from above would lead out of a bar of fixed height, one towards the trailing edge into the next control. |
-| **A row dragged away** | the row follows the pointer sideways towards its trailing edge; let go past half its width, it goes on out of sight with a fade over `motion.duration.quick` · `motion.easing.out` and the rest close the gap (reorder); let go before, it glides back over `motion.duration.short` · `motion.easing.base` | "Gone, the way you pushed it." The undo toast follows, as for every removal. |
+| **A row dragged away** | the row follows the pointer sideways towards its trailing edge; let go past half its width, or thrown that way ([A finger on a surface](#a-finger-on-a-surface)), it goes on out of sight with a fade over `motion.duration.quick` · `motion.easing.out` and the rest close the gap (reorder); let go before, or thrown back, it glides back over `motion.duration.short` · `motion.easing.base` | "Gone, the way you pushed it." The undo toast follows, as for every removal. |
 | **Mode change (app bar)** | `motion.duration.moderate` · `motion.easing.landing`, 12px rise with a fade | "The bar now acts on your selection" — and back. Its commands change, the bar stays. |
 | **Tree branch** | open `motion.duration.moderate` · `motion.easing.landing` to its height, with a fade; close `motion.duration.quick` · `motion.easing.out` | "These belong to it." |
 | **Toast** | `motion.duration.moderate` (400ms) · `motion.easing.landing`, 12px from its edge with a fade; leaving `motion.duration.quick` · `motion.easing.out`, 12px back | "Something happened"; a toast with an undo action shows a countdown rather than just vanishing, so the user can see their window closing. A notification from another program enters whole from the window's edge instead, without a fade, and leaves back out whole, in the same times: "this came from outside". |
@@ -276,7 +303,7 @@ toolkit.
 | A window asking for attention, or a program not answering | [state](#state) | a state change on its running thing (`motion.duration.short` · `motion.easing.base`): the `warning` square and "waiting" or "not answering" ([navigation.md](navigation.md#running-things-in-the-bar)). Nothing blinks or pulses, and the window stays as it is | It needs you; it says so once, and goes on saying it quietly. |
 | An edge or corner that calls a surface | [from the edge](#from-the-edge) | nothing as the pointer or a finger nears it: its answer is the surface it calls, following the finger | A hint never comes on its own ("Gesture hint"). |
 | A picture taken of the screen | [from the edge](#from-the-edge) | no flash; its program says what it took, as a notification from another program ("Toast") | The picture is the program's news. |
-| Something dropped on another program and refused, or a drag between programs cancelled | [glide](#glide) | it glides back to where it began over `motion.duration.short` · `motion.easing.base`, as a row let go before half its width does; a drop taken is the receiving program's arrival | Nothing moved; it is back where it was. |
+| Something dropped on another program and refused, or a drag between programs cancelled | [glide](#glide) | it glides back to where it began over `motion.duration.short` · `motion.easing.base`, as a row let go before half its width does, thrown nowhere; a drop taken is the receiving program's arrival | Nothing moved; it is back where it was. |
 
 **Reduced motion:** every movement in this table reaches its end state
 at once ([below](#reduced-motion)); the loading line stands still at
@@ -304,6 +331,11 @@ each transition reaches (new place, new facet, reordered item, open
 sheet) must still be reachable and still happen; only the perceptible
 motion in between disappears. A build that hides content under reduced
 motion rather than snapping to it instantly has a bug, not a feature.
+
+Reduced motion takes away what moves by itself. What the hand moves is no
+animation: a surface drawn by a finger follows it as always, and once let
+go it stands at its end in one frame
+([A finger on a surface](#a-finger-on-a-surface)).
 
 Live indicators (the one category above that isn't a one-shot
 transition) also stop under reduced motion — no pulsing, no drawing
