@@ -2573,7 +2573,6 @@ const lineEarly = await p.evaluate(async () => {
   const host = document.querySelector('.rk'), real = performance.now.bind(performance), delay = Rekta.tokens.ms('--rk-duration-busy-delay'), out = {};
   const b = document.createElement('button'); b.className = 'rk-btn'; b.type = 'button'; b.textContent = 'save';
   const r = document.createElement('div'); r.className = 'rk-region'; r.style.height = '40px'; host.append(b, r);
-  const hidden = document.createElement('div'); hidden.className = 'rk-region'; hidden.hidden = true; host.append(hidden);
   for (const [name, el, part, start] of [['button', b, '::after', Rekta.pending], ['region', r, '::before', Rekta.busy]]) {
     let release; const t0 = real(); performance.now = () => Math.min(real(), t0 + delay - 5);
     const run = start(el, new Promise((done) => { release = done; }));
@@ -2581,11 +2580,24 @@ const lineEarly = await p.evaluate(async () => {
     release(); await run; performance.now = real;
     out[name] = el.getAnimations({ subtree: true }).filter((a) => a.animationName === 'rk-line-out').length;
   }
-  const t0 = real(); await Rekta.busy(hidden, new Promise((done) => { setTimeout(done, 20); })); out.hidden = real() - t0 < 200;
-  b.remove(); r.remove(); hidden.remove();
+  b.remove(); r.remove();
   return out;
 });
-ok(lineEarly.button === 1 && lineEarly.region === 1 && lineEarly.hidden, 'a busy line that is drawn fades out even when the clock has not passed busy-delay, and a hidden region holds nothing up', JSON.stringify(lineEarly));
+ok(lineEarly.button === 1 && lineEarly.region === 1, 'a busy line that is drawn fades out even when the clock has not passed busy-delay', JSON.stringify(lineEarly));
+// Work whose line never showed is not held up: a hidden region, two loads of one region at once, of which the first ends
+// the line for both, and a box that draws no line. The delay is out of reach and the hold long, so no machine is too slow.
+const heldUp = await p.evaluate(async () => {
+  const root = document.documentElement.style, host = document.querySelector('.rk'), wait = (n) => new Promise((r) => { setTimeout(r, n); });
+  root.setProperty('--rk-duration-busy-delay', '60s'); root.setProperty('--rk-duration-busy-min', '8s');
+  const box = (cls, hidden = false) => { const el = document.createElement('div'); el.className = cls; el.style.height = '40px'; el.hidden = hidden; host.append(el); return el; };
+  const held = async (el, n) => { let ended = 0; await Rekta.busy(el, wait(n).then(() => { ended = performance.now(); })); return performance.now() - ended > 4000; };
+  const r = box('rk-region'), plain = box(''), away = box('rk-region', true);
+  const [first, second, noLine, hidden] = await Promise.all([held(r, 10), held(r, 60), held(plain, 10), held(away, 10)]);
+  for (const el of [r, plain, away]) el.remove();
+  root.removeProperty('--rk-duration-busy-delay'); root.removeProperty('--rk-duration-busy-min');
+  return { first, second, noLine, hidden };
+});
+ok(!Object.values(heldUp).some(Boolean), 'work whose busy line never showed is not held up: hidden, two loads of one region at once, a box that draws no line', JSON.stringify(heldUp));
 // Every input disabled with a reason (aria-disabled) looks disabled, as a natively disabled one does (#108).
 const dis = await p.evaluate(async () => {
   const rgb = (c) => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };

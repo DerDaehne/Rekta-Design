@@ -2288,7 +2288,8 @@ export async function busy(region, work) {
 }
 // Whether the busy line is drawn, read from the picture: a frame can show it a moment before the clock passes busy-delay.
 function lineShows(el, part) {
-  return el.getClientRects().length > 0 && getComputedStyle(el, part).visibility === 'visible';
+  const line = getComputedStyle(el, part);
+  return el.getClientRects().length > 0 && line.content !== 'none' && line.visibility === 'visible';
 }
 // The busy line fades out as it faded in: it stays drawn for duration-short after the work.
 function lineGoes(el) {
