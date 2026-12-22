@@ -128,7 +128,8 @@ hint; any `.rk-hint` with it takes the field error's tone.
 ## Scale
 
 All sizes are tokens (`typography.size.*`); do not hand-roll pixel
-values. There are nine, each with one job:
+values. A text names its job, not its size: the job brings size, weight
+and colour with it. There are nine, each with one job:
 
 | Size | px | Job |
 |---|---|---|

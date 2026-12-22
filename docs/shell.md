@@ -23,6 +23,12 @@ and forced colours.
 - **Other platforms:** `dist/rekta.icons.json` lists each icon's shapes
   (`path`, `circle`) with their attributes, the grid, the stroke width,
   the caps and joins: enough to draw them with any vector API.
+- **Sizes:** 20px beside words and in the app bar, 16px inside a field or
+  beside small words, `size.tile-icon` (48) and `size.tile-icon-large`
+  (96) on a launch tile. No others.
+- **Whose icon:** what the product itself says takes one of these; the
+  coloured picture of a program stands only for that program ([picture
+  icons](#picture-icons)).
 - **Use:** an icon goes beside a word. Alone (an app-bar or toolbar
   button), it has an accessible name and a tooltip with that name. New
   icons follow the same grid and stroke; `--check` fails an icon that
