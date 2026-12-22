@@ -82,11 +82,12 @@ async function calledPlaceRises(p) {
     if (grow) { const t = grow.effect.getTiming(), k = grow.effect.getKeyframes(); rec.from = k[0].transform; rec.ease = k[0].easing; rec.fill = t.fill; }
     // frames: where each part is and how far the title's own motion is, until everything has landed
     const t0 = performance.now(), rows = [], titleAnim = title.getAnimations().find((a) => a.animationName === 'rk-build-in');
+    const sample = () => rows.push({ t: performance.now() - t0, title: titleAnim ? titleAnim.currentTime ?? Infinity : null, ty: [title, ...tiles, line].map((el) => new DOMMatrix(getComputedStyle(el).transform).m42), op: [title, ...tiles, line].map((el) => +getComputedStyle(el).opacity) });
     for (let t = 0; t < 900; t = performance.now() - t0) {
       await frame();
-      rows.push({ t: performance.now() - t0, title: titleAnim ? titleAnim.currentTime : null, ty: [title, ...tiles, line].map((el) => new DOMMatrix(getComputedStyle(el).transform).m42), op: [title, ...tiles, line].map((el) => +getComputedStyle(el).opacity) });
+      sample();
     }
-    await entered;
+    await entered; await frame(); sample();      // the last row is the state at rest, however late it comes
     rec.rows = rows; rec.left = m.querySelectorAll('[data-rk-turn]').length; rec.leftProps = [...m.querySelectorAll('*')].filter((e) => e.style.cssText.includes('--_rk-')).length;
     rec.lefts = tiles.map((t) => Math.round(t.getBoundingClientRect().left));
     // leaving: the turn-out, as always
@@ -4601,6 +4602,7 @@ const sy = await open();
   for (const id of ['files', 'music']) {
     await sy.evaluate(() => window.site.router.navigate('apps')); await sy.waitForTimeout(900);
     await sy.click(`#apps-grid [data-app="${id}"]`); await sy.waitForTimeout(1500);
+    await until(sy, () => sy.evaluate(() => document.activeElement.id === 'system-title' && !document.querySelector('#screen-bar').getAnimations({ subtree: true }).length), 15000);      // the place that arrives takes the focus, later on a busy runner
   }
   const few = await sy.evaluate(() => {
     const d = window.site.desk(), runs = [...document.querySelectorAll('#screen-bar .rk-ab-run')];
