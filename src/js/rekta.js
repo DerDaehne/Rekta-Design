@@ -1157,11 +1157,15 @@ export function panorama(el, { pivot = null } = {}) {
     const last = widths.length ? widths[widths.length - 1] : 0;
     if (last) el.style.setProperty('--_rk-end-gutter', `${last}px`); else el.style.removeProperty('--_rk-end-gutter');
   }
-  // Whether no section reaches out of the window: sideways past its edge, stacked below it. Measured without the strip's
-  // own height, so its coming and going never turns the answer.
+  // Whether no section reaches out of the window: sideways past its edge, stacked below it. Measured from the
+  // top of the page, with what stands above the panorama but without the strip's own room, so neither scrolling nor the
+  // strip's coming and going turns the answer.
   function allInView() {
     if (sideways()) return el.hasAttribute('data-rk-fit');
-    return el.getBoundingClientRect().height + num('--rk-banner-h') + px('--rk-appbar-height') <= innerHeight;
+    let bottom = el.getBoundingClientRect().bottom;
+    for (let n = el.parentElement; n; n = n.parentElement) bottom += n.scrollTop;
+    if (pivot && pivot.getClientRects().length) { const c = getComputedStyle(pivot); bottom -= pivot.offsetHeight + parseFloat(c.marginTop) + parseFloat(c.marginBottom); }
+    return bottom + px('--rk-appbar-height') <= innerHeight;
   }
   function fit() {
     const list = sections();
@@ -1193,6 +1197,7 @@ export function panorama(el, { pivot = null } = {}) {
   const bars = new WeakMap();
   const ro = new ResizeObserver((entries) => { entries.forEach((e) => bars.set(e.target, e)); fit(); });
   ro.observe(el);
+  if (el.parentElement) ro.observe(el.parentElement);      // what stands above the panorama moves it
   if (pivot) ro.observe(pivot);
   // The section's content box changes when its bar comes or goes, so a section's own observation is enough.
   const mo = new MutationObserver(() => { watch(); fit(); });
@@ -1201,8 +1206,7 @@ export function panorama(el, { pivot = null } = {}) {
     for (const s of sections()) ro.observe(s);
   }
   watch();
-  const short = matchMedia('(min-height: 481px)');
-  short.addEventListener('change', fit);
+  addEventListener('resize', fit);      // its height says whether the sections show whole
   el.addEventListener('wheel', wheel, { passive: false });
   el.addEventListener('keydown', key);
   el.addEventListener('scroll', queue, { passive: true });
@@ -1219,7 +1223,7 @@ export function panorama(el, { pivot = null } = {}) {
     goTo,
     get current() { return current; },
     destroy() {
-      ro.disconnect(); mo.disconnect(); short.removeEventListener('change', fit); clearTimeout(letGo); release();
+      ro.disconnect(); mo.disconnect(); removeEventListener('resize', fit); clearTimeout(letGo); release();
       el.removeEventListener('wheel', wheel); el.removeEventListener('keydown', key); el.removeEventListener('scroll', queue);
       removeEventListener('scroll', queue);
       if (pivot) { pivot.removeEventListener('click', pivotClick); pivot.removeEventListener('wheel', stripWheel); }
