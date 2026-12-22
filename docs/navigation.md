@@ -22,8 +22,9 @@ names flush left, never centred or right-aligned.
 
 Two motions play at once, not one after the other: the strip's glide
 uses a pronounced ease-in-out with clear acceleration and deceleration
-(`ease-pivot-glide`); the active title's size change uses a lighter,
-quicker one (`ease-in-out`, over `duration-pivot-size`).
+(`ease-pivot-glide`, over `duration-moderate`); the active title's size
+change is a glide inside a control, lighter and quicker (`ease-base`,
+over `duration-short`).
 Only the previously active and newly active titles ever change size —
 every other title stays exactly as it was. The strip's height never
 depends on which title is active: a title is sized from a fixed line
@@ -553,7 +554,8 @@ edge glides if its width changes ([motion.md](motion.md), resize).
 The bar stays at every width, with one exception: while a window or a
 place takes the whole screen (a video, a presentation), the bar gives
 way. It glides out over its own edge, `duration-short` · `ease-out`,
-and back in the same way · `ease-in` when the full screen ends; while
+and back in the same way, `duration-moderate` · `ease-landing`, when the
+full screen ends; while
 out it takes no focus. The page writes `data-rk-away` on the bar. It
 has stepped aside, not gone: a key or a gesture at that edge may bring
 it back for a moment.
@@ -597,7 +599,8 @@ sheet's shading: a modal surface, like every sheet (on the web
 - **Choosing:** Enter, a press or letting go of the key that called it
   brings the item to the front; the tile presses as every tile does,
   and the stack goes at once. Escape closes it and nothing changes.
-- **Motion:** it and its shading fade in over `duration-short`, the
+- **Motion:** it and its shading fade in over `duration-moderate` ·
+  `ease-landing`, the
   sheet's shading; it is called up many times an hour, so nothing in it
   builds in or turns. Where the items are windows, those behind it stay
   under its shading as they are: moving the focus raises, lights or

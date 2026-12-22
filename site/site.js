@@ -1220,7 +1220,7 @@
     await Promise.all(back.map((a) => a.finished.catch(() => {})));
     behind().forEach((el) => { el.inert = true; });
     $('#lock').hidden = false;
-    $('#lock').animate([{ opacity: 0, transform: `translateY(-16px)` }, { opacity: 1, transform: 'none' }], { duration: tok.ms('--rk-duration-short'), easing: tok.value('--rk-ease-in') });
+    $('#lock').animate([{ opacity: 0, transform: `translateY(-16px)` }, { opacity: 1, transform: 'none' }], { duration: tok.ms('--rk-duration-moderate'), easing: tok.value('--rk-ease-landing') });
     back.forEach((a) => a.cancel());
     lockForm.clear(); $('#lock-pw').value = ''; $('#lock-pw').focus({ preventScroll: true });
   }

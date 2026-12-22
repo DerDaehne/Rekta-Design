@@ -210,7 +210,8 @@ next to the control that opened them.
   it instead, still inside the window. `place()` and `menu()` on the web
   and rekta-core's menus follow this one rule.
 - **Motion:** a fade and a 4px shift away from the control over
-  `motion.duration.float` (150ms); it leaves at once.
+  `motion.duration.short` (250ms) · `motion.easing.landing`; it leaves
+  at once.
 - **Rows:** one item per row at the density's control height, a lowercase
   verb or option. In a menu, a chosen option (a checkbox or radio item,
   a setting the menu toggles) shows a filled square. In a list that
@@ -267,8 +268,9 @@ and run by `sheet()` like any sheet.
   never wider than the window (a phone: the whole width). The width is
   the same on every facet, so the panel never jumps; a longer text is cut
   with an ellipsis (`data-rk-tip="overflow"` shows it whole).
-- **Motion:** whole from the trailing edge over `duration-moderate`, and
-  back the same way ([motion.md](motion.md)).
+- **Motion:** whole from the trailing edge over `duration-long`, and
+  back the same way over `duration-short`
+  ([motion.md](motion.md#from-the-edge)).
 - **Behaves as a sheet:** it shades the rest (`shading` and the blur), a
   tap on the shading closes it, it holds focus, Escape closes it, it sits
   in the platform's modal layer and has a visible way out (its close

@@ -601,7 +601,7 @@ every facet shows, side by side as panorama sections sized in tile
 units, and both the pivot and that parent get `data-rk-wide`. The strip
 stays visible as a jump list: a title (a click, or ← → Home End with
 focus staying on the strip) glides its facet to the leading edge over
-`duration-pivot-glide`, Tab moves focus into the facet chosen, and the
+`duration-moderate`, Tab moves focus into the facet chosen, and the
 title follows the facet at the leading edge as the user scrolls.
 A facet that overflows grows by its scrollbar's gutter, as a section
 of `panorama()` does, so its content and tile columns keep their
@@ -858,7 +858,8 @@ Returns `{ set(name, on, { from, since, text }), update(name, text), toggle(name
 
 For `<dialog class="rk-sheet">` opened with `showModal()`, and for a
 side panel, `<dialog class="rk-sheet rk-sheet--side">`, which leaves
-whole towards its trailing edge over 0.8 × `duration-moderate`. A tap on the
+whole towards its trailing edge over `duration-short` (a sheet takes
+`duration-quick`). A tap on the
 shading cancels where `closedby` is not supported. Use
 `closedby="closerequest"` on a sheet with unsaved input. The sheet leaves
 the way it came before it closes (`data-rk-phase="leaving"`), its
@@ -1276,7 +1277,7 @@ ways call it:
   sheet and falls back to its title, as a sheet holds focus;
 - a drag towards the trailing edge: the entry follows the pointer, and
   let go past half its width it leaves that way, with a fade over
-  0.6 × `duration-short`; `left` is then true, and the entry, already out
+  `duration-quick`; `left` is then true, and the entry, already out
   of sight, is removed at once (no `leave()` of its own). Let go before,
   it glides back. The drag starts only sideways, never on a control in
   the entry, and on touch never within `space-l` of the window's edges;

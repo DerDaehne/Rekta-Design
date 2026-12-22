@@ -715,7 +715,7 @@
       "px": 8,
       "rule": "A message in place and a banner arrive from this far above.",
       "see": "docs/motion.md",
-      "css": [["@keyframes rk-arrive from", "transform"], ["@keyframes rk-banner-in from", "transform"], ["@keyframes rk-banner-out from", "transform"]]
+      "css": [["@keyframes rk-arrive from", "transform"], ["@keyframes rk-banner-in from", "transform"], ["@keyframes rk-banner-out to", "transform"]]
     },
     "sheet-drop": {
       "px": 16,

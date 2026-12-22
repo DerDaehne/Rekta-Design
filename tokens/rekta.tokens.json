@@ -1164,32 +1164,39 @@
       "press": {
         "$type": "duration",
         "$value": "100ms",
-        "$description": "A pressed tile sinking back under the pointer or key; it comes back over duration-short. 0s under reduced motion, where the press is a flat, instant sink."
+        "$description": "The shortest step: anything pressed sinking under the pointer or key (it comes back over duration-short), the focus ring travelling inside a group, and the least a reversed movement takes. 0s under reduced motion, where the press is a flat, instant sink."
+      },
+      "quick": {
+        "$type": "duration",
+        "$value": "150ms",
+        "$description": "Something leaving where it stood: a row, a tile, a toast, a banner, a sheet. Leaving is always shorter than arriving. Used with ease-out."
       },
       "short": {
         "$type": "duration",
         "$value": "250ms",
-        "$description": "Hover/border/colour state changes, sheets, toasts, and each unit leaving in a place change."
+        "$description": "Every state change (tint, border, colour), a press coming back, a glide inside a control, something small arriving (a word in a bar, a floating surface), a side panel leaving, and each unit leaving in a place change."
       },
       "moderate": {
         "$type": "duration",
         "$value": "400ms",
-        "$description": "Place change (the arriving place of the turnstile), tile build-in, FLIP reflow, pivot title grow."
+        "$description": "A part of a surface arriving (a row, a toast, a banner, a message, a sheet), a glide across a surface (FLIP reflow, a level growing), a whole view gliding (the pivot strip, a panorama), news, and the arriving place of a place change."
       },
       "long": {
         "$type": "duration",
         "$value": "600ms",
-        "$description": "Live drawing: line charts, growing bars, the toast's undo line."
+        "$description": "Something whole arriving (a tile, a window, a side panel) and live drawing: line charts, growing bars, the toast's undo line."
       },
       "pivot-glide": {
         "$type": "duration",
-        "$value": "500ms",
-        "$description": "The pivot strip gliding by the newly active title's place in the order. Used with ease-pivot-glide."
+        "$value": "{motion.duration.moderate}",
+        "$deprecated": "Read motion.duration.moderate instead: a whole view glides in the time a surface does, on ease-pivot-glide.",
+        "$description": "Left the scale: an alias of duration-moderate for this release."
       },
       "pivot-size": {
         "$type": "duration",
-        "$value": "220ms",
-        "$description": "The active pivot title growing and the previous one shrinking (ease-in-out); lighter and quicker than the glide."
+        "$value": "{motion.duration.short}",
+        "$deprecated": "Read motion.duration.short instead: a title's size is a glide inside a control, on ease-base.",
+        "$description": "Left the scale: an alias of duration-short for this release."
       },
       "stagger": {
         "$type": "duration",
@@ -1213,8 +1220,9 @@
       },
       "float": {
         "$type": "duration",
-        "$value": "150ms",
-        "$description": "A floating surface (menu, list) appearing next to its control: a fade and a 4px shift away from the control. It leaves at once."
+        "$value": "{motion.duration.short}",
+        "$deprecated": "Read motion.duration.short instead: a floating surface is a small arrival, on ease-landing.",
+        "$description": "Left the scale: an alias of duration-short for this release."
       },
       "dots": {
         "$type": "duration",
@@ -1237,7 +1245,7 @@
           0.25,
           1
         ],
-        "$description": "Default for state changes: nothing snaps, everything glides briefly."
+        "$description": "The same thing, changed or moved: every state change, a press, and every glide but a whole view's."
       },
       "in": {
         "$type": "cubicBezier",
@@ -1247,7 +1255,7 @@
           0.2,
           1
         ],
-        "$description": "Things arriving: tile build-in, sheets, toasts, live line drawing."
+        "$description": "The new in an exchange and what draws itself: the new content of a tile's news, live line drawing, the windows stepping back. What arrives takes ease-landing."
       },
       "out": {
         "$type": "cubicBezier",
@@ -1267,7 +1275,7 @@
           0.58,
           1
         ],
-        "$description": "Even ease-in-out for a change that starts and ends at rest in place: the pivot title's size change, a title stepping in down the side, the live pulse. The curve CSS calls ease-in-out."
+        "$description": "Even ease-in-out for a movement that swings between two rests: the live pulse. The curve CSS calls ease-in-out."
       },
       "pivot-glide": {
         "$type": "cubicBezier",
@@ -1307,7 +1315,7 @@
           0.2,
           1
         ],
-        "$description": "A very fast start and a long settle, ending at rest without overshoot: tiles building in on arrival (their travel over duration-long, their opacity over duration-short) and the nudge that hints at a gesture."
+        "$description": "A very fast start and a long settle, ending at rest without overshoot: everything that arrives, comes from the edge or floats (90% of the way after a third of its time), and the nudge that hints at a gesture."
       }
     },
     "transform": {

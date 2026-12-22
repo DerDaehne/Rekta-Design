@@ -1044,7 +1044,7 @@ export function panorama(el, { pivot = null } = {}) {
     if (!sec) return;
     clicked = true;
     mark(sec);
-    if (sideways()) animateScroll(el, startOf(sec), instant ? 0 : ms('--rk-duration-pivot-glide'), glideEase);
+    if (sideways()) animateScroll(el, startOf(sec), instant ? 0 : ms('--rk-duration-moderate'), glideEase);
     else sec.scrollIntoView({ behavior: instant || !ms('--rk-duration-short') ? 'instant' : 'smooth', block: 'start' });
     if (focus) focusHeading(sec);
   }
@@ -1286,7 +1286,7 @@ function pivotGlide(strip, item) {
   const room = strip.clientWidth - padL - padR, max = Math.max(0, x - gap - room);
   const by = max * (titles.length > 1 ? i / (titles.length - 1) : 0);
   const to = Math.min(max, Math.max(0, left + width - room, Math.min(by, i ? prev : left)));
-  animateScroll(strip, to, ms('--rk-duration-pivot-glide'), bezier('--rk-ease-pivot-glide'));
+  animateScroll(strip, to, ms('--rk-duration-moderate'), bezier('--rk-ease-pivot-glide'));
 }
 // A pivot that picks the place (rk-pivot--nav) turns it: the panel in sight turns away, then the next turns in, the
 // way back when its title is earlier in the order. Any other pivot picks a facet: the panel slides in from its side.
@@ -1352,7 +1352,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     if (!list[i]) return;
     last = i;
     if (wide) {
-      const p = panel(list[i]), d = ms('--rk-duration-pivot-glide');
+      const p = panel(list[i]), d = ms('--rk-duration-moderate');
       following = Date.now() + d + 50;                  /* the glide is not a scroll to follow */
       mark(i);
       if (p) animateScroll(host, startOf(p), d, bezier('--rk-ease-pivot-glide'));
@@ -1697,7 +1697,7 @@ export function toaster(region) {
       if (waiting) { clearTimeout(waiting); waiting = 0; if (open === api) open = null; end(); return; }
       const hadFocus = el.contains(document.activeElement);
       el.setAttribute('data-rk-phase', 'leaving');
-      setTimeout(() => el.remove(), ms('--rk-duration-short') * (edge ? 0.6 : 1));
+      setTimeout(() => el.remove(), ms('--rk-duration-quick'));
       if (open === api) open = null;
       end();
       if (hadFocus) returnFocus(from);
@@ -1751,7 +1751,7 @@ export function toaster(region) {
     if (gauge) { bar.style.setProperty('--rk-v', gauge.value); figure.textContent = gauge.text; }
     open = api;
     const insert = () => { waiting = 0; region.appendChild(el); hold(); if (!held) go(); };
-    if (region.querySelector('.rk-toast[data-rk-phase="leaving"]')) waiting = setTimeout(insert, ms('--rk-duration-short')); else insert();
+    if (region.querySelector('.rk-toast[data-rk-phase="leaving"]')) waiting = setTimeout(insert, ms('--rk-duration-quick')); else insert();
     return api;
   }
   // Back in view (a tab that was in the background), the window catches up with the clock at once.
@@ -1855,8 +1855,8 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
     }
     offer();
     // A change of kind, or a state that returns while the banner leaves, glides to its new height.
-    const h1 = el.getBoundingClientRect().height, d = ms('--rk-duration-short');
-    if (standing && d && Math.abs(h1 - h0) >= 1) el.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: d, easing: css('--rk-ease-in') });
+    const h1 = el.getBoundingClientRect().height, d = ms('--rk-duration-moderate');
+    if (standing && d && Math.abs(h1 - h0) >= 1) el.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: d, easing: css('--rk-ease-base') });
   }
   function clear(then) {
     if (el.contains(document.activeElement)) returnFocus(setBy);
@@ -1866,7 +1866,7 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
       delete el.dataset.status;
       alertRegion.replaceChildren(); statusRegion.replaceChildren();
       if (then) then();
-    }, ms('--rk-duration-short'));
+    }, ms('--rk-duration-moderate'));
   }
   // The × only on the state whose word the app bar says: hidden, it stays said there.
   function offer() {
@@ -1943,7 +1943,7 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
 
 // Sheet --------------------------------------------------------------------------------------------------------------
 // <dialog class="rk-sheet"> opened with showModal(). A tap on the shading cancels where closedby is not supported.
-// It leaves the way it came, back up to the top edge, over duration-short: its answer counts once it has gone.
+// It leaves the way it came, back up to the top edge, over duration-quick: its answer counts once it has gone.
 // sheet(dialog, { dirty }): while dirty() is true, a close request (Escape, the shading, a cancel button) asks first,
 // in the sheet itself (one modal at a time): "keep editing" is the answer that is chosen and focused. Calling it again
 // for a dialog start() already attached updates its options.
@@ -1958,14 +1958,14 @@ export function sheet(dialog, opts = {}) {
   // Escape, another button) changes no answer and asks nothing: it only ends the leaving at once.
   function leaveThen(value) {
     const side = dialog.classList.contains('rk-sheet--side');
-    const d = ms(side ? '--rk-duration-moderate' : '--rk-duration-short') * 0.8;
+    const d = ms(side ? '--rk-duration-short' : '--rk-duration-quick');
     if (!dialog.open) return;
     if (leaving) { leaving.end(); return; }
     if (ask) unask(false);
     if (!d) { close.call(dialog, value); return; }
     dialog.setAttribute('data-rk-phase', 'leaving');
-    // The sheet and its shading leave together, as they came: 0.8 × duration-short, easing out; a side panel whole
-    // towards its trailing edge, over 0.8 × duration-moderate.
+    // The sheet and its shading leave together, as they came: duration-quick, easing out; a side panel whole towards
+    // its trailing edge, a long way, over duration-short.
     const ease = css('--rk-ease-out'), away = getComputedStyle(dialog).direction === 'rtl' ? '-100%' : '100%';
     const frames = side ? [{ transform: 'none' }, { transform: `translateX(${away})` }] : [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px)' }];
     const anims = [dialog.animate(frames, { duration: d, easing: ease, fill: 'forwards' })];
@@ -2403,7 +2403,7 @@ function selectionMode(appbar, owner, mode, n) {
   if (mode) modes.add(owner); else modes.delete(owner);
   const was = appbar.hasAttribute('data-rk-selecting');
   appbar.toggleAttribute('data-rk-selecting', modes.size > 0);
-  if (was && !modes.size) { appbar.setAttribute('data-rk-unselecting', ''); setTimeout(() => appbar.removeAttribute('data-rk-unselecting'), ms('--rk-duration-short') + 20); }
+  if (was && !modes.size) { appbar.setAttribute('data-rk-unselecting', ''); setTimeout(() => appbar.removeAttribute('data-rk-unselecting'), ms('--rk-duration-moderate') + 20); }
   const c = appbar.querySelector('.rk-ab-count');
   if (c && (mode || !modes.size)) c.textContent = tx('selected', n);
   return modes.size > 0;
@@ -3631,16 +3631,16 @@ export function tree(el, { onShow = null, onToggle = null } = {}) {
     const sub = li.querySelector(':scope > ul');
     if (!sub || (li.getAttribute('aria-expanded') === 'true') === open) return;
     li.setAttribute('aria-expanded', String(open));
-    const d = ms('--rk-duration-short');
+    const d = ms('--rk-duration-moderate');
     sub.getAnimations().forEach((a) => a.cancel());
     if (!d) sub.hidden = !open;
     else if (open) {
       sub.hidden = false;
       const h = sub.offsetHeight;
-      sub.animate([{ height: '0px', opacity: 0, overflow: 'hidden' }, { height: `${h}px`, opacity: 1, overflow: 'hidden' }], { duration: d, easing: css('--rk-ease-in') });
+      sub.animate([{ height: '0px', opacity: 0, overflow: 'hidden' }, { height: `${h}px`, opacity: 1, overflow: 'hidden' }], { duration: d, easing: css('--rk-ease-landing') });
     } else {
       const h = sub.offsetHeight;
-      sub.animate([{ height: `${h}px`, opacity: 1, overflow: 'hidden' }, { height: '0px', opacity: 0, overflow: 'hidden' }], { duration: d * 0.7, easing: css('--rk-ease-out') })
+      sub.animate([{ height: `${h}px`, opacity: 1, overflow: 'hidden' }, { height: '0px', opacity: 0, overflow: 'hidden' }], { duration: ms('--rk-duration-quick'), easing: css('--rk-ease-out') })
         .finished.then(() => { if (li.getAttribute('aria-expanded') === 'false') sub.hidden = true; }, () => {});
     }
     if (onToggle) onToggle(li, open);
@@ -3913,7 +3913,7 @@ export function removable(list, { items = ':scope > li, :scope > tr', onRemove =
     item.style.transform = '';
     const from = `translateX(${dx}px)`;
     if (gone) {
-      const d = ms('--rk-duration-short') * 0.6;
+      const d = ms('--rk-duration-quick');
       if (d) item.animate([{ transform: from, opacity: 1 }, { transform: `translateX(${away() * w}px)`, opacity: 0 }], { duration: d, easing: css('--rk-ease-out'), fill: 'forwards' }).finished.then(() => remove(item, true), () => {});
       else { item.style.opacity = '0'; remove(item, true); }
     } else {
@@ -4458,19 +4458,18 @@ export function reflow(scope, change, { items = null, size = true } = {}) {
 // control fades in.
 export function enter(el) { const a = arrival(el); return a ? a.finished.catch(() => {}) : Promise.resolve(); }
 function arrival(el) {
-  const d = ms('--rk-duration-short');
+  const tile = el.classList.contains('rk-tile'), d = ms(tile ? '--rk-duration-long' : el.matches(INLINE) ? '--rk-duration-short' : '--rk-duration-moderate');
   if (!d || !shown(el)) return null;
-  const tile = el.classList.contains('rk-tile');
   const frames = tile ? [{ opacity: 0, transform: 'translateY(6px) scale(0.96)' }, { opacity: 1, transform: 'none' }]
     : el.matches(INLINE) ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }];
-  return el.animate(frames, { duration: tile ? ms('--rk-duration-moderate') : d, easing: css('--rk-ease-in'), fill: 'backwards' });
+  return el.animate(frames, { duration: d, easing: css('--rk-ease-landing'), fill: 'backwards' });
 }
 // leave(el): something goes: a row fades and drifts 12px towards its trailing edge, a tile shrinks and fades, a bar
 // control fades. It starts from where the element stands (opacity and path as at that instant, so a part still arriving
 // does not jump to full), with the duration and curve of leaving; it lies over the arrival, which needs no cancelling.
 // The animation holds its end until the caller hides or removes the element; resolves with it (cancel it afterwards).
 export function leave(el) {
-  const d = ms('--rk-duration-short') * 0.6;
+  const d = ms('--rk-duration-quick');
   if (!d || !shown(el)) return Promise.resolve(null);
   const tile = el.classList.contains('rk-tile');
   const now = getComputedStyle(el), at = { opacity: now.opacity, transform: now.transform };

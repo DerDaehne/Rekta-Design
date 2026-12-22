@@ -576,10 +576,10 @@ const count = await p.evaluate(() => JSON.parse(document.querySelector('#tokens-
 ok((await text(p, '#token-count')) === String(count), 'the tokens tile counts the tokens');
 ok(await p.evaluate(() => [...document.querySelectorAll('[data-ratio]')].every((b) => /^\d+\.\d:1$/.test(b.textContent))), 'contrast is measured live');
 ok(!(await p.evaluate(() => /\{\{|<!--@/.test(document.body.innerHTML))), 'every placeholder was filled at build time');
-// The pivot's size change and the live pulse take the in-out curve from its token, not from the CSS keyword.
+// The pivot's size change takes ease-base and the live pulse the in-out curve from their tokens, not CSS keywords.
 {
   const c = await p.evaluate(() => ({ pivot: getComputedStyle(document.querySelector('.rk-pivot > a')).transitionTimingFunction.split(', cubic')[0], pulse: getComputedStyle(document.querySelector('.rk-pulse')).animationTimingFunction }));
-  ok(c.pivot === 'cubic-bezier(0.42, 0, 0.58, 1)' && c.pulse === 'cubic-bezier(0.42, 0, 0.58, 1)', 'the pivot size change and the pulse use ease-in-out from its token', JSON.stringify(c));
+  ok(c.pivot === 'cubic-bezier(0.25, 0.1, 0.25, 1)' && c.pulse === 'cubic-bezier(0.42, 0, 0.58, 1)', 'the pivot size change uses ease-base and the pulse ease-in-out, each from its token', JSON.stringify(c));
 }
 ok((await p.evaluate(() => { const seen = new Set(), twice = []; document.querySelectorAll('[id]').forEach((e) => { if (seen.has(e.id)) twice.push(e.id); seen.add(e.id); }); return twice.join(); })) === '', 'every id is unique');
 
@@ -1095,7 +1095,7 @@ const follows = await p.evaluate(async () => {
   pan.focus();
   const seen = new Set();
   pan.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-  const end = performance.now() + Rekta.tokens.ms('--rk-duration-pivot-glide') + 300;
+  const end = performance.now() + Rekta.tokens.ms('--rk-duration-moderate') + 300;
   while (performance.now() < end) { await new Promise((r) => requestAnimationFrame(r)); seen.add(marked()); }
   out.during = [...seen].join();
   api.destroy(); place.remove();
@@ -2583,10 +2583,10 @@ ok(await until(p, () => p.evaluate(() => !document.querySelector('#sheet').open)
 await p.click('#reset'); await p.waitForTimeout(300); await p.click('#sheet button[value=reset]'); await p.waitForTimeout(600);
 ok((await toast(p)).startsWith('Demo reset') && (await text(p, '#presses')) === '0', 'reset restores the demo');
 // The answer is given as a sheet starts to leave: a tap on the shading while it leaves changes no answer, asks nothing,
-// and only ends the leaving at once; focus comes back once it has gone. A long duration-short keeps it leaving while
+// and only ends the leaving at once; focus comes back once it has gone. A long duration-quick keeps it leaving while
 // the pointer gets there, on a busy runner too.
 await p.evaluate(() => {
-  document.documentElement.style.setProperty('--rk-duration-short', '1500ms');
+  document.documentElement.style.setProperty('--rk-duration-quick', '1500ms');
   const b = document.createElement('button'); b.id = 'fx-opener'; b.textContent = 'opener'; document.querySelector('.rk').append(b); b.focus();
   window.fxAnswer = 'none'; Rekta.confirm({ title: 'Archive 3 builds?' }).then((v) => { window.fxAnswer = v; });
   window.fxShadeIn = document.getAnimations().some((a) => a.effect && a.effect.pseudoElement === '::backdrop' && a.animationName === 'rk-shade-in');
@@ -2612,7 +2612,7 @@ const dirtyLeave = await p.evaluate(async () => {
   d.querySelector('button[value="cancel"]').click(); await wait(50);
   const out = { leaving, asked: !!d.querySelector('.rk-sheet-ask'), open: d.open, value: d.returnValue };
   s.destroy(); d.remove(); document.getElementById('fx-opener').remove();
-  document.documentElement.style.removeProperty('--rk-duration-short');
+  document.documentElement.style.removeProperty('--rk-duration-quick');
   return out;
 });
 ok(dirtyLeave.leaving && !dirtyLeave.asked && !dirtyLeave.open && dirtyLeave.value === 'save', 'a close request while a dirty sheet leaves asks nothing and keeps its answer', JSON.stringify(dirtyLeave));

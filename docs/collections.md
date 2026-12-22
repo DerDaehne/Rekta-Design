@@ -143,8 +143,8 @@ indented `space-m` per level, a chevron that turns as an item opens.
   closes an open item or goes up to its parent, Home End, Enter or Space
   shows, `*` opens all siblings, letters jump to the next item that
   starts with them ([navigation.md](navigation.md#typing-filter-or-jump)).
-- Opening slides the children in by 4px over `duration-short`; closing
-  is instant.
+- Opening and closing move as a tree branch does
+  ([motion.md](motion.md#arrive-and-leave)).
 
 ## Long lists
 

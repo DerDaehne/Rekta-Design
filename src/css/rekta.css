@@ -165,8 +165,8 @@ a.rk-tile, button.rk-tile { cursor: pointer; touch-action: manipulation; -webkit
    sideways when it does not fit; grid() gives it the arrows. */
 .rk-recent { margin: auto; width: 100%; max-width: 100%; max-height: 100%; padding: var(--rk-space-xl) 0; border: 0; background: none; color: var(--rk-text-primary); overflow: visible; }
 .rk-recent::backdrop { background: var(--rk-shading); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.rk-recent[open] { animation: rk-shade-in var(--rk-duration-short) var(--rk-ease-in) both; }
-.rk-recent[open]::backdrop { animation: rk-shade-in var(--rk-duration-short) var(--rk-ease-in) both; }
+.rk-recent[open] { animation: rk-shade-in var(--rk-duration-moderate) var(--rk-ease-landing) both; }
+.rk-recent[open]::backdrop { animation: rk-shade-in var(--rk-duration-moderate) var(--rk-ease-landing) both; }
 .rk-recent > .rk-tiles { grid-auto-flow: column; grid-auto-columns: calc(2 * var(--rk-tile-unit) + var(--rk-space-s)); grid-template-columns: none; grid-auto-rows: calc(2 * var(--rk-tile-unit)); justify-content: safe center; overflow-x: auto; padding: var(--rk-space-s) var(--rk-space-xl); scrollbar-width: none; }
 
 /* Content fills (docs/tiles.md): a set of tiles without a status (programs, documents) opts in with
@@ -284,7 +284,7 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
   /* A scaled title keeps its full layout width; rekta.js writes that width to --_rk-w, and the end margin takes
      back what the scale gives up, so every gap reads as space-l. */
   margin-inline-end: calc(var(--_rk-w, 0px) * (var(--_rk-s) - 1));
-  transition: transform var(--rk-duration-pivot-size) var(--rk-ease-in-out), margin-inline-end var(--rk-duration-pivot-size) var(--rk-ease-in-out), color var(--rk-duration-short) var(--rk-ease-base);
+  transition: transform var(--rk-duration-short) var(--rk-ease-base), margin-inline-end var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-pivot > a::after, .rk-pivot > button::after {
   content: ''; position: absolute; inset: auto 0 0; height: max(100%, calc(var(--rk-touch-target) / var(--_rk-s)));
@@ -299,13 +299,13 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 }
 /* A strip whose titles all fit does not glide; its titles only change size. */
 /* Down the side (rk-pivot--side in an rk-side): the titles as a list beside the facets, as tabs are in a browser
-   either way. One size; the title in sight steps in by space-m and darkens over duration-pivot-size, the one before
+   either way. One size; the title in sight steps in by space-m and darkens over duration-short, the one before
    steps back: the motion says which was picked. Compact, it is the strip along the top again. */
 .rk-side { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--rk-space-xl); align-items: start; }
 .rk-pivot--side { flex-direction: column; align-items: flex-start; gap: var(--rk-space-xs); overflow: visible; padding-inline-end: var(--rk-space-m); }
 .rk-pivot--side > :is(a, button) {
   --_rk-s: 1; --_rk-step: 0px; font-size: var(--rk-font-size-title); margin: 0; transform: translateX(var(--_rk-step));
-  transition: transform var(--rk-duration-pivot-size) var(--rk-ease-in-out), color var(--rk-duration-pivot-size) var(--rk-ease-in-out);
+  transition: transform var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-pivot--side > :is([aria-current], [aria-selected='true']) { --_rk-step: var(--rk-space-m); }
 .rk-pivot--side > :is([aria-current], [aria-selected='true']):dir(rtl) { --_rk-step: calc(-1 * var(--rk-space-m)); }
@@ -451,7 +451,7 @@ textarea.rk-input { min-height: 88px; padding: 10px 12px; resize: vertical; }
 .rk-optional { font-weight: var(--rk-font-weight-regular); color: var(--rk-text-contrast-high); }
 /* The summary of what needs attention, first in the form: a sentence with the error square and a link to each field,
    space-m below, no fill and no line. It takes focus when the form is sent with errors. */
-.rk-errors { animation: rk-arrive var(--rk-duration-short) var(--rk-ease-in) both; padding-bottom: var(--rk-space-m); color: var(--rk-text-primary); }
+.rk-errors { animation: rk-arrive var(--rk-duration-moderate) var(--rk-ease-landing) both; padding-bottom: var(--rk-space-m); color: var(--rk-text-primary); }
 .rk-errors:focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 4px; }
 .rk-errors > p { font-weight: var(--rk-font-weight-semibold); }
 .rk-errors > p::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--rk-status-error-full); }
@@ -613,7 +613,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   padding: 4px var(--rk-space-s); border: 0; border-radius: 0; background: var(--rk-text-primary); color: var(--rk-bg);
   font: inherit; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); line-height: var(--rk-line-height-compact); pointer-events: none;
 }
-.rk-tip:is(:popover-open, [data-rk-open]) { animation: rk-float-in var(--rk-duration-float) var(--rk-ease-in) both; --_rk-from: 4px; }
+.rk-tip:is(:popover-open, [data-rk-open]) { animation: rk-float-in var(--rk-duration-short) var(--rk-ease-landing) both; --_rk-from: 4px; }
 .rk-tip[data-rk-side='below'] { --_rk-from: -4px; }
 .rk-tip .rk-key { margin-left: var(--rk-space-xs); color: inherit; }
 /* Icons: 20px, stroke 1.6, square ends, in the text colour (rekta.icons.svg: <svg class="rk-icon"><use href="#rk-i-NAME"/>). */
@@ -686,7 +686,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-table td[data-rk-editing][aria-busy='true'] .rk-cell-input { color: var(--rk-text-contrast-high); cursor: progress; }
 .rk-table td[data-rk-editing][data-status='error'] .rk-cell-input { border: 2px solid var(--rk-status-error-full); }
 .rk-cell-error {
-  animation: rk-float-in var(--rk-duration-float) var(--rk-ease-in) both; --_rk-from: -4px;
+  animation: rk-float-in var(--rk-duration-short) var(--rk-ease-landing) both; --_rk-from: -4px;
   position: absolute; left: 0; top: 100%; z-index: 3; width: max-content; max-width: 20rem; margin-top: 2px; padding: 4px var(--rk-space-s);
   border-radius: 0; background: var(--rk-text-primary); color: var(--rk-bg); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); white-space: normal;
 }
@@ -700,7 +700,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 [data-rk-live='stale'] .rk-age::before, [data-rk-live='offline'] .rk-age::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; background: var(--rk-status-warning-full); }
 [data-rk-live='stale'] .rk-spark, [data-rk-live='offline'] .rk-spark { opacity: 0.35; }
 [data-rk-live='stale'] [data-rk-value], [data-rk-live='offline'] [data-rk-value] { color: var(--rk-text-contrast-high); }
-.rk-live-more { animation: rk-arrive var(--rk-duration-short) var(--rk-ease-in) both; min-height: 0; padding: 2px var(--rk-space-s); font-size: var(--rk-font-size-small); }
+.rk-live-more { animation: rk-arrive var(--rk-duration-short) var(--rk-ease-landing) both; min-height: 0; padding: 2px var(--rk-space-s); font-size: var(--rk-font-size-small); }
 
 /* Data ---------------------------------------------------------------------------------------------------------- */
 /* Charts, in ink and grey: the first series text-primary, a second text-contrast-medium; the accent only for the point
@@ -927,7 +927,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-appbar > .rk-ab-run + .rk-ab[data-rk-align='center'] { margin-inline-start: 0; }
 /* Giving way to a full-screen window (the page writes data-rk-away): the bar glides out over its own edge and comes
    back the same way; while out it takes no focus. */
-.rk-appbar { transition: translate var(--rk-duration-short) var(--rk-ease-in), visibility 0s; }
+.rk-appbar { transition: translate var(--rk-duration-moderate) var(--rk-ease-landing), visibility 0s; }
 .rk-appbar[data-rk-away] { translate: 0 100%; visibility: hidden; transition: translate var(--rk-duration-short) var(--rk-ease-out), visibility 0s var(--rk-duration-short); }
 /* A short indicator in place of a control (indicate()): the control's own parts are hidden, the indicator stands in
    their place with the control's height; a meter in it is a tile unit wide at most. */
@@ -1059,7 +1059,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-appbar[data-rk-selecting] > :not(.rk-ab-selection) { display: none; }
 .rk-appbar[data-rk-selecting] > .rk-ab-selection { display: flex; }
 /* The bar stays and changes its commands: the selection's slide up into it, its own come back the same way. */
-.rk-appbar[data-rk-selecting] > .rk-ab-selection, .rk-appbar[data-rk-unselecting] > :not(.rk-ab-selection) { animation: rk-ab-in var(--rk-duration-short) var(--rk-ease-in) both; }
+.rk-appbar[data-rk-selecting] > .rk-ab-selection, .rk-appbar[data-rk-unselecting] > :not(.rk-ab-selection) { animation: rk-ab-in var(--rk-duration-moderate) var(--rk-ease-landing) both; }
 @keyframes rk-ab-in { from { opacity: 0; transform: translateY(12px); } }
 .rk-ab-count { margin-right: auto; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); white-space: nowrap; }
 
@@ -1088,7 +1088,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   padding: var(--rk-space-xs) 0; border: 1px solid var(--rk-text-contrast-medium); border-radius: 0;
   background: var(--rk-bg); color: var(--rk-text-primary); font: inherit; font-size: var(--rk-font-size-body); line-height: var(--rk-line-height-compact);
 }
-.rk-float:is(:popover-open, [data-rk-open]) { animation: rk-float-in var(--rk-duration-float) var(--rk-ease-in) both; }
+.rk-float:is(:popover-open, [data-rk-open]) { animation: rk-float-in var(--rk-duration-short) var(--rk-ease-landing) both; }
 .rk-float[data-rk-side='above'] { --_rk-from: 4px; }
 @keyframes rk-float-in { from { opacity: 0; transform: translateY(var(--_rk-from, -4px)); } }
 /* A menu: one item per row at the density's control height; a check for a chosen option, a key hint at the end. */
@@ -1156,10 +1156,10 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   border: 0; border-radius: 0;
   background: var(--rk-bg); color: var(--rk-text-primary);
 }
-.rk-sheet[open] { animation: rk-from-top var(--rk-duration-short) var(--rk-ease-in) both; }
-/* The shading comes with the sheet (duration-short, easing-in) and leaves with it (sheet() fades it out). */
+.rk-sheet[open] { animation: rk-from-top var(--rk-duration-moderate) var(--rk-ease-landing) both; }
+/* The shading comes with the sheet, in its time and on its curve, and leaves with it (sheet() fades it out). */
 .rk-sheet::backdrop { background: var(--rk-shading); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-.rk-sheet[open]::backdrop { animation: rk-shade-in var(--rk-duration-short) var(--rk-ease-in) both; }
+.rk-sheet[open]::backdrop { animation: rk-shade-in var(--rk-duration-moderate) var(--rk-ease-landing) both; }
 @keyframes rk-shade-in { from { opacity: 0; } }
 .rk-sheet > * + *, .rk-sheet form > * + * { margin-top: var(--rk-space-m); }
 .rk-sheet .rk-kicker + * { margin-top: var(--rk-space-xs); }
@@ -1182,15 +1182,15 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-sheet[data-rk-asking] > :not(.rk-sheet-ask) { display: none !important; }
 /* A side panel (docs/states.md): a sheet that comes whole from the trailing edge, full height, two tile units wide
    (with its padding; never under pane-min, never over the window), the same width on every facet so it never jumps.
-   It shades, holds focus and closes like a sheet; it arrives over duration-moderate, a longer way than a sheet's. */
+   It shades, holds focus and closes like a sheet; it arrives over duration-long, something whole where a sheet is a part. */
 .rk-sheet--side {
   margin: 0 0 0 auto; width: min(max(calc(2 * var(--rk-tile-unit) + var(--rk-space-s) + 2 * var(--rk-space-m)), var(--rk-pane-min)), 100%);
   height: 100dvh; max-height: 100dvh; padding: var(--rk-space-l) var(--rk-space-m);
   border: 0; border-radius: 0;
 }
 .rk-sheet--side:dir(rtl) { margin: 0 auto 0 0; }
-.rk-sheet--side[open] { animation: rk-from-side var(--rk-duration-moderate) var(--rk-ease-in) both; }
-.rk-sheet--side[open]::backdrop { animation-duration: var(--rk-duration-moderate); }
+.rk-sheet--side[open] { animation: rk-from-side var(--rk-duration-long) var(--rk-ease-landing) both; }
+.rk-sheet--side[open]::backdrop { animation-duration: var(--rk-duration-long); }
 .rk-sheet--side:dir(rtl)[open] { animation-name: rk-from-side-rtl; }
 @keyframes rk-from-side { from { transform: translateX(100%); } }
 @keyframes rk-from-side-rtl { from { transform: translateX(-100%); } }
@@ -1256,8 +1256,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 /* An event is ink and leaves; a state is a tile and stays.
    Toast: one ink strip for something that just happened. With undo, its window closes as a 2px line and a tabular
    figure, once a second. Sideways it hangs from the top centre (space-m below a standing banner, no lower than
-   mid-screen); compact it rises from the app bar, within the thumb's reach. Enters 12px from its edge over
-   duration-short and leaves the same way, reversed.
+   mid-screen); compact it rises from the app bar, within the thumb's reach. It arrives 12px from its edge
+   over duration-moderate and leaves that way over duration-quick.
    Status banner: a lasting system state on its status-*-tile fill across the top, the state word large and light
    in a column one tile-unit wide, so the sentence starts on tile column 2. It fades in 8px once per state, the place
    below moving with it, then holds still. Both draw a transparent outline that only forced colours show. */
@@ -1277,10 +1277,10 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   min-height: calc(var(--rk-control-height) + var(--rk-space-xs)); overflow: hidden; border-radius: 0;
   outline: 1px solid transparent; outline-offset: -1px;
   background: var(--rk-text-primary); color: var(--rk-bg); pointer-events: auto;
-  animation: rk-toast-in var(--rk-duration-short) var(--rk-ease-in) both;
+  animation: rk-toast-in var(--rk-duration-moderate) var(--rk-ease-landing) both;
 }
 .rk-toasts > .rk-toast { grid-area: 1 / 1; }
-.rk-toast[data-rk-phase='leaving'] { pointer-events: none; animation: rk-toast-out var(--rk-duration-short) var(--rk-ease-in) reverse both; }
+.rk-toast[data-rk-phase='leaving'] { pointer-events: none; animation: rk-toast-out var(--rk-duration-quick) var(--rk-ease-out) both; }
 /* A toast with a status takes its fill, as a banner does: a failure whose control has gone (docs/states.md). */
 .rk-toast[data-status] { background-color: var(--_rk-fill); color: var(--rk-text-primary); }
 /* A tag in the plain (ink) toast: its word takes the toast's text colour, as on the ground it takes the ground's, and
@@ -1309,8 +1309,8 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 /* It came from outside: it enters whole from the window's edge, without a fade, and goes back out the way it came
    (motion.md, Toast). Sideways that is the top edge; compact, where toasts rise from the app bar, the bottom. */
 .rk-toasts { --_rk-edge: calc(-100% - var(--rk-banner-h, 0px) - env(safe-area-inset-top, 0px) - var(--rk-space-m)); }
-.rk-toast[data-rk-from='edge'] { animation: rk-toast-edge var(--rk-duration-short) var(--rk-ease-in) both; }
-.rk-toast[data-rk-from='edge'][data-rk-phase='leaving'] { animation: rk-toast-edge-out calc(0.6 * var(--rk-duration-short)) var(--rk-ease-out) both; }
+.rk-toast[data-rk-from='edge'] { animation: rk-toast-edge var(--rk-duration-moderate) var(--rk-ease-landing) both; }
+.rk-toast[data-rk-from='edge'][data-rk-phase='leaving'] { animation: rk-toast-edge-out var(--rk-duration-quick) var(--rk-ease-out) both; }
 @keyframes rk-toast-edge { from { transform: translateY(var(--_rk-edge)); } }
 @keyframes rk-toast-edge-out { to { transform: translateY(var(--_rk-edge)); } }
 .rk-toast-act {
@@ -1345,7 +1345,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 .rk-toast-level { flex: none; min-width: 4ch; font-weight: var(--rk-font-weight-medium); font-variant-numeric: tabular-nums; text-align: end; }
 .rk-toast-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @keyframes rk-toast-in { from { opacity: 0; transform: translateY(var(--_rk-from)); visibility: hidden; } }
-@keyframes rk-toast-out { from { opacity: 0; transform: translateY(var(--_rk-from)); visibility: hidden; } }
+@keyframes rk-toast-out { to { opacity: 0; transform: translateY(var(--_rk-from)); visibility: hidden; } }
 
 /* Status banner: in flow at the top of the app root, sticky under the safe area, full bleed. No radius, border or
    shadow on a fill; the neutral state's surface parts it from bg. Mounted once; data-rk-phase="clear" when
@@ -1355,9 +1355,9 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--rk-space-m) var(--rk-space-l);
   padding: var(--rk-space-m); overflow: clip; outline: 1px solid transparent; outline-offset: -1px;
   background-color: var(--_rk-fill, var(--rk-surface)); color: var(--rk-text-primary);
-  animation: rk-banner-in var(--rk-duration-short) var(--rk-ease-in) both;
+  animation: rk-banner-in var(--rk-duration-moderate) var(--rk-ease-landing) both;
 }
-.rk-banner[data-rk-phase='leaving'] { pointer-events: none; animation: rk-banner-out var(--rk-duration-short) var(--rk-ease-in) reverse both; }
+.rk-banner[data-rk-phase='leaving'] { pointer-events: none; animation: rk-banner-out var(--rk-duration-quick) var(--rk-ease-out) both, rk-banner-room var(--rk-duration-moderate) var(--rk-ease-base) both; }
 .rk-banner[data-rk-phase='clear'] { height: 0; padding-block: 0; border: 0; outline: 0; animation: none; transition: none; }
 .rk-banner[data-rk-phase='clear'] > .rk-actions { display: none; }
 /* Two live regions (alert, status); the one in use lays out word column and sentence, the other stays empty. Wrap
@@ -1371,10 +1371,10 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 /* The ring takes the fill's text colour, which holds its contrast on it; a primary button's own words would not. */
 .rk-banner[data-status] :focus-visible { outline-color: var(--rk-text-primary); }
 @keyframes rk-banner-in { from { opacity: 0; transform: translateY(-8px); } }
-@keyframes rk-banner-out { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes rk-banner-out { to { opacity: 0; transform: translateY(-8px); } }
 @supports (interpolate-size: allow-keywords) {
-  .rk-banner { interpolate-size: allow-keywords; transition: height var(--rk-duration-short) var(--rk-ease-in), padding-block var(--rk-duration-short) var(--rk-ease-in); }
-  @keyframes rk-banner-out { from { opacity: 0; transform: translateY(-8px); height: 0; padding-block: 0; } }
+  .rk-banner { interpolate-size: allow-keywords; transition: height var(--rk-duration-moderate) var(--rk-ease-base), padding-block var(--rk-duration-moderate) var(--rk-ease-base); }
+  @keyframes rk-banner-room { to { height: 0; padding-block: 0; } }
 }
 
 /* Place change --------------------------------------------------------------------------------------------------- */
@@ -1512,7 +1512,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-pivot--side { flex-direction: row; align-items: baseline; gap: var(--rk-space-l); overflow-x: auto; padding-inline-end: 0; }
   .rk-pivot--side > :is(a, button) {
     --_rk-s: var(--rk-pivot-scale); transform: scale(var(--_rk-s)); margin-inline-end: calc(var(--_rk-w, 0px) * (var(--_rk-s) - 1));
-    transition: transform var(--rk-duration-pivot-size) var(--rk-ease-in-out), margin-inline-end var(--rk-duration-pivot-size) var(--rk-ease-in-out), color var(--rk-duration-short) var(--rk-ease-base);
+    transition: transform var(--rk-duration-short) var(--rk-ease-base), margin-inline-end var(--rk-duration-short) var(--rk-ease-base), color var(--rk-duration-short) var(--rk-ease-base);
   }
   .rk-pivot--side > :is([aria-current], [aria-selected='true']) { --_rk-s: 1; }
   /* The banner on a phone: the state's word (with its time under it) and the sentence share a line, the action goes
