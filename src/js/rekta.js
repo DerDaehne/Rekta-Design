@@ -5138,9 +5138,9 @@ export function ringTravels(root = document) {
     to.setAttribute('data-rk-ringless', '');
     el.animate([box(a), box(b)], { duration: d, easing: css('--rk-ease-base') }).finished.catch(() => {}).then(() => { if (ring === mine) land(); });
   };
-  // The browser scrolls with the focus and tells of the scroll a frame later, so what the last scroll event said is where the
-  // box still stands for the eye: put it back there and glide.
-  const stood = new WeakMap(), scrolled = (e) => { const n = e.target === document ? document.scrollingElement : e.target; stood.set(n, n.scrollTop); };
+  // The browser scrolls with the focus. Where each box stood is read as Tab goes down, so a scroll for another reason that no
+  // event has told of yet is not taken for the focus's own: put the box back there and glide.
+  const stood = new Map(), scrolled = (e) => { const n = e.target === document ? document.scrollingElement : e.target; stood.set(n, n.scrollTop); };
   const gliding = new Set(), stop = () => { gliding.forEach((n) => cancelAnimationFrame(n._rkRaf)); gliding.clear(); };
   // True once the browser has moved the box from where it stood; a glide under way gives way to it.
   const moved = (n, before, smooth) => {
@@ -5158,7 +5158,8 @@ export function ringTravels(root = document) {
     const late = boxes.filter(([n, before]) => !moved(n, before, smooth) && !gliding.has(n));
     if (smooth) requestAnimationFrame(() => late.forEach(([n, before]) => moved(n, before, smooth)));     // a browser that scrolls after it tells of the focus
   };
-  const key = (e) => { pressed = !e.repeat; tab = pressed && e.key === 'Tab'; }, up = () => { pressed = false; };
+  const standNow = () => { stood.set(document.scrollingElement, 0); for (const n of stood.keys()) if (n.isConnected) stood.set(n, n.scrollTop); else stood.delete(n); };
+  const key = (e) => { pressed = !e.repeat; tab = pressed && e.key === 'Tab'; if (tab) standNow(); }, up = () => { pressed = false; };
   const focusin = (e) => {
     const el = e.target, was = last, box = el.matches(':focus-visible') ? ringed(el) : null, group = el.closest(RING_GROUPS);
     last = box ? { el, box } : null;

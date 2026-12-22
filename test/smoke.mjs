@@ -1122,7 +1122,7 @@ await p.evaluate(() => {
   document.body.append(host); document.documentElement.style.setProperty('--rk-duration-press', '20000ms');   /* so slow that the ring is still on its way however long a busy machine takes to look */
 });
 await p.evaluate(() => document.getElementById('rg-a').focus({ focusVisible: true }));
-const ringNow = () => p.evaluate(() => { const r = document.querySelector('.rk-ring'), f = document.activeElement; return { ring: !!r, focus: f.id, own: getComputedStyle(f).outlineColor !== 'rgba(0, 0, 0, 0)', visible: f.matches(':focus-visible'), time: r ? r.getAnimations()[0].effect.getTiming().duration : 0 }; });
+const ringNow = () => p.evaluate(() => { const r = document.querySelector('.rk-ring'), f = document.activeElement; return { ring: !!r, focus: f.id, own: getComputedStyle(f).outlineColor !== 'rgba(0, 0, 0, 0)', visible: f.matches(':focus-visible'), time: r ? r.getAnimations()[0].effect.getTiming().duration : 0, page: [document.scrollingElement.scrollTop, document.scrollingElement.scrollHeight, innerHeight], hasFocus: document.hasFocus() }; });
 await p.keyboard.press('Tab'); const inGroup = await ringNow();
 await p.keyboard.press('Tab'); const across = await ringNow();
 await p.keyboard.press('Shift+Tab'); await p.keyboard.down('Shift');
@@ -1132,8 +1132,17 @@ await p.keyboard.up('Tab'); await p.keyboard.up('Shift');
 await p.evaluate(() => document.getElementById('rg-b').focus());
 await p.keyboard.down('Shift'); await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', repeat: true })));
 await p.evaluate(() => document.getElementById('rg-a').focus()); const heldKey = await ringNow(); await p.keyboard.up('Shift');
+// The page moves for another reason just as Tab goes down, before any event has told of it: the ring still travels and the page stays.
+await p.evaluate(() => {
+  const tall = document.createElement('div'); tall.id = 'rg-tall'; tall.style.height = '3000px'; document.body.append(tall);
+  document.getElementById('rg-a').focus({ focusVisible: true });
+  window.addEventListener('keydown', () => { document.scrollingElement.scrollTop = 300; }, { once: true, capture: true });
+});
+await p.keyboard.press('Tab'); const shifted = await ringNow(); await p.waitForTimeout(400);
+shifted.later = await p.evaluate(() => { const y = document.scrollingElement.scrollTop; document.getElementById('rg-tall').remove(); return y; });
 await p.evaluate(() => { document.getElementById('rg').remove(); document.documentElement.style.removeProperty('--rk-duration-press'); });
 ok(inGroup.ring && inGroup.focus === 'rg-b' && !inGroup.own && inGroup.time === 20000, 'the focus ring travels to the next control of a group, which has focus at once', JSON.stringify(inGroup));
+ok(shifted.ring && shifted.page[0] === 300 && shifted.later === 300, 'a page that moves for another reason as Tab goes down does not stop the ring, nor is it pulled back', JSON.stringify(shifted));
 ok(!across.ring && across.focus === 'rg-c' && across.own && !landed.ring && landed.own && !heldKey.ring && heldKey.visible, 'it jumps between groups and while a key is held, and the control wears its own ring once it has landed', JSON.stringify({ across, landed, heldKey }));
 // A control that Tab brings in from outside the view: focus at once, the scroller glides there and takes the ring along.
 await p.evaluate(() => {
