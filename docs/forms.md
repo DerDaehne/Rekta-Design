@@ -143,8 +143,9 @@ the mark of a menu ([states.md](states.md#floating-surfaces)).
   <label class="rk-toggle rk-toggle--row"><span class="rk-toggle-label">dark</span><input type="checkbox"><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
   ```
 
-- **Toggle button:** where two to four frequent on/off states stand side by side,
-  with no room for a row each (wireless, do not disturb, dark appearance), each is a
+- **Toggle button:** where two to four frequent on/off states stand side
+  by side, with no room for a row each (wireless, do not disturb, dark
+  appearance), each is a
   button with `aria-pressed` (the platform's pressed state elsewhere):
   its icon beside its word, a state word below in `font-size-small`
   (`.rk-btn-state`: "on", "off", or a short value such as the network's
@@ -405,10 +406,11 @@ Whatever someone presses has one of three heights:
 A row's height is its least: an entry with two lines of words, or a
 toggle button with its state word, grows by its second line and is still
 a row. Smaller measures are parts of a control: a switch's track, a
-slider's thumb, a check's box, a day in a month. Two things are no controls in this sense: a title that leads
-somewhere and a link in running text are type, as high as their words,
-and the buttons in a title bar belong to the window's frame and follow
-its height ([shell.md](shell.md#title-bar)).
+slider's thumb, a check's box, a day in a month. Two things are no
+controls in this sense: a title that leads somewhere and a link in
+running text are type, as high as their words, and the buttons in
+a title bar belong to the window's frame and follow its height
+([shell.md](shell.md#title-bar)).
 
 ### Actions on a row
 

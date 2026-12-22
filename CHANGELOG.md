@@ -238,9 +238,9 @@ is ordered by twelve verbs, each with one meaning.
   images changed.
 
 - **Lines only where they structure data** (layout.md, rekta.css): a
-  hairline parts a table's rows and head, a list's rows (`.rk-rows`,
-  `.rk-virtual`) and a menu's groups (`.rk-menu-sep`), nine
-  declarations instead of 23. Space and type part the rest: stacked
+  hairline parts a table's rows and head and a menu's groups
+  (`.rk-menu-sep`), five declarations instead of 23 (a list's rows: "What
+  stands still" above). Space and type part the rest: stacked
   sections now stand `space-xl` apart with no line (`.rk-sec + .rk-sec`
   loses its top padding instead), and the error summary, a statement,
   an empty region, a menu level's and a panel level's back row, the
@@ -274,7 +274,7 @@ is ordered by twelve verbs, each with one meaning.
   (`tile`, 0 to 2px) and the ones that left at 0; a density of
   `control-height` and `control-padding` with `row-height` its alias;
   every read of `text-contrast-low` in `rekta.css`, in any property,
-  one of the nine lines above (every one of them still there), the app
+  one of the five lines above (every one of them still there), the app
   bar's edge under those three states only, or a read
   that draws no edge (a track, a meter, a scrollbar, a chart's grid, a
   row picture's frame);

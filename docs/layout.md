@@ -89,7 +89,8 @@ only while a section reaches out of the window
 
 Sections, and the titles in them, are set apart by space, not by
 frames. A space says how near two things are: the wider the step, the
-less they belong together. The large steps go between the large things; rows and tiles
+less they belong together. The large steps go between the large things;
+rows and tiles
 stay close, so a list and a tile grid keep what they hold:
 
 | Between | Token |
@@ -236,7 +237,8 @@ their natural height.
 
 The user can choose either (a setting with "by pointer", "comfortable"
 and "compact"). The app bar stays 56px high (`size.appbar-height`) with
-48px controls in both ([three heights](forms.md#three-heights); on a phone it may also hold an app's top-level
+48px controls in both ([three heights](forms.md#three-heights); on a
+phone it may also hold an app's top-level
 places: [navigation.md](navigation.md#places-in-the-bar-compact)); touch
 targets on a touch screen never drop below 44px.
 
