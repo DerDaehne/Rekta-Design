@@ -1018,7 +1018,7 @@ const leaveMid = await p.evaluate(async () => {
     el.className = kind === 'tile' ? 'rk-tile' : kind === 'inline' ? 'rk-btn' : 'rk-row';
     box.append(el); document.querySelector('.rk').append(box);
     Rekta.enter(el);
-    const arrival = el.getAnimations()[0]; arrival.pause(); arrival.currentTime = arrival.effect.getComputedTiming().activeDuration / 2;
+    const arrival = el.getAnimations()[0]; arrival.pause(); arrival.currentTime = arrival.effect.getComputedTiming().activeDuration / 10;   /* the landing curve is past nine tenths of its way at half its time */
     const was = getComputedStyle(el), start = parseFloat(was.opacity), path = was.transform, samples = [];
     const a = Rekta.leave(el);
     const first = getComputedStyle(el).transform;
@@ -4796,7 +4796,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
       const s = getComputedStyle(f), t = a.effect.getTiming();
       out[side] = [s.clipPath, s.opacity, s.transform, t.duration, a.effect.getKeyframes()[0].easing].join(' | ');
       a.finish(); out[`${side}Rest`] = getComputedStyle(f).clipPath;
-      f.hidePopover();
+      f.hidePopover(); f.getBoundingClientRect();                                             /* hidden for a style pass, or the next opening is no new one */
     }
     f.remove();
     return out;
