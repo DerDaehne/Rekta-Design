@@ -47,7 +47,8 @@
 .rk :focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
 /* The ring on its way from one control of a group to the next (ringTravels()); the control it goes to shows its own
    once it has arrived. */
-.rk-ring { position: fixed; z-index: var(--rk-layer-float); pointer-events: none; outline-style: solid; }
+/* Out of the flow wherever it hangs, so a sheet's rules for its parts (their space, hidden behind a question) are not its. */
+.rk-ring { position: fixed; margin: 0 !important; z-index: var(--rk-layer-float); pointer-events: none; outline-style: solid; }
 [data-rk-ringless] { outline-color: transparent !important; }
 /* The thin scrollbar (layout.md): every scroller asks for the native thin bar in text-contrast-low. The colour inherits from
    the root; the width does not, so each scroller names it. The pivot strip and the recent stack hide theirs (none). */
@@ -1210,7 +1211,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-sheet-close { position: absolute; top: var(--rk-space-xs); right: var(--rk-space-xs); margin: 0 !important; }
 .rk-sheet:has(> form > .rk-sheet-close) > form > .rk-kicker:first-child, .rk-sheet:has(> .rk-sheet-close) > .rk-kicker:first-child { padding-right: var(--rk-touch-target); }
 /* Asking before unsaved input goes (sheet(dialog, { dirty })): the question takes the sheet's place, in it. */
-.rk-sheet[data-rk-asking] > :not(.rk-sheet-ask) { display: none !important; }
+.rk-sheet[data-rk-asking] > :not(.rk-sheet-ask, .rk-ring) { display: none !important; }
 /* A side panel (docs/states.md): a sheet that comes whole from the trailing edge, full height, two tile units wide
    (with its padding; never under pane-min, never over the window), the same width on every facet so it never jumps.
    It shades, holds focus and closes like a sheet; it arrives over duration-long, something whole where a sheet is a part. */

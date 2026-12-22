@@ -5087,6 +5087,10 @@ export function ringTravels(root = document) {
     el.className = 'rk-ring'; el.setAttribute('aria-hidden', 'true');
     Object.assign(el.style, box(b), { outlineWidth: s.outlineWidth, outlineOffset: s.outlineOffset, outlineColor: s.outlineColor });
     (to.closest('dialog, [popover]') || document.body).append(el);
+    // A box that has moved, as a sheet has, is what `fixed` counts from in it, not the window: the ring starts by as much off.
+    const put = el.getBoundingClientRect(), dx = b.left - put.left, dy = b.top - put.top;
+    for (const r of [a, b]) { r.x += dx; r.y += dy; }
+    Object.assign(el.style, box(b));
     const mine = ring = { el, to };
     to.setAttribute('data-rk-ringless', '');
     el.animate([box(a), box(b)], { duration: d, easing: css('--rk-ease-base') }).finished.catch(() => {}).then(() => { if (ring === mine) land(); });
