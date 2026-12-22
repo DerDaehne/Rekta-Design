@@ -1423,7 +1423,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
   };
   // Every facet shows whole: the strip steps aside, and the row takes its place for the keys, ← → Home End from facet to
   // facet. Focus that stood on the strip goes to the row.
-  let row = null;
+  let row = null, own = {};
   const rowKey = (e) => {
     if (e.target !== row && !panels().includes(e.target)) return;
     const n = panels().length, to = { ArrowRight: chosen() + 1, ArrowLeft: chosen() - 1, Home: 0, End: n - 1 }[e.key];
@@ -1436,9 +1436,15 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
   function stripAside(aside) {
     if (aside === !!row) return;
     const focused = el.contains(document.activeElement);
-    if (row) { row.removeEventListener('keydown', rowKey); for (const a of ['tabindex', 'role', 'aria-label']) row.removeAttribute(a); }
+    if (row) { row.removeEventListener('keydown', rowKey); for (const [a, v] of Object.entries(own)) { if (v === null) row.removeAttribute(a); else row.setAttribute(a, v); } }
     row = aside ? host : null;
-    if (row) { row.addEventListener('keydown', rowKey); row.tabIndex = 0; row.setAttribute('role', 'group'); row.setAttribute('aria-label', el.getAttribute('aria-label') || ''); }
+    if (row) {
+      // What the page said of the row stands; it lends its tab stop and gets it back.
+      own = Object.fromEntries(['tabindex', 'role', 'aria-label'].map((a) => [a, row.getAttribute(a)]));
+      row.addEventListener('keydown', rowKey); row.tabIndex = 0;
+      if (!own.role) row.setAttribute('role', 'group');
+      if (!own['aria-label'] && !row.hasAttribute('aria-labelledby')) row.setAttribute('aria-label', el.getAttribute('aria-label') || '');
+    }
     el.toggleAttribute('data-rk-whole', aside);
     if (row && focused) row.focus({ preventScroll: true });
   }
