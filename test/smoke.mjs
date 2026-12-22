@@ -1274,7 +1274,7 @@ for (const [where, q] of kinds) for (const kind of ['page', 'sheet', 'side panel
   const off = await q.evaluate(() => {
     const ring = document.querySelector('.rk-ring'); if (!ring) return null;
     const a = ring.getAnimations()[0], [one, two] = window.ringPair, away = (el) => { const r = ring.getBoundingClientRect(), b = el.getBoundingClientRect(); return Math.max(...['left', 'top', 'width', 'height'].map((k) => Math.abs(r[k] - b[k]))); };
-    a.pause(); a.currentTime = 0; const start = away(one); a.currentTime = 899.9; return { start, end: away(two) };
+    a.pause(); a.currentTime = 0; const start = away(one); a.currentTime = 19999.9; return { start, end: away(two) };
   });
   await q.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-press'); document.querySelector('.rk-ring')?.getAnimations()[0].finish(); const d = document.getElementById('t-ring'); if (d.showModal) { d.close(); d.close(); } d.remove(); });
   ok(off && off.start < 1 && off.end < 1, `${where}, ${kind}: the travelling ring starts and ends on the controls`, JSON.stringify(off));
