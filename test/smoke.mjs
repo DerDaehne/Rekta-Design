@@ -1119,7 +1119,7 @@ ok(rolled.text === '22:50' && rolled.moving === 1 && rolled.end === 400 && rolle
 await p.evaluate(() => {
   const host = document.createElement('div'); host.className = 'rk'; host.id = 'rg'; host.style.cssText = 'position:fixed;left:40px;top:40px;z-index:99;background:var(--rk-bg)';
   host.innerHTML = '<p class="rk-actions"><button class="rk-btn" type="button" id="rg-a">one</button><button class="rk-btn" type="button" id="rg-b">two</button></p><p class="rk-actions"><button class="rk-btn" type="button" id="rg-c">three</button></p>';
-  document.body.append(host); document.documentElement.style.setProperty('--rk-duration-press', '900ms');
+  document.body.append(host); document.documentElement.style.setProperty('--rk-duration-press', '20000ms');   /* so slow that the ring is still on its way however long a busy machine takes to look */
 });
 await p.evaluate(() => document.getElementById('rg-a').focus({ focusVisible: true }));
 const ringNow = () => p.evaluate(() => { const r = document.querySelector('.rk-ring'), f = document.activeElement; return { ring: !!r, focus: f.id, own: getComputedStyle(f).outlineColor !== 'rgba(0, 0, 0, 0)', visible: f.matches(':focus-visible'), time: r ? r.getAnimations()[0].effect.getTiming().duration : 0 }; });
@@ -1133,7 +1133,7 @@ await p.evaluate(() => document.getElementById('rg-b').focus());
 await p.keyboard.down('Shift'); await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', repeat: true })));
 await p.evaluate(() => document.getElementById('rg-a').focus()); const heldKey = await ringNow(); await p.keyboard.up('Shift');
 await p.evaluate(() => { document.getElementById('rg').remove(); document.documentElement.style.removeProperty('--rk-duration-press'); });
-ok(inGroup.ring && inGroup.focus === 'rg-b' && !inGroup.own && inGroup.time === 900, 'the focus ring travels to the next control of a group, which has focus at once', JSON.stringify(inGroup));
+ok(inGroup.ring && inGroup.focus === 'rg-b' && !inGroup.own && inGroup.time === 20000, 'the focus ring travels to the next control of a group, which has focus at once', JSON.stringify(inGroup));
 ok(!across.ring && across.focus === 'rg-c' && across.own && !landed.ring && landed.own && !heldKey.ring && heldKey.visible, 'it jumps between groups and while a key is held, and the control wears its own ring once it has landed', JSON.stringify({ across, landed, heldKey }));
 // A control that Tab brings in from outside the view: focus at once, the scroller glides there and takes the ring along.
 await p.evaluate(() => {
@@ -1266,7 +1266,7 @@ for (const [where, q] of kinds) for (const kind of ['page', 'sheet', 'side panel
     if (d.showModal) { Rekta.sheet(d, { dirty: () => kind.startsWith('question') }); d.showModal(); }
     if (kind.startsWith('question')) d.dispatchEvent(new Event('cancel', { cancelable: true }));
     d.getAnimations({ subtree: true }).forEach((a) => a.finish());
-    document.documentElement.style.setProperty('--rk-duration-press', '900ms');
+    document.documentElement.style.setProperty('--rk-duration-press', '20000ms');   /* so slow that the ring is still on its way however long a busy machine takes to look */
     window.ringPair = [...(d.querySelector('.rk-sheet-ask') || d).querySelectorAll('.rk-actions .rk-btn')];
   }, kind);
   await q.keyboard.press('Shift'); await q.evaluate(() => { document.activeElement.blur(); window.ringPair[0].focus(); });
