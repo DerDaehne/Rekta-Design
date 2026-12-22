@@ -5001,7 +5001,7 @@ function itemsOf(box) {
 }
 function elasticBox(box) {
   const way = (axis) => (axis === 'x' ? box.scrollLeft : box.scrollTop), room = (axis) => (axis === 'x' ? box.scrollWidth - box.clientWidth : box.scrollHeight - box.clientHeight);
-  let axis = 'y', items = null, raf = 0, last = 0, at = 0, gap = 0, over = 0, give = 0;
+  let axis = 'y', items = null, raf = 0, last = 0, at = 0, asked = 0, gap = 0, over = 0, give = 0;
   // Where each item's middle lies in the content, measured once as a scroll begins.
   const measure = () => {
     const b = box.getBoundingClientRect();
@@ -5023,7 +5023,8 @@ function elasticBox(box) {
     gap += (Math.min(1, speed / num('--rk-scroll-speed')) * px('--rk-scroll-gap') - gap) * near;
     give += (Math.sign(over) * px('--rk-scroll-give') * (1 - Math.exp(-Math.abs(over) / num('--rk-scroll-settle'))) - give) * near;
     over *= 1 - near;
-    if (speed < 0.01 && gap < 0.05 && Math.abs(give) < 0.05) { rest(); return; }
+    // The browser scrolls a frame or more after it was asked to: only then does standing still mean rest.
+    if (now - asked > num('--rk-scroll-settle') && speed < 0.01 && gap < 0.05 && Math.abs(give) < 0.05) { rest(); return; }
     lay();
     raf = requestAnimationFrame(frame);
   };
@@ -5034,6 +5035,7 @@ function elasticBox(box) {
       if (!ms('--rk-duration-short')) return;
       if (along !== axis) { rest(); axis = along; }
       if (!raf) { measure(); at = way(axis); last = performance.now(); raf = requestAnimationFrame(frame); }
+      asked = performance.now();
       const pos = Math.abs(way(axis));
       if (delta > 0 ? pos >= room(axis) - 1 : pos <= 1) over += delta;
     },
@@ -5066,11 +5068,11 @@ export function elastic(root = document) {
 
 // Focus --------------------------------------------------------------------------------------------------------------
 // ringTravels(root): the keyboard's focus ring goes from one control of a group to the next over duration-press, so the
-// eye follows it; between groups, and while a key is held, it is simply there. The control has focus from the first
+// eye follows it; between groups, while a key is held, and where no key led there, it is simply there. The control has focus from the first
 // frame, so Enter acts on it at once: only the ring's picture is on its way.
 const RING_GROUPS = '[role=menu], [role=tablist], [role=radiogroup], [role=toolbar], [role=listbox], [role=tree], [role=grid], .rk-tiles, .rk-rows, .rk-pivot, .rk-appbar, .rk-actions, tbody';
 export function ringTravels(root = document) {
-  let held = false, last = null, ring = null;
+  let pressed = false, last = null, ring = null;
   // The box that shows a control's ring: its own, or that of the label or the track it stands in for.
   const ringed = (el) => [el, el.closest('label'), el.nextElementSibling, el.firstElementChild].find((b) => { if (!b) return false; const s = getComputedStyle(b); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; });
   const land = () => { if (!ring) return; ring.to.removeAttribute('data-rk-ringless'); ring.el.remove(); ring = null; };
@@ -5086,14 +5088,14 @@ export function ringTravels(root = document) {
     to.setAttribute('data-rk-ringless', '');
     el.animate([box(a), box(b)], { duration: d, easing: css('--rk-ease-base') }).finished.catch(() => {}).then(() => { if (ring === mine) land(); });
   };
-  const key = (e) => { held = e.repeat; };
+  const key = (e) => { pressed = !e.repeat; }, up = () => { pressed = false; };
   const focusin = (e) => {
     const el = e.target, was = last, box = el.matches(':focus-visible') ? ringed(el) : null, group = el.closest(RING_GROUPS);
     last = box ? { el, box } : null;
-    if (box && was && !held && group && group.contains(was.el) && was.el !== el) travel(was.box, box); else land();
+    if (box && was && pressed && group && group.contains(was.el) && was.el !== el) travel(was.box, box); else land();
   };
-  root.addEventListener('keydown', key, true); root.addEventListener('focusin', focusin);
-  return { destroy() { land(); root.removeEventListener('keydown', key, true); root.removeEventListener('focusin', focusin); } };
+  root.addEventListener('keydown', key, true); root.addEventListener('keyup', up, true); root.addEventListener('focusin', focusin);
+  return { destroy() { land(); root.removeEventListener('keydown', key, true); root.removeEventListener('keyup', up, true); root.removeEventListener('focusin', focusin); } };
 }
 
 // Start --------------------------------------------------------------------------------------------------------------
