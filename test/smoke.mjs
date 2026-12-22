@@ -5257,16 +5257,18 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     }).map((e) => (e.closest('[id]') || e).id))];
   });
   const rings = () => p.evaluate(() => window.hrRings().join());
-  const ids = ['hr-btn', 'hr-select', 'hr-toggle', 'hr-row', 'hr-seg', 'hr-tree', 'hr-text', 'hr-open'], keys = [], pressed = [];
+  const ids = ['hr-btn', 'hr-select', 'hr-toggle', 'hr-row', 'hr-seg', 'hr-tree', 'hr-text', 'hr-open'], keys = [], pressed = []; let rowRing;
   await p.click('#hr-ground'); await p.evaluate(() => { const s = document.createElement('button'); s.id = 'hr-start'; document.getElementById('hr').prepend(s); s.focus(); });
   for (const id of ids) {
     await p.keyboard.press('Tab'); await until(p, async () => !(await p.$('.rk-ring')));
     keys.push(await rings());
+    if (id === 'hr-row') rowRing = await p.evaluate(() => ['#hr-row', '#hr-row .rk-toggle-track'].map((s) => getComputedStyle(document.querySelector(s)).outlineStyle).join());
     await p.click(`#${id}`); if (id === 'hr-open') await p.keyboard.press('Escape'); if (id === 'hr-select') await p.keyboard.press('Escape');
     if (id === 'hr-open') break;
     pressed.push(await rings());
   }
   ok(keys.join() === ids.join(), 'a key that moves the focus brings the ring, on every kind of control', JSON.stringify(keys));
+  ok(rowRing === 'solid,none', 'a row with a switch wears the ring as one control, its track none of its own', rowRing);
   ok(pressed.join('|') === ids.slice(0, -1).map((x) => (x === 'hr-text' ? x : '')).join('|'), 'a press takes the ring away, also from the control that wears it; a text field keeps it', JSON.stringify(pressed));
   await p.click('#hr-text'); const typed = await rings();
   await p.click('#hr-btn'); await p.keyboard.press('Shift'); const shift = await rings();
