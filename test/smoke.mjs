@@ -2568,6 +2568,24 @@ const lineGoes = await p.evaluate(async () => {
 });
 ok(!lineGoes.early && lineGoes.shown && lineGoes.during === 'save…', 'a running button: the line only after busy-delay', JSON.stringify(lineGoes));
 ok(lineGoes.going === '250' && !lineGoes.after && lineGoes.label === 'save', 'and it starts to go with the label, fading out over 250ms', JSON.stringify(lineGoes));
+// The line is told to go by what is drawn, not by the clock: a frame can show it just before the clock passes busy-delay.
+const lineEarly = await p.evaluate(async () => {
+  const host = document.querySelector('.rk'), real = performance.now.bind(performance), delay = Rekta.tokens.ms('--rk-duration-busy-delay'), out = {};
+  const b = document.createElement('button'); b.className = 'rk-btn'; b.type = 'button'; b.textContent = 'save';
+  const r = document.createElement('div'); r.className = 'rk-region'; r.style.height = '40px'; host.append(b, r);
+  const hidden = document.createElement('div'); hidden.className = 'rk-region'; hidden.hidden = true; host.append(hidden);
+  for (const [name, el, part, start] of [['button', b, '::after', Rekta.pending], ['region', r, '::before', Rekta.busy]]) {
+    let release; const t0 = real(); performance.now = () => Math.min(real(), t0 + delay - 5);
+    const run = start(el, new Promise((done) => { release = done; }));
+    while (getComputedStyle(el, part).visibility !== 'visible' && real() - t0 < 5000) await new Promise((next) => requestAnimationFrame(next));
+    release(); await run; performance.now = real;
+    out[name] = el.getAnimations({ subtree: true }).filter((a) => a.animationName === 'rk-line-out').length;
+  }
+  const t0 = real(); await Rekta.busy(hidden, new Promise((done) => { setTimeout(done, 20); })); out.hidden = real() - t0 < 200;
+  b.remove(); r.remove(); hidden.remove();
+  return out;
+});
+ok(lineEarly.button === 1 && lineEarly.region === 1 && lineEarly.hidden, 'a busy line that is drawn fades out even when the clock has not passed busy-delay, and a hidden region holds nothing up', JSON.stringify(lineEarly));
 // Every input disabled with a reason (aria-disabled) looks disabled, as a natively disabled one does (#108).
 const dis = await p.evaluate(async () => {
   const rgb = (c) => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };

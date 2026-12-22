@@ -2280,11 +2280,15 @@ export async function busy(region, work) {
   try {
     return await (typeof work === 'function' ? work() : work);
   } finally {
-    const shown = performance.now() - t0 - ms('--rk-duration-busy-delay');
-    if (shown > 0) await new Promise((r) => setTimeout(r, Math.max(0, ms('--rk-duration-busy-min') - shown)));
+    const shows = lineShows(region, '::before'), shown = Math.max(0, performance.now() - t0 - ms('--rk-duration-busy-delay'));
+    if (shows) await new Promise((r) => setTimeout(r, Math.max(0, ms('--rk-duration-busy-min') - shown)));
     region.removeAttribute('aria-busy');
-    if (shown > 0) lineGoes(region);
+    if (shows) lineGoes(region);
   }
+}
+// Whether the busy line is drawn, read from the picture: a frame can show it a moment before the clock passes busy-delay.
+function lineShows(el, part) {
+  return el.getClientRects().length > 0 && getComputedStyle(el, part).visibility === 'visible';
 }
 // The busy line fades out as it faded in: it stays drawn for duration-short after the work.
 function lineGoes(el) {
@@ -2304,15 +2308,15 @@ export async function pending(button, work, { label } = {}) {
   button.textContent = label || button.dataset.rkPendingLabel || `${button.textContent.trim()}…`;
   button.setAttribute('aria-disabled', 'true');
   button.setAttribute('data-rk-pending', '');
-  const t0 = performance.now();
   button.addEventListener('click', block, true);
   try {
     return await (typeof work === 'function' ? work() : work);
   } finally {
+    const shows = lineShows(button, '::after');
     button.removeEventListener('click', block, true);
     button.replaceChildren(...nodes);
     button.removeAttribute('data-rk-pending');
-    if (performance.now() - t0 > ms('--rk-duration-busy-delay')) lineGoes(button);
+    if (shows) lineGoes(button);
     button.removeAttribute('aria-disabled');
     button.style.minWidth = '';
   }
