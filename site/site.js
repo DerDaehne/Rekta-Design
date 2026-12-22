@@ -211,6 +211,29 @@
     const li = e.target.closest('li'), list = $('#flip');
     flipMove(list, () => { if (e.target.checked) list.append(li); else list.prepend(li); });
   });
+  // Sound (docs/sound.md): a figure built from the recipe on a press, never before.
+  const SOUND = JSON.parse($('#sound-data').textContent);
+  let audio = null;
+  function playNote(at, frequency) {
+    const { partials, peak, floor, attack, decay } = SOUND, envelope = audio.createGain(), end = at + decay / 1000;
+    envelope.gain.setValueAtTime(floor, at);
+    envelope.gain.exponentialRampToValueAtTime(peak, at + attack / 1000);
+    envelope.gain.exponentialRampToValueAtTime(floor, end);
+    envelope.connect(audio.destination);
+    for (const [multiple, share] of partials) {
+      const sine = audio.createOscillator(), part = audio.createGain();
+      sine.frequency.value = frequency * multiple; part.gain.value = share;
+      sine.connect(part).connect(envelope); sine.start(at); sine.stop(end);
+    }
+  }
+  $('#sounds').addEventListener('click', async (e) => {
+    const event = e.target.closest('[data-sound]')?.dataset.sound;
+    if (!event) return;
+    audio ??= new AudioContext();
+    await audio.resume();
+    const now = audio.currentTime + 0.02;
+    for (const [start, note] of SOUND.figures[event].notes) playNote(now + start / 1000, SOUND.base * note);
+  });
   $('#m-sheet').addEventListener('click', () => $('#sheet').showModal());
   $('#m-toast').addEventListener('click', () => toasts.show('Something happened, and this toast says so once.', { key: 'motion' }));
   $('#m-replay').addEventListener('click', () => {
