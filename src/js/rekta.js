@@ -4997,25 +4997,43 @@ const onPictureError = (e) => noPicture(e.target);
 // answers, not one by script. The scroll itself stays the browser's: the answer is a `translate` over it, taken away
 // at rest, when nothing runs. Where the platform answers a finger at the end itself (a bounce, a stretch), that stands.
 const ITEMS = '.rk-rows > *, .rk-tiles > *, tbody > tr, .rk-virtual-row';
-function itemsOf(box) {
-  const inner = [...box.querySelectorAll(ITEMS)].filter((el) => !el.parentElement.closest(ITEMS));
-  return inner.length ? inner : [...box.children];
+// What moves apart: sideways the box's own parts (a panorama's sections), down it every item and whatever stands between
+// the items (a heading), or an item would slide over it. What sticks stays.
+function itemsOf(box, axis) {
+  const still = (el) => el.localName === 'thead' || /sticky|fixed/.test(getComputedStyle(el).position);
+  const within = (n) => [...n.children].flatMap((el) => (el.matches(ITEMS) ? [el] : el.querySelector(ITEMS) ? within(el) : still(el) ? [] : [el]));
+  return (axis === 'x' ? [...box.children].filter((el) => !still(el)) : within(box)).filter((el) => el.getClientRects().length);
 }
 function elasticBox(box) {
   const way = (axis) => (axis === 'x' ? box.scrollLeft : box.scrollTop), room = (axis) => (axis === 'x' ? box.scrollWidth - box.clientWidth : box.scrollHeight - box.clientHeight);
-  let axis = 'y', items = null, raf = 0, last = 0, at = 0, asked = 0, gap = 0, over = 0, give = 0;
-  // Where each item's middle lies in the content, measured once as a scroll begins.
+  let axis = 'y', items = null, pitch = 1, raf = 0, last = 0, at = 0, asked = 0, gap = 0, over = 0, give = 0;
+  const settle = () => { if (items) items.forEach(({ el }) => { el.style.translate = ''; }); };
+  // Where each item's middle lies in the content, measured as a scroll begins and when the items are new. The pitch is
+  // the farthest two neighbours' middles can lie apart: all items share it, so no gap grows by more than the token and
+  // none closes, however unequal they are.
   const measure = () => {
+    settle();
     const b = box.getBoundingClientRect();
-    items = itemsOf(box).map((el) => { const r = el.getBoundingClientRect(); return { el, mid: axis === 'x' ? r.left + r.width / 2 - b.left + box.scrollLeft : r.top + r.height / 2 - b.top + box.scrollTop, size: axis === 'x' ? r.width : r.height }; });
+    items = itemsOf(box, axis).map((el) => {
+      const r = el.getBoundingClientRect(), half = (axis === 'x' ? r.width : r.height) / 2;
+      return { el, half, mid: half + (axis === 'x' ? r.left - b.left + box.scrollLeft : r.top - b.top + box.scrollTop) };
+    });
+    const apart = items.slice(1).map((it, i) => Math.abs(it.mid - items[i].mid) - it.half - items[i].half);
+    pitch = apart.length ? Math.max(1, 2 * Math.max(...items.map((it) => it.half)) + Math.max(0, ...apart)) : Infinity;
   };
-  const rest = () => { cancelAnimationFrame(raf); raf = 0; if (items) items.forEach(({ el }) => { el.style.translate = ''; }); items = null; gap = 0; over = 0; give = 0; };
+  // A list that makes its rows anew as it scrolls (virtual()) puts them in after this frame's answer: they get theirs
+  // before they are painted.
+  const news = new MutationObserver((list) => {
+    if (!list.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && n.matches(ITEMS)))) return;
+    measure(); lay();
+  });
+  const rest = () => { cancelAnimationFrame(raf); raf = 0; news.disconnect(); settle(); items = null; gap = 0; over = 0; give = 0; };
   const lay = () => {
     const view = axis === 'x' ? box.clientWidth : box.clientHeight, middle = way(axis) + view / 2;
-    for (const { el, mid, size } of items) {
+    for (const { el, mid, half } of items) {
       const off = mid - middle;
-      if (Math.abs(off) > view) { if (el.style.translate) el.style.translate = ''; continue; }
-      const by = (off / (size || 1)) * gap - give;
+      if (Math.abs(off) - half > view) { if (el.style.translate) el.style.translate = ''; continue; }
+      const by = (off / pitch) * gap - give;
       el.style.translate = axis === 'x' ? `${by.toFixed(2)}px` : `0 ${by.toFixed(2)}px`;
     }
   };
@@ -5036,7 +5054,7 @@ function elasticBox(box) {
     scrolled(along, delta) {
       if (!ms('--rk-duration-short')) return;
       if (along !== axis) { rest(); axis = along; }
-      if (!raf) { measure(); at = way(axis); last = performance.now(); raf = requestAnimationFrame(frame); }
+      if (!raf) { measure(); news.observe(box, { childList: true, subtree: true }); at = way(axis); last = performance.now(); raf = requestAnimationFrame(frame); }
       asked = performance.now();
       const pos = Math.abs(way(axis));
       if (delta > 0 ? pos >= room(axis) - 1 : pos <= 1) over += delta;
