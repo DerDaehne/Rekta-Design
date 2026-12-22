@@ -2042,13 +2042,23 @@ export function sheet(dialog, opts = {}) {
     const anims = [dialog.animate(frames, { duration: time, easing: ease, fill: 'forwards' })];
     try { anims.push(dialog.animate([{ opacity: shade }, { opacity: 0 }], { duration: time, easing: ease, fill: 'forwards', pseudoElement: '::backdrop' })); } catch { /* no pseudo-element animation */ }
     const run = leaving = {
-      value,
+      value, anims,
       end() {
         if (leaving !== run) return;
         leaving = null; dialog.removeAttribute('data-rk-phase'); close.call(dialog, value); anims.forEach((a) => a.cancel());
       },
     };
     finished(anims).then(run.end);
+  }
+  // Called back while it leaves, it turns round where it stands and stays; its answer is taken back.
+  function comeBack() {
+    const side = dialog.classList.contains('rk-sheet--side'), now = getComputedStyle(dialog), at = { opacity: now.opacity, transform: now.transform }, shade = getComputedStyle(dialog, '::backdrop').opacity;
+    const gone = side ? Math.abs(new DOMMatrix(now.transform).m41) / (dialog.offsetWidth || 1) : 1 - now.opacity;
+    const { anims } = leaving, t = { duration: timeFor(ms(side ? '--rk-duration-long' : '--rk-duration-moderate'), gone), easing: css('--rk-ease-landing') };
+    leaving = null; dialog.removeAttribute('data-rk-phase'); anims.forEach((a) => a.cancel());
+    dialog.getAnimations({ subtree: true }).filter((a) => a.animationName && a.effect.target === dialog).forEach((a) => a.finish());     // an arrival it was sent away from
+    dialog.animate([at, { opacity: 1, transform: 'none' }], t);
+    try { dialog.animate([{ opacity: shade }, { opacity: 1 }], { ...t, pseudoElement: '::backdrop' }); } catch { /* no pseudo-element animation */ }
   }
   const isDirty = () => { try { return !!(o.dirty && o.dirty()); } catch { return false; } };
   function askFirst(value) {
@@ -2110,7 +2120,7 @@ export function sheet(dialog, opts = {}) {
   // The page behind stops scrolling while the sheet is open; the root keeps its scrollbar's room as padding
   // (--rk-scrollbar, measured here), so nothing shifts and the sheet still spans the viewport.
   const showModal = HTMLDialogElement.prototype.showModal;
-  dialog.showModal = () => { docEl().style.setProperty('--rk-scrollbar', `${Math.max(0, innerWidth - docEl().clientWidth)}px`); showModal.call(dialog); if (dialog.classList.contains('rk-sheet--side')) rise(partsOf(dialog)); };
+  dialog.showModal = () => { if (leaving) { comeBack(); return; } docEl().style.setProperty('--rk-scrollbar', `${Math.max(0, innerWidth - docEl().clientWidth)}px`); showModal.call(dialog); if (dialog.classList.contains('rk-sheet--side')) rise(partsOf(dialog)); };
   dialog.addEventListener('keydown', key);
   dialog.addEventListener('click', click);
   dialog.addEventListener('submit', submit);
