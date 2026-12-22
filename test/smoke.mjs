@@ -54,6 +54,8 @@ const until = async (p, cond, ms = 2000) => {
   for (const end = Date.now() + ms; Date.now() < end; await p.waitForTimeout(50)) if (await cond()) return true;
   return !!(await cond());
 };
+// A place has arrived once it alone shows and nothing turns any more, however long a busy machine takes.
+const arrived = (p, place) => until(p, () => p.evaluate((n) => { const shown = [...document.querySelectorAll('[data-rk-place]:not([hidden])')]; return shown.length === 1 && shown[0].dataset.rkPlace === n && !document.querySelector('[data-rk-turn]'); }, place), 15000);
 // A place called up rises (motion.md "Place called up"): drives Rekta.turn on a synthetic place and samples every frame.
 async function calledPlaceRises(p) {
   const run = (dir, back = false) => p.evaluate(async ({ dir, back }) => {
@@ -649,18 +651,18 @@ ok((await focused(p)) === 'tile-notes', 'focus back on the opening tile', await 
 }
 
 // Browser back and forward; Escape; a navigation during a turn.
-await p.click('#tile-tokens'); await p.waitForTimeout(TURN);
-ok(await visible(p, 'tokens'), 'the tokens place shows');
+await p.click('#tile-tokens');
+ok(await arrived(p, 'tokens'), 'the tokens place shows');
 await p.screenshot({ path: join(shots, 'tokens.png') });
-await p.goBack(); await p.waitForTimeout(TURN);
-ok(await visible(p, 'home'), 'browser back shows home');
-await p.goForward(); await p.waitForTimeout(TURN);
-ok(await visible(p, 'tokens'), 'browser forward shows the tokens');
-await p.keyboard.press('Escape'); await p.waitForTimeout(TURN);
-ok(await visible(p, 'home') && (await focused(p)) === 'tile-tokens', 'Escape goes back, focus on the tile', await focused(p));
+await p.goBack();
+ok(await arrived(p, 'home'), 'browser back shows home');
+await p.goForward();
+ok(await arrived(p, 'tokens'), 'browser forward shows the tokens');
+await p.keyboard.press('Escape');
+ok(await arrived(p, 'home') && (await focused(p)) === 'tile-tokens', 'Escape goes back, focus on the tile', await focused(p));
 await p.click('#tile-notes'); await p.waitForTimeout(80);
-await p.goBack(); await p.waitForTimeout(TURN + 300);
-ok(await visible(p, 'home') && (await p.evaluate(() => document.querySelectorAll('[data-rk-place]:not([hidden])').length === 1)), 'back during a turn lands home, one place shows');
+await p.goBack(); await p.waitForTimeout(TURN + 300);   /* home shows alone before the turn begins, too */
+ok(await arrived(p, 'home'), 'back during a turn lands home, one place shows');
 
 // Panorama: keys, the pivot, the wheel; the sections-seen tile.
 await p.focus('#pan');
@@ -2492,10 +2494,10 @@ await p.keyboard.press('Escape');
 ok((await p.inputValue('#palette input')) === '' && await isOpen(p, '#palette'), 'Escape clears first');
 await p.keyboard.type('--rk-accent'); await p.waitForTimeout(150);
 ok((await activeOpt()) === '--rk-accent', 'a token in the palette', await activeOpt());
-await p.keyboard.press('Enter'); await p.waitForTimeout(TURN);
-ok(await visible(p, 'tokens') && (await p.evaluate(() => location.hash)) === '#tokens/accent', 'the palette goes to a token', await p.evaluate(() => location.hash));
-await p.keyboard.press('Escape'); await p.waitForTimeout(TURN);
-ok(await visible(p, 'home'), 'and back');
+await p.keyboard.press('Enter');
+ok(await arrived(p, 'tokens') && (await p.evaluate(() => location.hash)) === '#tokens/accent', 'the palette goes to a token', await p.evaluate(() => location.hash));
+await p.keyboard.press('Escape');
+ok(await arrived(p, 'home'), 'and back');
 await p.locator('#navigation-title').focus(); await p.keyboard.press('?'); await p.waitForTimeout(300);
 ok((await sheetTitle(p)) === 'Keyboard shortcuts', '? opens the shortcuts');
 await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -2750,7 +2752,7 @@ ok((await sheetTitle(p)) === 'Leave without saving?', 'leaving with changes asks
 await p.keyboard.press('Escape'); await p.waitForTimeout(400);
 ok(await visible(p, 'home') && (await p.inputValue('#a-name')) === 'sea-2', 'Escape keeps editing');
 await p.click('#tile-notes'); await p.waitForTimeout(400); await p.click('dialog[open] button[value=ok]');
-ok(await until(p, () => visible(p, 'notes'), TURN * 2) && (await p.inputValue('#a-name')) === 'sea', 'discard leaves and puts the form back', await p.inputValue('#a-name'));
+ok(await arrived(p, 'notes') && (await p.inputValue('#a-name')) === 'sea', 'discard leaves and puts the form back', await p.inputValue('#a-name'));
 await p.keyboard.press('Escape'); await p.waitForTimeout(TURN);
 await go(p, 'feedback');
 await p.check('#s-readonly'); await p.waitForTimeout(300);
