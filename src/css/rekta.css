@@ -372,9 +372,9 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
   transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base), --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
 }
 .rk-btn:active, .rk-btn[aria-expanded='true'] { background-color: var(--rk-hover); }
-/* The sink of a button, a word in the app bar and a menu's item. One answer per press: a toggle button answers by
+/* The sink of a button, a word in the app bar, a menu's item and an entry of a floating list. One answer per press: a toggle button answers by
    changing, so it does not sink as well. */
-:is(.rk-btn:not([aria-pressed]), .rk-ab, .rk-menu-item):active:not(:disabled, [aria-disabled='true']) { transform: scale(var(--rk-row-press-scale)); transition-duration: var(--rk-duration-short), var(--rk-duration-press), var(--rk-duration-short); }
+:is(.rk-btn:not([aria-pressed]), .rk-ab, .rk-menu-item, :is(.rk-combo-list, .rk-palette) [role='option']):active:not(:disabled, [aria-disabled='true']) { transform: scale(var(--rk-row-press-scale)); transition-duration: var(--rk-duration-short), var(--rk-duration-press), var(--rk-duration-short); }
 .rk-btn--primary, .rk-btn--primary:active { background-color: var(--rk-accent); border-color: var(--rk-accent); color: var(--rk-on-accent); }
 .rk-btn--primary { background-image: linear-gradient(var(--_rk-tint), var(--_rk-tint)); }
 .rk-btn--primary:active { --_rk-tint: var(--rk-hover); }
@@ -557,7 +557,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-stepper > [data-rk-step] {
   flex: none; width: var(--rk-control-height); min-height: var(--rk-control-height); border: 1px solid var(--rk-text-contrast-medium); background: none; color: inherit; font: inherit; font-size: var(--rk-font-size-sub); line-height: 1; cursor: pointer;
 }
-.rk-stepper > [data-rk-step], .rk-combo-btn, :is(.rk-combo-list, .rk-palette) [role='option'] { transition: background-color var(--rk-duration-short) var(--rk-ease-base); }
+.rk-stepper > [data-rk-step], .rk-combo-btn { transition: background-color var(--rk-duration-short) var(--rk-ease-base); }
+:is(.rk-combo-list, .rk-palette) [role='option'] { transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base); }
 .rk-stepper > [data-rk-step]:first-child { border-right: 0; }
 .rk-stepper > [data-rk-step]:last-child { border-left: 0; }
 .rk-stepper > [data-rk-step]:active { background-color: var(--rk-hover); }
