@@ -1144,7 +1144,18 @@ await p.evaluate(() => {
   document.getElementById('tg-a').focus();
 });
 await p.keyboard.press('Tab'); await p.waitForTimeout(1300);
-const glided = await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); cancelAnimationFrame(window.tgRaf); const box = document.getElementById('tg'), b = document.getElementById('tg-b').getBoundingClientRect(), r = box.getBoundingClientRect(); const out = { seen: window.tgSeen, end: box.scrollTop, inside: b.bottom <= r.bottom + 1 }; box.remove(); return out; });
+// On its way the glide gives way to a held key, which jumps, and to the wheel.
+const glideAgain = async (then) => {
+  await p.evaluate(() => { window.tgFirst ??= [...window.tgSeen]; document.getElementById('tg-a').focus({ focusVisible: true }); document.getElementById('tg').scrollTop = 0; }); await p.waitForTimeout(100);
+  await p.keyboard.press('Tab'); await p.waitForTimeout(250);
+  const at = await p.evaluate(() => document.getElementById('tg').scrollTop); await p.evaluate(then); await p.waitForTimeout(900);
+  return { at, end: await p.evaluate(() => document.getElementById('tg').scrollTop) };
+};
+const heldOn = await glideAgain(() => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', repeat: true })); document.getElementById('tg-a').focus(); });
+const wheeled = await glideAgain(() => { document.getElementById('tg').dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 0 })); });
+await p.evaluate(() => { document.getElementById('tg-b').focus({ focusVisible: true }); document.getElementById('tg').scrollTop = 1e4; });
+ok(heldOn.at > 5 && heldOn.at < 460 && heldOn.end < 5 && wheeled.at > 5 && wheeled.end < 460, 'a glide on its way gives way to a held key and to the wheel', JSON.stringify({ heldOn, wheeled }));
+const glided = await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); cancelAnimationFrame(window.tgRaf); const box = document.getElementById('tg'), b = document.getElementById('tg-b').getBoundingClientRect(), r = box.getBoundingClientRect(); const out = { seen: window.tgFirst, end: box.scrollTop, inside: b.bottom <= r.bottom + 1 }; box.remove(); return out; });
 ok(glided.inside && glided.end > 300 && glided.seen.filter((y) => y > 5 && y < glided.end - 5).length > 3 && glided.seen.every((y, i) => !i || y >= glided.seen[i - 1]), 'a control that Tab brings in from outside the view glides in', JSON.stringify(glided));
 // Scrolled fast, the gaps stretch, more towards the edges of the view, and the end gives; at rest nothing is left.
 const stretched = async (q) => {
