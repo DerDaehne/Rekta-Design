@@ -1121,6 +1121,7 @@ await p.evaluate(() => {
   host.innerHTML = '<p class="rk-actions"><button class="rk-btn" type="button" id="rg-a">one</button><button class="rk-btn" type="button" id="rg-b">two</button></p><p class="rk-actions"><button class="rk-btn" type="button" id="rg-c">three</button></p>';
   document.body.append(host); document.documentElement.style.setProperty('--rk-duration-press', '20000ms');   /* so slow that the ring is still on its way however long a busy machine takes to look */
 });
+await p.keyboard.press('Shift');                                              // the last input was a key: an older Chromium knows no `focusVisible` and goes by that
 await p.evaluate(() => document.getElementById('rg-a').focus({ focusVisible: true }));
 const ringNow = () => p.evaluate(() => { const r = document.querySelector('.rk-ring'), f = document.activeElement; return { ring: !!r, focus: f.id, own: getComputedStyle(f).outlineColor !== 'rgba(0, 0, 0, 0)', visible: f.matches(':focus-visible'), time: r ? r.getAnimations()[0].effect.getTiming().duration : 0, page: [document.scrollingElement.scrollTop, document.scrollingElement.scrollHeight, innerHeight], hasFocus: document.hasFocus() }; });
 await p.keyboard.press('Tab'); const inGroup = await ringNow();
