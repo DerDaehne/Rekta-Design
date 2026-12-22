@@ -198,6 +198,7 @@ them:
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
 | `data-rk-fit` | a panorama, a pivot | Everything fits: nothing scrolls (and the panorama's trailing spacer is gone). |
 | `data-rk-measured` | a pivot | `rekta.js` has measured its titles: inactive ones shrink by `typography.scale.pivot` as a scale that animates, instead of the stylesheet's measure-free font-size. |
+| `data-rk-whole` | a section strip | Every section shows whole: the strip steps aside (`panorama()`, `pivot()` when wide). |
 | `data-rk-wide` | a pivot and its facets' parent | The facets show side by side (`pivot()`, from `size.pivot-wide` up). |
 | `data-rk-narrow` | the facets' parent | One facet at a time: `pivot()` has decided (below `size.pivot-wide`). With `data-rk-wide`, it tells the first paint's rules (`.rk-facets`) to step back. |
 | `data-rk-state` | the app bar | `halted` or `paused`, following the banner. |
@@ -553,7 +554,9 @@ Sideways:
   side by side grow the same way (below).
 
 Compact, the sections stack; a pivot that is a direct child of the
-place sticks under the banner and publishes `--rk-pivot-h`.
+place sticks under the banner and publishes `--rk-pivot-h`. When no
+section reaches out of the window, the pivot steps aside
+(`data-rk-whole`), unless it is the place's title (`rk-pivot--nav`).
 
 Returns `{ goTo(sectionOrId, { focus, instant }), current, destroy }`.
 
@@ -598,11 +601,14 @@ history.
 Wide: when the panels share a parent at least `--rk-pivot-wide` wide
 (`size.pivot-wide`, 1300px; 0 never; any length, `calc()` included),
 every facet shows, side by side as panorama sections sized in tile
-units, and both the pivot and that parent get `data-rk-wide`. The strip
-stays visible as a jump list: a title (a click, or ← → Home End with
+units, and both the pivot and that parent get `data-rk-wide`. While a
+facet reaches out of the row the strip stays visible as a jump list: a title (a click, or ← → Home End with
 focus staying on the strip) glides its facet to the leading edge over
 `duration-moderate`, Tab moves focus into the facet chosen, and the
-title follows the facet at the leading edge as the user scrolls.
+title follows the facet at the leading edge as the user scrolls. When
+every facet shows whole the strip steps aside (`data-rk-whole` on it)
+and the row takes focus in its place: ← → Home End there go from facet
+to facet. Give every facet its title as a heading of its own.
 A facet that overflows grows by its scrollbar's gutter, as a section
 of `panorama()` does, so its content and tile columns keep their
 width; `pivot()` measures the gutter per facet, with the same

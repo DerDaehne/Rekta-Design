@@ -335,11 +335,14 @@ in the panel.
   grid; only the width is one unit or two.
 - **At the foot.** The tiles are one grid at the panel's bottom edge,
   inside its padding, in a fixed order. What is not in a tile stands
-  above it, from the top, and the free space lies between the two. A
-  panel taller than the window scrolls as one, the grid last. The grid
+  directly above it, so all of it is one block at the foot, near the
+  hand and near the control that opened the panel; the panel's title
+  stays at the top, the free space lies between the title and the block,
+  and the block grows upward. Tab goes as the eye does, from the top
+  down. A panel taller than the window scrolls as one, the grid last. The grid
   is one tab stop, as every grid of tiles
   ([navigation.md](navigation.md#a-grid-of-tiles)).
-- **Above the grid** stays what is used most and acts at once: the most
+- **Directly above the grid** stands what is used most and acts at once: the most
   frequent sliders (volume, brightness) and, where wanted, toggle
   buttons ([forms.md](forms.md#inputs)) for the two to four most
   frequent on/off states, besides any group with rows that has no tile.

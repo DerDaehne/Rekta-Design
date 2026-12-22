@@ -21,7 +21,9 @@ it rather than keeping a pixel offset that now points somewhere else.
 A panorama is a single place rendered as a canvas wider than the
 viewport, divided into named sections placed side by side. The user
 scrolls through it horizontally; a section strip (a pivot of section
-links) hints at what's further along and jumps to a section.
+links) hints at what's further along and jumps to a section. It shows
+only while a section reaches out of the window
+([navigation.md](navigation.md)).
 
 - **Sideways:** the panorama fills the height between the app's fixed
   chrome. Sideways motion comes from a horizontal drag, a scrollbar, the
@@ -34,9 +36,11 @@ links) hints at what's further along and jumps to a section.
   scrolls, like any normal mobile page. Sideways motion on a phone fights
   the system's back gesture and reads as unnatural, so it is never used
   for page content there. The section strip stays a horizontal strip and
-  sticks under the banner, so the user always sees where they are.
+  sticks under the banner as long as the page scrolls, so the user
+  always sees where they are.
 - **Fit first.** When every section fits, nothing scrolls: no trailing
-  spacer, no scrollbar, and the strip only changes title sizes. A jump
+  spacer, no scrollbar and no section strip; the arrow keys still go from
+  section to section. A jump
   aligns a section flush left, or as far as the panorama can scroll.
 - **The thin scrollbar.** A scroller whose content overflows shows a thin
   scrollbar that is only its grip: no track, no arrows, square corners,

@@ -313,8 +313,12 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 .rk-pivot--side > :is([aria-current], [aria-selected='true']) { --_rk-step: var(--rk-space-m); }
 .rk-pivot--side > :is([aria-current], [aria-selected='true']):dir(rtl) { --_rk-step: calc(-1 * var(--rk-space-m)); }
 
+/* Every section shows whole, so the strip has nowhere to jump to and steps aside (docs/navigation.md); the strip that is
+   a place's title (rk-pivot--nav) never does. */
+.rk-pivot[data-rk-whole]:not(.rk-pivot--nav) { display: none; }
+
 /* Facets side by side: from size.pivot-wide up, pivot() marks the facets' common parent data-rk-wide and shows
-   every facet as a panorama section, sized in tile units; the strip stays, as a jump list that follows the scroll. */
+   every facet as a panorama section, sized in tile units; while one reaches out of the window the strip stays, as a jump list that follows the scroll. */
 /* Below a title block the row is a stage: at most as tall as the window under the sticky chrome (--rk-stage-top, the
    page's sticky header and strip; the banner's height without it) and above the app bar, so a scroll of the page
    brings it whole into view, and each facet scrolls within itself. */
@@ -1228,7 +1232,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   padding: var(--_rk-ring-reach); scroll-padding-block: var(--_rk-ring-reach); overflow: hidden auto; overscroll-behavior: contain;
 }
 .rk-levels > [data-rk-group] { display: flex; flex-direction: column; gap: var(--rk-space-m); }
-.rk-levels > [data-rk-group] > .rk-tiles:last-child { margin-top: auto; }
+.rk-levels > [data-rk-group] > :first-child { margin-top: auto; }   /* one block at the foot, the free room above it */
 .rk-levels > :not([data-rk-group]) > * + * { margin-top: var(--rk-space-m); }
 .rk-scrim { position: fixed; inset: 0; background: var(--rk-shading); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
 @keyframes rk-from-top { from { opacity: 0; transform: translateY(-16px); } }

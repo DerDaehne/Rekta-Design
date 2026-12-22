@@ -1103,6 +1103,36 @@ const follows = await p.evaluate(async () => {
 });
 ok(follows.mid !== 'a' && follows.start === 'a', 'at its start the panorama marks its first section, however narrow the sections', JSON.stringify(follows));
 ok(follows.during === 'b', 'a jump by key keeps its target marked for the whole glide', JSON.stringify(follows));
+// The section strip shows only while a section reaches out of the window, for a panorama and for facets side by side;
+// the keys go from section to section without it, and the strip that is a place's title stays.
+const aside = await p.evaluate(async () => {
+  const frames = async (n = 4) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
+  const host = document.createElement('div'); host.className = 'rk'; host.style.cssText = 'position:fixed;inset:0 auto auto 0;width:1400px;z-index:9;background:var(--rk-bg)'; document.body.append(host);
+  const seen = (e) => e.getClientRects().length > 0, out = {};
+  const secs = (id, n) => Array.from({ length: n }, (_, i) => `<section class="rk-sec" id="${id}${i}" style="--rk-sec-w:300px"><h2>s${i}</h2></section>`).join('');
+  const links = (id, n) => Array.from({ length: n }, (_, i) => `<a href="#${id}${i}">s${i}</a>`).join('');
+  for (const [name, n, nav] of [['few', 2, ''], ['many', 9, ''], ['title', 2, ' rk-pivot--nav']]) {
+    host.innerHTML = `<main class="rk-place" style="height:600px"><nav class="rk-pivot${nav}" aria-label="s">${links(name, n)}</nav><div class="rk-panorama" aria-label="p">${secs(name, n)}</div></main>`;
+    const el = host.querySelector('.rk-panorama'), strip = host.querySelector('nav'), pan = Rekta.panorama(el, { pivot: strip });
+    await frames();
+    out[name] = seen(strip);
+    if (name === 'few') { el.focus(); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); out.key = pan.current.id; }
+    pan.destroy();
+  }
+  for (const [name, w] of [['facetsFit', 200], ['facetsReach', 900]]) {
+    host.innerHTML = `<div class="rk-pivot" role="tablist" aria-label="facets" style="--rk-pivot-wide:900px">${[0, 1, 2].map((i) => `<button role="tab" id="as${i}" aria-controls="ap${i}" aria-selected="${!i}">f${i}</button>`).join('')}</div><div>${[0, 1, 2].map((i) => `<div role="tabpanel" id="ap${i}" style="--rk-sec-w:${w}px"><h2>f${i}</h2></div>`).join('')}</div>`;
+    const strip = host.querySelector('.rk-pivot'), row = strip.nextElementSibling, pv = Rekta.pivot(strip);
+    await frames();
+    out[name] = seen(strip);
+    if (name === 'facetsFit') { row.focus(); row.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); out.facetKey = `${pv.chosen} ${document.activeElement.id}`; }
+    pv.destroy();
+  }
+  host.remove();
+  return out;
+});
+ok(!aside.few && aside.many && aside.title, 'the section strip shows only while a section reaches out of the window; a place title strip stays', JSON.stringify(aside));
+ok(aside.key === 'few1', 'without the strip the arrow keys still go from section to section', JSON.stringify(aside));
+ok(!aside.facetsFit && aside.facetsReach && aside.facetKey === 'as1 ap1', 'facets side by side do the same, the row taking the keys', JSON.stringify(aside));
 // The gesture hint (#149): nudge-distance the gesture's way and back, duration-short each way on ease-landing, added
 // to the part's own transform; it rests where it was.
 const nudged = await p.evaluate(async () => {
@@ -3019,7 +3049,7 @@ ok(refusedSend.sentence === 'translateY(-8px) 0 400 cubic-bezier(0.1, 0.9, 0.2, 
 // A side panel's parts rise in four waves at most, the title and the way out beside it first.
 const panelWaves = await sp.evaluate(() => {
   const d = document.createElement('dialog'); d.className = 'rk-sheet rk-sheet--side';
-  d.innerHTML = '<form method="dialog"><button class="rk-sheet-close" value="cancel">x</button><h2>title</h2><div class="rk-levels"><div data-rk-group><p>a</p><p>b</p><p>c</p><p>d</p></div><div id="t-l" hidden>level</div></div></form>';
+  d.innerHTML = '<form method="dialog"><p class="rk-kicker">k</p><h2 class="rk-group">title</h2><button class="rk-sheet-close" value="cancel">x</button><div class="rk-levels"><div data-rk-group><p>a</p><p>b</p><p>c</p><p>d</p></div><div id="t-l" hidden>level</div></div></form>';
   document.querySelector('.rk').append(d);
   const s = Rekta.sheet(d); d.showModal();
   const rises = [...d.querySelectorAll('*')].map((el) => [el, el.getAnimations().find((a) => a.id === 'rk-rise')]).filter(([, a]) => a);
@@ -3027,7 +3057,7 @@ const panelWaves = await sp.evaluate(() => {
   d.close(); d.close(); s.destroy(); d.remove();
   return out;
 });
-ok(panelWaves.order === 'x0,title0,a75,b150,c225,d225' && panelWaves.from === 'translateY(32px)' && panelWaves.time === 600, 'the parts of a side panel rise in waves 75ms apart, the title first, the rest with the fourth', JSON.stringify(panelWaves));
+ok(panelWaves.order === 'k0,title0,x0,a75,b150,c225,d225' && panelWaves.from === 'translateY(32px)' && panelWaves.time === 600, 'the parts of a side panel rise in waves 75ms apart, the title first, the rest with the fourth', JSON.stringify(panelWaves));
 // A finger's momentum decides before half the way too, in its direction; slow or resting, and for a mouse, half the way
 // decides. What is left of the way takes its share of the time, 100ms at least. The events carry times of their own.
 const throws = await sp.evaluate(async () => {

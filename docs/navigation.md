@@ -59,9 +59,14 @@ holds less of a small screen. The sections below it start with their
 own heading; a kicker repeating the strip's title would say it twice. Above a width threshold
 (`size.pivot-wide`, 1300px — a product picks its own, it is not one of
 the four structural breakpoints), a pivot renders all its facets side by
-side as panorama sections instead of one at a time. Its strip stays
-visible above them, always: it is the jump list and the marker of where
-you are, and it follows the scroll. Keys: on the strip, ← → Home End pick
+side as panorama sections instead of one at a time. Its strip shows as
+long as a section reaches out of the window: then it is the jump list
+and the marker of where you are, and it follows the scroll. When every
+section shows whole it has nothing to jump to and steps aside, here as
+in a panorama; so a section always carries its title as a heading of its
+own. The keys go from section to section either way, from the row itself
+while there is no strip. A strip that is the place's title never steps
+aside. Keys: on the strip, ← → Home End pick
 a title and glide its facet to the leading edge, focus staying on the
 title; Tab goes into the facet chosen (not the first one in the page),
 and Tab on from there moves through that facet and then the next. A

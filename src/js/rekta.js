@@ -1157,6 +1157,12 @@ export function panorama(el, { pivot = null } = {}) {
     const last = widths.length ? widths[widths.length - 1] : 0;
     if (last) el.style.setProperty('--_rk-end-gutter', `${last}px`); else el.style.removeProperty('--_rk-end-gutter');
   }
+  // Whether no section reaches out of the window: sideways past its edge, stacked below it. Measured without the strip's
+  // own height, so its coming and going never turns the answer.
+  function allInView() {
+    if (sideways()) return el.hasAttribute('data-rk-fit');
+    return el.getBoundingClientRect().height + num('--rk-banner-h') + px('--rk-appbar-height') <= innerHeight;
+  }
   function fit() {
     const list = sections();
     // A panorama in a place that is away keeps everything as it was; it is measured again when it shows.
@@ -1164,7 +1170,7 @@ export function panorama(el, { pivot = null } = {}) {
     grow(list.filter((s) => s.getClientRects().length));
     const was = el.style.getPropertyValue('--_rk-sec-gap');
     el.toggleAttribute('data-rk-fit', sideways() && spread(list.filter((s) => s.getClientRects().length)));
-    if (pivot) { pivotScale(pivot); pivotFit(pivot); }
+    if (pivot) { pivot.toggleAttribute('data-rk-whole', allInView()); pivotScale(pivot); pivotFit(pivot); }
     stickyStrip();
     // A change of window-size class keeps the reading position: the current section is state, not an offset. So does
     // a new gap between the sections.
@@ -1411,6 +1417,27 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     e.preventDefault();
     select((to + list.length) % list.length, { focus: true });
   };
+  // Every facet shows whole: the strip steps aside, and the row takes its place for the keys, ← → Home End from facet to
+  // facet. Focus that stood on the strip goes to the row.
+  let row = null;
+  const rowKey = (e) => {
+    if (e.target !== row && !panels().includes(e.target)) return;
+    const n = panels().length, to = { ArrowRight: chosen() + 1, ArrowLeft: chosen() - 1, Home: 0, End: n - 1 }[e.key];
+    if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const i = Math.max(0, Math.min(n - 1, to)), p = panels()[i];
+    select(i);
+    if (p) { if (!p.hasAttribute('tabindex')) p.tabIndex = -1; p.focus({ preventScroll: true }); }
+  };
+  function stripAside(aside) {
+    if (aside === !!row) return;
+    const focused = el.contains(document.activeElement);
+    if (row) { row.removeEventListener('keydown', rowKey); for (const a of ['tabindex', 'role', 'aria-label']) row.removeAttribute(a); }
+    row = aside ? host : null;
+    if (row) { row.addEventListener('keydown', rowKey); row.tabIndex = 0; row.setAttribute('role', 'group'); row.setAttribute('aria-label', el.getAttribute('aria-label') || ''); }
+    el.toggleAttribute('data-rk-whole', aside);
+    if (row && focused) row.focus({ preventScroll: true });
+  }
   let watched = null;
   const scrolled = () => follow();
   // Wide, below a title block: while the row is not yet whole in view, a vertical wheel over it scrolls the window,
@@ -1432,6 +1459,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
       if (host) { host.addEventListener('scroll', scrolled, { passive: true }); host.addEventListener('wheel', stage, { passive: false }); }
     }
     growFacets();
+    stripAside(wide && !!host.getClientRects().length && host.scrollWidth <= host.clientWidth + 1);
     pivotScale(el); pivotFit(el);
   };
   // A wide facet grows by its scrollbar's gutter like a panorama section; its box changes when the bar comes or goes,
@@ -1472,7 +1500,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     layout: resize,
     destroy() {
       el.removeEventListener('click', click); el.removeEventListener('keydown', key); el.removeEventListener('wheel', stripWheel); ro.disconnect(); gro.disconnect(); mo.disconnect();
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(frame); stripAside(false);
       if (watched) { watched.removeEventListener('scroll', scrolled); watched.removeEventListener('wheel', stage); }
     },
   };
@@ -1960,13 +1988,15 @@ function partsOf(panel) {
   const within = (el) => [...el.children].filter((c) => c.getClientRects().length);
   return within(panel).flatMap((c) => (c.localName === 'form' ? within(c) : [c])).flatMap((c) => (c.matches('.rk-levels') ? within(c).flatMap(within) : [c]));
 }
-// Parts rise as the parts of a place called up do, in four waves at most, the title (and the way out beside it) first.
+// Parts rise as the parts of a place called up do, in four waves at most, the title first (with the kicker above it and
+// the way out beside it).
 function rise(parts) {
   const d = ms('--rk-duration-long'), easing = css('--rk-ease-landing');
   if (!d) return;
-  const head = parts.findIndex((el) => !el.matches('.rk-sheet-close'));
-  parts.forEach((el, i) => {
-    const wave = el.matches('.rk-sheet-close') ? 0 : Math.min(i - head, 3), delay = wave * ms('--rk-duration-greet');
+  const rest = parts.filter((el) => !el.matches('.rk-sheet-close'));
+  const head = Math.max(0, rest.findIndex((el) => el.matches('.rk-title, .rk-group, .rk-pivot')));
+  parts.forEach((el) => {
+    const wave = Math.min(Math.max(0, rest.indexOf(el) - head), 3), delay = wave * ms('--rk-duration-greet');
     el.animate([{ transform: `translateY(${px('--rk-arrive-distance')}px)` }, { transform: 'none' }], { duration: d, delay, easing, fill: 'backwards', id: 'rk-rise' });
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms('--rk-duration-short'), delay, easing, fill: 'backwards' });
   });
