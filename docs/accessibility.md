@@ -31,9 +31,20 @@ The ring goes around a control's whole target, not around its visible
 shape: a button that is only its word shows a ring as large as the
 target it can be pressed in ([forms.md](forms.md#how-a-control-is-known)).
 
-The ring shows where someone uses the keyboard, and only there: after a
-click or a tap no control wears one, so nobody takes it for "selected"
-(a text field, which takes keys, always shows it). It travels: from one
+**When the ring shows.** It is the keyboard's: it comes with the first
+key that moves the focus and goes with the next press of a pointer or a
+finger, also when that press lands on the control that wears it. After a
+click or a tap no control wears one, wherever the focus went: not a
+button, not a select, not the first control of a sheet a click has
+opened. A key that moves nothing (a bare Shift) brings none. One thing
+always shows it: a field with a caret, a click into it included, since
+the next key goes there. The ring never stands for "chosen": that is a
+fill of ink or accent, a check or a square
+([colour.md](colour.md#focus-hover-disabled)), and the entry of a list
+that Enter would take is tinted, with the ring only where a key led
+there.
+
+The ring travels: from one
 control of a group (a menu, a bar, a grid of tiles, a list) to the next
 it moves over `motion.duration.press` (100ms) · `motion.easing.base`, so
 the eye follows it. Between groups it jumps, and while a key is held it

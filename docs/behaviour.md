@@ -197,6 +197,7 @@ them:
 | `data-rk-phase` | a toast, the banner, a busy region or button | `leaving` while it goes; `clear` on the banner when no state stands; `done` while the busy line fades out after the work (`busy()`, `pending()`). |
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
 | `data-rk-ringless` | a control, or the part of it that shows its ring | The focus ring is on its way here (`ringTravels()`): the control's own is transparent until it arrives. |
+| `data-rk-pointer` | the root | The last press was a pointer's or a finger's, and no key has moved the focus since: no control but a field that takes text shows its focus ring (`ringTravels()`). |
 | `data-rk-old` | the ghost of a rolling character | The character that leaves, drawn by the stylesheet so that nobody reads it twice (`roll()`). |
 | `data-rk-fit` | a panorama, a pivot | Everything fits: nothing scrolls (and the panorama's trailing spacer is gone). |
 | `data-rk-measured` | a pivot | `rekta.js` has measured its titles: inactive ones shrink by `typography.scale.pivot` as a scale that animates, instead of the stylesheet's measure-free font-size. |
@@ -1460,6 +1461,16 @@ at once: only a picture of the ring (`.rk-ring`) travels, and the
 control's own is hidden until it arrives (`data-rk-ringless`). A control
 that Tab brings in from outside the view glides in over
 `duration-short`. `start()` turns it on. Returns `{ destroy }`.
+
+It also tells the hands apart. A browser's `:focus-visible` shows no ring
+after most clicks, but it keeps one on a control that is pressed again,
+gives one to a clicked select (Chromium, WebKit), to the first control
+of a dialog a click has opened (WebKit) and at a bare Shift (Chromium).
+So a press writes `data-rk-pointer` on the root, under which the
+stylesheet draws a ring only on a field that takes text (`:read-write`);
+a key that moves the focus takes it away. Without the script the
+browser's own answer stands. An element of your own that draws its ring
+elsewhere than on itself hides it under `:root[data-rk-pointer]`.
 
 A limit of the web: it glides only down a box; sideways the browser's
 own jump stands, and so does a box with `scroll-behavior: smooth`.

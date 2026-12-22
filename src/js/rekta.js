@@ -5118,7 +5118,11 @@ export function elastic(root = document) {
 // control in from outside the view, the scroller glides there over duration-short instead, and the ring comes with it.
 const RING_GROUPS = '[role=menu], [role=tablist], [role=radiogroup], [role=toolbar], [role=listbox], [role=tree], [role=grid], .rk-tiles, .rk-rows, .rk-pivot, .rk-appbar, .rk-actions, tbody';
 export function ringTravels(root = document) {
-  let pressed = false, tab = false, last = null, ring = null;
+  let pressed = false, tab = false, last = null, ring = null, byKey = false;
+  // The ring is the keyboard's: a press of the pointer takes it away (data-rk-pointer, read by the stylesheet) until a key
+  // moves the focus, or the active entry of a list that keeps the focus. A bare Shift moves nothing.
+  const page = document.documentElement, shows = () => page.removeAttribute('data-rk-pointer');
+  const hides = () => { byKey = false; land(); page.setAttribute('data-rk-pointer', ''); };
   // The box that shows a control's ring: its own, or that of the label or the track it stands in for.
   const ringed = (el) => [el, el.closest('label'), el.nextElementSibling, el.firstElementChild].find((b) => { if (!b) return false; const s = getComputedStyle(b); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; });
   const land = () => { if (!ring) return; ring.to.removeAttribute('data-rk-ringless'); ring.el.remove(); ring = null; };
@@ -5161,16 +5165,17 @@ export function ringTravels(root = document) {
     if (smooth) requestAnimationFrame(() => late.forEach(([n, before]) => moved(n, before, smooth)));     // a browser that scrolls after it tells of the focus
   };
   const standNow = () => { prune(); for (let n = document.activeElement; n; n = n.parentElement) stood.set(n, 0); for (const n of stood.keys()) stood.set(n, n.scrollTop); };
-  const key = (e) => { pressed = !e.repeat; tab = pressed && e.key === 'Tab'; if (tab) standNow(); }, up = () => { pressed = false; };
+  const key = (e) => { byKey = true; if (/^(Tab|Arrow|Home|End|Page)/.test(e.key)) shows(); pressed = !e.repeat; tab = pressed && e.key === 'Tab'; if (tab) standNow(); }, up = () => { pressed = false; };
   const focusin = (e) => {
+    if (byKey) shows();
     const el = e.target, was = last, box = el.matches(':focus-visible') ? ringed(el) : null, group = el.closest(RING_GROUPS);
     last = box ? { el, box } : null;
     if (box && was && pressed && group && group.contains(was.el) && was.el !== el) travel(was.box, box); else land();
     if (tab || gliding.size) glideIn(el, tab && ms('--rk-duration-short') > 0);
     tab = false;
   };
-  root.addEventListener('keydown', key, true); root.addEventListener('keyup', up, true); root.addEventListener('focusin', focusin); root.addEventListener('scroll', scrolled, { capture: true, passive: true }); root.addEventListener('wheel', stop, { passive: true });
-  return { destroy() { land(); stop(); root.removeEventListener('wheel', stop); root.removeEventListener('scroll', scrolled, true); root.removeEventListener('keydown', key, true); root.removeEventListener('keyup', up, true); root.removeEventListener('focusin', focusin); } };
+  root.addEventListener('pointerdown', hides, true); root.addEventListener('keydown', key, true); root.addEventListener('keyup', up, true); root.addEventListener('focusin', focusin); root.addEventListener('scroll', scrolled, { capture: true, passive: true }); root.addEventListener('wheel', stop, { passive: true });
+  return { destroy() { land(); stop(); shows(); root.removeEventListener('pointerdown', hides, true); root.removeEventListener('wheel', stop); root.removeEventListener('scroll', scrolled, true); root.removeEventListener('keydown', key, true); root.removeEventListener('keyup', up, true); root.removeEventListener('focusin', focusin); } };
 }
 
 // Start --------------------------------------------------------------------------------------------------------------

@@ -50,6 +50,13 @@
 /* Out of the flow wherever it hangs, so a sheet's rules for its parts (their space, hidden behind a question) are not its. */
 .rk-ring { position: fixed; margin: 0 !important; z-index: var(--rk-layer-float); pointer-events: none; outline-style: solid; }
 [data-rk-ringless] { outline-color: transparent !important; }
+/* After a press of the pointer or a finger no control wears the ring until a key moves the focus (docs/accessibility.md):
+   ringTravels() tells the hands apart, since a browser keeps the ring on a control that is pressed again and on a pressed
+   select. A field that takes text keeps it. */
+:root[data-rk-pointer] .rk :is(:focus-visible:not(:read-write), :focus-visible + .rk-toggle-track, :focus-visible > .rk-tree-row, label:has(> :focus-visible),
+  .rk-virtual-row[data-rk-active], [role='option'][aria-selected='true']) { outline: none !important; }
+:root[data-rk-pointer] .rk-range::-webkit-slider-thumb { outline: none !important; }
+:root[data-rk-pointer] .rk-range::-moz-range-thumb { outline: none !important; }
 /* The thin scrollbar (layout.md): every scroller asks for the native thin bar in text-contrast-low. The colour inherits from
    the root; the width does not, so each scroller names it. The pivot strip and the recent stack hide theirs (none). */
 :root { scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent; }
@@ -1172,7 +1179,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-palette:is(:popover-open, [data-rk-open]) { display: flex; flex-direction: column; }
 .rk-palette > input { flex: none; border: 0; border-radius: 0; min-height: calc(var(--rk-control-height) + var(--rk-space-s)); padding-inline: var(--rk-space-m); }
 .rk-palette > input:focus-visible { outline-offset: -2px; }
-.rk-palette:has([role='option'][aria-selected='true']) > input:focus-visible { outline-color: transparent; }
+:root:not([data-rk-pointer]) .rk-palette:has([role='option'][aria-selected='true']) > input:focus-visible { outline-color: transparent; }
 .rk-palette > :is(ul, ol) { flex: 1 1 auto; margin: 0; padding: var(--rk-space-xs) 0; overflow-y: auto; list-style: none; }
 .rk-palette [role='option'][aria-selected='true'] { outline: 2px solid var(--rk-focus); outline-offset: -2px; background-color: var(--rk-hover); }
 .rk-palette-empty { margin: 0 var(--rk-space-m); }
