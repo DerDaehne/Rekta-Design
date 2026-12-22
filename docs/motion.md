@@ -72,9 +72,8 @@ there are no waves: every part stands at once.
 What was not there a moment ago comes by its verb, however small it is:
 a figure or a line on a lock screen arrives as something small, a
 deeper list or a question that takes a form's place steps in sideways, a
-busy line fades
-in and out as a state change, a new ground or picture cross-fades.
-Nothing is simply there from one frame to the next.
+busy line fades in and out as a state change, a new ground or picture
+cross-fades. Nothing is simply there from one frame to the next.
 
 There is one exception, and it is the hand: what someone types or drags
 shows in the next frame (a search's places and hits, a slider's value, a
