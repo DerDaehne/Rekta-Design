@@ -276,7 +276,8 @@ The showcase's accent form shows it: send it with an empty name.
 ## When the server says no
 
 The send runs as a pending action (the button says "saving…"). A refusal
-shows the same way as a check: at the field when it names one ("A
+shows the same way as a check, and the refused field waves once
+([motion.md](motion.md#refusal)): at the field when it names one ("A
 project called 'Release notes' already exists. Choose another name."),
 or in the summary for the whole form ("Could not save: the database is
 read-only until 15:00. Your changes are still here."). Input is never

@@ -57,6 +57,16 @@ the sideways step (0.75 × `moderate`, 300ms) and the turn of a place,
 whose times follow each part's heft and, for a place called up, half
 the pace.
 
+## One after another
+
+The parts of one surface that arrive together (tiles building in, a place
+called up, a side panel, the windows of a workspace) come in waves: at
+most four, `motion.duration.greet` (75ms) apart everywhere, the title
+first, everything after the third wave with the fourth. The order is the
+reading order; windows, which are no text, go lightest first. News that
+several tiles get at once keeps the same beat. Under reduced motion
+there are no waves: every part stands at once.
+
 ## Turning round
 
 What is still coming can be sent away, and what is leaving can be called
@@ -118,7 +128,7 @@ animation. Let go, the rest is done in one frame.
 | Case | Duration · easing | Meaning |
 |---|---|---|
 | **Place change** | A page turned in a book. Leaving: each part of the place swings `motion.transform.turnstile-out-angle` (60°) toward the viewer around the leading edge of the box that clips it, gathering speed (`motion.easing.turn-out`), whole for the first `turn-out-whole` (40%) of its time, then fading; the pressed tile last. The next place starts when the last part is `turn-overlap` (75%) through. Arriving: each part swings in from `turnstile-in-angle` (70°) on the other side, quick at first, and lands with a trace of speed left (`motion.easing.turn-in`), whole after `turn-in-whole` (35%) of its time. The turn is the arrival: tiles do not build in again after it (sparklines still draw in). Each part's heft sets both when it starts and how long it takes, `motion.duration.short` (leaving) or `motion.duration.moderate` (arriving) × heft; [below](#place-change-in-detail) gives the rule, the rows and the pressed tile. A part is a tile, a control, a line of text, a row, or anything that shows something of its own; a plain layout box or a scroller lets its children turn one by one. A part with a title that opens a place carries it there: the title does not turn away but travels to the new place's title, and the new place arrives from the middle of the travel on ([below](#place-change-in-detail)) | "You are now at a different place." A carried title adds "and you went into this one." Light parts go first and quickest, heavy ones later and slower: the inertia everyone knows. A whole change takes about 0.8s; a carried title adds half its travel (0.2s). A part is let go in the frame it lands, already on the pixels it will rest on, so nothing shifts, sharpens or settles afterwards. Reserved for real navigation between places (a history entry, or the pivot that picks the place), never for a facet or section change. Back, or a title earlier in the order, runs it the other way round. While the places are in the app bar, the place's name (`.rk-place-name`, where the strip stood) turns together with the place: it belongs to the place, not to the bar. A framework router that turns only the area under the strip turns the whole place then. |
-| **Place called up** (a launcher, a start surface) | Arriving, it does not turn: its parts rise, as tiles build in. Each part rises `motion.transform.arrive-distance` (32px) on `motion.easing.landing` over `motion.duration.long` × 0.5 (300ms) and is whole after `motion.duration.short` × 0.5; in reading order, `motion.duration.greet` × 0.5 (37.5ms) apart, four steps at most: the rest go with the fourth. Its title goes ahead alone: the other parts begin when the title is `turn-overlap` (75%) through. The pace is the place change's half: every duration and the stagger halved, the distance not. Leaving, and the way back to the place it was called from, is the place change at that pace: `motion.duration.short` × heft × 0.5 leaving, `motion.duration.moderate` × heft × 0.5 arriving, half of `duration-stagger` between starts; the curves, angles, fading and `turn-overlap` hand-over unchanged (`data-rk-called`; `rk_controller_set_called` in rekta-core). A change between two places called up (a start surface and its all-apps) is a place change at that pace, both ways turned. Rising takes about 0.65s with a title, 0.4s without | "Here is your tool, and away again." It was called, not travelled to, so it comes up to you; nothing in it swings toward another place. The title, the one thing that says which place this is, comes first and alone; the rest follows as a wave, and the title is not lost among it. The arrival has no way out of its own, so it leaves as every place leaves. Only for a place that is called up and left many times an hour, never to make ordinary navigation quicker: there the full pace says how far you went. Reduced motion: the end states at once, as for every place change. |
+| **Place called up** (a launcher, a start surface) | Arriving, it does not turn: its parts rise, as tiles build in. Each part rises `motion.transform.arrive-distance` (32px) on `motion.easing.landing` over `motion.duration.long` × 0.5 (300ms) and is whole after `motion.duration.short` × 0.5; in waves, `motion.duration.greet` (75ms) apart ([One after another](#one-after-another)). Its title goes ahead alone: the other parts begin when the title is `turn-overlap` (75%) through. The pace is the place change's half: every duration halved, the distance and the beat of the waves not. Leaving, and the way back to the place it was called from, is the place change at that pace: `motion.duration.short` × heft × 0.5 leaving, `motion.duration.moderate` × heft × 0.5 arriving, half of `duration-stagger` between starts; the curves, angles, fading and `turn-overlap` hand-over unchanged (`data-rk-called`; `rk_controller_set_called` in rekta-core). A change between two places called up (a start surface and its all-apps) is a place change at that pace, both ways turned. Rising takes 0.75s with a title, 0.525s without, and its last wave is 90% there 0.1s after it starts | "Here is your tool, and away again." It was called, not travelled to, so it comes up to you; nothing in it swings toward another place. The title, the one thing that says which place this is, comes first and alone; the rest follows as a wave, and the title is not lost among it. The arrival has no way out of its own, so it leaves as every place leaves. Only for a place that is called up and left many times an hour, never to make ordinary navigation quicker: there the full pace says how far you went. Reduced motion: the end states at once, as for every place change. |
 
 ### Place change in detail
 
@@ -220,12 +230,32 @@ its own there, for any input, and does not suppress the platform's own
 answer either, whether that is a bounce, a stretch, a glow or a plain
 stop.
 
+## Refusal
+
+What someone sent and the interface cannot take (a wrong password, a
+form with an error) is answered where it was typed, in two movements at
+once:
+
+- **the sentence** that says what is wrong and what helps arrives under
+  the field like every message in place: 8px from above with a fade,
+  `motion.duration.moderate` · `motion.easing.landing`;
+- **the field waves once**: `motion.transform.nudge-distance` (16px)
+  towards the trailing edge over `motion.duration.press` (100ms) ·
+  `motion.easing.base`, and back over `motion.duration.short` (250ms) ·
+  `motion.easing.landing`. Once, never a shake: it says "here", it does
+  not scold.
+
+The field takes input from the first frame on; typing waits for neither.
+The wave answers a send, so a check while someone fills a form shows only
+its sentence. Under reduced motion there is no wave, and the sentence
+stands at once.
+
 ## From the edge
 
 | Case | Duration · easing | Meaning |
 |---|---|---|
 | **Sheets (dialogs, command entry)** | `motion.duration.moderate` (400ms) · `motion.easing.landing`, 16px from the top edge, its shaded + blurred backdrop fading in with it; leaving `motion.duration.quick` (150ms) · `motion.easing.out`, back up 16px, the shading fading out with it. A close request while it leaves ends the leaving at once | "A short question, from above; everything behind it stays exactly where it was." Sheets enter from the top edge, never scale in from the center, and leave the way they came. |
-| **Side panel** | `motion.duration.long` (600ms) · `motion.easing.landing`: the panel slides in whole from the trailing edge, its shading fading in with it; leaving `motion.duration.short` (250ms) · `motion.easing.out`, whole, the way it came. No fade: it travels its own width | "Settings and news for everything, from the side; everything behind it stays where it was." A sheet's meaning, from the side and for longer: something whole takes longer than a part, and a long way out longer than a short one. |
+| **Side panel** | `motion.duration.long` (600ms) · `motion.easing.landing`: the panel slides in whole from the trailing edge, its shading fading in with it; leaving `motion.duration.short` (250ms) · `motion.easing.out`, whole, the way it came. No fade: it travels its own width. Its parts rise in it as the parts of a place called up do, at the full pace: `motion.transform.arrive-distance` (32px) over `motion.duration.long` · `motion.easing.landing`, whole after `motion.duration.short`, in waves, the title first; they leave with the panel | "Settings and news for everything, from the side; everything behind it stays where it was." A sheet's meaning, from the side and for longer: something whole takes longer than a part, and a long way out longer than a short one. |
 
 A notification from another program enters from the window's edge too
 ([toast](#arrive-and-leave)): it came from outside.
@@ -288,7 +318,7 @@ toolkit.
 | A window the person moves or resizes | [glide](#glide) | no motion of its own: it follows the pointer or finger directly and keeps its look (no wobble, nothing see-through beyond the person's choice); let go, it stays where it was let go, unless it docks | The hand moves it; anything added would lag behind the hand. |
 | Docking: the preview of where a dragged window will go | [state](#state) | when the pointer reaches an edge where the window would dock, the preview fades in at its target as a state change (`motion.duration.short` · `motion.easing.base`); a new target (an edge, then a corner) glides it there over `motion.duration.moderate` · `motion.easing.base`; let go, the preview goes at once and the window re-flows into its place ("Resize and re-flow"); leaving the edge, the preview fades out over `motion.duration.short` | Where it will go, shown where it will be. |
 | A window sent elsewhere by a key (a tile, the centre, another screen) | [glide](#glide) | "Resize and re-flow": its box glides to the new place; on a screen with another scale it takes its size there | It moved, and the rest made room. |
-| A workspace | [turn](#turn) | a place change; a window taken along stays where it stood while the rest of the place turns, as a carried title stays, and does not turn | A different place, with its own windows; the one you took is still the same. |
+| A workspace | [turn](#turn) | a place change, its windows in waves ([One after another](#one-after-another)); a window taken along stays where it stood while the rest of the place turns, as a carried title stays, and does not turn | A different place, with its own windows; the one you took is still the same. |
 | An overview of the windows | [step back](#step-back) | a full-screen place over them ([step back](#step-back)): the windows step back and its preview tiles arrive as a place called up, at half the pace; choosing one, its tile turns out last and the windows come forward, the chosen one in front. The windows never travel into their tiles. A start screen that shows the running windows as preview tiles is such an overview | All of them as a place of their own, then back to the one you chose. |
 | Showing the ground (every window aside for a moment) | [step back](#step-back) | not offered ([shell.md](shell.md#the-ground-of-a-workspace)) | The ground holds nothing to reach; the start screen does. |
 | A program's dialog that holds its window (modal) | [from the edge](#from-the-edge) | a sheet over that window: from its top edge, its shading and blur over that window alone; the rest of the screen stays as it is | A short question about that window, from above; nothing else is asked. |

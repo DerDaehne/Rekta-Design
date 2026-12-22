@@ -270,8 +270,8 @@ and run by `sheet()` like any sheet.
   never wider than the window (a phone: the whole width). The width is
   the same on every facet, so the panel never jumps; a longer text is cut
   with an ellipsis (`data-rk-tip="overflow"` shows it whole).
-- **Motion:** whole from the trailing edge over `duration-long`, and
-  back the same way over `duration-short`
+- **Motion:** whole from the trailing edge over `duration-long`, its
+  parts rising in it in waves, the title first, and back the same way over `duration-short`
   ([motion.md](motion.md#from-the-edge)).
 - **Behaves as a sheet:** it shades the rest (`shading` and the blur), a
   tap on the shading closes it, it holds focus, Escape closes it, it sits

@@ -577,7 +577,7 @@ function turnInPlan(place, u, d0, pace, flight) {
   });
 }
 // A place called up rises (motion.md): each part rises arrive-distance on ease-landing over duration-long, in reading
-// order duration-greet apart, four steps at most, all at the place's pace. The place's title (its first .rk-title, or
+// order duration-greet apart, four waves at most; the durations keep the place's pace, the beat is one everywhere. The place's title (its first .rk-title, or
 // the strip that is its title) goes ahead alone: the other parts begin when it is turn-overlap through. A carried title
 // flies instead (flight), and the rest rise from the middle of its travel on, as parts turn in.
 function riseOrder(place, u) {
@@ -585,7 +585,7 @@ function riseOrder(place, u) {
   u.list.sort((a, b) => { const p = u.at.get(a), q = u.at.get(b); return (Math.round(p.top / row) - Math.round(q.top / row)) || (rtl ? q.right - p.right : p.left - q.left); });
 }
 function risePlan(place, u, pace, flight) {
-  const step = ms('--rk-duration-greet') * pace, d = ms('--rk-duration-long') * pace, fade = ms('--rk-duration-short') * pace;
+  const step = ms('--rk-duration-greet'), d = ms('--rk-duration-long') * pace, fade = ms('--rk-duration-short') * pace;
   const mark = flight ? null : place.querySelector('.rk-title, .rk-pivot');
   const head = mark && u.list.find((el) => el === mark || el.contains(mark));
   const lead = head ? num('--rk-turn-overlap') * d : flight ? flight.d / 2 : 0;
@@ -1954,6 +1954,23 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
 // in the sheet itself (one modal at a time): "keep editing" is the answer that is chosen and focused. Calling it again
 // for a dialog start() already attached updates its options.
 const sheets = new WeakMap();
+// The parts of a side panel in reading order: its children, those of its one form in the form's place, and those of the
+// content its levels lie over (.rk-levels) in that one's.
+function partsOf(panel) {
+  const within = (el) => [...el.children].filter((c) => c.getClientRects().length);
+  return within(panel).flatMap((c) => (c.localName === 'form' ? within(c) : [c])).flatMap((c) => (c.matches('.rk-levels') ? within(c).flatMap(within) : [c]));
+}
+// Parts rise as the parts of a place called up do, in four waves at most, the title (and the way out beside it) first.
+function rise(parts) {
+  const d = ms('--rk-duration-long'), easing = css('--rk-ease-landing');
+  if (!d) return;
+  const head = parts.findIndex((el) => !el.matches('.rk-sheet-close'));
+  parts.forEach((el, i) => {
+    const wave = el.matches('.rk-sheet-close') ? 0 : Math.min(i - head, 3), delay = wave * ms('--rk-duration-greet');
+    el.animate([{ transform: `translateY(${px('--rk-arrive-distance')}px)` }, { transform: 'none' }], { duration: d, delay, easing, fill: 'backwards', id: 'rk-rise' });
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms('--rk-duration-short'), delay, easing, fill: 'backwards' });
+  });
+}
 export function sheet(dialog, opts = {}) {
   const had = sheets.get(dialog);
   if (had) { Object.assign(had.opts, opts); return had.api; }
@@ -2046,7 +2063,7 @@ export function sheet(dialog, opts = {}) {
   // The page behind stops scrolling while the sheet is open; the root keeps its scrollbar's room as padding
   // (--rk-scrollbar, measured here), so nothing shifts and the sheet still spans the viewport.
   const showModal = HTMLDialogElement.prototype.showModal;
-  dialog.showModal = () => { docEl().style.setProperty('--rk-scrollbar', `${Math.max(0, innerWidth - docEl().clientWidth)}px`); showModal.call(dialog); };
+  dialog.showModal = () => { docEl().style.setProperty('--rk-scrollbar', `${Math.max(0, innerWidth - docEl().clientWidth)}px`); showModal.call(dialog); if (dialog.classList.contains('rk-sheet--side')) rise(partsOf(dialog)); };
   dialog.addEventListener('keydown', key);
   dialog.addEventListener('click', click);
   dialog.addEventListener('submit', submit);
@@ -3225,7 +3242,7 @@ export function form(el, { validators = {}, onSubmit = null, submit = el.querySe
   }
   function setError(c, msg) {
     const f = fieldOf(c), h = hintOf(c);
-    if (msg) { f.dataset.status = 'error'; c.setAttribute('aria-invalid', 'true'); h.textContent = msg; }
+    if (msg) { const said = h.textContent; f.dataset.status = 'error'; c.setAttribute('aria-invalid', 'true'); h.textContent = msg; if (msg !== said) messageIn(h); }
     else { if (f.dataset.status === 'error') delete f.dataset.status; c.removeAttribute('aria-invalid'); h.textContent = h.dataset.rkHint; }
   }
   const run = (c) => { const v = validators[c.id]; return v ? v(c.type === 'checkbox' ? c.checked : c.value, c) || null : null; };
@@ -3256,14 +3273,17 @@ export function form(el, { validators = {}, onSubmit = null, submit = el.querySe
     const list = [];
     for (const [id, m] of Object.entries(map)) { const c = el.querySelector(`#${CSS.escape(id)}`); if (c) { setError(c, m); list.push({ c, m }); } }
     summarize(list, message && !list.length ? message : null);
+    wave(list);
   }
+  // The fields a send was refused for wave once (docs/motion.md#refusal).
+  const wave = (list) => list.forEach(({ c }) => refuse(c));
   const values = () => Object.fromEntries(controlsOf(el).filter((c) => c.id || c.name).map((c) => [c.id || c.name, c.type === 'checkbox' ? c.checked : c.value]));
   const input = (e) => { edited.add(e.target); if (e.target.getAttribute('aria-invalid') === 'true') check1(e.target); };
   const blur = (e) => { if (edited.has(e.target)) check1(e.target); };
   const onsubmit = async (e) => {
     e.preventDefault();
     const list = check();
-    if (list.length) { summarize(list); return; }
+    if (list.length) { summarize(list); wave(list); return; }
     summarize([]);
     if (!onSubmit) return;
     try { await (submit ? pending(submit, () => onSubmit(values())) : onSubmit(values())); }
@@ -3278,6 +3298,19 @@ export function form(el, { validators = {}, onSubmit = null, submit = el.querySe
     get errors() { return errors(); },
     destroy() { el.removeEventListener('input', input); el.removeEventListener('focusout', blur); el.removeEventListener('submit', onsubmit); },
   };
+}
+
+// A sentence that comes under its field: 8px from above with a fade.
+function messageIn(el) {
+  const d = ms('--rk-duration-moderate');
+  if (d && el.getClientRects().length) el.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: d, easing: css('--rk-ease-landing') });
+}
+// A refused field goes nudge-distance towards its trailing edge over duration-press and back over duration-short, once.
+function refuse(el) {
+  const out = ms('--rk-duration-press'), back = ms('--rk-duration-short');
+  if (!out || !el.getClientRects().length) return;
+  const way = px('--rk-nudge-distance') * (getComputedStyle(el).direction === 'rtl' ? -1 : 1);
+  el.animate([{ transform: 'none', easing: css('--rk-ease-base') }, { transform: `translateX(${way}px)`, offset: out / (out + back), easing: css('--rk-ease-landing') }, { transform: 'none' }], { duration: out + back, composite: 'add', id: 'rk-refuse' });
 }
 
 // guard(el, { router, what }): unsaved input is not lost by accident. While the form differs from how it was

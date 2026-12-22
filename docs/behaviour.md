@@ -447,7 +447,7 @@ to the leave and `carry: newEl.querySelector('.rk-title')` to the enter;
 
 A place that is called up and left again many times an hour (a
 launcher, a start surface) carries `data-rk-called`: a change to or
-from it turns at half the pace, every duration and the stagger halved,
+from it turns at half the pace, every duration halved,
 the curves, angles and hand-over as they are ([motion.md](motion.md)).
 `places()` and a pivot that picks the place see the attribute on either
 side; `called` defaults to whether `place` has it, so a router of its

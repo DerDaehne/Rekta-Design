@@ -327,8 +327,9 @@ middle:
   name as the screen's one bold title, the password field under it with
   its label, and the button. While the answer is awaited, the dots run
   between field and button at the field's width (a wait that blocks,
-  [data.md](data.md#progress)); a refusal is said under the field and
-  the input stays ([forms.md](forms.md)). A quiet button below switches
+  [data.md](data.md#progress)); a refusal is said under the field, the
+  field waves once ([motion.md](motion.md#refusal)) and the input stays
+  ([forms.md](forms.md#when-the-server-says-no)). A quiet button below switches
   the account.
 - **A status area**, at the trailing bottom: what is playing, the
   number of new messages; figures and words, no controls and no

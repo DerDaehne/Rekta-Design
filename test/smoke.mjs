@@ -73,7 +73,7 @@ async function calledPlaceRises(p) {
       durations: [...new Set(units.map((u) => u.style.getPropertyValue('--_rk-turn-duration')))].join(), fades: [...new Set(units.map((u) => u.style.getPropertyValue('--_rk-turn-fade')))].join(),
     };
     // what the tokens say, at the pace of a place called up
-    rec.want = { d: ms('--rk-duration-long') / 2, fade: ms('--rk-duration-short') / 2, step: ms('--rk-duration-greet') / 2, lead: tok.number('--rk-turn-overlap') * ms('--rk-duration-long') / 2, dist: tok.px('--rk-arrive-distance'), from: `translateY(${tok.px('--rk-arrive-distance')}px)`, ease: tok.value('--rk-ease-landing') };
+    rec.want = { d: ms('--rk-duration-long') / 2, fade: ms('--rk-duration-short') / 2, step: ms('--rk-duration-greet'), lead: tok.number('--rk-turn-overlap') * ms('--rk-duration-long') / 2, dist: tok.px('--rk-arrive-distance'), from: `translateY(${tok.px('--rk-arrive-distance')}px)`, ease: tok.value('--rk-ease-landing') };
     const names = (el) => el.getAnimations().map((a) => a.animationName).join();
     rec.anims = names(tiles[0]);
     const grow = tiles[0].getAnimations().find((a) => a.animationName === 'rk-build-in');
@@ -102,7 +102,7 @@ async function calledPlaceRises(p) {
   ok(r.kinds === 'rise' && r.count === 8 && r.arriving === 'turned', 'a place called up rises: every part, no turn, tiles do not build in again', JSON.stringify([r.kinds, r.count, r.arriving]));
   ok(r.durations === `${d}ms` && r.fades === `${fade}ms` && r.anims.split(',').sort().join() === 'rk-build-in,rk-build-in-fade', 'a rising part takes duration-long at half the pace and fades over duration-short at half the pace, on the tile build-in keyframes', JSON.stringify([r.durations, r.fades, r.anims]));
   ok(r.from === r.want.from && r.ease === r.want.ease && r.fill === 'backwards', 'it rises arrive-distance (32px) on ease-landing and ends on its resting pixels', JSON.stringify([r.from, r.ease, r.fill]));
-  ok(r.titleDelay === 0 && steps.every((x, i) => near(x, Math.min(i + 1, 3), 0.01)) && near((r.lineDelay - lead) / step, 3, 0.01), 'the rest follow in reading order, duration-greet at half the pace apart, four steps at most (the title is the first)', JSON.stringify([r.titleDelay, r.tileDelays, r.lineDelay]));
+  ok(r.titleDelay === 0 && steps.every((x, i) => near(x, Math.min(i + 1, 3), 0.01)) && near((r.lineDelay - lead) / step, 3, 0.01), 'the rest follow in reading order, duration-greet apart, four waves at most (the title is the first)', JSON.stringify([r.titleDelay, r.tileDelays, r.lineDelay]));
   const first = (i) => r.rows.find((f) => f.op[i] > 0);
   const firstOther = r.rows.find((f) => f.op.slice(1).some((o) => o > 0));
   ok(firstOther && firstOther.title >= lead - 20 && r.rows.filter((f) => f.title !== null && f.title < lead - 20).every((f) => f.op.slice(1).every((o) => o === 0)) && first(0) && first(0).t < firstOther.t, 'the title goes ahead alone: the others show only once it is turn-overlap (75%) through', JSON.stringify([firstOther && firstOther.title, first(0) && first(0).t, firstOther && firstOther.t]));
@@ -2998,6 +2998,36 @@ ok(Math.round(followed) === 60 && short.removed === 2 && short.there && short.x 
 await dragRow('#t-r-d', 200);
 ok(await until(sp, async () => (await sp.evaluate(() => window.tRemoved.join())) === 'b:false,a:false,d:true'), 'dragged past half its width, it leaves that way and is removed', await sp.evaluate(() => window.tRemoved.join()));
 await sp.evaluate(() => document.querySelector('#t-rem').remove());
+// A refused send: the sentence arrives under the field, the field waves once and takes input at once. A check while
+// someone fills the form shows its sentence only.
+const refusedSend = await sp.evaluate(() => {
+  const f = document.createElement('form'); f.innerHTML = '<p class="rk-field"><label for="t-pw">password</label><input class="rk-input" id="t-pw"></p><button type="submit">sign in</button>';
+  document.querySelector('.rk').append(f);
+  const form = Rekta.form(f, { validators: { 't-pw': (v) => (v === 'right' ? null : 'That is not the password. Type it again.') } }), input = f.querySelector('input');
+  const waves = () => input.getAnimations().filter((a) => a.id === 'rk-refuse');
+  const out = {};
+  form.check(); out.checked = waves().length;
+  form.clear(); f.requestSubmit();
+  const w = waves()[0], k = w.effect.getKeyframes(), h = f.querySelector('.rk-hint').getAnimations()[0], g = h.effect.getKeyframes();
+  out.waves = waves().length; out.to = k[1].transform; out.first = Math.round(k[1].computedOffset * w.effect.getTiming().duration); out.all = w.effect.getTiming().duration;
+  out.sentence = [g[0].transform, g[0].opacity, h.effect.getTiming().duration, h.effect.getTiming().easing].join(' '); out.input = !input.disabled && !input.readOnly && !input.inert;
+  form.destroy(); f.remove();
+  return out;
+});
+ok(refusedSend.checked === 0 && refusedSend.waves === 1 && refusedSend.to === 'translateX(16px)' && refusedSend.first === 100 && refusedSend.all === 350 && refusedSend.input, 'a refused send waves its field once, 16px aside in 100ms and back in 250ms, and the field takes input', JSON.stringify(refusedSend));
+ok(refusedSend.sentence === 'translateY(-8px) 0 400 cubic-bezier(0.1, 0.9, 0.2, 1)', 'its sentence arrives from 8px above over 400ms', JSON.stringify(refusedSend));
+// A side panel's parts rise in four waves at most, the title and the way out beside it first.
+const panelWaves = await sp.evaluate(() => {
+  const d = document.createElement('dialog'); d.className = 'rk-sheet rk-sheet--side';
+  d.innerHTML = '<form method="dialog"><button class="rk-sheet-close" value="cancel">x</button><h2>title</h2><div class="rk-levels"><div data-rk-group><p>a</p><p>b</p><p>c</p><p>d</p></div><div id="t-l" hidden>level</div></div></form>';
+  document.querySelector('.rk').append(d);
+  const s = Rekta.sheet(d); d.showModal();
+  const rises = [...d.querySelectorAll('*')].map((el) => [el, el.getAnimations().find((a) => a.id === 'rk-rise')]).filter(([, a]) => a);
+  const out = { order: rises.map(([el, a]) => `${el.textContent}${a.effect.getTiming().delay}`).join(), from: rises[1][1].effect.getKeyframes()[0].transform, time: rises[1][1].effect.getTiming().duration };
+  d.close(); d.close(); s.destroy(); d.remove();
+  return out;
+});
+ok(panelWaves.order === 'x0,title0,a75,b150,c225,d225' && panelWaves.from === 'translateY(32px)' && panelWaves.time === 600, 'the parts of a side panel rise in waves 75ms apart, the title first, the rest with the fourth', JSON.stringify(panelWaves));
 // A finger's momentum decides before half the way too, in its direction; slow or resting, and for a mouse, half the way
 // decides. What is left of the way takes its share of the time, 100ms at least. The events carry times of their own.
 const throws = await sp.evaluate(async () => {
