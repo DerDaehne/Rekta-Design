@@ -1172,6 +1172,46 @@ const stretched = async (q) => {
 const elastic = await stretched(p);
 ok(elastic.most > 0.5 && elastic.most <= 10.05 && elastic.order, 'scrolled fast, the gaps between items stretch by up to 10px and never close', JSON.stringify(elastic));
 ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end gives by up to 16px and comes back; at rest nothing is moved', JSON.stringify(elastic));
+// The busy line goes as a state change once the work is done; work that ends before it shows leaves no line behind.
+const lineLeft = await p.evaluate(async () => {
+  const el = document.createElement('div'); el.className = 'rk-region'; el.style.height = '40px'; document.querySelector('.rk').append(el);
+  const line = () => el.getAnimations({ subtree: true }).filter((a) => a.effect.pseudoElement === '::before').map((a) => `${a.animationName} ${a.effect.getTiming().duration}`);
+  const wait = (t) => new Promise((r) => setTimeout(r, t));
+  await Rekta.busy(el, () => wait(20)); const quick = line();
+  await Rekta.busy(el, () => wait(500)); const going = line();
+  await wait(400); const gone = line();
+  el.remove();
+  return { quick, going, gone };
+});
+ok(lineLeft.going.includes('rk-line-out 250') && !lineLeft.quick.length && !lineLeft.gone.length, 'the busy line fades out over 250ms after the work, and one that never showed does not', JSON.stringify(lineLeft));
+// The question that takes a form's place steps in sideways, and the form steps back in from the other side.
+const asks = await p.evaluate(async () => {
+  const dlg = document.createElement('dialog'); dlg.className = 'rk-sheet'; dlg.innerHTML = '<h2 class="rk-group">edit</h2><p id="ask-form">form</p>'; document.querySelector('.rk').append(dlg);
+  const handle = Rekta.sheet(dlg, { dirty: () => true }); dlg.showModal();
+  const step = (el) => el.getAnimations().map((a) => `${a.effect.getKeyframes()[0].transform} ${a.effect.getTiming().duration}`).find((s) => s.includes('24px'));
+  dlg.dispatchEvent(new Event('cancel', { cancelable: true })); const inn = step(dlg.querySelector('.rk-sheet-ask'));
+  dlg.querySelector('.rk-sheet-ask .rk-btn--primary').click(); const back = step(dlg.querySelector('#ask-form'));
+  if (handle && handle.destroy) handle.destroy(); dlg.close(); dlg.remove();
+  return { inn, back };
+});
+ok(asks.inn === 'translateX(24px) 300' && asks.back === 'translateX(-24px) 300', 'a question that takes a form\'s place steps in over 300ms, and the form back from the other side', JSON.stringify(asks));
+// Reduced motion takes away what moves by itself, not what the hand moves: the entry follows, and stands at its end once let go.
+const still = await open({ reducedMotion: 'reduce' });
+const byHand = await still.evaluate(() => {
+  const ul = document.createElement('ul'); ul.className = 'rk-rows'; ul.style.cssText = 'position:fixed;left:200px;top:200px;width:400px;margin:0'; document.body.append(ul);
+  const handle = Rekta.removable(ul, { onRemove: (li) => li.remove() });
+  const drag = (to) => {
+    const li = document.createElement('li'); li.textContent = 'entry'; ul.replaceChildren(li);
+    const send = (name, x) => li.dispatchEvent(new PointerEvent(name, { bubbles: true, button: 0, pointerId: 7, pointerType: 'mouse', clientX: 300 + x, clientY: 205 }));
+    send('pointerdown', 0); send('pointermove', 20); send('pointermove', to); const during = getComputedStyle(li).transform; send('pointerup', to);
+    return { during, after: li.isConnected ? getComputedStyle(li).transform : 'removed', moving: li.getAnimations().length };
+  };
+  const out = { half: drag(80), past: drag(300) };
+  handle.destroy(); ul.remove();
+  return out;
+});
+await still.close();
+ok(byHand.half.during === 'matrix(1, 0, 0, 1, 80, 0)' && byHand.half.after === 'none' && !byHand.half.moving && byHand.past.during === 'matrix(1, 0, 0, 1, 300, 0)' && byHand.past.after === 'removed', 'under reduced motion an entry follows the hand and stands at its end once let go', JSON.stringify(byHand));
 // The section strip shows only while a section reaches out of the window, for a panorama and for facets side by side;
 // the keys go from section to section without it, and the strip that is a place's title stays.
 const strips = await p.evaluate(async () => {
