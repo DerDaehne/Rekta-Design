@@ -67,6 +67,18 @@ reading order; windows, which are no text, go lightest first. News that
 several tiles get at once keeps the same beat. Under reduced motion
 there are no waves: every part stands at once.
 
+## Nothing out of nothing
+
+What was not there a moment ago comes by its verb, however small it is:
+a figure or a line on a lock screen arrives as something small, a
+question that takes a form's place steps in sideways, a busy line fades
+in and out as a state change, a new ground or picture cross-fades.
+Nothing is simply there from one frame to the next.
+
+There is one exception, and it is the hand: what someone types or drags
+shows in the next frame (a search's places and hits, a slider's value, a
+scroll), because there the person's own movement is the motion.
+
 ## Turning round
 
 What is still coming can be sent away, and what is leaving can be called
@@ -120,7 +132,7 @@ animation. Let go, the rest is done in one frame.
 | Case | Duration · easing | Meaning |
 |---|---|---|
 | **Facet change (pivot)** | 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, travels `motion.slide-distance` (24px) from the trailing edge, with a fade | "Same place, different facet." The direction of travel matches the facet's position in the pivot's fixed order. A pivot that picks the place (the top-level strip or list) turns it instead. |
-| **Next item, same place** (a queue, a wizard's step, a split's detail) | as a facet change: 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, `motion.slide-distance` (24px) with a fade, from the trailing edge going forward, from the leading edge going back; compact, a split's panes turn like places instead | "The next one, where the last one was." Only after a real advance (next, previous, done, picking another item); never on the first display, and never when the same item only gets new data. |
+| **Next item, same place** (a queue, a wizard's step, a split's detail, a question or a countdown that takes a form's place) | as a facet change: 0.75 × `motion.duration.moderate` (300ms) · `motion.easing.out`, `motion.slide-distance` (24px) with a fade, from the trailing edge going forward, from the leading edge going back; compact, a split's panes turn like places instead | "The next one, where the last one was." Only after a real advance (next, previous, done, picking another item); never on the first display, and never when the same item only gets new data. |
 | **Choosing in place** (a panel's group opens its list) | as the next item in a place: 0.75 × `motion.duration.moderate` · `motion.easing.out`, `motion.slide-distance` with a fade, the list from the trailing edge; back, the group from the leading edge | "One level down, in the same place." The panel and its width stay. |
 
 ## Turn
@@ -218,6 +230,7 @@ are there for the surfaces that do.
 | **Reordering (FLIP)** | `motion.duration.moderate` (400ms) · `motion.easing.base`, computed per-element (first/last/invert/play); dragged and keyboard-moved items alike | "Something just moved because of what you did" — an item leaving, arriving, or changing group should be *seen* moving, not just appear/disappear, so cause and effect stay visible. |
 | **Resize and re-flow** | `motion.duration.moderate` (400ms) · `motion.easing.base`, FLIP: the resized box scales from its old size while its content fades back in over the last 45%; the boxes around it glide to their new places. A box that grows without scaling (only its edge moves, as a control in a one-line bar does) keeps its content standing, with no fade; a count in it still peeks (live tile news) | "This grew (or shrank), and the rest made room." A tile changing size, a grid re-flowing around it. Content is never seen stretched. |
 | **Growing into a level** (a panel's opener tile opens its level) | as resize and re-flow: `motion.duration.moderate` (400ms) · `motion.easing.base`, FLIP. The level starts on the tile's box and scales to its own, its fill turning from the tile's to the panel's ground and its content fading in over the last 45%; what it grows over stays where it was, covered. Back, the mirror: the tile starts on the level's box and scales to its own, the ground turning to its fill and its words fading in over the last 45%, over what stood there all along. The motion is the same whatever the boxes: the level's box is the one states.md gives it (the height all the panel's levels share, its top edge at the tile's), not the whole panel below its head | "This area, opened where it stood." The tile does not go anywhere: the panel, its head and its width stay, and the level is the tile, grown. Under reduced motion the level stands at once, and the tile on the way back. |
+| **A control scrolled into view** (by Tab, an arrow key) | `motion.duration.short` · `motion.easing.base`: the scroller glides by as much as it takes to show the control with its ring; focus is there at once | "It was just outside; here it is." |
 | **Segments** | `motion.duration.short` · `motion.easing.base`: the ink block slides from the old choice to the new | "The choice moved here." The chosen label waits for the block; its text turns light halfway. |
 | **Data morph** | `motion.duration.long` (600ms) · `motion.easing.base`; the axis travels from the old extent to the new | "The same thing, measured again": new figures on the same labels bend the line or grow the bars to them. New labels redraw and draw in again. A sparkline moves its points the same way. |
 
@@ -225,10 +238,27 @@ Layers of a place that move at different speeds while it scrolls (a
 parallax) are no case of any verb: the scroll already says "you're
 looking sideways", and a second speed would say nothing more.
 
-**The end of a scroll** belongs to the platform: Rekta adds no give of
-its own there, for any input, and does not suppress the platform's own
-answer either, whether that is a bounce, a stretch, a glow or a plain
-stop.
+## Scrolling
+
+The wheel, a key, a finger or the scrollbar sets the position at once:
+what scrolls never lags behind the hand. Two answers lie over that
+position, and both say something:
+
+- **The gaps stretch: "you are going fast, and every item is still an
+  item."** While someone scrolls fast, the gap between neighbours grows
+  along the way of the scroll by up to `motion.scroll.gap` (10px), in
+  proportion to the speed, in full at `motion.scroll.speed` (1.8px a
+  millisecond). It opens from the middle of the view, so items farther
+  out move farther. Lists, tiles and the sections of a panorama all do.
+- **The edge gives: "this is the end."** Scrolled on at the end, the
+  content gives by up to `motion.scroll.give` (16px), less for every
+  further bit, and comes back without overshoot.
+
+Both follow the speed smoothly (`motion.scroll.settle`, 70ms) and are
+gone once the scroll rests: at rest nothing is moved and nothing is
+computed. Only what someone scrolls answers, never a jump to a place, a
+restored position or a glide. Presses and focus count where the items
+are at rest. Under reduced motion there is neither.
 
 ## Refusal
 
@@ -272,6 +302,13 @@ A notification from another program enters from the window's edge too
 |---|---|---|
 | **Live tile news** | `motion.duration.moderate`. Peek: the old content leaves upwards by `motion.transform.peek-travel` (40%) of its height with `motion.easing.out` (0.6×), while the new one rises from 40% below with `motion.easing.in` (0.8×, after 0.2×); the tile clips both. Flip: the tile turns `motion.transform.flip-angle` (90°) away around its horizontal axis with `easing.out` (half), changes, and turns back from 90° on the other side with `easing.in` (half), perspective `turnstile-perspective` | Peek: "a new number or line"; flip: "a new status." A continuous reading (frames a second, requests a second) is no news: it changes in place. Inside a live region the change waits while the region is held. Several tiles with news within `duration-moderate` show it one after another in reading order, `motion.duration.greet` (75ms) apart, four steps at most (the rest with the fourth), so the order stays legible; each piece of news moves as it would alone, and only real news is ordered, never invented. Under reduced motion all of it appears at once. |
 
+A **digit that changes** (a clock's minute, its date, a countdown) rolls
+as a tile's news peeks: only the digits that changed, the old one out
+upwards and the new one in from below, over `motion.duration.moderate`;
+the others stand. The figures are tabular, so nothing beside them moves.
+A figure that someone moves (a slider's value) or that runs many times a
+second changes at once.
+
 ## Draw
 
 | Case | Duration · easing | Meaning |
@@ -288,8 +325,8 @@ A notification from another program enters from the window's edge too
 
 | Case | Duration · easing | Meaning |
 |---|---|---|
-| **State changes** (hover, border, colour, underline) | `motion.duration.short` (250ms) · `motion.easing.base` | The calm default for anything reacting to pointer/focus: nothing snaps, everything glides briefly. A column put back to its width, a value going stale, a progress bar's value glide the same way (progress over `motion.duration.moderate`). |
-| **Whole-look change** (theme, accent) | `motion.duration.short` · `motion.easing.base` cross-fade (on the web a view transition, where the browser has them) | "Same page, new light." Nothing moves. |
+| **State changes** (hover and press tint on whatever it lies, border, colour, underline, a busy line coming and going) | `motion.duration.short` (250ms) · `motion.easing.base` | The calm default for anything reacting to pointer/focus: nothing snaps, everything glides briefly. A column put back to its width, a value going stale, a progress bar's value glide the same way (progress over `motion.duration.moderate`). |
+| **Whole-look change** (theme, accent, the ground or its picture) | `motion.duration.short` · `motion.easing.base` cross-fade (on the web a view transition, where the browser has them) | "Same page, new light." Nothing moves. |
 
 A selected item's checkmark has no motion of its own: it fades in with
 the item's fill, as a state change. Drawing it in would only repeat what
@@ -340,7 +377,7 @@ at once ([below](#reduced-motion)); the loading line stands still at
 full width, as everywhere.
 
 **The pointer, magnifying the whole screen and a visible bell** belong
-to the platform, as the end of a scroll does: Rekta adds nothing to
+to the platform: Rekta adds nothing to
 them and suppresses nothing. A magnification a key changes shows as a
 level indicator ([states.md](states.md#a-level-indicator)).
 

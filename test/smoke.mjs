@@ -1103,6 +1103,64 @@ const follows = await p.evaluate(async () => {
 });
 ok(follows.mid !== 'a' && follows.start === 'a', 'at its start the panorama marks its first section, however narrow the sections', JSON.stringify(follows));
 ok(follows.during === 'b', 'a jump by key keeps its target marked for the whole glide', JSON.stringify(follows));
+// A clock's digit rolls: only what changed moves, and the text is the new one from the first frame.
+const rolled = await p.evaluate(async () => {
+  const el = document.createElement('p'); el.className = 'rk-display'; el.textContent = '22:59'; document.querySelector('.rk').append(el);
+  const run = Rekta.roll(el, '22:50'), one = [...el.querySelectorAll('.rk-digit')], out = { text: el.textContent, moving: one.length, end: Math.max(...one[0].getAnimations({ subtree: true }).map((a) => a.effect.getComputedTiming().endTime)) };
+  await run; out.rest = el.innerHTML;
+  const more = Rekta.roll(el, '23:00'); out.three = el.querySelectorAll('.rk-digit').length; await more;
+  Rekta.roll(el, '9:00'); out.shorter = `${el.textContent} ${el.querySelectorAll('.rk-digit').length}`;
+  el.remove();
+  return out;
+});
+ok(rolled.text === '22:50' && rolled.moving === 1 && rolled.end === 400 && rolled.rest === '22:50' && rolled.three === 2 && rolled.shorter === '9:00 1', 'only the digits that changed roll, over 400ms, and the text is the new one at once', JSON.stringify(rolled));
+// The focus ring travels inside a group, jumps between groups and while a key is held; focus is there at once.
+await p.evaluate(() => {
+  const host = document.createElement('div'); host.className = 'rk'; host.id = 'rg'; host.style.cssText = 'position:fixed;left:40px;top:40px;z-index:99;background:var(--rk-bg)';
+  host.innerHTML = '<p class="rk-actions"><button class="rk-btn" type="button" id="rg-a">one</button><button class="rk-btn" type="button" id="rg-b">two</button></p><p class="rk-actions"><button class="rk-btn" type="button" id="rg-c">three</button></p>';
+  document.body.append(host); document.documentElement.style.setProperty('--rk-duration-press', '900ms');
+});
+await p.focus('#rg-a');
+const ringNow = () => p.evaluate(() => { const r = document.querySelector('.rk-ring'), f = document.activeElement; return { ring: !!r, focus: f.id, own: getComputedStyle(f).outlineColor !== 'rgba(0, 0, 0, 0)', visible: f.matches(':focus-visible'), time: r ? r.getAnimations()[0].effect.getTiming().duration : 0 }; });
+await p.keyboard.press('Tab'); const inGroup = await ringNow();
+await p.keyboard.press('Tab'); const across = await ringNow();
+await p.keyboard.press('Shift+Tab'); await p.keyboard.down('Shift');
+await p.keyboard.down('Tab'); await p.evaluate(() => document.getAnimations().forEach((a) => a.effect.target && a.effect.target.className === 'rk-ring' && a.finish())); await p.waitForTimeout(50);
+const landed = await ringNow();
+await p.keyboard.up('Tab'); await p.keyboard.up('Shift');
+await p.evaluate(() => document.getElementById('rg-b').focus());
+await p.keyboard.down('Shift'); await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', repeat: true })));
+await p.evaluate(() => document.getElementById('rg-a').focus()); const heldKey = await ringNow(); await p.keyboard.up('Shift');
+await p.evaluate(() => { document.getElementById('rg').remove(); document.documentElement.style.removeProperty('--rk-duration-press'); });
+ok(inGroup.ring && inGroup.focus === 'rg-b' && !inGroup.own && inGroup.time === 900, 'the focus ring travels to the next control of a group, which has focus at once', JSON.stringify(inGroup));
+ok(!across.ring && across.focus === 'rg-c' && across.own && !landed.ring && landed.own && !heldKey.ring && heldKey.visible, 'it jumps between groups and while a key is held, and the control wears its own ring once it has landed', JSON.stringify({ across, landed, heldKey }));
+// Scrolled fast, the gaps stretch, more towards the edges of the view, and the end gives; at rest nothing is left.
+const stretched = async (q) => {
+  await q.evaluate(() => {
+    const box = document.createElement('div'); box.id = 'el'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:400px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
+    box.innerHTML = `<ul class="rk-rows">${Array.from({ length: 120 }, (_, i) => `<li style="height:40px;box-sizing:border-box">${i}</li>`).join('')}</ul>`;
+    document.body.append(box);
+    window.elSeen = { most: 0, order: true, give: 0 };
+    const shift = (li) => parseFloat((li.style.translate || '0 0').split(' ')[1]) || 0;
+    window.elWatch = setInterval(() => {
+      const b = box.getBoundingClientRect(), inView = [...box.querySelectorAll('li')].filter((li) => { const t = li.offsetTop - box.scrollTop; return t > 0 && t < 360; }), by = inView.map(shift);
+      const gaps = by.slice(1).map((v, i) => v - by[i]); window.elSeen.most = Math.max(window.elSeen.most, ...gaps);
+      if (gaps.some((g) => g < -0.05)) window.elSeen.order = false;
+      if (box.scrollTop >= box.scrollHeight - box.clientHeight - 1 && by.length) window.elSeen.give = Math.min(window.elSeen.give, (by[0] + by.at(-1)) / 2);
+    }, 8);
+  });
+  await q.mouse.move(150, 200);
+  for (let i = 0; i < 12; i += 1) await q.mouse.wheel(0, 300);
+  await q.waitForTimeout(400);
+  await q.evaluate(() => { const b = document.getElementById('el'); b.scrollTo({ top: b.scrollHeight, behavior: 'instant' }); }); await q.waitForTimeout(200);
+  const quiet = await q.evaluate(() => { const m = window.elSeen.most; window.elSeen.most = 0; return m; });
+  for (let i = 0; i < 6; i += 1) await q.mouse.wheel(0, 200);
+  await q.waitForTimeout(900);
+  return q.evaluate((most) => { clearInterval(window.elWatch); const b = document.getElementById('el'), left = [...b.querySelectorAll('li')].filter((li) => li.style.translate).length; b.remove(); return { ...window.elSeen, most, left }; }, quiet);
+};
+const elastic = await stretched(p);
+ok(elastic.most > 0.5 && elastic.most <= 10.05 && elastic.order, 'scrolled fast, the gaps between items stretch by up to 10px and never close', JSON.stringify(elastic));
+ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end gives by up to 16px and comes back; at rest nothing is moved', JSON.stringify(elastic));
 // The section strip shows only while a section reaches out of the window, for a panorama and for facets side by side;
 // the keys go from section to section without it, and the strip that is a place's title stays.
 const aside = await p.evaluate(async () => {

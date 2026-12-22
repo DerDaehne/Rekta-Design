@@ -1694,7 +1694,7 @@ export function toaster(region) {
     const left = () => (running ? Math.max(0, deadline - Date.now()) : remaining);
     const secs = () => Math.max(0, Math.ceil(left() / 1000));
     say(words, text, !!undo, false, secs());
-    const paint = () => { if (count) { count.textContent = secs(); el.style.setProperty('--rk-toast-left', total ? left() / total : 0); } };
+    const paint = () => { if (count) { roll(count, String(secs())); el.style.setProperty('--rk-toast-left', total ? left() / total : 0); } };
     function schedule() {
       clearTimeout(timer);
       const l = deadline - Date.now();
@@ -1982,6 +1982,11 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
 // in the sheet itself (one modal at a time): "keep editing" is the answer that is chosen and focused. Calling it again
 // for a dialog start() already attached updates its options.
 const sheets = new WeakMap();
+// The next thing in the same place steps in from its side (docs/motion.md, "Step sideways"): 1 on, -1 back.
+function stepIn(el, dir) {
+  const d = ms('--rk-duration-moderate') * 0.75;
+  if (d) el.animate([{ transform: `translateX(${dir * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-out') });
+}
 // The parts of a side panel in reading order: its children, those of its one form in the form's place, and those of the
 // content its levels lie over (.rk-levels) in that one's.
 function partsOf(panel) {
@@ -2051,11 +2056,13 @@ export function sheet(dialog, opts = {}) {
     drop.addEventListener('click', () => leaveThen(value));
     dialog.setAttribute('data-rk-asking', '');
     dialog.appendChild(ask);
+    stepIn(ask, 1);
     keep.focus();
   }
   function unask(refocus) {
     if (!ask) return;
     ask.remove(); ask = null; dialog.removeAttribute('data-rk-asking');
+    if (refocus) for (const c of dialog.children) stepIn(c, -1);
     if (refocus && before && before.isConnected) before.focus();
   }
   // A close request: ask when there is something to lose; while asking, it means "keep editing".
@@ -2127,10 +2134,6 @@ export function sheet(dialog, opts = {}) {
 export function inPlace(scope) {
   const open = [];                                     // { control, group, list, tile }, innermost last
   let armed = false;                                   // a level was just opened by a press: its second press is held back
-  const slide = (el, dir) => {
-    const d = ms('--rk-duration-moderate') * 0.75;
-    if (d) el.animate([{ transform: `translateX(${dir * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-out') });
-  };
   // Resize and re-flow from one box to another (docs/motion.md, "Growing into a level"): el scales from the box `from`
   // to its own and its fill from `fill` to its own, above what it passes over; its content fades in over the last 45%.
   let growing = null;
@@ -2197,7 +2200,7 @@ export function inPlace(scope) {
     armed = tile;
     if (tile) group.inert = true; else group.hidden = true;
     list.hidden = false;
-    if (tile) grow(list, ...from); else slide(list, 1);
+    if (tile) grow(list, ...from); else stepIn(list, 1);
     focusIn(list);
   }
   function out() {
@@ -2205,7 +2208,7 @@ export function inPlace(scope) {
     if (!top) return false;
     const from = top.tile && box(top.list);
     top.list.hidden = true;
-    if (top.tile) { top.group.inert = false; grow(top.control, ...from); } else { top.group.hidden = false; slide(top.group, -1); }
+    if (top.tile) { top.group.inert = false; grow(top.control, ...from); } else { top.group.hidden = false; stepIn(top.group, -1); }
     if (top.control.isConnected) top.control.focus();
     return true;
   }
@@ -2260,11 +2263,19 @@ export async function busy(region, work) {
     const shown = performance.now() - t0 - ms('--rk-duration-busy-delay');
     if (shown > 0) await new Promise((r) => setTimeout(r, Math.max(0, ms('--rk-duration-busy-min') - shown)));
     region.removeAttribute('aria-busy');
+    if (shown > 0) lineGoes(region);
   }
+}
+// The busy line fades out as it faded in: it stays drawn for duration-short after the work.
+function lineGoes(el) {
+  const d = ms('--rk-duration-short');
+  if (!d) return;
+  el.setAttribute('data-rk-phase', 'done');
+  setTimeout(() => { if (el.getAttribute('data-rk-phase') === 'done') el.removeAttribute('data-rk-phase'); }, d);
 }
 // pending(button, work, { label }): the button says what it is doing ("saving…") at the same width, refuses further
 // clicks, and runs the line under it after busy-delay. Label: the option, data-rk-pending-label, or its text plus "…".
-// The line goes with the label, in one step, and no busy-min holds it: the label coming back says the end.
+// The line starts to go with the label, and no busy-min holds it: the label coming back says the end.
 export async function pending(button, work, { label } = {}) {
   if (button.hasAttribute('data-rk-pending')) return undefined;
   const nodes = [...button.childNodes], width = button.offsetWidth;
@@ -2273,6 +2284,7 @@ export async function pending(button, work, { label } = {}) {
   button.textContent = label || button.dataset.rkPendingLabel || `${button.textContent.trim()}…`;
   button.setAttribute('aria-disabled', 'true');
   button.setAttribute('data-rk-pending', '');
+  const t0 = performance.now();
   button.addEventListener('click', block, true);
   try {
     return await (typeof work === 'function' ? work() : work);
@@ -2280,6 +2292,7 @@ export async function pending(button, work, { label } = {}) {
     button.removeEventListener('click', block, true);
     button.replaceChildren(...nodes);
     button.removeAttribute('data-rk-pending');
+    if (performance.now() - t0 > ms('--rk-duration-busy-delay')) lineGoes(button);
     button.removeAttribute('aria-disabled');
     button.style.minWidth = '';
   }
@@ -4684,6 +4697,27 @@ export function tileUpdate(tile, change, { kind = 'peek' } = {}) {
   greet(tile, [out, inn]);
   return finished([out, inn]).then(() => { ghost.remove(); if (!tile.querySelector('.rk-stat[aria-hidden]')) tile.style.overflow = ''; });
 }
+// roll(el, text): a clock's or a countdown's figures change: only the characters that changed roll, as news peeks. The
+// element's text is the new one from the first frame, whole, for whoever reads it.
+export function roll(el, text) {
+  const was = el.textContent, d = ms('--rk-duration-moderate'), travel = num('--rk-peek-travel') * 100;
+  if (was === text) return Promise.resolve();
+  el.textContent = text;
+  if (!d || !was || !shown(el)) return Promise.resolve();
+  const late = was.length - text.length, anims = [];
+  el.replaceChildren(...[...text].map((c, i) => {
+    const old = was[i + late] ?? '';
+    if (c === old) return document.createTextNode(c);
+    const cell = document.createElement('span'), now = document.createElement('span'), ghost = document.createElement('span');
+    cell.className = 'rk-digit'; now.textContent = c; ghost.dataset.rkOld = old; ghost.setAttribute('aria-hidden', 'true');
+    cell.append(now, ghost);
+    anims.push([ghost, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${-travel}%)` }], { duration: d * 0.6, easing: css('--rk-ease-out'), fill: 'forwards' }],
+      [now, [{ opacity: 0, transform: `translateY(${travel}%)` }, { opacity: 1, transform: 'none' }], { duration: d * 0.8, delay: d * 0.2, easing: css('--rk-ease-in'), fill: 'backwards' }]);
+    return cell;
+  }));
+  const cells = [...el.childNodes];
+  return finished(anims.map(([part, frames, timing]) => part.animate(frames, timing))).then(() => { if (el.contains(cells[0])) el.textContent = text; });
+}
 // nudge(el, direction): a part that answers a gesture nobody can see (a swipe) hints at it when it is only tapped: it
 // moves nudge-distance the gesture's way ('left', 'right', 'up', 'down') and back, duration-short each way on
 // ease-landing, and rests where it was. The movement adds to the part's own transform, so a press still shows under
@@ -4955,6 +4989,113 @@ const NO_PICTURE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALA
 function noPicture(img) { if (img.matches && img.matches('img.rk-row-pic') && img.getAttribute('src') !== NO_PICTURE) img.src = NO_PICTURE; }
 const onPictureError = (e) => noPicture(e.target);
 
+// Scrolling (docs/motion.md#scrolling) --------------------------------------------------------------------------------
+// elastic(root): while someone scrolls a box fast, the gaps between its items stretch, more the farther they are from
+// the middle of the view; wheeled on at its end, its content gives and comes back. Only a scroll by wheel or touch
+// answers, not one by script. The scroll itself stays the browser's: the answer is a `translate` over it, taken away
+// at rest, when nothing runs. Where the platform answers a finger at the end itself (a bounce, a stretch), that stands.
+const ITEMS = '.rk-rows > *, .rk-tiles > *, tbody > tr, .rk-virtual-row';
+function itemsOf(box) {
+  const inner = [...box.querySelectorAll(ITEMS)].filter((el) => !el.parentElement.closest(ITEMS));
+  return inner.length ? inner : [...box.children];
+}
+function elasticBox(box) {
+  const way = (axis) => (axis === 'x' ? box.scrollLeft : box.scrollTop), room = (axis) => (axis === 'x' ? box.scrollWidth - box.clientWidth : box.scrollHeight - box.clientHeight);
+  let axis = 'y', items = null, raf = 0, last = 0, at = 0, gap = 0, over = 0, give = 0;
+  // Where each item's middle lies in the content, measured once as a scroll begins.
+  const measure = () => {
+    const b = box.getBoundingClientRect();
+    items = itemsOf(box).map((el) => { const r = el.getBoundingClientRect(); return { el, mid: axis === 'x' ? r.left + r.width / 2 - b.left + box.scrollLeft : r.top + r.height / 2 - b.top + box.scrollTop, size: axis === 'x' ? r.width : r.height }; });
+  };
+  const rest = () => { cancelAnimationFrame(raf); raf = 0; if (items) items.forEach(({ el }) => { el.style.translate = ''; }); items = null; gap = 0; over = 0; give = 0; };
+  const lay = () => {
+    const view = axis === 'x' ? box.clientWidth : box.clientHeight, middle = way(axis) + view / 2;
+    for (const { el, mid, size } of items) {
+      const off = mid - middle;
+      if (Math.abs(off) > view) { if (el.style.translate) el.style.translate = ''; continue; }
+      const by = (off / (size || 1)) * gap - give;
+      el.style.translate = axis === 'x' ? `${by.toFixed(2)}px` : `0 ${by.toFixed(2)}px`;
+    }
+  };
+  const frame = (now) => {
+    const dt = Math.max(1, now - last), speed = Math.abs(way(axis) - at) / dt, near = 1 - Math.exp(-dt / num('--rk-scroll-settle'));
+    last = now; at = way(axis);
+    gap += (Math.min(1, speed / num('--rk-scroll-speed')) * px('--rk-scroll-gap') - gap) * near;
+    give += (Math.sign(over) * px('--rk-scroll-give') * (1 - Math.exp(-Math.abs(over) / num('--rk-scroll-settle'))) - give) * near;
+    over *= 1 - near;
+    if (speed < 0.01 && gap < 0.05 && Math.abs(give) < 0.05) { rest(); return; }
+    lay();
+    raf = requestAnimationFrame(frame);
+  };
+  return {
+    rest,
+    // By how much someone scrolls on; past the end of the box it gives.
+    scrolled(along, delta) {
+      if (!ms('--rk-duration-short')) return;
+      if (along !== axis) { rest(); axis = along; }
+      if (!raf) { measure(); at = way(axis); last = performance.now(); raf = requestAnimationFrame(frame); }
+      const pos = Math.abs(way(axis));
+      if (delta > 0 ? pos >= room(axis) - 1 : pos <= 1) over += delta;
+    },
+  };
+}
+export function elastic(root = document) {
+  const boxes = new Map();
+  const scrolls = (el, axis) => { const s = getComputedStyle(el); return axis === 'x' ? el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(s.overflowX) : el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(s.overflowY); };
+  const boxAt = (target, axis) => { for (let n = target; n && n !== document.body && n.nodeType === 1; n = n.parentElement) if (scrolls(n, axis)) return n; return null; };
+  const answer = (target, dx, dy) => {
+    let axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y', el = boxAt(target, axis);
+    if (!el && axis === 'y') { axis = 'x'; el = boxAt(target, axis); }                      // the wheel over a panorama
+    if (!el) return;
+    if (!boxes.has(el)) boxes.set(el, elasticBox(el));
+    boxes.get(el).scrolled(axis, dx || dy);
+  };
+  const unit = (e) => (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+  const wheel = (e) => { if (!e.ctrlKey) answer(e.target, (e.shiftKey ? e.deltaY : e.deltaX) * unit(e), e.shiftKey ? 0 : e.deltaY * unit(e)); };
+  let touch = null;
+  const down = (e) => { touch = e.touches.length === 1 ? e.touches[0] : null; };
+  const move = (e) => { const t = e.touches[0]; if (touch) answer(e.target, touch.clientX - t.clientX, touch.clientY - t.clientY); touch = t; };
+  root.addEventListener('wheel', wheel, { passive: true }); root.addEventListener('touchstart', down, { passive: true }); root.addEventListener('touchmove', move, { passive: true });
+  return {
+    destroy() {
+      root.removeEventListener('wheel', wheel); root.removeEventListener('touchstart', down); root.removeEventListener('touchmove', move);
+      boxes.forEach((b) => b.rest()); boxes.clear();
+    },
+  };
+}
+
+// Focus --------------------------------------------------------------------------------------------------------------
+// ringTravels(root): the keyboard's focus ring goes from one control of a group to the next over duration-press, so the
+// eye follows it; between groups, and while a key is held, it is simply there. The control has focus from the first
+// frame, so Enter acts on it at once: only the ring's picture is on its way.
+const RING_GROUPS = '[role=menu], [role=tablist], [role=radiogroup], [role=toolbar], [role=listbox], [role=tree], [role=grid], .rk-tiles, .rk-rows, .rk-pivot, .rk-appbar, .rk-actions, tbody';
+export function ringTravels(root = document) {
+  let held = false, last = null, ring = null;
+  // The box that shows a control's ring: its own, or that of the label or the track it stands in for.
+  const ringed = (el) => [el, el.closest('label'), el.nextElementSibling, el.firstElementChild].find((b) => { if (!b) return false; const s = getComputedStyle(b); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; });
+  const land = () => { if (!ring) return; ring.to.removeAttribute('data-rk-ringless'); ring.el.remove(); ring = null; };
+  const travel = (from, to) => {
+    const d = ms('--rk-duration-press'), a = (ring ? ring.el : from).getBoundingClientRect(), b = to.getBoundingClientRect();
+    land();
+    if (!d || !a.width || !b.width) return;
+    const s = getComputedStyle(to), el = document.createElement('i'), box = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    el.className = 'rk-ring'; el.setAttribute('aria-hidden', 'true');
+    Object.assign(el.style, box(b), { outlineWidth: s.outlineWidth, outlineOffset: s.outlineOffset, outlineColor: s.outlineColor });
+    (to.closest('dialog, [popover]') || document.body).append(el);
+    const mine = ring = { el, to };
+    to.setAttribute('data-rk-ringless', '');
+    el.animate([box(a), box(b)], { duration: d, easing: css('--rk-ease-base') }).finished.catch(() => {}).then(() => { if (ring === mine) land(); });
+  };
+  const key = (e) => { held = e.repeat; };
+  const focusin = (e) => {
+    const el = e.target, was = last, box = el.matches(':focus-visible') ? ringed(el) : null, group = el.closest(RING_GROUPS);
+    last = box ? { el, box } : null;
+    if (box && was && !held && group && group.contains(was.el) && was.el !== el) travel(was.box, box); else land();
+  };
+  root.addEventListener('keydown', key, true); root.addEventListener('focusin', focusin);
+  return { destroy() { land(); root.removeEventListener('keydown', key, true); root.removeEventListener('focusin', focusin); } };
+}
+
 // Start --------------------------------------------------------------------------------------------------------------
 // The defaults for a page: restore the user's prefs, press on tiles, sheets, steppers, sliders, switches, tile grids
 // (one tab stop, arrows), row pictures that cannot be shown, and the first paint's build-in. An embedded page whose host
@@ -4970,7 +5111,7 @@ export function start({ root = document, restore = true, locale: tag = '', strin
   root.querySelectorAll('.rk-tiles').forEach((g) => { if (!g.hasAttribute('data-rk-select') && g.querySelector(OPENS)) parts.push(grid(g)); });
   root.querySelectorAll('input.rk-range').forEach(rangeFill);
   root.querySelectorAll('.rk-toggle input[type=checkbox]').forEach((i) => i.setAttribute('role', 'switch'));
-  parts.push(tips());
+  parts.push(tips(), ringTravels(root), elastic(root));
   root.querySelectorAll('.rk-segments').forEach((g) => segChosen.set(g, segOf(g)));
   document.addEventListener('input', onRange);
   document.addEventListener('change', onSegment);

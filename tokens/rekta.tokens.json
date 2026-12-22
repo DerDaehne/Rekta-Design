@@ -1318,6 +1318,28 @@
         "$description": "A very fast start and a long settle, ending at rest without overshoot: everything that arrives, comes from the edge or floats (90% of the way after a third of its time), and the nudge that hints at a gesture."
       }
     },
+    "scroll": {
+      "gap": {
+        "$type": "dimension",
+        "$value": { "value": 10, "unit": "px" },
+        "$description": "Fast scrolling: the gap between two neighbouring items stretches by up to this much, so an item lies farther out the farther it is from the middle of the view. At rest, and under reduced motion, nothing stretches."
+      },
+      "speed": {
+        "$type": "number",
+        "$value": 1.8,
+        "$description": "The scrolling speed at which the gaps are stretched in full; slower, in proportion. px/ms."
+      },
+      "give": {
+        "$type": "dimension",
+        "$value": { "value": 16, "unit": "px" },
+        "$description": "How far the content gives at the end of a scroll at most, and comes back from, without overshoot. As much as nudge-distance."
+      },
+      "settle": {
+        "$type": "number",
+        "$value": 70,
+        "$description": "Stretch and give follow the speed with this time constant: after this many ms two thirds of a change have happened. ms."
+      }
+    },
     "transform": {
       "turnstile-out-angle": {
         "$type": "number",

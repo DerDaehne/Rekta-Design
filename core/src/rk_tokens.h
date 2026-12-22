@@ -132,6 +132,10 @@ static const float rk_tok_durations[RK__DURATION_COUNT] = { 100.0f, 250.0f, 400.
 #define RK_TOK_EASE_TURN_OUT { 0.35f, 0.0f, 0.65f, 0.6f }
 #define RK_TOK_EASE_TURN_IN { 0.22f, 0.9f, 0.6f, 0.98f }
 #define RK_TOK_EASE_LANDING { 0.1f, 0.9f, 0.2f, 1.0f }
+#define RK_TOK_SCROLL_GAP 10.0f
+#define RK_TOK_SCROLL_SPEED 1.8f
+#define RK_TOK_SCROLL_GIVE 16.0f
+#define RK_TOK_SCROLL_SETTLE 70.0f
 #define RK_TOK_TURNSTILE_OUT_ANGLE 60.0f
 #define RK_TOK_TURNSTILE_IN_ANGLE 70.0f
 #define RK_TOK_TURNSTILE_ANGLE 60.0f

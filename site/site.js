@@ -1033,7 +1033,7 @@
   const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   function paintClock() {
     const d = new Date(), day = DAYS[(d.getDay() + 6) % 7][1];
-    $('#clock-time').textContent = hhmm(d); $('#clock-date').textContent = `${day.slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
+    Rekta.roll($('#clock-time'), hhmm(d)); $('#clock-date').textContent = `${day.slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
     $('#clock').setAttribute('aria-label', `${hhmm(d)}, ${day} ${d.getDate()} ${MONTHS[d.getMonth()]}: this month`);
     $('#lock-time').textContent = hhmm(d); $('#lock-date').textContent = `${day}, ${d.getDate()} ${MONTHS[d.getMonth()]}`;
     const first = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7, days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();

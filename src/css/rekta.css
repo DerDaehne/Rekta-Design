@@ -45,6 +45,10 @@
 .rk :where(b, strong) { font-weight: var(--rk-font-weight-semibold); }
 .rk :where(a) { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; transition: text-decoration-thickness var(--rk-duration-short) var(--rk-ease-base); }
 .rk :focus-visible { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
+/* The ring on its way from one control of a group to the next (ringTravels()); the control it goes to shows its own
+   once it has arrived. */
+.rk-ring { position: fixed; z-index: var(--rk-layer-float); pointer-events: none; outline-style: solid; }
+[data-rk-ringless] { outline-color: transparent !important; }
 /* The thin scrollbar (layout.md): every scroller asks for the native thin bar in text-contrast-low. The colour inherits from
    the root; the width does not, so each scroller names it. The pivot strip and the recent stack hide theirs (none). */
 :root { scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent; }
@@ -618,6 +622,11 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-drop:has(> input:is(:disabled, [aria-disabled='true'])), .rk-drop:has(> input:is(:disabled, [aria-disabled='true'])) b { border-color: var(--rk-disabled); color: var(--rk-disabled); cursor: not-allowed; }
 
 /* Desktop ------------------------------------------------------------------------------------------------------- */
+/* A digit that rolls (roll()): the new one in its place, the old one leaving over it. The old one is drawn, not text. */
+.rk-digit { position: relative; display: inline-block; overflow: clip; }
+.rk-digit > span { display: inline-block; }
+.rk-digit > [data-rk-old] { position: absolute; inset: 0; }
+.rk-digit > [data-rk-old]::before { content: attr(data-rk-old); }
 /* Tooltip: a small ink strip, like a toast, above its control (below when there is no room). It comes and goes; it
    never holds anything the control does not already say or name. */
 .rk-tip {
@@ -963,11 +972,16 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    placeholders (.rk-ghost) hold the layout. Nothing shimmers: movement is for live data. Empty and failed regions
    say so in a sentence (.rk-empty), with the way on. */
 .rk-region { position: relative; }
-.rk-region[aria-busy='true']::before, .rk-btn[data-rk-pending]::after {
+.rk-region:is([aria-busy='true'], [data-rk-phase='done'])::before, .rk-btn:is([data-rk-pending], [data-rk-phase='done'])::after {
   content: ''; position: absolute; inset: 0 0 auto; z-index: 1; height: 2px; pointer-events: none;
   background: linear-gradient(var(--rk-text-primary), var(--rk-text-primary)) no-repeat var(--_rk-busy-from) 0 / var(--_rk-busy-size) 100%;
-  animation: rk-busy var(--rk-duration-busy) linear infinite, rk-wait 0s linear var(--rk-duration-busy-delay) backwards;
+  animation: rk-busy var(--rk-duration-busy) linear infinite, rk-wait 0s linear var(--rk-duration-busy-delay) backwards, rk-shade-in var(--rk-duration-short) var(--rk-ease-base) var(--rk-duration-busy-delay) backwards;
 }
+/* The line comes and goes as a state change: once the work is done it fades out while its segment runs on. */
+.rk-region[data-rk-phase='done']:not([aria-busy='true'])::before, .rk-btn[data-rk-phase='done']:not([data-rk-pending])::after {
+  animation: rk-busy var(--rk-duration-busy) linear infinite, rk-wait 0s linear, rk-line-out var(--rk-duration-short) var(--rk-ease-base) both;
+}
+@keyframes rk-line-out { to { opacity: 0; } }
 /* The busy line's segment (busy-segment of the track) runs from busy-from to busy-to of the width. A background's
    position is a share of the room left beside it, hence the division. */
 :root {

@@ -31,6 +31,16 @@ The ring goes around a control's whole target, not around its visible
 shape: a button that is only its word shows a ring as large as the
 target it can be pressed in ([forms.md](forms.md#how-a-control-is-known)).
 
+The ring shows where someone uses the keyboard, and only there: after a
+click or a tap no control wears one, so nobody takes it for "selected"
+(a text field, which takes keys, always shows it). It travels: from one
+control of a group (a menu, a bar, a grid of tiles, a list) to the next
+it moves over `motion.duration.press` (100ms) · `motion.easing.base`, so
+the eye follows it. Between groups it jumps, and while a key is held it
+jumps too, since a ring still on its way would trail the key. Focus
+itself is there at once: Enter acts on the new control, whatever the
+ring still shows. Under reduced motion it always jumps.
+
 A container that clips its content keeps its children's focus ring
 whole: a control flush with the container's edge shows its ring in
 full, so the container leaves the ring's reach (its width plus its

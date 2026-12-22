@@ -194,7 +194,7 @@ them:
 | `data-rk-pressed` | a tile, a `[data-rk-press]` item | Being pressed, or held for the rest of `duration-press` after a quick tap. |
 | `data-rk-turn` | units of a place, or the place | `out`, `back-out`, `pressed` while leaving; `in`, `back-in` while arriving. |
 | `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place turn or a place called up, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
-| `data-rk-phase` | a toast, the banner | `leaving` while it goes; `clear` on the banner when no state stands. |
+| `data-rk-phase` | a toast, the banner, a busy region or button | `leaving` while it goes; `clear` on the banner when no state stands; `done` while the busy line fades out after the work (`busy()`, `pending()`). |
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
 | `data-rk-fit` | a panorama, a pivot | Everything fits: nothing scrolls (and the panorama's trailing spacer is gone). |
 | `data-rk-measured` | a pivot | `rekta.js` has measured its titles: inactive ones shrink by `typography.scale.pivot` as a scale that animates, instead of the stylesheet's measure-free font-size. |
@@ -1370,7 +1370,7 @@ Returns `{ update(options), active, destroy }`: `update` with new values
 on the same labels moves the line or the bars to them, and the axis with
 them, over `duration-long`; new labels redraw.
 
-### Motion: `reflow`, `enter`, `leave`, `presence`, `tileUpdate`, `nudge`, `sparkTo`, `crossfade`
+### Motion: `reflow`, `enter`, `leave`, `presence`, `tileUpdate`, `roll`, `nudge`, `sparkTo`, `crossfade`
 
 The movements that follow a change of content ([motion.md](motion.md)).
 Each takes its duration from a token, so reduced motion makes it instant;
@@ -1401,6 +1401,10 @@ the change itself always happens.
   `duration-moderate` move one after another in document order,
   `duration-greet` apart, four steps at most; `change()` still runs at
   once (for a flip, at the half as before).
+- `roll(el, text)`: a clock's or a countdown's figures change: only the
+  characters that changed roll over `duration-moderate`, compared from
+  the end; the element's text is the new one at once. Give it tabular
+  figures.
 - `nudge(el, direction)`: a part that answers a gesture nobody can see (a
   swipe) hints at it when someone only taps it: it moves
   `nudge-distance` the gesture's way (`'left'`, `'right'`, `'up'`,
