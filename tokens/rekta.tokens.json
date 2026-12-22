@@ -1188,15 +1188,15 @@
       },
       "pivot-glide": {
         "$type": "duration",
-        "$value": "{motion.duration.moderate}",
+        "$value": "500ms",
         "$deprecated": "Read motion.duration.moderate instead: a whole view glides in the time a surface does, on ease-pivot-glide.",
-        "$description": "Left the scale: an alias of duration-moderate for this release."
+        "$description": "Left the scale; it keeps its value for this release."
       },
       "pivot-size": {
         "$type": "duration",
-        "$value": "{motion.duration.short}",
+        "$value": "220ms",
         "$deprecated": "Read motion.duration.short instead: a title's size is a glide inside a control, on ease-base.",
-        "$description": "Left the scale: an alias of duration-short for this release."
+        "$description": "Left the scale; it keeps its value for this release."
       },
       "stagger": {
         "$type": "duration",
@@ -1220,9 +1220,9 @@
       },
       "float": {
         "$type": "duration",
-        "$value": "{motion.duration.short}",
+        "$value": "150ms",
         "$deprecated": "Read motion.duration.short instead: a floating surface is a small arrival, on ease-landing.",
-        "$description": "Left the scale: an alias of duration-short for this release."
+        "$description": "Left the scale; it keeps its value for this release."
       },
       "dots": {
         "$type": "duration",

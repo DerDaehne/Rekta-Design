@@ -312,8 +312,10 @@ builds it from views or does without:
   and `duration-moderate`, takes them out over 0.6 × `duration-short`
   and halves the waves of a place called up; it has no reversal in the
   share of the time, no waving field, no stretch while scrolling, no
-  travelling ring and no rolling digit yet. [core.md](core.md) says what
-  it does today.
+  travelling ring and no rolling digit yet. Its menus, tips and calendar
+  fade in over 150ms, its pivot glides in 500ms and sizes its titles in
+  220ms, and a tree branch closes in 0.7 of its opening. [core.md](core.md)
+  says what it does today.
 - **Advice on a ground** ([shell.md](shell.md#advice-on-a-ground)):
   rekta-core draws no workspace's ground and has no `groundCheck`; a
   native shell measures a candidate as shell.md describes.

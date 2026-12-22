@@ -32,8 +32,8 @@ is ordered by twelve verbs, each with one meaning.
   - **Times.** `motion.duration.quick` (150ms) is new: leaving in place.
     The factors 0.6, 0.7 and 0.8 of arriving and leaving are gone.
     `motion.duration.float`, `pivot-glide` and `pivot-size` left the
-    scale and stay for this release as deprecated aliases of `short`,
-    `moderate` and `short`.
+    scale and stay for this release, deprecated, with the values they
+    had: read `short`, `moderate` and `short` instead.
   - **Arriving** is on `ease-landing`: small 250ms, a part 400ms, something
     whole (a tile, a window, a side panel) 600ms. **Leaving** is on
     `ease-out`: 150ms in place, a side panel 250ms. A toast and a banner
