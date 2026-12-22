@@ -556,6 +556,16 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-stepper > .rk-input { width: 5.5em; border-radius: 0; text-align: center; }
 .rk-stepper > [data-rk-step] {
   flex: none; width: var(--rk-control-height); min-height: var(--rk-control-height); border: 1px solid var(--rk-text-contrast-medium); background: none; color: inherit; font: inherit; font-size: var(--rk-font-size-sub); line-height: 1; cursor: pointer;
+/* One state as a row (docs/states.md, above a panel's tiles): its name leads, the switch ends the row. The whole row is
+   the target, so the row takes the tint and the ring. */
+.rk-toggle--row {
+  display: flex; background: var(--_rk-tint); transition: --_rk-tint var(--rk-duration-short) var(--rk-ease-base);
+  box-shadow: calc(-1 * var(--rk-space-s)) 0 var(--_rk-tint), var(--rk-space-s) 0 var(--_rk-tint);   /* its words stand on the edge the sliders keep, so the tint reaches past it */
+}
+.rk-toggle--row > .rk-toggle-label { flex: 1 1 auto; margin-right: 0; }
+.rk-toggle--row:active:not(:has(> input:is(:disabled, [aria-disabled='true']))) { --_rk-tint: var(--rk-hover); }
+.rk-toggle--row:has(> input:focus-visible) { outline: 2px solid var(--rk-focus); outline-offset: 2px; }
+.rk-toggle--row > input:focus-visible + .rk-toggle-track { outline: none; }
 }
 .rk-stepper > [data-rk-step], .rk-combo-btn { transition: background-color var(--rk-duration-short) var(--rk-ease-base); }
 :is(.rk-combo-list, .rk-palette) [role='option'] { transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base); }
@@ -1077,7 +1087,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 [data-rk-select] > :focus-visible { outline: 2px solid var(--rk-focus); outline-offset: -2px; }
 [data-rk-select] > [aria-selected='true']:focus-visible { outline-color: currentColor; outline-offset: -4px; }
 /* A selectable list: each entry starts with a slot for the checkmark. */
-.rk-rows[data-rk-select] > li { position: relative; padding-left: calc(14px + var(--rk-space-s)); padding-right: var(--rk-space-s); }
+.rk-rows[data-rk-select] > li { position: relative; min-height: var(--rk-control-height); align-content: center; padding-left: calc(14px + var(--rk-space-s)); padding-right: var(--rk-space-s); }
 .rk-rows[data-rk-select] > li[aria-selected='true']::before {
   content: ''; position: absolute; left: var(--rk-space-xs); top: 50%; width: 10px; height: 6px; margin-top: -5px;
   border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg);
@@ -1502,6 +1512,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-table td[data-rk-edit]:hover:not([data-rk-editing]) { text-decoration: underline dotted; text-underline-offset: 3px; }
 }
 /* A fine pointer can select text inside tiles and rows (dragging never activates them: rekta.js); touch gets no
+  .rk-toggle--row:hover:not(:has(> input:is(:disabled, [aria-disabled='true']))) { --_rk-tint: var(--rk-hover); }
    text selection and no long-press callout on them. */
 @media (pointer: fine) { .rk-tile, .rk-rows :is(a, button) { user-select: text; } }
 @media (hover: none) { .rk-tile, .rk-rows :is(a, button) { user-select: none; -webkit-touch-callout: none; } }

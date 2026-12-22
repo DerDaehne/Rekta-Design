@@ -97,7 +97,7 @@ Rekta's own.
 | one of many, two to five short options seen at a glance | segments (`rk-segments`) | joined buttons, the chosen one in ink; radios underneath |
 | on or off, acting at once (a setting, a row's done or enabled state, a filter) | toggle switch (`rk-toggle`) | a switch to assistive technology (on the web `role="switch"`); never a checkbox |
 | on or off, sent with a form | checkbox (`rk-switch`) | waits for "save" |
-| on or off, acting at once, a frequent state in a compact row of them (quick settings) | toggle button: a button with a pressed state (on the web `.rk-btn[aria-pressed]`) | pressed in ink; icon, word and state word |
+| on or off, acting at once, two to four frequent states side by side (quick settings) | toggle button: a button with a pressed state (on the web `.rk-btn[aria-pressed]`) | pressed in ink; icon, word and state word |
 | a whole number | stepper (`rk-stepper`) | − field +, repeats while held, says when its limit is reached |
 | a value on a scale | slider (`rk-range`) | ink fills up to the value; an `<output>` shows it |
 | a date or a time | `input[type=date | time].rk-input` | the browser's own pickers |
@@ -133,8 +133,18 @@ the mark of a menu ([states.md](states.md#floating-surfaces)).
   ink fill (`text-primary`) growing from the leading edge when on, a
   solid ink bar as the thumb, and the state word ("on", "off") beside it. It acts at once, so it never sits in a form that waits for
   "save": use a checkbox there.
-- **Toggle button:** where a row of frequent on/off states has no room
-  for form rows (wireless, do not disturb, dark appearance), each is a
+- **A row with a switch** (`.rk-toggle.rk-toggle--row`): one state among
+  rows, such as "dark" under a panel's sliders, takes a row of its own:
+  its name at the leading edge, the switch and its word at the trailing
+  one. A press anywhere on the row switches; the whole row takes the
+  tint and the focus ring, as it is one control.
+
+  ```html
+  <label class="rk-toggle rk-toggle--row"><span class="rk-toggle-label">dark</span><input type="checkbox"><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
+  ```
+
+- **Toggle button:** where two to four frequent on/off states stand side by side,
+  with no room for a row each (wireless, do not disturb, dark appearance), each is a
   button with `aria-pressed` (the platform's pressed state elsewhere):
   its icon beside its word, a state word below in `font-size-small`
   (`.rk-btn-state`: "on", "off", or a short value such as the network's
@@ -381,6 +391,26 @@ small button and no small field, on purpose:
   action is a quiet button (`.rk-btn--quiet`), not a smaller one.
 - **Density is the lever.** A user or a product that wants more on the
   screen picks the compact density, and every control shrinks together.
+
+### Three heights
+
+Whatever someone presses has one of three heights:
+
+| Height | How high | What has it |
+|---|---|---|
+| **row** | `control-height`, 44 or 32px by density | a button, a field, a select, a segment, a slider, a switch and its row, a menu's item, a table's row, an entry to choose from a list |
+| **bar** | 48px in every density, in a bar of `size.appbar-height` | a control in the app bar; a place in the compact bar fills its height (56px) |
+| **tile** | `size.tile-unit`; an opener tile down to what it shows | a tile |
+
+A row's height is its least: an entry with two lines of words, or a
+toggle button with its state word, grows by its second line and is still
+a row. Smaller measures are parts of a control: a switch's track, a
+slider's thumb, a check's box, a day in a month. Two things are no controls in this sense: a title that leads
+somewhere and a link in running text are type, as high as their words,
+and the buttons in a title bar belong to the window's frame and follow
+its height ([shell.md](shell.md#title-bar)).
+
+### Actions on a row
 
 For actions on each row of a list, use a quiet icon button at the row's
 height, the row's context menu (right click, long press, the menu key),
