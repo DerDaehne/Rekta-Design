@@ -52,8 +52,9 @@
 [data-rk-ringless] { outline-color: transparent !important; }
 /* After a press of the pointer or a finger no control wears the ring until a key moves the focus (docs/accessibility.md):
    ringTravels() tells the hands apart, since a browser keeps the ring on a control that is pressed again and on a pressed
-   select. A field that takes text keeps it. */
-:root[data-rk-pointer] .rk :is(:focus-visible:not(:read-write), :focus-visible + .rk-toggle-track, :focus-visible > .rk-tree-row, label:has(> :focus-visible),
+   select. A field that takes text keeps it. What can take focus is named: a bare :focus-visible here restyles every element
+   of the page at each change of hands. */
+:root[data-rk-pointer] .rk :is(:is(a, button, input, select, summary, audio, video, iframe, [tabindex]):focus-visible:not(:read-write), :focus-visible + .rk-toggle-track, :focus-visible > .rk-tree-row, label:has(> :focus-visible),
   .rk-virtual-row[data-rk-active], [role='option'][aria-selected='true']) { outline: none !important; }
 :root[data-rk-pointer] .rk-range::-webkit-slider-thumb { outline: none !important; }
 :root[data-rk-pointer] .rk-range::-moz-range-thumb { outline: none !important; }
