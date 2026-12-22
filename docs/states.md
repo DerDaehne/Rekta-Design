@@ -281,8 +281,9 @@ and run by `sheet()` like any sheet.
   tap on the shading closes it, it holds focus, Escape closes it, it sits
   in the platform's modal layer and has a visible way out (its close
   button).
-- **Content:** groups, each a heading over rows with a toggle
-  (`rk-toggle`) or a slider (`rk-range`). A panel whose areas no longer
+- **Content:** groups, each a heading over rows with a switch
+  (`rk-toggle rk-toggle--row`: the name leads, the switch ends the row)
+  or a slider (`rk-range`). A panel whose areas no longer
   fit its height puts them behind opener tiles at its foot
   ([below](#opener-tiles)): a tile there opens, it never switches.
   It may carry a pivot for its facets (settings and notifications), in

@@ -132,13 +132,13 @@ A sparkline is a trend at a glance: one series, no axis, no labels.
   so the rows stay aligned and the meta says why ("no data yet"). All
   zero, one constant value, or a single value: that is a value, so draw
   it, flat along the bottom of the box, across its whole width.
-- **Clear of the hairline.** Points are laid out inside the box inset by
+- **Clear of its edges.** Points are laid out inside the box inset by
   half the stroke (1px on the screen) on every side, so a flat line is
   never cut off: the first point 1px from the leading edge, the last 1px
   from the trailing edge, the lowest value 1px above the bottom, the
   highest 1px below the top. In the 200 × 28 box that is `200 / width`
-  units, the box's width in pixels. The row's padding (`space-s`) keeps
-  that line clear of the row's hairline.
+  units, the box's width in pixels. In a table, the row's padding
+  keeps that line clear of the row's hairline.
 - **Stale or offline**, it fades to 35% with the rest of the live region;
   a finished item's row drops it rather than show a still line.
 
