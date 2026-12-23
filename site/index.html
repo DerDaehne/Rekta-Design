@@ -330,6 +330,21 @@
           <li data-name="Font subset"><span>Font subset</span><span class="rk-tag" data-status="info">active</span></li>
         </ul>
         <p class="rk-facts" id="pick-shown">Nothing selected. A selected failed job still says failed.</p>
+        <p class="rk-kicker group-label">opening in place</p>
+        <ol class="rk-folds" id="fold-steps" aria-label="steps of a check">
+          <li>
+            <button class="rk-fold" type="button" aria-expanded="false" aria-controls="fold-1"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span class="rk-meta">14:02</span><span>read the three files that changed</span></span></button>
+            <div class="rk-fold-body" id="fold-1" hidden><p>The tokens, the stylesheet and its fixed measures.</p></div>
+          </li>
+          <li>
+            <button class="rk-fold" type="button" aria-expanded="false" aria-controls="fold-2"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span class="rk-meta">14:03</span><span>ran the checks</span></span></button>
+            <div class="rk-fold-body" id="fold-2" hidden><p>They passed, with <a href="#tokens">every token</a> named.</p><div class="rk-code" id="fold-code"><p class="rk-kicker">output</p><pre><code>contrast            pass
+fixed measures      pass
+links to a heading  pass</code></pre></div></div>
+          </li>
+        </ol>
+        <h3 class="rk-group"><button class="rk-fold" type="button" aria-expanded="false" aria-controls="fold-adv"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span>advanced</span></span></button></h3>
+        <div class="rk-fold-body" id="fold-adv" hidden><p>A section opens the same way, by its heading. Enter or Space opens and closes, → opens, ← closes, and several may stand open.</p></div>
         <p class="note">Every value of the system in a table, the current one beside it: <a href="#tokens">the tokens</a>. Narrower than {{bp-sideways-scroll-min}}, rows stack as “label value”: no sideways scrolling on a phone.</p>
       </section>
 
@@ -487,6 +502,10 @@
           </div>
         </figure>
         <p class="note">In the compact window class an app with up to five places may put them in the app bar, in the thumb's reach (<code>.rk-ab-places</code>); its commands move into “more”, back stays first, and a selection takes the bar over. Sideways the pivot holds them, as on this page.</p>
+        <p class="rk-kicker group-label">the steps of a flow</p>
+        <div class="rk-steps" id="flow-steps"><ol aria-label="steps of the import"><li>source</li><li>check</li><li>release</li><li>finish</li></ol></div>
+        <div id="flow-body"><h3 id="flow-title" tabindex="-1"></h3><p id="flow-text"></p></div>
+        <p class="rk-actions"><button class="rk-btn rk-btn--primary" type="button" id="flow-next">next</button><button class="rk-btn rk-btn--quiet" type="button" id="flow-back">back</button></p>
         <div id="n-sort-menu">
           <p class="rk-menu-label">sort tokens by</p>
           <button class="rk-menu-item" role="menuitemradio" aria-checked="true" type="button" data-sort="1">name</button>
@@ -617,6 +636,14 @@
           <div><div class="rk-meter-head"><span>disk on runner 3 · <span class="rk-tag" data-status="warning">waiting</span></span><b>81%</b></div><div class="rk-meter" role="meter" aria-label="disk on runner 3" aria-valuemin="0" aria-valuemax="100" aria-valuenow="81" aria-valuetext="81%, nearly full" data-status="warning" style="--rk-v:.81"></div></div>
           <div><div class="rk-meter-head"><span>artifact storage · <span class="rk-tag" data-status="error">failed</span></span><b>100%</b></div><div class="rk-meter" role="meter" aria-label="artifact storage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100%, full: uploads fail" data-status="error" style="--rk-v:1"></div></div>
         </div>
+        <p class="rk-kicker group-label">the facts of one thing</p>
+        <dl class="rk-pairs" id="backup-facts">
+          <div><dt>state</dt><dd><span class="rk-tag" data-status="success">done</span></dd></div>
+          <div><dt>started</dt><dd>today, 14:02</dd></div>
+          <div><dt>duration</dt><dd>4 min 12 s</dd></div>
+          <div><dt>size</dt><dd>3.4 GB</dd></div>
+          <div><dt>goes to</dt><dd>/backups/2026/december/office-documents-and-shared-pictures.tar</dd></div>
+        </dl>
         <p class="rk-kicker group-label">progress</p>
         <div class="meters">
           <div><div class="rk-meter-head"><span>importing 1,284 runs</span><b id="imp-v">0%</b></div><progress class="rk-progress" id="imp" max="100" value="0" aria-label="importing 1,284 runs"></progress></div>
@@ -837,7 +864,9 @@
           <li><b>add the components</b><span><a href="rekta.css" download>rekta.css</a>, with <a href="rekta.fonts.css" download>rekta.fonts.css</a> and the Figtree files.</span></li>
           <li><b>add the behaviour</b><span><a href="rekta.js" download>rekta.js</a> as a module, or <a href="rekta.global.js" download>rekta.global.js</a> as a classic script. No framework needed, and any framework can use it.</span></li>
         </ol>
-<pre class="code"><code>&lt;link rel="stylesheet" href="rekta.tokens.css"&gt;
+        <div class="rk-code" id="start-code">
+          <p class="rk-kicker">the page</p>
+<pre><code>&lt;link rel="stylesheet" href="rekta.tokens.css"&gt;
 &lt;link rel="stylesheet" href="rekta.fonts.css"&gt;
 &lt;link rel="stylesheet" href="rekta.css"&gt;
 &lt;script type="module"&gt;
@@ -847,6 +876,7 @@
   Rekta.panorama(document.querySelector('.rk-panorama'),
     { pivot: document.querySelector('.rk-pivot') });
 &lt;/script&gt;</code></pre>
+        </div>
         <p class="rk-kicker group-label">for a bug report</p>
         <div class="rk-statement" id="about-block"><p class="rk-kicker">version</p><p id="about-version">Rekta Design</p><p class="rk-facts" id="about-browser">–</p></div>
         <p class="note">Code, tokens, CSS and script: MIT. Docs and images: CC BY 4.0. Figtree: SIL Open Font License 1.1. Provenance: <a href="https://github.com/DerDaehne/Rekta-Design/blob/main/NOTICE" rel="noreferrer">NOTICE</a>.</p>
