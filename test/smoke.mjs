@@ -5437,10 +5437,10 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), s = await outlast(await c.newPage()), { base: tone, partials, figures } = JSON.parse(readFileSync(join(root, 'tokens/rekta.sound.json'), 'utf8')).sound;
   s.on('pageerror', (e) => errors.push(`work with progress: ${e.message}`));
   await s.addInitScript(() => {
-    window.heard = []; window.said = []; window.verbs = 0;
+    window.heard = []; window.said = []; window.alerts = []; window.verbs = 0;
     const start = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (at) { window.heard.push(Math.round(this.frequency.value)); return start.call(this, at); };
-    new MutationObserver(() => { const word = document.querySelector('#toasts .rk-toast:not([data-rk-phase]) .rk-toast-msg')?.textContent; if (word && !window.said.includes(word)) window.said.push(word); window.verbs += document.querySelectorAll('#toasts .rk-toast-act').length; }).observe(document, { subtree: true, childList: true, characterData: true });
+    new MutationObserver(() => { const t = document.querySelector('#toasts .rk-toast:not([data-rk-phase])'), word = t?.querySelector('.rk-toast-msg')?.textContent; if (word && !window.said.includes(word)) { window.said.push(word); window.alerts.push(`${t.getAttribute('role')}|${t.dataset.status}|${word}`); } window.verbs += document.querySelectorAll('#toasts .rk-toast-act').length; }).observe(document, { subtree: true, childList: true, characterData: true });
   });
   await s.goto(base); const refusal = figures.refusal.notes.flatMap(([, note]) => partials.map(([multiple]) => Math.round(tone * note * multiple)));
   // A figure pressed last sounds after everything the copy may have played: what is heard before it is all there was.
@@ -5455,7 +5455,9 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(failed.began && JSON.stringify(failed.heard) === JSON.stringify(refusal), 'a copy starts silent, and its failure sounds as a refusal', JSON.stringify(failed));
   const done = await copy('done', 'Copied 3 photos.');
   ok(done.began && JSON.stringify(done.heard) === JSON.stringify(partials.map(([multiple]) => Math.round(tone * multiple))), 'a copy that works is silent at its start and its end: the next thing heard is the figure pressed after it', JSON.stringify(done));
-  ok(!failed.verbs && !done.verbs, 'the toast of a copy carries no action, neither while it runs nor when it fails', JSON.stringify({ failed, done }));
+  const alerts = await s.evaluate(() => window.alerts);      // one page for both copies: each toast's role and status beside its words
+  ok(JSON.stringify(alerts.filter((a) => /cop/i.test(a))) === JSON.stringify(['null|undefined|Copying 3 photos.', 'alert|error|3 photos were not copied: the disk is full.', 'null|undefined|Copied 3 photos.']), 'only a copy that fails ends in an error toast, announced at once', JSON.stringify(alerts));
+  ok(!failed.verbs && !done.verbs, 'the toast of a copy never carries an action, not while it runs, not when it ends or fails', JSON.stringify({ failed, done }));
   await c.close();
 }
 // Alt+Tab away after a click and back: the shortcut's own key brings no ring, on a select least of all, to which a browser

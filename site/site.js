@@ -248,8 +248,9 @@
     if (!end) return;
     toasts.show('Copying 3 photos.', { key: 'photos' });
     setTimeout(() => {
-      toasts.show(end === 'done' ? 'Copied 3 photos.' : '3 photos were not copied: the disk is full.', { key: 'photos' });
-      if (end === 'failed') play('refusal');
+      if (end === 'done') { toasts.show('Copied 3 photos.', { key: 'photos' }); return; }
+      toasts.show('3 photos were not copied: the disk is full.', { key: 'photos', status: 'error' });
+      play('refusal');
     }, 2000);
   });
   $('#m-sheet').addEventListener('click', () => $('#sheet').showModal());
