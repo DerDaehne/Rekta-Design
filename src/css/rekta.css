@@ -111,9 +111,11 @@
    pseudo-element on an image, and start() gives such a picture a transparent pixel instead. */
 img.rk-row-pic::after { content: ''; position: absolute; inset: 1px; background: var(--rk-surface); }
 .rk-rows > li > .rk-row-pic + * { flex: 1 1 auto; min-width: 0; }
-/* A person is a name, with their picture beside it where there is one (docs/collections.md): in a row the row's picture,
-   in a line of text a small one, with a comment at its top. */
+/* A person is a name with their picture beside it (docs/collections.md): in a row the row's picture, in a line of text a
+   small one, with a comment at its top. Who has none gets a quiet sign in the same box, so all names start at one edge. */
+svg.rk-row-pic { width: var(--rk-control-height); height: var(--rk-control-height); padding: calc((var(--rk-control-height) - 20px) / 2); background: none; outline: none; color: var(--rk-text-contrast-high); }
 .rk-person { display: inline-block; }
+.rk-person > svg.rk-row-pic { padding: 0; }
 .rk-person > .rk-row-pic { width: 20px; height: 20px; margin-inline-end: var(--rk-space-s); vertical-align: middle; }
 .rk-post { min-width: 0; overflow-wrap: anywhere; }
 .rk-post-text > * + * { margin-top: var(--rk-space-xs); }

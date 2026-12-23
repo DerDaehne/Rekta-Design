@@ -28,9 +28,9 @@ it; each entry says how.
   `writing`, `isWriting`, `stopped` and `newBelow` (a catalogue of your
   own needs them too); new classes `.rk-chat`, `.rk-chat-log`,
   `.rk-chat-line`.
-- **A person** (collections.md): a square picture beside the name where
-  there is one, and only the name where there is none; no initials, no
-  colour per person. `.rk-row-pic` in a row, `.rk-person` in a line of
+- **A person** (collections.md): a square picture beside the name, or
+  the quiet `user` icon in the same box where there is none; no
+  initials, no colour per person. `.rk-row-pic` in a row, `.rk-person` in a line of
   text, `.rk-post` for a comment.
 
 ### Changed

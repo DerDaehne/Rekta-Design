@@ -5686,19 +5686,19 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await q.close();
 }
 
-// A person is a name, with a square picture beside it where there is one (collections.md, "A person").
+// A person is a name, with a square picture or a quiet sign beside it (collections.md, "A person").
 {
   for (const [scheme, contrast] of [['light', 'no-preference'], ['dark', 'no-preference'], ['light', 'more'], ['dark', 'more']]) {
     const p = await open({ colorScheme: scheme, contrast, viewport: scheme === 'light' ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: scheme === 'light', isMobile: scheme === 'light' });
     const r = await p.evaluate(async () => {
       const host = document.createElement('div'); host.className = 'rk';
       const tall = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="90"><rect width="40" height="90" fill="#888"/></svg>')}`;
-      host.innerHTML = `<ul class="rk-rows"><li><img class="rk-row-pic" alt="" src="${tall}"><span><b>Mara</b></span></li><li><span id="no-pic"><b>Tomas</b></span></li></ul>`
+      host.innerHTML = `<ul class="rk-rows"><li><img class="rk-row-pic" alt="" src="${tall}"><span><b>Mara</b></span></li><li><svg class="rk-icon rk-row-pic" id="sign" aria-hidden="true"><use href="#rk-i-user"/></svg><span id="no-pic"><b>Tomas</b></span></li></ul><p><span class="rk-person"><svg class="rk-icon rk-row-pic" id="small-sign" aria-hidden="true"><use href="#rk-i-user"/></svg>Tomas</span></p>`
         + `<p>with <span class="rk-person"><img class="rk-row-pic" alt="" src="${tall}">Mara</span></p>`
         + `<div class="rk-post"><img class="rk-row-pic" alt="" src="${tall}"><p id="by"><b>Mara</b></p><div class="rk-post-text"><p>${'A longer remark that takes several lines. '.repeat(12)}</p></div></div>`;
       document.querySelector('#system').append(host);
       await Promise.all([...host.querySelectorAll('img')].map((i) => i.decode()));
-      const probe = document.createElement('i'); probe.style.cssText = 'position: absolute; height: var(--rk-control-height); outline: 1px solid var(--rk-text-contrast-low)'; host.append(probe);
+      const probe = document.createElement('i'); probe.style.cssText = 'position: absolute; height: var(--rk-control-height); outline: 1px solid var(--rk-text-contrast-low); color: var(--rk-text-contrast-high)'; host.append(probe);
       const b = (el) => el.getBoundingClientRect(), [row, line, post] = host.querySelectorAll('img'), s = (el) => getComputedStyle(el), name = (el) => el.closest('li, .rk-person').querySelector('b') || el.parentElement;
       const out = {
         control: b(probe).height, row: [b(row).width, b(row).height], line: [b(line).width, b(line).height], post: [b(post).width, b(post).height],
@@ -5706,7 +5706,8 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
         rowMid: Math.abs(b(row).top + b(row).height / 2 - b(name(row)).top - b(name(row)).height / 2), lineMid: Math.abs(b(line).top + b(line).height / 2 - b(line.parentElement).top - b(line.parentElement).height / 2),
         postTop: b(post).top - b(host.querySelector('#by')).top, edges: [...host.querySelectorAll('#by, .rk-post-text')].map((el) => Math.round(b(el).left)), beside: b(host.querySelector('.rk-post-text')).left - b(post).right,
         baseline: (() => { const bottom = (n) => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().bottom; }; return Math.abs(bottom(line.nextSibling) - bottom(line.parentElement.previousSibling)); })(),
-        bare: b(host.querySelector('#no-pic')).left - b(host.querySelector('#no-pic').parentElement).left, over: document.documentElement.scrollWidth - innerWidth,
+        sign: (() => { const [big, small] = ['#sign', '#small-sign'].map((q) => host.querySelector(q)), g = b(big.querySelector('use')), o = b(big); return { box: [o.width, o.height, b(small).width, b(small).height], glyph: g.width, mid: Math.abs(g.top + g.height / 2 - o.top - o.height / 2), quiet: s(big).color === s(probe).color && s(big).outlineStyle === 'none' && s(big).backgroundColor === 'rgba(0, 0, 0, 0)' }; })(),
+        names: b(host.querySelector('#no-pic')).left - b(row.nextElementSibling).left, over: document.documentElement.scrollWidth - innerWidth,
       };
       host.id = 'people-probe'; return out;
     });
@@ -5715,12 +5716,15 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     ok(r.fit, `${what}: it is cropped, square-cornered, with the hairline inside its edge`);
     ok(r.baseline < 0.5 && r.beside > 0, `${what}: in a line of text the name stands on the line's own baseline`, r.baseline);
     ok(r.rowMid < 1.5 && r.lineMid < 3 && Math.abs(r.postTop) < 1.5, `${what}: centred on the name in a row and a line, at the top of a comment`, JSON.stringify(r));
-    ok(r.edges[0] === r.edges[1] && r.beside > 0 && r.bare === 0 && r.over <= 1, `${what}: a comment's name and text share one edge beside the picture; without a picture the name stands at the row's start`, JSON.stringify(r));
+    ok(r.edges[0] === r.edges[1] && r.beside > 0 && r.over <= 1, `${what}: a comment's name and text share one edge beside the picture`, JSON.stringify(r));
+    ok(r.names === 0 && r.sign.quiet && r.sign.box.join() === [r.control, r.control, 20, 20].join() && r.sign.glyph <= 20 && r.sign.mid < 2, `${what}: without a picture a quiet sign takes its box, so the names start at one edge`, JSON.stringify([r.names, r.sign]));
     ok(!/img/.test(said) && /Mara/.test(said), `${what}: assistive technology hears the name and no picture`, said);
     await p.close();
   }
   const q = await open();
-  ok(await q.evaluate(() => [...document.querySelectorAll('#people > li')].every((li) => li.querySelector('b').textContent && (!li.querySelector('img') || li.querySelector('img').naturalWidth > 0)) && document.querySelectorAll('#people > li:not(:has(img))').length === 1), 'the showcase has people with a picture and one with only a name');
+  ok(await q.evaluate(() => [...document.querySelectorAll('#people > li')].every((li) => li.querySelector('b').textContent && (!li.querySelector('img') || li.querySelector('img').naturalWidth > 0)) && document.querySelectorAll('#people > li > svg.rk-row-pic').length === 1), 'the showcase has people with a picture and one with the sign');
+  const people = await q.locator('#people').ariaSnapshot();
+  ok(!/img/.test(people) && ['Ana Ruiz', 'Jon Weber', 'Tomas Ek'].every((name) => people.split(name).length === 2), 'and assistive technology hears each name once, and no picture', people);
   await q.close();
 }
 
