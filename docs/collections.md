@@ -158,6 +158,10 @@ PageDown Home End move; Shift extends the selection; letters jump to the next li
 starts with them, as in every list whose entries take focus
 ([navigation.md](navigation.md#typing-filter-or-jump)).
 
+A row that a key leads to is brought into view just far enough to stand
+there whole, and it stays whole while the gaps stretch
+([motion.md](motion.md#scrolling)).
+
 ## A picture in a row
 
 A list whose items may be pictures (a history of what was copied,

@@ -30,6 +30,9 @@ it; each entry says how.
   action** (live.md, states.md). Pause, resume and cancel stay in its row
   in the notification centre.
 - **Scrolling: a row a key led to stays whole in view** while the gaps
+  stretch (motion.md, collections.md): the whole content gives way, the
+  gaps stay as wide as they are. On the web a key scrolls without the
+  gaps, so nothing changes there; behaviour.md names the one case left.
 
 ### Fixed
 

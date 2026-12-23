@@ -1445,7 +1445,9 @@ Returns `{ destroy }`.
 Limits of the web:
 
 - it answers the wheel and a finger; a key or the scrollbar scrolls
-  without it, because the browser does not tell them from a script;
+  without it, because the browser does not tell them from a script. A row
+  a key leads to right after a fast wheel can so be moved past the edge
+  by gaps that are still closing; it stands whole once they have closed;
 - the page itself does not stretch, only boxes inside it;
 - `translate` moves what a pointer hits with the picture, so while the
   gaps are open a press counts where the item is seen, at most a gap's

@@ -290,7 +290,13 @@ position, and both say something:
   content gives by up to `motion.scroll.give` (16px), less for every
   further bit, and comes back without overshoot.
 
-Both follow the speed smoothly (`motion.scroll.settle`, 70ms) and are
+**A row a key led to stays whole in view.** A key that leads to a row
+outside the view scrolls just far enough to show it whole. It stays
+whole, its focus ring included, while the gaps stretch: where they would
+push it past the edge, the whole content gives way by that much, and the
+gaps stay as wide as they are.
+
+Both answers follow the speed smoothly (`motion.scroll.settle`, 70ms) and are
 gone once the scroll rests: at rest nothing is moved and nothing is
 computed. Only what someone scrolls answers, never a jump to a place, a
 restored position or a glide. Presses and focus count where the items
