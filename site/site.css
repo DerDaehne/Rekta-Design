@@ -117,6 +117,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; font-size:
 .agent-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rk-space-xs) var(--rk-space-s); }
 .agent-head > b { font-weight: var(--rk-font-weight-semibold); }
 .agent-steps > li { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.talk { height: calc(9 * var(--rk-touch-target)); }
 /* A run's timeline, an element of the page's own (docs/own-elements.md). Its lengths are fixed measures:
    share-gap 2px between segments, meter 6px for a segment, stroke 2px under the one shown. */
 .run-strip { display: flex; gap: 2px; }

@@ -441,6 +441,15 @@
         <p class="rk-age" id="ag-age">not started yet</p>
         <ol class="rk-rows agent-steps" id="ag-log" role="log" aria-label="steps of the writing aid" tabindex="-1"></ol>
         <p class="note">A program is its icon and its name, never a colour of its own. While it works, its task stands in the app bar and opens these steps; they read oldest first, and the one that changed the note lands in the same history as yours, so <kbd class="rk-key">Ctrl+Z</kbd> takes back the newest step, whoever took it, and the toast says who.</p>
+        <p class="rk-kicker group-label">a conversation</p>
+        <div class="rk-chat talk" id="talk">
+          <div class="rk-chat-log" aria-label="conversation with the assistant">
+            <div class="rk-post"><p><b>you</b> <span class="rk-meta">14:01</span></p><div class="rk-post-text"><p>What do we need for two days by the sea?</p></div></div>
+            <div class="rk-post"><p><b>Assistant</b> <span class="rk-meta">14:01</span></p><div class="rk-post-text"><p>A warm jacket, even in summer: the wind picks up in the evening. Shoes that may get wet, a towel, and a bag that closes.</p><p>Leave the big suitcase at home. The path from the harbour is sand for the last part.</p></div></div>
+          </div>
+          <form class="rk-chat-line"><textarea class="rk-input" rows="1" aria-label="message" placeholder="ask something"></textarea><button class="rk-btn rk-btn--primary">send</button></form>
+        </div>
+        <p class="note">Send something: the answer grows, and "send" becomes "stop". Scroll up while it grows and nothing moves; "new · show" leads back to its end.</p>
         <p class="rk-kicker group-label">a run's timeline, an element of the page's own</p>
         <div class="run-strip" id="run-strip" role="toolbar" aria-label="steps of the last run">
           <button class="run-seg" type="button" style="--run-v:3" data-step="1" data-said="step 1 · 3 s" aria-label="step 1, read the note, 3 seconds"></button>

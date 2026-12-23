@@ -38,6 +38,10 @@ state change (`duration-short`). No `timing.busy-min`
 holds it, as one holds a region's line: the label coming back says the
 action has ended, so the line ending with it is that answer, not a flash.
 
+An action that can be stopped keeps its button in use: it says "stop"
+instead, in the same place and at the same width
+([live.md](live.md#a-conversation), "Send becomes stop").
+
 A failure whose control has gone (a background save, an action from a
 sheet that has closed, a place the user has left) has nowhere else to
 be said: it goes in a toast with `status: 'error'` (`toaster.show(text,

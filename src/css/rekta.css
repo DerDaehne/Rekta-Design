@@ -119,6 +119,23 @@ img.rk-row-pic::after { content: ''; position: absolute; inset: 1px; background:
 .rk-post-text > * + * { margin-top: var(--rk-space-xs); }
 .rk-post:has(> .rk-row-pic) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--rk-space-m); }
 .rk-post > .rk-row-pic { grid-row: 1 / span 2; }
+/* A conversation (docs/live.md, chat()): its posts one under another at one edge, no bubbles; under them the button for
+   what is new, and the line to write in, whose button is as wide for "stop" as for "send". Give .rk-chat a height. */
+.rk-chat { display: flex; flex-direction: column; gap: var(--rk-space-s); min-height: 0; }
+.rk-chat-log {
+  --_rk-ring-reach: calc(2px + 4px);   /* it clips, so it leaves its children's focus ring the room (docs/accessibility.md) */
+  flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: var(--rk-space-m); margin: calc(-1 * var(--_rk-ring-reach)); padding: var(--_rk-ring-reach);
+  overflow: hidden auto; overscroll-behavior: contain; scroll-padding-block: var(--_rk-ring-reach);
+}
+.rk-chat-log > .rk-post { flex: none; }
+.rk-chat > .rk-live-more { align-self: flex-start; }
+.rk-chat-line { display: flex; align-items: flex-end; gap: var(--rk-space-s); }
+.rk-chat-line > textarea.rk-input {
+  flex: 1 1 auto; min-width: 0; min-height: var(--rk-control-height); max-height: calc(4 * var(--rk-control-height)); padding-block: max(0px, (var(--rk-control-height) - 1lh) / 2 - 1px);
+  resize: none; field-sizing: content; overscroll-behavior: contain;
+}
+.rk-chat-line > .rk-btn { flex: none; display: inline-grid; justify-items: center; }
+.rk-chat-line > .rk-btn > span { grid-area: 1 / 1; }
 /* Entries that can be dragged away (removable()): the browser keeps the vertical scroll and leaves the sideways
    movement to the script. */
 [data-rk-removable] > * { touch-action: pan-y; }

@@ -146,6 +146,13 @@ state's `word`) are the caller's, in its own language.
 | `copied` | `copyable()` | “copied” |
 | `notCopied` | `copyable()` | “not copied” |
 | `copyHint` | `copyable()` | ("Ctrl+C") → “Ctrl+C copies”: the key as the platform writes it, ⌘C on Apple |
+| `you` | `chat()` | “you” |
+| `send` | `chat()` | “send” |
+| `stop` | `chat()` | “stop” |
+| `writing` | `chat()` | “writing …” |
+| `isWriting` | `chat()` | ("Ana Ruiz") → “Ana Ruiz is writing” |
+| `stopped` | `chat()` | “stopped · the rest is missing” |
+| `newBelow` | `chat()` | “new · show” |
 
 ## The contract
 
@@ -416,6 +423,7 @@ status word is left out.
 | `split()` handle | ← → (Shift: four steps), Home End |
 | `sortable()` | Space/Enter picks up and puts down, ↑ ↓ move, Escape puts back; Alt+↑ ↓ moves at once |
 | `removable()` | Delete or Backspace on an entry (not in a text field, no modifier) removes it; focus moves to the next, and with none left to the control before the list, else to the focus fallback |
+| `chat()` | in the list ↑ ↓ Home End (from post to post); in the field Enter sends, Shift+Enter starts a new line; Escape stops an answer that grows, before a sheet around it takes the key |
 | `copyable()` | Ctrl/Cmd+C copies the whole block, unless text is selected in it |
 | `inPlace()` | Escape, ← (not in a text field, a slider, a tree or a tab list) go back one level; Escape here comes before the sheet's |
 | `chart()` | ← → Home End |
@@ -1366,6 +1374,32 @@ after `stale` ms or `timing.stale`, `offline`) and `data-rk-held` while
 the pointer rests on it or focus is in it; `age` (`.rk-age` inside it by
 default) says how fresh it is, every second; a quiet `.rk-live-more`
 button after it shows and applies waiting updates. Returns `{ update, beat, offline, flush(), state, held, waiting, destroy }`.
+
+### `chat(el, { onSend, onStop, me })`
+
+A conversation as rows ([live.md](live.md#a-conversation)). `el` holds
+the list and the line to write in; give it a height, the list takes what
+the line leaves:
+
+```html
+<div class="rk-chat">
+  <div class="rk-chat-log" aria-label="conversation"></div>
+  <form class="rk-chat-line"><textarea class="rk-input" rows="1" aria-label="message"></textarea><button class="rk-btn rk-btn--primary">send</button></form>
+</div>
+```
+
+Posts already in the list are `.rk-post`. `add({ by, text, time })` adds
+one (a line break starts a paragraph) and returns it; `begin({ by })`
+starts an answer that grows and returns `{ post, write(text), end(note) }`:
+`write` appends words, `end` finishes it, with a `note` as its last line
+where something is missing. What the person sends is added by the script
+under `me` (default the string `you`) and then given to `onSend(text)`.
+"Stop" and Escape end the answer with the string `stopped` and call
+`onStop()`; what is written to it afterwards is ignored, so a product
+may stop its source in its own time. The script sets `role="log"` with
+`aria-live="off"` on the list and speaks through a `role="status"` of
+its own. Text is set as text, never as markup. Returns
+`{ add, begin, following, destroy }`.
 
 ### `chart(el, { type, labels, series, unit, min, max, height, summary, table })`
 

@@ -5,7 +5,7 @@
       "px": 1,
       "rule": "Parts a table's rows and a menu's groups, never the rows of a list, and, where glass is the ground, the app bar from the page, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too.",
       "see": "docs/principles.md#glossary",
-      "css": [["", "border"], ["", "outline"], [".rk-split", "grid-template-columns"], [".rk-col-handle::after", "width"], [".rk-split-handle::after", "width"], ["img.rk-row-pic::after", "inset"], [".rk-combo-btn", "inset"], [".rk-row-pic", "outline-offset"], ["[data-rk-dragging]", "outline-offset"], [".rk-toast", "outline-offset"], [".rk-banner", "outline-offset"], [".rk-tile", "outline-offset"], ["[data-rk-grabbed]", "outline-offset"], [".rk-accent-surface", "outline-offset"], [".rk-appbar", "box-shadow"]]
+      "css": [["", "border"], ["", "outline"], [".rk-split", "grid-template-columns"], [".rk-col-handle::after", "width"], [".rk-split-handle::after", "width"], ["img.rk-row-pic::after", "inset"], [".rk-combo-btn", "inset"], [".rk-row-pic", "outline-offset"], ["[data-rk-dragging]", "outline-offset"], [".rk-toast", "outline-offset"], [".rk-banner", "outline-offset"], [".rk-tile", "outline-offset"], ["[data-rk-grabbed]", "outline-offset"], [".rk-accent-surface", "outline-offset"], [".rk-appbar", "box-shadow"], [".rk-chat-line > textarea.rk-input", "padding-block"]]
     },
     "stroke": {
       "px": 2,
@@ -17,7 +17,7 @@
       "px": 2,
       "rule": "The keyboard focus ring's width, in focus (the accent, ink by default), on every control.",
       "see": "docs/accessibility.md#focus-on-fills",
-      "css": [["", "outline"], [".rk-sec", "--_rk-ring-reach"], [".rk-levels > :not([data-rk-group])", "--_rk-ring-reach"]]
+      "css": [["", "outline"], [".rk-sec", "--_rk-ring-reach"], [".rk-chat-log", "--_rk-ring-reach"], [".rk-levels > :not([data-rk-group])", "--_rk-ring-reach"]]
     },
     "focus-ring-offset": {
       "px": 2,
@@ -29,7 +29,7 @@
       "px": 4,
       "rule": "The ring's distance where the control's own edge or mark would touch it: an error summary, a chart, a selected row filled with the accent.",
       "see": "docs/accessibility.md#focus-on-fills",
-      "css": [[".rk-errors:focus-visible", "outline-offset"], [".rk-tree [role='treeitem'][aria-selected='true']:focus-visible > .rk-tree-row", "outline-offset"], [".rk-chart-svg:focus-visible", "outline-offset"], ["[data-rk-select] > [aria-selected='true']:focus-visible", "outline-offset"], [".rk-sec", "--_rk-ring-reach"], [".rk-levels > :not([data-rk-group])", "--_rk-ring-reach"]]
+      "css": [[".rk-errors:focus-visible", "outline-offset"], [".rk-tree [role='treeitem'][aria-selected='true']:focus-visible > .rk-tree-row", "outline-offset"], [".rk-chart-svg:focus-visible", "outline-offset"], ["[data-rk-select] > [aria-selected='true']:focus-visible", "outline-offset"], [".rk-sec", "--_rk-ring-reach"], [".rk-chat-log", "--_rk-ring-reach"], [".rk-levels > :not([data-rk-group])", "--_rk-ring-reach"]]
     },
     "focus-ring-reach": {
       "px": 6,

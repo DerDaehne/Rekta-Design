@@ -21,6 +21,13 @@ it; each entry says how.
   all. Until now a tile peeked only for news. `rekta.js` has
   `tileUpdate()` for the peek and no timer of its own for the turns.
 
+- **A conversation** (live.md): posts as rows at one edge, no bubbles;
+  an answer grows word by word and holds still for whoever reads
+  further up; "send" becomes "stop" in the same place. New in
+  `rekta.js`: `chat()`, with the strings `you`, `send`, `stop`,
+  `writing`, `isWriting`, `stopped` and `newBelow` (a catalogue of your
+  own needs them too); new classes `.rk-chat`, `.rk-chat-log`,
+  `.rk-chat-line`.
 - **A person** (collections.md): a square picture beside the name where
   there is one, and only the name where there is none; no initials, no
   colour per person. `.rk-row-pic` in a row, `.rk-person` in a line of

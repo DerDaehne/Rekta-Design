@@ -51,4 +51,11 @@ export const de = {
   copied: 'kopiert',
   notCopied: 'nicht kopiert',
   copyHint: (keys) => `${keys} kopiert`,
+  you: 'du',
+  send: 'senden',
+  stop: 'anhalten',
+  writing: 'schreibt …',
+  isWriting: (name) => `${name} schreibt`,
+  stopped: 'angehalten · der Rest fehlt',
+  newBelow: 'neues · zeigen',
 };

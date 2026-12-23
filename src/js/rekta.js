@@ -36,6 +36,7 @@
      virtual    a list of any length: only the rows in view exist
      undoStack  actions that can be taken back and done again (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z)
      live       a live region says how fresh it is, goes stale, and holds still while you look
+     chat       a conversation as rows: an answer grows and holds still for whoever reads further up; send becomes stop
      chart      a line or bar chart in ink and grey: one axis, a tooltip at every point, a table of the numbers
      icon       an icon from the sprite, decoration or an image with a name
      titlebar   the title bar of an installed app: the drag area, back, the place's name
@@ -136,6 +137,13 @@ export const strings = {
   copied: 'copied',
   notCopied: 'not copied',
   copyHint: (keys) => `${keys} copies`,
+  you: 'you',
+  send: 'send',
+  stop: 'stop',
+  writing: 'writing …',
+  isWriting: (name) => `${name} is writing`,
+  stopped: 'stopped · the rest is missing',
+  newBelow: 'new · show',
 };
 // rk-strings-end
 const COUNT_ARG = { undoWindow: 0, selected: 0, guardText: 1, updatesWaiting: 0, needAttention: 0 };
@@ -4355,6 +4363,144 @@ export function live(region, { stale = 0, age = region.querySelector('.rk-age'),
     destroy() {
       clearInterval(tick); more.remove();
       region.removeEventListener('pointerenter', enter); region.removeEventListener('pointerleave', leave); region.removeEventListener('focusin', fin); region.removeEventListener('focusout', fout);
+    },
+  };
+}
+
+// Chat -------------------------------------------------------------------------------------------------------------
+// chat(el, { onSend, onStop, me }): a conversation as rows, oldest first (docs/live.md, "A conversation"). el holds the
+// log (.rk-chat-log) and a form with a textarea and one button, which says "send", and "stop" while an answer grows.
+export function chat(el, opts = {}) {
+  const o = { onSend: null, onStop: null, me: '', ...opts };
+  const log = el.querySelector('.rk-chat-log'), form = el.querySelector('form'), field = form.querySelector('textarea'), button = form.querySelector('button');
+  const posts = () => [...log.querySelectorAll(':scope > .rk-post')];
+  // Both words stand in the button, one unseen, so it is as wide for the one as for the other.
+  const [sendWord, stopWord] = ['send', 'stop'].map((key) => Object.assign(document.createElement('span'), { textContent: tx(key) }));
+  button.replaceChildren(sendWord, stopWord);
+  const more = Object.assign(document.createElement('button'), { type: 'button', className: 'rk-btn rk-btn--quiet rk-live-more', textContent: tx('newBelow'), hidden: true });
+  log.after(more);
+  const say = Object.assign(document.createElement('span'), { className: 'rk-sr' });
+  say.setAttribute('role', 'status'); el.append(say);
+  // The log speaks through the status alone: a live log would read an answer word by word.
+  log.setAttribute('role', 'log'); log.setAttribute('aria-live', 'off');
+  if (!log.hasAttribute('tabindex')) log.tabIndex = 0;
+  posts().forEach((post) => { post.tabIndex = -1; });
+  let run = null, following = true, lastTop = 0;
+
+  const showRunning = () => { sendWord.style.visibility = run ? 'hidden' : ''; stopWord.style.visibility = run ? '' : 'hidden'; };
+  const gap = () => log.scrollHeight - log.clientHeight - log.scrollTop;
+  const row = () => parseFloat(getComputedStyle(log).lineHeight) || 24;
+  function toEnd() { following = true; more.hidden = true; log.scrollTop = log.scrollHeight; }
+  function grew() { if (following) toEnd(); else more.hidden = false; }
+  // Any scroll up stops following at once, so a growing answer never pulls against the hand.
+  const scrolled = () => {
+    const up = log.scrollTop < lastTop, left = gap();
+    lastTop = log.scrollTop;
+    if (left <= 1 || (!up && left <= row())) toEnd(); else if (up) following = false;
+  };
+  const focused = (e) => { if (posts().slice(0, -1).includes(e.target)) following = false; };
+  const showNew = () => { toEnd(); log.focus({ preventScroll: true }); };
+
+  const paragraph = (post) => post.querySelector('.rk-post-text').appendChild(document.createElement('p'));
+  function addPost(by, when) {
+    const post = document.createElement('div'), head = document.createElement('p'), name = document.createElement('b'), meta = document.createElement('span'), text = document.createElement('div');
+    post.className = 'rk-post'; post.tabIndex = -1; meta.className = 'rk-meta'; text.className = 'rk-post-text';
+    name.textContent = by; meta.textContent = when;
+    head.append(name, ' ', meta); post.append(head, text); log.append(post);
+    if (following) enter(post);
+    return post;
+  }
+  function add({ by, text, time = clock(new Date()) }) {
+    const post = addPost(by, time);
+    String(text).split(/\n+/).forEach((line) => { paragraph(post).textContent = line; });
+    grew();
+    if (by !== mine()) say.textContent = `${by}: ${text}`;
+    return post;
+  }
+  const mine = () => o.me || tx('you');
+
+  // New words fade in where they stand; the busy line above them says the rest is still coming.
+  function put(line, text) {
+    const d = ms('--rk-duration-short');
+    if (!d) { line.append(text); return; }
+    const words = line.appendChild(document.createElement('span'));
+    words.textContent = text;
+    words.animate([{ opacity: 0 }, { opacity: 1 }], { duration: d, easing: css('--rk-ease-base') }).finished.then(() => { words.replaceWith(...words.childNodes); line.normalize(); }, () => {});
+  }
+  function begin({ by }) {
+    if (run) run.end();
+    const post = addPost(by, tx('writing'));
+    let line = null, finish;
+    post.classList.add('rk-region');
+    busy(post, new Promise((done) => { finish = done; }));
+    const mineNow = run = {
+      post,
+      write(text) {
+        if (run !== mineNow) return;
+        String(text).split(/(\n+)/).forEach((part) => {
+          if (part.startsWith('\n')) line = null; else if (part) put(line = line || paragraph(post), part);
+        });
+        grew();
+      },
+      end(note = '') {
+        if (run !== mineNow) return;
+        run = null; finish(); showRunning();
+        post.querySelector('.rk-meta').textContent = clock(new Date());
+        const text = [...post.querySelectorAll('.rk-post-text > p')].map((p) => p.textContent).join('\n');
+        if (note) { const p = paragraph(post); p.className = 'rk-meta'; p.textContent = note; }
+        grew();
+        say.textContent = [`${by}: ${text}`, note].filter(Boolean).join('\n');
+      },
+    };
+    showRunning(); grew();
+    say.textContent = tx('isWriting', by);
+    return mineNow;
+  }
+  function stop() { run.end(tx('stopped')); if (o.onStop) o.onStop(); }
+
+  function size() { if (CSS.supports('field-sizing', 'content')) return; field.style.height = 'auto'; field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`; }
+  function send() {
+    const text = field.value.trim();
+    if (run) return;
+    if (!text) { field.focus(); return; }
+    field.value = ''; size(); following = true;
+    add({ by: mine(), text });
+    if (o.onSend) o.onSend(text);
+  }
+  // A press means the word it was aimed at: when the word changes under it, or on the second half of a double click, it
+  // does nothing.
+  let aimed = null;
+  const aim = () => { aimed = !!run; };
+  const press = (e) => {
+    const stopping = aimed ?? !!run; aimed = null;
+    if (!run && !stopping) return;
+    e.preventDefault();
+    if (run && stopping && e.detail < 2) stop();
+  };
+  const submit = (e) => { e.preventDefault(); send(); };
+  const typed = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+  const key = (e) => {
+    if (e.defaultPrevented || e.isComposing) return;
+    if (e.key === 'Escape' && run) { e.preventDefault(); stop(); return; }
+    if (!log.contains(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    const all = posts(), at = all.indexOf(document.activeElement), last = all.length - 1;
+    const to = { ArrowUp: at < 0 ? last : Math.max(0, at - 1), ArrowDown: at < 0 ? last : Math.min(last, at + 1), Home: 0, End: last }[e.key];
+    if (to === undefined || last < 0) return;
+    e.preventDefault(); all[to].focus({ preventScroll: true }); all[to].scrollIntoView({ block: 'nearest' });
+  };
+  // The log gets lower as the field grows or the on-screen keyboard comes: whoever follows still sees the end.
+  const resized = new ResizeObserver(() => { if (following) toEnd(); });
+  resized.observe(log);
+  const events = [[log, 'scroll', scrolled], [log, 'focusin', focused], [more, 'click', showNew], [button, 'pointerdown', aim], [button, 'click', press], [form, 'submit', submit], [field, 'keydown', typed], [field, 'input', size], [el, 'keydown', key]];
+  events.forEach(([target, type, fn]) => target.addEventListener(type, fn));
+  showRunning(); toEnd();
+  return {
+    add, begin,
+    get following() { return following; },
+    destroy() {
+      if (run) run.end();
+      resized.disconnect(); more.remove(); say.remove();
+      events.forEach(([target, type, fn]) => target.removeEventListener(type, fn));
     },
   };
 }

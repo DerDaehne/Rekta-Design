@@ -5724,6 +5724,127 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await q.close();
 }
 
+// A conversation (live.md): rows at one edge; an answer grows and holds still for whoever reads further up; "send"
+// becomes "stop" in the same place.
+{
+  const LINE = 'A line of the answer that is long enough to wrap on a narrow window, twice even.\n';
+  const make = (p) => p.evaluate((line) => {
+    window.ch?.destroy(); document.querySelector('#ch')?.remove();
+    const el = document.createElement('div'); el.id = 'ch'; el.className = 'rk rk-chat'; el.style.cssText = 'position: fixed; z-index: 50; inset: 0 auto auto 0; width: min(100vw, 480px); height: 400px; background: var(--rk-bg)';
+    el.innerHTML = '<div class="rk-chat-log" aria-label="conversation"></div><form class="rk-chat-line"><textarea class="rk-input" rows="1" aria-label="message"></textarea><button class="rk-btn rk-btn--primary">send</button></form>';
+    document.body.append(el);
+    window.sent = []; window.stops = 0;
+    window.ch = Rekta.chat(el, { onSend: (t) => { window.sent.push(t); }, onStop: () => { window.stops += 1; } });
+    window.said = []; new MutationObserver(() => window.said.push(el.querySelector('[role=status]').textContent)).observe(el.querySelector('[role=status]'), { childList: true, characterData: true, subtree: true });
+    for (let i = 0; i < 6; i++) window.ch.add({ by: 'Ana', text: `post ${i}. ${line.repeat(2)}`.trim() });
+  }, LINE);
+  const see = (p) => p.evaluate(() => {
+    const el = document.querySelector('#ch'), log = el.querySelector('.rk-chat-log'), button = el.querySelector('form button'), more = el.querySelector('.rk-live-more'), r = button.getBoundingClientRect(), all = [...log.children];
+    return { gap: log.scrollHeight - log.clientHeight - log.scrollTop, top: log.scrollTop, more: !more.hidden, word: button.innerText.trim(), box: [r.left, r.top, r.width, r.height], posts: all.length, last: all[all.length - 1].innerText, busy: all[all.length - 1].getAttribute('aria-busy'), focus: all.indexOf(document.activeElement), first: Math.round(all[0].getBoundingClientRect().top), sent: window.sent, stops: window.stops, said: window.said, field: el.querySelector('textarea').value };
+  });
+  const p = await open(); await make(p); await p.waitForTimeout(500);
+  let a = await see(p);
+  ok(a.gap <= 1 && a.word === 'send', 'a conversation opens at its end, with "send"', JSON.stringify(a));
+
+  // Sending and growing at the end.
+  const field = p.locator('#ch textarea');
+  await field.fill('first'); await p.keyboard.press('Shift+Enter'); await p.keyboard.type('second'); await p.keyboard.press('Enter'); a = await see(p);
+  ok(a.sent.length === 1 && a.sent[0] === 'first\nsecond' && a.field === '' && /^you/.test(a.last) && a.gap <= 1, 'Shift+Enter starts a line, Enter sends, and what is sent is a post at once', JSON.stringify(a));
+  await p.keyboard.press('Enter');
+  ok((await see(p)).sent.length === 1, 'an empty field sends nothing');
+  const sendBox = a.box;
+  await p.evaluate((line) => { window.ans = window.ch.begin({ by: 'Assistant' }); window.ans.write(line.repeat(8)); }, LINE);
+  a = await see(p);
+  ok(a.gap <= 1 && !a.more && a.busy === 'true' && /writing/.test(a.last), 'at the end, a growing answer is followed, and it says it is being written', JSON.stringify(a));
+  ok(a.word === 'stop' && a.box.every((v, i) => Math.abs(v - sendBox[i]) < 0.5) && await p.evaluate(() => { const b = document.querySelector('#ch form button'); return !b.disabled && b.getAttribute('aria-disabled') !== 'true'; }), '"send" becomes "stop" in the same place and width, and it can be pressed', JSON.stringify([a.word, sendBox, a.box]));
+  ok(await p.locator('#ch form button').ariaSnapshot() === '- button "stop"', 'assistive technology hears one word on the button', await p.locator('#ch form button').ariaSnapshot());
+
+  // Reading further up: a short scroll is enough, and nothing moves.
+  await p.mouse.move(100, 150); await p.mouse.wheel(0, -12); await until(p, async () => (await see(p)).gap > 4); await p.waitForTimeout(300); const held = await see(p);
+  await p.evaluate((line) => { window.ans.write(line.repeat(4)); }, LINE); await p.waitForTimeout(200); a = await see(p);
+  ok(a.top === held.top && a.first === held.first && a.gap > held.gap + 40 && a.more, 'one short scroll up, and the growing answer holds still with a way back', JSON.stringify([held.top, a.top, held.first, a.first, a.gap, a.more]));
+  await p.click('#ch .rk-live-more', { timeout: 3000 }).catch(() => {}); a = await see(p);
+  ok(a.gap <= 1 && !a.more, '"new · show" leads to the end', JSON.stringify(a));
+  await p.evaluate((line) => { window.ans.write(line.repeat(2)); }, LINE);
+  ok((await see(p)).gap <= 1, 'and the end is followed again');
+
+  // The keyboard: one stop, arrows between posts; an earlier post under focus holds the list still.
+  await p.focus('#ch .rk-chat-log'); await p.keyboard.press('ArrowUp'); const lastFocus = (await see(p)).focus; await p.keyboard.press('ArrowUp'); a = await see(p);
+  ok(lastFocus === a.posts - 1 && a.focus === a.posts - 2, 'the arrows go from post to post, from the last one on', JSON.stringify([lastFocus, a.focus, a.posts]));
+  await p.waitForTimeout(200); const read = await see(p); await p.evaluate((line) => { window.ans.write(line.repeat(4)); }, LINE); a = await see(p);
+  ok(a.top === read.top && a.more, 'with focus on an earlier post nothing moves', JSON.stringify([read.top, a.top]));
+  await p.evaluate(() => { for (const text of ['short', 'shorter']) window.ch.add({ by: 'Ana', text }); }); await p.keyboard.press('End'); await p.evaluate(() => { const log = document.querySelector('#ch .rk-chat-log'); log.scrollTop = log.scrollHeight; }); await p.waitForTimeout(100);
+  await p.keyboard.press('ArrowUp'); await p.waitForTimeout(100); const still = await see(p); await p.evaluate(() => { for (let i = 0; i < 4; i++) window.ch.add({ by: 'Ana', text: 'more' }); }); a = await see(p);
+  ok(still.gap <= 1 && a.top === still.top && a.more, 'nor where that post stood in view with the end', JSON.stringify([still.gap, still.top, a.top]));
+  await p.keyboard.press('Home'); const home = (await see(p)).focus; await p.keyboard.press('End');
+  ok(home === 0 && (await see(p)).focus === a.posts - 1, 'Home and End go to the first and the last post');
+  ok(await p.evaluate(() => document.querySelectorAll('#ch .rk-chat-log, #ch .rk-chat-log *').length && [...document.querySelectorAll('#ch .rk-chat-log, #ch .rk-chat-log *')].filter((e) => e.tabIndex === 0).length === 1), 'the list is one tab stop');
+
+  // Stopping.
+  await p.evaluate((line) => { window.ans.end(); window.ans = window.ch.begin({ by: 'Assistant' }); window.ans.write(line); }, LINE);
+  await p.locator('#ch form button').focus(); await p.keyboard.press('Enter'); a = await see(p); const kept = a.last;
+  ok(a.stops === 1 && a.word === 'send' && /stopped · the rest is missing$/.test(a.last.trim()) && a.last.includes('A line of the answer') && !/writing/.test(a.last), 'stop keeps the words and says the rest is missing', JSON.stringify([a.stops, a.word, a.last.slice(-60)]));
+  await p.evaluate(() => { window.ans.write('late words'); window.ans.end(); });
+  ok((await see(p)).last === kept, 'what is written to a stopped answer is ignored');
+  await p.evaluate(() => { window.ans = window.ch.begin({ by: 'Assistant' }); window.ans.write('One two three.'); }); await field.focus(); await p.keyboard.type('next'); await p.keyboard.press('Enter'); a = await see(p);
+  ok(a.sent.length === 1 && a.field === 'next' && a.word === 'stop', 'while an answer grows Enter waits and the field keeps its text', JSON.stringify([a.sent, a.field, a.word]));
+  await p.keyboard.press('Escape'); a = await see(p);
+  ok(a.stops === 2 && a.word === 'send' && a.field === 'next', 'Escape stops the answer', JSON.stringify([a.stops, a.word]));
+  // The word a press was aimed at.
+  const spot = { x: a.box[0] + a.box[2] / 2, y: a.box[1] + a.box[3] / 2 };
+  await p.evaluate(() => { window.ans = window.ch.begin({ by: 'Assistant' }); }); await p.mouse.move(spot.x, spot.y); await p.mouse.down(); await p.evaluate(() => window.ans.end()); await p.mouse.up(); a = await see(p);
+  ok(a.sent.length === 1 && a.field === 'next', 'a press aimed at "stop" as the answer ends does not send', JSON.stringify(a.sent));
+  await p.evaluate(() => { document.querySelector('#ch form').addEventListener('submit', () => { window.ans = window.ch.begin({ by: 'Assistant' }); }, { once: true }); }); await p.mouse.dblclick(spot.x, spot.y); a = await see(p);
+  ok(a.sent.length === 2 && a.stops === 2 && a.word === 'stop', 'a double click on "send" does not stop what it started', JSON.stringify([a.sent.length, a.stops, a.word]));
+
+  // What a screen reader hears: who writes, then the whole post once; never word by word.
+  await p.evaluate(async () => { window.said.length = 0; window.ans.end(); await 0; window.said.length = 0; const n = window.ch.begin({ by: 'Assistant' }); await new Promise((r) => setTimeout(r, 20)); for (const w of ['The ', 'ferry ', 'leaves.\n', 'At ten.']) { n.write(w); await new Promise((r) => setTimeout(r, 20)); } n.end(); });
+  const heard = await p.evaluate(() => ({ said: window.said, live: document.querySelector('#ch .rk-chat-log').getAttribute('aria-live'), role: document.querySelector('#ch .rk-chat-log').getAttribute('role') }));
+  ok(heard.live === 'off' && heard.role === 'log' && heard.said.length === 2 && heard.said[0] === 'Assistant is writing' && heard.said[1] === 'Assistant: The ferry leaves.\nAt ten.', 'assistive technology hears who writes, then the post once it is complete', JSON.stringify(heard));
+  await p.evaluate(() => window.ch.add({ by: 'Ana', text: '<img src=x onerror="window.pwned=1"><b>bold</b>' })); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => !document.querySelector('#ch .rk-post img') && !window.pwned && document.querySelector('#ch .rk-post:last-child .rk-post-text').textContent.startsWith('<img')), 'text is text, never markup');
+
+  // Words fade in; the field grows and the list still shows its end.
+  const fade = await p.evaluate(() => { window.ans = window.ch.begin({ by: 'Assistant' }); window.ans.write('Fading '); const s = document.querySelector('#ch .rk-post:last-child .rk-post-text span'), an = s && s.getAnimations()[0]; return an ? { dur: an.effect.getTiming().duration, from: an.effect.getKeyframes()[0].opacity, want: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-short')) } : null; });
+  ok(fade && fade.from === '0' && fade.dur === fade.want, 'new words fade in over duration-short', JSON.stringify(fade));
+  ok(await until(p, () => p.evaluate(() => !document.querySelector('#ch .rk-post:last-child .rk-post-text span'))), 'and leave plain text behind');
+  await field.fill('one\ntwo\nthree\nfour'); await p.waitForTimeout(200); const tall = await p.evaluate(() => document.querySelector('#ch textarea').offsetHeight); a = await see(p);
+  await field.fill(Array(30).fill('row').join('\n')); await p.waitForTimeout(200); const cap = await p.evaluate(() => [document.querySelector('#ch textarea').offsetHeight, document.querySelector('#ch textarea').scrollHeight, parseFloat(getComputedStyle(document.querySelector('#ch form button')).minHeight)]);
+  ok(tall > cap[2] * 1.5 && Math.abs(cap[0] - 4 * cap[2]) < 1 && cap[1] > cap[0] && a.gap <= 1, 'the field grows with its text to four times the control height, and the end stays in view', JSON.stringify([tall, cap, a.gap]));
+  await p.close();
+
+  // Every look: rows at one edge, the page's ink, the target size on a phone, no overflow; reduced motion has no fade.
+  for (const [scheme, contrast, phone] of [['light', 'no-preference', true], ['dark', 'no-preference', false], ['light', 'more', false], ['dark', 'more', true]]) {
+    const q = await open({ colorScheme: scheme, contrast, reducedMotion: 'reduce', ...(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : {}) }); await make(q);
+    const r = await q.evaluate(() => {
+      const n = window.ch.begin({ by: 'Assistant' }); n.write('At once.');
+      window.ch.add({ by: 'you', text: 'mine' });
+      const el = document.querySelector('#ch'), posts = [...el.querySelectorAll('.rk-post')], s = (e) => getComputedStyle(e), root = s(el), b = el.querySelector('form button').getBoundingClientRect(), f = el.querySelector('textarea').getBoundingClientRect();
+      return { edges: new Set(posts.flatMap((x) => [...x.children]).map((x) => Math.round(x.getBoundingClientRect().left))).size, grounds: posts.every((x) => s(x).backgroundColor === 'rgba(0, 0, 0, 0)' && s(x).borderRadius === '0px'), ink: posts.every((x) => s(x.querySelector('.rk-post-text')).color === root.color && s(x.querySelector('b')).color === root.color), spans: el.querySelectorAll('.rk-post-text span').length, b: [b.height, b.bottom], f: [f.height, f.bottom], font: parseFloat(s(el.querySelector('textarea')).fontSize), over: document.documentElement.scrollWidth - innerWidth };
+    });
+    const what = `${scheme}, contrast ${contrast}${phone ? ', phone' : ''}`;
+    ok(r.edges === 1 && r.grounds && r.ink, `${what}: every post stands at one edge on the ground, in the same ink`, JSON.stringify(r));
+    ok(r.spans === 0, `${what}: under reduced motion words are there at once`, r.spans);
+    ok(Math.abs(r.b[0] - r.f[0]) < 1 && Math.abs(r.b[1] - r.f[1]) < 1 && r.over <= 1 && (!phone || (r.b[0] >= 44 && r.font >= 16)), `${what}: field and button share one height`, JSON.stringify(r));
+    await q.close();
+  }
+
+  // On a phone the finger that reads further up is let be, and the showcase's conversation answers and stops.
+  const m = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await make(m); await m.waitForTimeout(400);
+  await m.evaluate((line) => { window.ans = window.ch.begin({ by: 'Assistant' }); window.ans.write(line.repeat(6)); }, LINE);
+  const cdp = await m.context().newCDPSession(m), touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120, y }] });
+  await touch('touchStart', 150); for (let i = 1; i <= 6; i++) { await m.waitForTimeout(30); await touch('touchMove', 150 + i * 20); }
+  await m.waitForTimeout(150); const finger = await see(m); await m.evaluate((line) => { window.ans.write(line.repeat(4)); }, LINE); const after = await see(m); await touch('touchEnd');
+  ok(finger.gap > 40 && after.top === finger.top && after.more, 'under a finger that reads further up nothing moves', JSON.stringify([finger.gap, finger.top, after.top]));
+  await m.close();
+  const site = await open(); await site.evaluate(() => { document.querySelector('#talk textarea').focus({ preventScroll: true }); document.querySelector('#talk textarea').value = 'hello'; document.querySelector('#talk form').requestSubmit(); });
+  const word = () => site.evaluate(() => { const b = document.querySelector('#talk form button'); return [...b.children].filter((s) => s.style.visibility !== 'hidden').map((s) => s.textContent).join(); });
+  ok(await until(site, () => site.evaluate(() => document.querySelector('#talk .rk-post:last-child .rk-post-text').textContent.length > 20), 6000) && await word() === 'stop', 'the showcase answers in a growing post');
+  await site.evaluate(() => document.querySelector('#talk form button').click());
+  ok(await word() === 'send' && await site.evaluate(() => /the rest is missing/.test(document.querySelector('#talk .rk-post:last-child').textContent)), 'and stops');
+  await site.close();
+}
+
 await browser.close();
 server.close();
 console.log(`${passed} checks passed`);

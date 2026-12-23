@@ -441,6 +441,21 @@ export declare function undoStack(options?: { toaster?: Toaster | null; limit?: 
   clear(): void;
 };
 
+/** One answer while it grows: `write` appends words (a line break starts a paragraph), `end` finishes it, with a note
+ * where something is missing. Once it has ended, both do nothing. */
+export interface Answer { readonly post: HTMLElement; write(text: string): void; end(note?: string): void }
+/** A conversation as rows. `onSend` gets the text the person sent, already added as their post; `onStop` tells the
+ * product that the person has stopped the answer. `me` names the person where "you" is not enough. */
+export declare function chat(el: HTMLElement, options?: {
+  onSend?: ((text: string) => void) | null;
+  onStop?: (() => void) | null;
+  me?: string;
+}): Destroyable & {
+  add(post: { by: string; text: string; time?: string }): HTMLElement;
+  begin(post: { by: string }): Answer;
+  readonly following: boolean;
+};
+
 export declare function live(region: HTMLElement, options?: { stale?: number; age?: HTMLElement | null; hold?: boolean }): Destroyable & {
   update(apply: () => void, key?: string): void;
   flush(): void;

@@ -719,6 +719,20 @@
   }
   $('#ag-run').addEventListener('click', agentRun);
 
+  /* ---------- a conversation: a canned answer grows until it is done or stopped ---------- */
+  const ANSWERS = [
+    'The ferry leaves at 8:10, 12:40 and 17:15.\nOn Sundays it does not run. The bus to the bridge takes half an hour longer, but it stops right at the harbour, so you save the walk.\nBuy the ticket on board: the machine at the pier takes no cards.',
+    'Two nights are enough for the island.\nWalk the north side on the first day, it lies in the lee. Keep the lighthouse for the second morning: it opens at nine and is empty until the first ferry comes in.\nFor the evening there is one kitchen that cooks until late, right behind the church.',
+  ];
+  let answerTimer = 0, answered = 0;
+  const talk = Rekta.chat($('#talk'), {
+    onSend() {
+      const words = ANSWERS[answered++ % ANSWERS.length].split(/(?<=\s)/), answer = talk.begin({ by: 'Assistant' });
+      answerTimer = setInterval(() => { if (words.length) answer.write(words.shift()); else { clearInterval(answerTimer); answer.end(); } }, 70);
+    },
+    onStop() { clearInterval(answerTimer); },
+  });
+
   /* ---------- a run's timeline: an element of the page's own, built by docs/own-elements.md ---------- */
   function runTimeline(strip) {
     const segs = [...strip.querySelectorAll('.run-seg')];
