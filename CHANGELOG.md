@@ -48,6 +48,10 @@ it; each entry says how.
   example: the shortcut's own key was taken for one that moves the focus
   (`ringTravels()`, `data-rk-pointer`). The first Tab or arrow afterwards
   shows it as before.
+- A wide pivot (`pivot()`) no longer chooses the facet it passes when the
+  page stands still in the middle of the strip's glide: it took the late
+  picture for a scroll by hand and called `onSelect`, even after
+  `select(…, { silent: true })`.
 
 ## 0.7.0 — 2026-12-22
 

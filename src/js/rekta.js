@@ -194,7 +194,7 @@ function typeAhead() {
   };
 }
 function animateScroll(el, to, duration, ease, side = 'left') {
-  cancelAnimationFrame(el._rkRaf);
+  cancelAnimationFrame(el._rkRaf); el._rkRaf = 0;
   const from = side === 'left' ? el.scrollLeft : el.scrollTop;
   if (!duration || Math.abs(from - to) < 1) { el.scrollTo({ [side]: to, behavior: 'instant' }); return; }
   const t0 = performance.now();
@@ -1345,7 +1345,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     if (now && ps[i]) host.scrollLeft = startOf(ps[i]);
   }
   function follow() {                                    /* wide: the facet at the leading edge is the one chosen */
-    if (!wide || Date.now() < following) return;
+    if (!wide || host._rkRaf || Date.now() < following) return;      /* a glide that a stalled page draws late is still one */
     const box = host.getBoundingClientRect(), edge = box.left + (parseFloat(getComputedStyle(host).paddingLeft) || 0) + 1;
     const ps = panels(), mine = ps[chosen()];
     if (mine) { const r = mine.getBoundingClientRect(); if (r.left >= box.left - 1 && r.right <= box.right + 1) return; }   /* still whole in sight: it stays */

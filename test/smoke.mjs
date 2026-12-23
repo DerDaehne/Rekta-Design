@@ -815,6 +815,13 @@ const wide = await p.evaluate(async () => {
   const before = held;
   pv.select(3, { silent: true }); await wait(50);
   out.silent = held === before && box.querySelector('#wt3').getAttribute('aria-selected') === 'true';   /* #37 */
+  // The page stands still in the middle of the strip's glide, longer than the glide takes: it is still no scroll to follow.
+  pv.select(0, { silent: true }); await until(() => wfs.scrollLeft === 0); await wait(600); held = 'none';
+  pv.select(3, { silent: true }); await new Promise((r) => { const go = () => (wfs.scrollLeft > 0 ? r() : requestAnimationFrame(go)); requestAnimationFrame(go); });
+  out.midway = wfs.scrollLeft < wfs.scrollWidth - wfs.clientWidth - 1;
+  for (const end = performance.now() + 900; performance.now() < end;);
+  await until(() => wfs.scrollLeft >= wfs.scrollWidth - wfs.clientWidth - 1); await wait(100);
+  out.stalled = String(held);
   box.style.width = '700px'; await wait(200);
   out.narrow = !pv.wide && shown() === 1;
   // #38: an override in calc() reads as the length it is.
@@ -834,6 +841,7 @@ ok(wide.tabbed, 'Tab from the strip goes into the facet chosen', JSON.stringify(
 ok(wide.narrow, 'below it, one facet at a time again', JSON.stringify(wide));
 ok(wide.bound, 'wide, panels show even with hidden bound by a framework (data-rk-reveal)', JSON.stringify(wide));
 ok(wide.silent, 'select(i, { silent }) calls no onSelect', JSON.stringify(wide));
+ok(wide.midway && wide.stalled === 'none', 'a page that stands still in the middle of the glide does not choose the facet on the way', JSON.stringify(wide));
 ok(wide.calc, 'a --rk-pivot-wide written in calc() is read as its length', JSON.stringify(wide));
 ok(new Set(wide.gaps.split(',')).size === 1, 'a title whose words change is measured again: even gaps', wide.gaps);
 // strip(): a strip of links a router marks (#41); arrive() is exported (#42).
