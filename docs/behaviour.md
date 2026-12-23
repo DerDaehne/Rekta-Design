@@ -1472,7 +1472,8 @@ a key that moves the focus takes it away. The attribute is the page's, so
 both are heard on the whole document, whatever part `start()` was given.
 A key pressed inside a frame or in the browser's own bar is not heard:
 focus that comes from there without a press counts as a key's, but not
-the focus a window gives back when someone returns to it. Without the script the
+the focus a window gives back when someone returns to it, also when a
+shortcut (Alt+Tab) left it. Without the script the
 browser's own answer stands. An element of your own that draws its ring
 elsewhere than on itself hides it under `:root[data-rk-pointer]`.
 

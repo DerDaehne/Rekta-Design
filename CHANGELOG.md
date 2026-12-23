@@ -16,6 +16,11 @@ it; each entry says how.
   while it shrinks, it also lands on its own box without a jump, and
   another tile's level opened meanwhile takes its whole time. motion.md
   says the rule for every surface ("Turning round").
+- After a click, leaving the window by a shortcut (Alt+Tab) and coming
+  back no longer shows a focus ring on what was clicked, a select for
+  example: the shortcut's own key was taken for one that moves the focus
+  (`ringTravels()`, `data-rk-pointer`). The first Tab or arrow afterwards
+  shows it as before.
 
 ## 0.7.0 — 2026-12-22
 

@@ -36,12 +36,14 @@ key that moves the focus and goes with the next press of a pointer or a
 finger, also when that press lands on the control that wears it. After a
 click or a tap no control wears one, wherever the focus went: not a
 button, not a select, not the first control of a sheet a click has
-opened. A key that moves nothing (a bare Shift) brings none. One thing
-always shows it: a field with a caret, a click into it included, since
-the next key goes there. The ring never stands for "chosen": that is a
-fill of ink or accent, a check or a square
-([colour.md](colour.md#focus-hover-disabled)), and the entry of a list
-that Enter would take is tinted, with the ring only where a key led
+opened. A key that moves nothing (a bare Shift) brings none, and neither
+does the shortcut that leaves the window: whoever remembers that a key
+came last forgets it as the window loses the focus, so what had the
+focus gets it back as it was. One thing always shows it: a field with a
+caret, a click into it included, since the next key goes there. The ring
+never stands for "chosen": that is a fill of ink or accent, a check or a
+square ([colour.md](colour.md#focus-hover-disabled)), and the entry of a
+list that Enter would take is tinted, with the ring only where a key led
 there. Under more contrast it wears the ring after a press too, beside
 its tint, which is too quiet alone; so it does under forced colours,
 which drop the tint.

@@ -5130,10 +5130,11 @@ export function ringTravels(root = document) {
   // The attribute is the page's, so the hands are heard on the document, whatever the root. A key pressed in a frame or in
   // the browser's own bar is not heard at all: once the window has lost the focus, focus that comes without a press counts
   // as a key's, unless the window only gives it back to what had it, as it does just before a click that returns to the page.
+  // The key that left the window is no key of the page's: it is forgotten there, or its own shortcut would bring the ring back.
   const page = document.documentElement, shows = () => page.removeAttribute('data-rk-pointer');
   const hides = () => { byKey = gone = false; land(); page.setAttribute('data-rk-pointer', ''); };
   const keyed = (e) => { byKey = true; if (/^(Tab|Arrow|Home|End|Page)/.test(e.key)) shows(); }, led = (e) => { if (byKey || (gone && e.target !== left)) shows(); gone = false; };
-  const away = () => { gone = true; left = document.activeElement; };
+  const away = () => { gone = true; byKey = false; left = document.activeElement; };
   // The box that shows a control's ring: its own, or that of the label or the track it stands in for.
   const ringed = (el) => [el, el.closest('label'), el.nextElementSibling, el.firstElementChild].find((b) => { if (!b) return false; const s = getComputedStyle(b); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; });
   const land = () => { if (!ring) return; ring.to.removeAttribute('data-rk-ringless'); ring.el.remove(); ring = null; };

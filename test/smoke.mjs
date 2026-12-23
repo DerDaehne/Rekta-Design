@@ -5347,6 +5347,26 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(running && !stopped && !(await mark()), 'stopped, it takes its mark off the page and hears no further press');
   await ctx.close();
 }
+// Alt+Tab away after a click and back: the shortcut's own key brings no ring, on a select least of all, to which a browser
+// gives one after a click; the next Tab does. The window's leaving is told as the browser tells it, the keys are real.
+{
+  const p = await open();
+  await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'rk'; host.style.cssText = 'position:fixed;left:0;top:0;z-index:99;background:var(--rk-bg)';
+    host.innerHTML = '<select class="rk-input" id="at-select"><option>one<option>two</select><button class="rk-btn" type="button" id="at-next">next</button>';
+    document.body.append(host);
+  });
+  const look = () => p.evaluate(() => { const e = document.activeElement; return { on: e.id, kept: e.matches(':focus-visible'), ring: getComputedStyle(e).outlineStyle === 'solid' }; });
+  for (const shortcut of ['Alt', 'Control']) {
+    await p.click('#at-select'); await p.keyboard.press('Escape'); const clicked = await look();
+    await p.keyboard.down(shortcut); await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await p.keyboard.up(shortcut);
+    await p.evaluate(() => document.activeElement.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))); const back = await look();
+    await p.keyboard.press('Tab'); const next = await look();
+    ok(clicked.on === 'at-select' && clicked.kept && !clicked.ring && back.on === 'at-select' && back.kept && !back.ring, `a click, away with ${shortcut}+Tab and back: no ring, though the browser would keep one`, JSON.stringify({ clicked, back }));
+    ok(next.on === 'at-next' && next.ring, `Tab after coming back from ${shortcut}+Tab shows the ring`, JSON.stringify(next));
+  }
+  await p.close();
+}
 // Turning round (motion.md), several times: each run of a level takes the time of what is left of the whole way, read
 // from the box it stands on, and the whole time again once it stood, or for another tile's level. The page is told how
 // far each run is, all in one go, so no machine is too slow for it.
