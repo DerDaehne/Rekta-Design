@@ -129,7 +129,12 @@ notification protocol.
   once as a toast; the toast region still holds one at a time, so the
   others wait in the centre, not in a queue of toasts. With the toast
   comes its sound, but work with progress starts and ends silent and
-  sounds only if it fails ([sound.md](sound.md#three-reasons)).
+  sounds only if it fails ([sound.md](sound.md#three-reasons)). The toast
+  of an entry with progress says the work in words ("Copying 3 photos.")
+  and carries no action, neither while the work runs nor when it fails:
+  its verbs (pause, resume, cancel) stay in its row in the centre. A
+  cancel throws away half-done work and cannot be undone, so it does not
+  stand where a toast comes in under someone's hand.
 - **Urgency:** low goes to the centre only, without a toast; normal shows
   its toast for `timing.toast`; critical keeps its toast until it is
   pressed or dismissed, and the next ones wait in the centre meanwhile.

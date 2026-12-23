@@ -27,6 +27,9 @@ it; each entry says how.
   nothing was said about them. `rekta.js` has no such gesture, so nothing
   changes there.
 - **Notifications: the toast of an entry with progress carries no
+  action** (live.md, states.md). Pause, resume and cancel stay in its row
+  in the notification centre.
+- **Scrolling: a row a key led to stays whole in view** while the gaps
 
 ### Fixed
 
