@@ -114,5 +114,13 @@ limited or compressed.
   noticed.
 - **The volume's answer** sounds at the new volume: it is the sample of
   what was set.
+- **A figure never starts over itself.** When its event comes again while
+  it still sounds (three notifications in half a second, one refusal
+  after another, a volume key held down), it sounds to its end and does
+  not start again: two of it at once would be louder than the family. The
+  figure of another event sounds meanwhile. What came meanwhile is not
+  made up for, with one exception: when a figure of the volume ends and
+  the volume has changed since, the last value set sounds once, so the
+  answer heard last is never an old one.
 - **One switch** in the settings turns the family off and on, and it is
   on by default. It is named "sounds" (German "klänge").

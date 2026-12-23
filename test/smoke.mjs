@@ -1746,7 +1746,7 @@ await p.uncheck('#m-off'); await p.waitForTimeout(200);
   const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), s = outlast(await c.newPage()), { base: tone, partials, figures } = JSON.parse(readFileSync(join(root, 'tokens/rekta.sound.json'), 'utf8')).sound;
   await s.addInitScript(() => {
     window.heard = []; window.audios = 0;
-    window.AudioContext = class extends AudioContext { constructor() { super(); window.audios++; } async resume() { await window.outputUp; return super.resume(); } };
+    window.AudioContext = class extends AudioContext { constructor() { super(); window.audios++; } async resume() { await window.outputUp; await super.resume(); window.resumed = (window.resumed || 0) + 1; } get currentTime() { return window.audioClock ?? super.currentTime; } };
     const start = OscillatorNode.prototype.start;
     OscillatorNode.prototype.start = function (at) { window.heard.push([at, this.frequency.value]); return start.call(this, at); };
   });
@@ -1761,11 +1761,20 @@ await p.uncheck('#m-off'); await p.waitForTimeout(200);
     const heard = await s.evaluate(() => window.heard.map(([at, hz]) => [Math.round((at - window.heard[0][0]) * 1000), Math.round(hz)]));
     ok(JSON.stringify(heard) === JSON.stringify(want), `${event} plays its figure`, JSON.stringify(heard));
   }
-  await s.evaluate(() => { window.heard = []; window.outputUp = new Promise((up) => { window.bringUp = up; }); });
+  await s.evaluate(() => { window.heard = []; window.audioClock = 1000; window.outputUp = new Promise((up) => { window.bringUp = up; }); });      // long after every figure so far
   for (const event of ['critical', 'notification', 'volume']) await s.click(`[data-sound="${event}"]`);
   await s.evaluate(() => window.bringUp()); await s.waitForTimeout(300);
   const late = await s.evaluate(() => window.heard.map(([, hz]) => Math.round(hz)));
   ok(JSON.stringify(late) === JSON.stringify(partials.map(([multiple]) => tone * multiple)), 'when the audio output comes up late, only the newest press sounds', JSON.stringify(late));
+  // Pressed at a time of the audio clock that the page sets.
+  const pressed = async (clock, event) => {
+    await s.evaluate((t) => { window.heard = []; window.audioClock = t; window.resumed = 0; }, clock);
+    await s.click(`[data-sound="${event}"]`); await s.waitForFunction(() => window.resumed === 1);      // the press has been answered, or kept silent
+    return s.evaluate(() => window.heard.length / 3);
+  };
+  const again = { start: await pressed(2000, 'refusal'), same: await pressed(2000.4, 'refusal'), other: await pressed(2000.4, 'volume'), over: await pressed(2000.6, 'refusal') };
+  ok(again.start === 2 && again.same === 0 && again.over === 2, 'a figure pressed again while it sounds does not start over, and does once it has ended', JSON.stringify(again));
+  ok(again.other === 1, 'another figure sounds meanwhile', JSON.stringify(again));
   await c.close();
 }
 

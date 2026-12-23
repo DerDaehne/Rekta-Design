@@ -15,6 +15,11 @@ it; each entry says how.
   refusal. Until now every notification with a toast sounded, this one
   included. An app or a desktop that plays the family leaves the sound
   out there; the recipe and its tables are unchanged.
+- **Sound: a figure never starts over itself** (sound.md). When its event
+  comes again while it still sounds, it sounds to its end and does not
+  start again; the figure of another event sounds meanwhile. If the
+  volume has changed by the time its figure ends, the last value sounds
+  once.
 
 ### Fixed
 
