@@ -83,6 +83,9 @@ const visible = (p, place) => p.evaluate((n) => !document.querySelector(`[data-r
 const focused = (p) => p.evaluate(() => { const a = document.activeElement; return a.id || a.dataset.name || a.className || a.tagName; });
 const text = async (p, sel) => { const el = await p.$(sel); return el ? (await el.textContent()).trim() : '(none)'; };
 const toast = (p) => text(p, '.rk-toast:not([data-rk-phase]) .rk-toast-msg');
+// A toast whose action the test presses stands long enough for a busy machine to reach it; restore it once pressed.
+const holdToasts = (p) => p.evaluate(() => document.documentElement.style.setProperty('--rk-duration-toast', '600000ms'));
+const restoreToasts = (p) => p.evaluate(() => document.documentElement.style.removeProperty('--rk-duration-toast'));
 const isOpen = (p, sel) => p.evaluate((s) => document.querySelector(s).matches(':popover-open'), sel);
 // Waits until cond() holds (polling, up to ms) and says whether it did: a busy runner gets there, just later.
 const until = async (p, cond, ms = 2000) => {
@@ -1916,8 +1919,7 @@ ok(!!(await p.$(`${tileRow} .rk-cell-input`)), 'a double click edits a cell in p
 await p.fill(`${tileRow} .rk-cell-input`, ''); await p.keyboard.press('Enter'); await p.waitForTimeout(700);
 ok((await text(p, `${tileRow} .rk-cell-error`)) === 'A component needs a group.' && !!(await p.$(`${tileRow} .rk-cell-input`)), 'a refusal says why below the cell and keeps it open');
 await p.fill(`${tileRow} .rk-cell-input`, 'surfaces'); await p.keyboard.press('Enter');
-await p.waitForFunction(() => { const t = document.querySelector('.rk-toast:not([data-rk-phase]) .rk-toast-msg'); return t && t.textContent.startsWith('Moved Tile'); }, null, { timeout: 15000 }).catch(() => {});
-ok(await until(p, async () => (await text(p, `${tileRow} td:nth-child(3)`)) === 'surfaces' && (await toast(p)).startsWith('Moved Tile to')), 'Enter keeps the value; the history remembers it', await toast(p));
+ok(await until(p, async () => (await text(p, `${tileRow} td:nth-child(3)`)) === 'surfaces' && (await toast(p)).startsWith('Moved Tile to'), 15000), 'Enter keeps the value; the history remembers it', await toast(p));
 await p.focus(tileRow); await p.keyboard.press('F2'); await p.waitForTimeout(100); await p.keyboard.press('Escape'); await p.waitForTimeout(100);
 ok((await text(p, `${tileRow} td:nth-child(3)`)) === 'surfaces' && await visible(p, 'home'), 'F2 edits, Escape puts the old value back, not the place');
 const tagHidden = () => p.evaluate(() => document.querySelector('#comp-body tr[data-name="Tag"]').hidden);
@@ -2333,16 +2335,16 @@ ok(undone.note === 'Meeting with the teamchanged 13:58 · you' && /^rk-kicker\|u
 
 // Feedback: toasts with undo, pending, the banner.
 await go(p, 'feedback');
-await p.click('#f-undo'); await p.waitForTimeout(300);
-await p.click('#feedback-title'); await p.keyboard.press('Control+z');
+await holdToasts(p); await p.click('#f-undo'); await p.waitForTimeout(300);
+await p.click('#feedback-title'); await restoreToasts(p); await p.keyboard.press('Control+z');
 ok(await until(p, async () => (await toast(p)) === 'It is back.', 15000), 'Ctrl+Z undoes', await toast(p));
 await p.click('#f-pending');
 ok((await text(p, '#f-pending')) === 'saving…', 'pending: the button says what it does', await text(p, '#f-pending'));
 ok(await until(p, async () => (await toast(p)) === 'Saved.' && (await text(p, '#f-pending')) === 'save', 15000), 'pending ends, label back');
 await p.check('#s-halted'); await until(p, async () => (await text(p, '.rk-banner-word')) === 'halted');
 ok((await text(p, '.rk-banner-word')) === 'halted' && await p.evaluate(() => !!document.querySelector('#banner [role=alert] .rk-banner-word')) && (await p.getAttribute('#bar', 'data-rk-state')) === 'halted', 'halted: an alert, the app bar follows');
-await p.click('#ab-pause'); await until(p, async () => (await toast(p)).startsWith('Live data paused'));
-ok((await text(p, '.rk-banner-word')) === 'halted' && (await toast(p)).startsWith('Live data paused'), 'pause under halt: the banner holds, a toast says so', await toast(p));
+await p.click('#ab-pause');
+ok(await until(p, async () => (await toast(p)).startsWith('Live data paused') && (await text(p, '.rk-banner-word')) === 'halted', 15000), 'pause under halt: the banner holds, a toast says so', await toast(p));
 await p.screenshot({ path: join(shots, 'halted.png') });
 await p.click('#remedy'); await until(p, async () => (await text(p, '.rk-banner-word')) === 'paused');
 ok((await text(p, '.rk-banner-word')) === 'paused', 'release steps down to paused');
@@ -2378,8 +2380,8 @@ ok((await p.getAttribute('#banner', 'data-rk-phase')) === 'clear' && (await text
 await p.check('#s-paused'); await until(p, async () => (await text(p, '.rk-banner-word')) === 'paused');
 ok((await text(p, '.rk-banner-word')) === 'paused' && (await text(p, '#live')) === 'offline' && !(await hider()), 'a lesser state that starts takes the banner, the app bar keeps the most severe, and no × stands under the hidden state\'s word');
 await p.uncheck('#s-paused'); await until(p, async () => (await p.getAttribute('#banner', 'data-rk-phase')) === 'clear', 3000);
-await flip('#s-offline', false); await until(p, async () => (await toast(p)) === 'Connected again. Figures are live.');
-ok((await toast(p)) === 'Connected again. Figures are live.' && (await text(p, '#live')) === 'live', 'a hidden state that ends is reported as a toast', await toast(p));
+await flip('#s-offline', false);
+ok(await until(p, async () => (await toast(p)) === 'Connected again. Figures are live.' && (await text(p, '#live')) === 'live', 15000), 'a hidden state that ends is reported as a toast', await toast(p));
 await flip('#s-offline', true); await until(p, async () => (await text(p, '.rk-banner-word')) === 'offline');
 ok((await text(p, '.rk-banner-word')) === 'offline' && await hider() && !(await p.evaluate(() => site.banner.hidden('offline'))), 'a new start of a hidden state shows the banner again');
 const hiddenLine = () => text(p, '#banner [role=status]');
@@ -2641,9 +2643,7 @@ ok(!(await p.evaluate(() => document.querySelector('#a-light').closest('.rk-fiel
 await p.fill('#a-name', 'teal'); await p.click('#a-save'); await p.waitForTimeout(1200);
 ok((await hint('a-name')).includes('already exists'), 'the server says no at the field', await hint('a-name'));
 await p.fill('#a-name', 'sea'); await p.click('#a-save');
-await p.waitForFunction(() => { const t = document.querySelector('.rk-toast:not([data-rk-phase]) .rk-toast-msg'); return t && t.textContent.startsWith('Accent'); }, null, { timeout: 15000 }).catch(() => {});
-await until(p, () => p.evaluate(() => document.documentElement.dataset.accent === 'custom'), 2000);   /* the accent pref cross-fades in */
-ok((await toast(p)).startsWith('Accent “sea” applied') && (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim())) === '#1a6680', 'the accent applies', `${await toast(p)} / ${await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim() + ' ' + document.documentElement.dataset.accent + ' ' + localStorage.getItem('rekta-prefs'))}`);
+ok(await until(p, async () => (await toast(p)).startsWith('Accent “sea” applied') && (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim())) === '#1a6680', 15000), 'the accent applies', `${await toast(p)} / ${await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim() + ' ' + document.documentElement.dataset.accent + ' ' + localStorage.getItem('rekta-prefs'))}`);
 ok(!(await p.getAttribute('#a-remove', 'aria-disabled')), 'remove can act now');
 await p.click('#a-remove'); await p.waitForTimeout(400);
 ok((await sheetTitle(p)) === 'Remove “sea”?' && (await p.evaluate(() => document.activeElement.textContent)) === 'keep it', 'confirm: the safe answer first');
@@ -3506,7 +3506,7 @@ const lv2 = await sp.evaluate(async () => {
   return { n: all.length, same: all[0] === window.tLevelEl, fig: all[0].querySelector('.rk-toast-level').textContent, leaving: all[0].hasAttribute('data-rk-phase') };
 });
 ok(lv2.n === 1 && lv2.same && lv2.fig === '60%' && !lv2.leaving, 'pressed again, it stays and only its value changes; its time starts again', JSON.stringify(lv2));
-ok(await until(sp, async () => (await sp.evaluate(() => document.querySelectorAll('#t-toasts .rk-toast').length)) === 0, 15000), 'it goes timing.level after the last change');
+ok(await until(sp, async () => (await sp.evaluate(() => document.querySelectorAll('#t-toasts .rk-toast').length)) === 0, 3500), 'it goes timing.level after the last change');
 await sp.evaluate(() => { window.tToasts.destroy(); document.querySelector('#t-toasts').remove(); });
 // Removing entries: Delete moves focus on, a button, a drag past half; a short drag glides back and clicks nothing.
 await sp.evaluate(() => {
@@ -4236,7 +4236,7 @@ const sy = await open();
   ok(await until(sy, () => sy.evaluate(() => { const t = document.querySelector('.rk-toast.rk-toast--level:not([data-rk-phase])'); return !!t && t.textContent.includes('volume') && t.textContent.includes('70') && !t.dataset.status; })), 'volume up: the level indicator in a toast, at 70%');
   await sy.click('label:has(> input[name=level-in][value=bar])'); await sy.click('#vol-down');
   ok(await until(sy, () => sy.evaluate(() => document.querySelector('#clock').hasAttribute('data-rk-indicating') && document.querySelector('#clock .level b').textContent === '60%' && document.querySelector('#level-said').textContent === 'volume 60%')), 'in the bar: the level stands in place of the clock (indicate()) and is said in a live region');
-  ok(await until(sy, () => sy.evaluate(() => !document.querySelector('#clock').hasAttribute('data-rk-indicating') && !!document.querySelector('#clock-time').offsetWidth), 15000), 'then the clock turns back');
+  ok(await until(sy, () => sy.evaluate(() => !document.querySelector('#clock').hasAttribute('data-rk-indicating') && !!document.querySelector('#clock-time').offsetWidth), 3500), 'then the clock turns back');
   // Programs in the background: a menu with icons and a second level.
   await sy.evaluate(() => { const b = document.querySelector('#sb-bg'); if (b.hasAttribute('data-rk-overflow')) window.site.screenBar.layout(); });
   const bgShown = await sy.evaluate(() => !document.querySelector('#sb-bg').hasAttribute('data-rk-overflow'));
@@ -4270,6 +4270,7 @@ const sy = await open();
   await sy.evaluate(() => window.addEventListener('click', () => { window.hinted = document.querySelector('#centre > li:nth-child(2)').getAnimations().length; }, { once: true }));      // after the row's own handler
   await sy.click('#centre > li:nth-child(2) .centre-text');
   ok(await sy.evaluate(() => window.hinted > 0), 'a tap on a notification hints at its swipe (nudge())');
+  await holdToasts(sy);
   await sy.click('#centre > li:first-child [data-rk-remove]');
   ok(await until(sy, () => sy.evaluate(() => { const t = document.querySelector('.rk-toast:not([data-rk-phase]) .rk-toast-msg'); return document.querySelectorAll('#centre > li').length === 4 && !!t && /Dismissed/.test(t.textContent); })), 'dismiss removes it, and a toast offers undo');
   await sy.click('.rk-toast:not([data-rk-phase]) .rk-toast-act'); await sy.waitForTimeout(700);
@@ -4280,6 +4281,7 @@ const sy = await open();
   ok(lost.hiddenAll && lost.tag !== 'BODY' && !lost.inList && !lost.after, 'dismiss all by keyboard hides itself with the list, and focus goes to the control before the list, not to the page', JSON.stringify(lost));
   await sy.click('.rk-toast:not([data-rk-phase]) .rk-toast-act'); await sy.waitForTimeout(700);
   ok(await sy.evaluate(() => document.querySelectorAll('#centre > li').length === 5), 'undo of dismiss all brings the notifications back');
+  await restoreToasts(sy);
   // A picture in a row (docs/collections.md): a square at the density's control height, cropped about its centre, square
   // corners, the rows' hairline inside its edge, the words space-m after it and centred on it; the surface while it
   // loads and when it cannot be shown; hidden from assistive technology, the words name the row.
