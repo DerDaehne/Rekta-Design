@@ -80,67 +80,71 @@ const until = async (p, cond, ms = 2000) => {
 };
 // A place has arrived once it alone shows and nothing turns any more, however long a busy machine takes.
 const arrived = (p, place) => until(p, () => p.evaluate((n) => { const shown = [...document.querySelectorAll('[data-rk-place]:not([hidden])')]; return shown.length === 1 && shown[0].dataset.rkPlace === n && !document.querySelector('[data-rk-turn]'); }, place), 15000);
-// A place called up rises (motion.md "Place called up"): drives Rekta.turn on a synthetic place and samples every frame.
-async function calledPlaceRises(p) {
-  const run = (dir, back = false) => p.evaluate(async ({ dir, back }) => {
-    const tok = Rekta.tokens, ms = (n) => tok.ms(n), frame = () => new Promise((r) => requestAnimationFrame(r));
-    const m = document.createElement('main'); m.className = 'rk-place'; m.dataset.rkPlace = 't-rise'; m.dir = dir; m.hidden = true;
-    m.setAttribute('data-rk-called', '');
-    m.style.cssText = 'position:fixed;inset:0;background:var(--rk-bg);z-index:5';
-    m.innerHTML = '<h1 class="rk-title">A place</h1><div class="rk-tiles">' + [1, 2, 3, 4, 5, 6].map((n) => `<a class="rk-tile" href="#" data-n="${n}">t${n}</a>`).join('') + '</div><p>a line below</p>';
-    document.body.append(m);
-    const entered = Rekta.turn.enter(m, { back });
-    const units = [...m.querySelectorAll('[data-rk-turn]')];
-    const title = m.querySelector('.rk-title'), tiles = [...m.querySelectorAll('.rk-tile')], line = m.querySelector('p');
-    const delays = (els) => els.map((el) => parseFloat(el.style.getPropertyValue('--_rk-turn-delay')));
-    const rec = {
-      kinds: [...new Set(units.map((u) => u.dataset.rkTurn))].join(), count: units.length, arriving: m.getAttribute('data-rk-arriving'),
-      titleDelay: delays([title])[0], tileDelays: delays(tiles), lineDelay: delays([line])[0],
-      durations: [...new Set(units.map((u) => u.style.getPropertyValue('--_rk-turn-duration')))].join(), fades: [...new Set(units.map((u) => u.style.getPropertyValue('--_rk-turn-fade')))].join(),
-    };
-    // what the tokens say, at the pace of a place called up
-    rec.want = { d: ms('--rk-duration-long') / 2, fade: ms('--rk-duration-short') / 2, step: ms('--rk-duration-greet'), lead: tok.number('--rk-turn-overlap') * ms('--rk-duration-long') / 2, dist: tok.px('--rk-arrive-distance'), from: `translateY(${tok.px('--rk-arrive-distance')}px)`, ease: tok.value('--rk-ease-landing') };
-    const names = (el) => el.getAnimations().map((a) => a.animationName).join();
-    rec.anims = names(tiles[0]);
-    const grow = tiles[0].getAnimations().find((a) => a.animationName === 'rk-build-in');
-    if (grow) { const t = grow.effect.getTiming(), k = grow.effect.getKeyframes(); rec.from = k[0].transform; rec.ease = k[0].easing; rec.fill = t.fill; }
-    // frames: where each part is and how far the title's own motion is, until everything has landed
-    const t0 = performance.now(), rows = [], titleAnim = title.getAnimations().find((a) => a.animationName === 'rk-build-in');
-    const sample = () => rows.push({ t: performance.now() - t0, title: titleAnim ? titleAnim.currentTime ?? Infinity : null, ty: [title, ...tiles, line].map((el) => new DOMMatrix(getComputedStyle(el).transform).m42), op: [title, ...tiles, line].map((el) => +getComputedStyle(el).opacity) });
-    for (let t = 0; t < 900; t = performance.now() - t0) {
-      await frame();
-      sample();
-    }
-    await entered; await frame(); sample();      // the last row is the state at rest, however late it comes
-    rec.rows = rows; rec.left = m.querySelectorAll('[data-rk-turn]').length; rec.leftProps = [...m.querySelectorAll('*')].filter((e) => e.style.cssText.includes('--_rk-')).length;
-    rec.lefts = tiles.map((t) => Math.round(t.getBoundingClientRect().left));
-    // leaving: the turn-out, as always
-    const left = Rekta.turn.leave(m);
-    const out = [...m.querySelectorAll('[data-rk-turn]')];
-    rec.out = [...new Set(out.map((u) => u.dataset.rkTurn))].join(); rec.outAnim = out[0] && out[0].getAnimations().map((a) => a.animationName).join();
-    rec.outDur = out[0] && parseFloat(out[0].style.getPropertyValue('--_rk-turn-duration')); rec.outHeft = ms('--rk-duration-short');
-    await left; m.remove();
+// A place called up (motion.md): drives Rekta.turn on places of its own and reads what each part is given and where it
+// goes. The motions are read at a set time, not in the frames of a busy machine.
+async function calledPlace(p) {
+  const run = (dir) => p.evaluate(async (dir) => {
+    const tok = Rekta.tokens, ms = (n) => tok.ms(n), css = 'position:fixed;inset:0;overflow:hidden;background:var(--rk-bg);z-index:5';
+    const make = (called, html) => { const m = document.createElement('main'); m.className = 'rk-place'; m.dataset.rkPlace = 't'; m.dir = dir; m.style.cssText = css; if (called) m.setAttribute('data-rk-called', ''); m.innerHTML = html; document.body.append(m); return m; };
+    const tiles = (n) => `<div class="rk-tiles">${'<a class="rk-tile" href="#">t</a>'.repeat(n)}</div>`;
+    const start = () => make(true, `<h1 class="rk-title">A place</h1><div class="rk-search"><input class="rk-input" type="search" aria-label="find"></div>${tiles(2)}<h2 class="rk-group">one</h2><p>a</p><section><h2 class="rk-group">two</h2><p>b</p></section><h2 class="rk-group">three</h2><p>c</p><h2 class="rk-group">four</h2><p>d</p>`);
+    const plain = () => make(false, `<h1 class="rk-title">Before</h1>${tiles(2)}`);
+    const num = (el, n) => parseFloat(el.style.getPropertyValue(n));
+    const units = (m) => [...m.querySelectorAll('[data-rk-turn]')];
+    // each part: its kind, delay, time, the names of its animations, and where it stands at the start and the end of them
+    const read = (m) => units(m).map((el) => {
+      const anims = el.getAnimations().filter((a) => /^rk-/.test(a.animationName)), at = (pick) => { anims.forEach((a) => { a.pause(); a.currentTime = pick(a.effect.getComputedTiming()); }); const s = getComputedStyle(el), x = new DOMMatrix(s.transform), move = s.translate === 'none' ? [0, 0] : s.translate.split(' ').map(parseFloat); return [x.m41 + move[0], x.m42 + (move[1] || 0), +s.opacity, x.m13].map((v) => +v.toFixed(2)); };
+      const from = at(() => 0), to = at((c) => c.endTime - 0.001);
+      anims.forEach((a) => { a.currentTime = 0; a.play(); });
+      return { el: el.className.split(' ')[0] || el.localName, kind: el.dataset.rkTurn, at: num(el, '--_rk-turn-delay'), d: num(el, '--_rk-turn-duration'), fade: num(el, '--_rk-turn-fade'), ease: [...new Set(anims.map((a) => (a.effect.getKeyframes()[0].easing)))].join('|'), names: anims.map((a) => a.animationName).sort().join(), from, to };
+    });
+    const rec = { rtl: dir === 'rtl', want: { long: ms('--rk-duration-long'), short: ms('--rk-duration-short'), quick: ms('--rk-duration-quick'), press: ms('--rk-duration-press'), greet: ms('--rk-duration-greet'), far: tok.px('--rk-arrive-distance'), nudge: tok.px('--rk-nudge-distance'), landing: tok.value('--rk-ease-landing'), out: tok.value('--rk-ease-out') } };
+    // called: the place before it gives way, its pressed tile last; then the place called up comes
+    let home = plain(), m = start(); m.hidden = true;
+    let going = Rekta.turn.leave(home, { called: true, pressed: home.querySelector('.rk-tile') });
+    rec.aside = read(home); await going; rec.asideHidden = home.hidden;
+    let coming = Rekta.turn.enter(m, { called: true });
+    rec.rise = read(m); rec.arriving = m.getAttribute('data-rk-arriving'); await coming;
+    rec.rest = { left: units(m).length, props: [...m.querySelectorAll('*')].filter((e) => /--_rk-turn|translate/.test(e.style.cssText)).length };
+    // left: all at once, downwards; the place before it comes back
+    going = Rekta.turn.leave(m, { back: true, called: true }); rec.leave = read(m); await going;
+    coming = Rekta.turn.enter(home, { back: true, called: true }); rec.returns = read(home); await coming;
+    // two pages of a place called up, forward and back
+    const page = async (from, to, back) => { from.hidden = false; to.hidden = true; const o = { back, called: true, page: true }; const a = Rekta.turn.leave(from, o), gone = read(from); await a; const b = Rekta.turn.enter(to, o), comes = read(to); await b; return { gone, comes }; };
+    const other = start(); rec.fwd = await page(m, other, false); rec.back = await page(other, m, true); other.remove();
+    // sent away on its way in, and called back on its way out: from where it stands, with no picture of it anywhere else
+    const stand = (u) => u.map((el) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return [x.m42, +s.opacity].map((v) => +v.toFixed(2)); });
+    m.hidden = true; Rekta.turn.enter(m); let parts = units(m);
+    parts.forEach((el) => el.getAnimations().forEach((a) => { a.pause(); a.currentTime = 120; }));
+    rec.midIn = stand(parts); going = Rekta.turn.leave(m); rec.sentAway = read(m);
+    parts.forEach((el) => el.getAnimations().forEach((a) => { a.pause(); a.currentTime = 60; }));
+    rec.midOut = parts.map((el) => +(+getComputedStyle(el).opacity).toFixed(2)); rec.midOutY = parts.map((el) => { const s = getComputedStyle(el); return +(new DOMMatrix(s.transform).m42 + (parseFloat(s.translate.split(' ')[1]) || 0)).toFixed(2); });
+    coming = Rekta.turn.enter(m); rec.calledBack = read(m); await coming;
+    // a router of its own that kept a title standing for it: the place comes with its own title all the same
+    m.hidden = true; home.hidden = false; await Rekta.turn.leave(home, { carry: home.querySelector('.rk-title') });
+    coming = Rekta.turn.enter(m, { carry: m.querySelector('.rk-title') });
+    rec.carried = { copies: [...document.body.children].filter((x) => x.getAttribute('aria-hidden') === 'true' && x.style.position === 'fixed').length, title: m.querySelector('.rk-title').dataset.rkTurn }; await coming;
+    m.remove(); home.remove();
     return rec;
-  }, { dir, back });
-  const near = (a, b, e = 1) => Math.abs(a - b) <= e;
-  const r = await run('ltr');
-  const { d, fade, step, lead } = r.want;
-  const steps = r.tileDelays.map((x) => (x - lead) / step);
-  ok(r.kinds === 'rise' && r.count === 8 && r.arriving === 'turned', 'a place called up rises: every part, no turn, tiles do not build in again', JSON.stringify([r.kinds, r.count, r.arriving]));
-  ok(r.durations === `${d}ms` && r.fades === `${fade}ms` && r.anims.split(',').sort().join() === 'rk-build-in,rk-build-in-fade', 'a rising part takes duration-long at half the pace and fades over duration-short at half the pace, on the tile build-in keyframes', JSON.stringify([r.durations, r.fades, r.anims]));
-  ok(r.from === r.want.from && r.ease === r.want.ease && r.fill === 'backwards', 'it rises arrive-distance (32px) on ease-landing and ends on its resting pixels', JSON.stringify([r.from, r.ease, r.fill]));
-  ok(r.titleDelay === 0 && steps.every((x, i) => near(x, Math.min(i + 1, 3), 0.01)) && near((r.lineDelay - lead) / step, 3, 0.01), 'the rest follow in reading order, duration-greet apart, four waves at most (the title is the first)', JSON.stringify([r.titleDelay, r.tileDelays, r.lineDelay]));
-  const first = (i) => r.rows.find((f) => f.op[i] > 0);
-  const firstOther = r.rows.find((f) => f.op.slice(1).some((o) => o > 0));
-  ok(firstOther && firstOther.title >= lead - 20 && r.rows.filter((f) => f.title !== null && f.title < lead - 20).every((f) => f.op.slice(1).every((o) => o === 0)) && first(0) && first(0).t < firstOther.t, 'the title goes ahead alone: the others show only once it is turn-overlap (75%) through', JSON.stringify([firstOther && firstOther.title, first(0) && first(0).t, firstOther && firstOther.t]));
-  const fin = r.rows[r.rows.length - 1];
-  ok(fin.ty.every((y) => y === 0) && fin.op.every((o) => o === 1) && r.left === 0 && r.leftProps === 0, 'every part is whole and on its pixels afterwards; nothing of the motion stays on it', JSON.stringify([fin.ty, fin.op, r.left, r.leftProps]));
-  ok(r.rows.some((f) => f.ty[0] > 0 && f.ty[0] < r.want.dist) && r.rows.every((f) => f.ty.every((y) => y >= 0 && y <= r.want.dist + 0.01)), 'it rises and does not overshoot', JSON.stringify(r.rows.map((f) => f.ty[0]).slice(0, 12)));
-  ok(r.out === 'out' && r.outAnim === 'rk-turn-out' && r.outDur > 0, 'leaving a place called up is the turn-out of a place change', JSON.stringify([r.out, r.outAnim, r.outDur]));
-  const back = await run('ltr', true);
-  ok(back.kinds === 'back-in', 'back into a place called up turns in as a place change does', back.kinds);
-  const rtl = await run('rtl');
-  ok(rtl.lefts.every((x, i, a) => !i || x < a[i - 1]) && rtl.tileDelays.every((x, i, a) => !i || x >= a[i - 1]) && rtl.tileDelays[0] < rtl.tileDelays[5], 'right to left, the rightmost part rises first', JSON.stringify([rtl.lefts, rtl.tileDelays]));
+  }, dir);
+  const all = (list, f) => list.length > 0 && list.every(f), brief = (list) => JSON.stringify(list.map((u) => [u.el, u.kind, u.at, u.d, u.from, u.to]));
+  for (const r of [await run('ltr'), await run('rtl')]) {
+    const w = r.want, side = r.rtl ? -1 : 1, where = r.rtl ? 'right to left' : 'left to right';
+    const rises = (u) => u.kind === 'rise' && u.names === 'rk-rise,rk-rise-fade' && u.d === w.long && u.fade === w.short && u.ease === w.landing && u.from[2] === 0 && u.from[3] === 0 && !u.to[0] && Math.abs(u.to[1]) < 0.1;
+    const leaves = (u) => u.kind === 'leave' && u.names === 'rk-leave' && u.d === w.quick && u.ease === w.out && u.from[2] === 1 && u.to[2] === 0 && u.to[3] === 0;
+    const waves = (list) => { const k = list.map((u) => u.at / w.greet), of = (name) => list.map((u, i) => (u.el === name ? k[i] : null)).filter((x) => x !== null).join(); return [of('rk-title'), of('rk-tile'), of('rk-group'), of('p'), of(list.find((u) => /rk-search|rk-input/.test(u.el))?.el)].join(' '); };
+    ok(all(r.rise, (u) => rises(u) && u.from[0] === 0 && u.from[1] === w.far) && r.arriving === 'turned', `${where}: each part of a place called up rises arrive-distance from below over duration-long, whole after duration-short, on ease-landing`, brief(r.rise));
+    ok(waves(r.rise) === '0 0,0 1,2,3,3 1,2,3,3 2', `${where}: the title with the first section at once, then section by section a duration-greet apart, the fifth with the fourth, the search field with the third`, waves(r.rise));
+    ok(r.carried.copies === 0 && r.carried.title === 'rise', `${where}: no title is carried into it`, JSON.stringify(r.carried));
+    ok(r.rest.left === 0 && r.rest.props === 0, `${where}: nothing of the motion stays on a part`, JSON.stringify(r.rest));
+    ok(all(r.leave, (u) => leaves(u) && u.at === 0 && !u.to[0] && Math.abs(u.to[1] - w.nudge) < 0.1), `${where}: it leaves all at once over duration-quick on ease-out, fading and going nudge-distance down`, brief(r.leave));
+    ok(all(r.aside, (u) => leaves(u) && !u.to[0] && !u.to[1]) && r.asideHidden && r.aside.filter((u) => u.at).length === 1 && r.aside.some((u) => u.el === 'rk-tile' && u.at >= w.greet && u.at <= w.press), `${where}: the place before it fades where it stands, the pressed tile last, once it has sunk in`, brief(r.aside));
+    ok(all(r.returns, (u) => u.kind === 'rise' && u.at === 0 && u.d === w.short && !u.from[0] && !u.from[1] && u.from[2] === 0), `${where}: the place before it comes back where it stood, by the fade alone`, brief(r.returns));
+    ok(all(r.fwd.gone, (u) => leaves(u) && u.at === 0 && Math.abs(u.to[0] + side * w.far) < 0.1 && !u.to[1]) && all(r.fwd.comes, (u) => rises(u) && u.from[0] === side * w.far && u.from[1] === 0) && waves(r.fwd.comes) === waves(r.rise), `${where}: between two pages of it, the one that goes slides towards the leading edge, the next comes from the trailing side in the same waves`, brief(r.fwd.gone) + brief(r.fwd.comes));
+    ok(all(r.back.gone, (u) => leaves(u) && Math.abs(u.to[0] - side * w.far) < 0.1) && all(r.back.comes, (u) => rises(u) && u.from[0] === -side * w.far && u.from[1] === 0), `${where}: back, both the other way`, brief(r.back.gone) + brief(r.back.comes));
+    ok(r.midIn[0][0] > 1 && r.midIn[0][1] < 1 && all(r.sentAway, (u, i) => Math.abs(u.from[1] - r.midIn[i][0]) < 0.1 && Math.abs(u.from[2] - r.midIn[i][1]) < 0.02 && Math.abs(u.to[1] - r.midIn[i][0] - w.nudge) < 0.1 && u.at === 0 && u.d >= w.press && u.d < w.quick), `${where}: sent away on its way in, each part goes from where it stands, in the share of the time`, JSON.stringify(r.midIn) + brief(r.sentAway));
+    ok(all(r.calledBack, (u, i) => u.kind === 'rise' && u.at === 0 && Math.abs(u.from[1] - r.midOutY[i]) < 0.1 && Math.abs(u.from[2] - r.midOut[i]) < 0.02 && Math.abs(u.to[1]) < 0.1 && Math.abs(u.d - w.long * (1 - r.midOut[i])) < 6), `${where}: called back on its way out, every part turns round at once from where it stands, in the share of the time that is left of its way`, JSON.stringify([r.midOutY, r.midOut]) + brief(r.calledBack));
+  }
 }
 const sheetTitle = (p) => p.evaluate(() => { const d = [...document.querySelectorAll('dialog')].find((x) => x.open); return d ? d.querySelector('h2').textContent : null; });
 const go = async (p, id) => { await p.click(`#nav a[href="#${id}"]`); await p.waitForTimeout(900); };
@@ -2150,31 +2154,15 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   ok(lv3.chosen === 't-m-office' && !lv3.open && lv3.level && lv3.focus === 't-menu-btn', 'a choice in the level closes every level, focus back to the control', JSON.stringify(lv3));
   await p.evaluate(() => { window.tMenu.destroy(); document.querySelector('#t-menu').remove(); });
 
-  // A place called up turns at half the pace; the display step is twice nav, light, tabular.
-  const called = await p.evaluate(async () => {
-    const make = (name) => { const m = document.createElement('main'); m.className = 'rk-place'; m.dataset.rkPlace = name; m.style.cssText = 'position:fixed;inset:0;background:var(--rk-bg);z-index:5'; m.innerHTML = '<h1 class="rk-title">A place</h1><div class="rk-tiles"><a class="rk-tile" href="#">one</a><a class="rk-tile" href="#">two</a></div>'; document.body.append(m); return m; };
-    // The pace is read from the durations the turn gives its parts, which a busy runner does not stretch; a wall-clock
-    // ratio would carry the fixed cost of a frame or two in every turn.
-    const dur = (place) => parseFloat(place.querySelector('.rk-tile').style.getPropertyValue('--_rk-turn-duration'));
-    const time = async (opts) => {
-      const a = make('t-a'), b = make('t-b'); b.hidden = true;
-      const out = Rekta.turn.leave(a, opts), dOut = dur(a); await out;
-      const into = Rekta.turn.enter(b, opts), dIn = dur(b); await into;
-      a.remove(); b.remove(); return dOut + dIn;
-    };
-    const full = await time({}), half = await time({ called: true });
-    const a = make('t-c'); a.setAttribute('data-rk-called', '');
-    const plain = make('t-d');
-    const p1 = Rekta.turn.leave(plain), dPlain = dur(plain); await p1; plain.remove();
-    const p2 = Rekta.turn.leave(a), byAttr = dur(a) / dPlain; await p2; a.remove();
+  // The display step is twice nav, light, tabular.
+  const display = await p.evaluate(() => {
     const d = document.createElement('p'); d.className = 'rk-display'; d.textContent = '12:45'; document.querySelector('.rk-place:not([hidden])').append(d);
-    const s = getComputedStyle(d), r = { full, half, byAttr, size: parseFloat(s.fontSize), weight: s.fontWeight, nums: s.fontVariantNumeric, nav: 2 * Rekta.tokens.px('--rk-font-size-nav') };
+    const s = getComputedStyle(d), r = { size: parseFloat(s.fontSize), weight: s.fontWeight, nums: s.fontVariantNumeric, nav: 2 * Rekta.tokens.px('--rk-font-size-nav') };
     d.remove();
     return r;
   });
-  ok(Math.abs(called.half / called.full - 0.5) < 0.02 && Math.abs(called.byAttr - 0.5) < 0.02, 'a place called up (data-rk-called) turns at half the pace', JSON.stringify(called));
-  await calledPlaceRises(p);
-  ok(Math.abs(called.size - called.nav) < 1 && called.weight === '300' && called.nums === 'tabular-nums', '.rk-display: twice nav, light, tabular figures', JSON.stringify(called));
+  await calledPlace(p);
+  ok(Math.abs(display.size - display.nav) < 1 && display.weight === '300' && display.nums === 'tabular-nums', '.rk-display: twice nav, light, tabular figures', JSON.stringify(display));
   // A month to look at (#127): day-cell squares, seven wide, today framed 2px inside its cell.
   const month = await p.evaluate(() => {
     const t = document.createElement('table'); t.className = 'rk-month';
@@ -4142,7 +4130,7 @@ const sy = await open();
   await sy.click('dialog[open] [value=ok]');
   const idle = () => sy.evaluate(() => document.querySelector('#job-tag').textContent === 'idle' && !document.querySelector('#job-tag').dataset.status && document.querySelector('#job-cancel').hidden && document.querySelector('#job-again').getAttribute('aria-disabled') !== 'true');
   ok(await until(sy, idle), 'cancelled, the region is idle and can start again');
-  ok(await sy.evaluate(() => !!document.querySelector('#live-tiles a[href="#notes"] [data-rk-carry]') && !!document.querySelector('#tile-apps [data-rk-carry]')), 'more tiles carry their title into the place they open');
+  ok(await sy.evaluate(() => !!document.querySelector('#live-tiles a[href="#notes"] [data-rk-carry]') && !document.querySelector('#tile-apps [data-rk-carry]')), 'a tile carries its title into the place it opens, but not into a place it calls up');
   // Inputs: a field disabled with its reason looks disabled, says why and refuses.
   const keep = await sy.evaluate(() => {
     const i = document.querySelector('#keep-days'), plus = i.nextElementSibling; plus.click();
@@ -4678,39 +4666,83 @@ const sy = await open();
 }
 await sy.close();
 
-// A place called up rises where the router calls it (all apps), after the turn out of the place it was called from; its
-// title travels in, the rest rises from the middle of the travel; back turns; two called places turn; reduced motion is at once.
+// A place called up where the router calls it (all apps): its parts rise with no title carried in, and nothing turns on
+// either side; two called places change sideways; turned round midway, no place shows in between; reduced motion is at once.
 {
   const r = await open();
-  const watch = (name) => r.evaluate((n) => {
-    window.__seen = null;
-    const el = document.querySelector(`[data-rk-place="${n}"]`);
-    new MutationObserver((_, o) => {
-      const u = [...el.querySelectorAll('[data-rk-turn]')];
-      if (!u.length) return;
-      window.__seen = { kinds: [...new Set(u.map((x) => x.dataset.rkTurn))].join(), delays: u.map((x) => [x.tagName + (x.className ? '.' + String(x.className).split(' ')[0] : ''), parseFloat(x.style.getPropertyValue('--_rk-turn-delay')), x.contains(document.querySelector('#apps-title'))]) };
-      o.disconnect();
-    }).observe(el, { subtree: true, attributes: true, attributeFilter: ['data-rk-turn'] });
-  }, name);
-  const seen = async () => { await until(r, () => r.evaluate(() => !!window.__seen), 3000); return r.evaluate(() => window.__seen); };
-  const settle = () => r.waitForTimeout(1800);
+  // The parts of a place at each change of theirs, as "kind way", with the delays.
+  const watch = () => r.evaluate(() => {
+    window.__seen = [];
+    if (window.__watch) window.__watch.disconnect();
+    window.__watch = new MutationObserver((list) => {
+      for (const el of new Set(list.map((x) => x.target.closest('[data-rk-place]')))) {
+        const u = el ? [...el.querySelectorAll('[data-rk-turn]')] : [], kind = [...new Set(u.map((x) => `${x.dataset.rkTurn} ${x.style.getPropertyValue('--_rk-turn-way')}`))].join(), last = window.__seen[window.__seen.length - 1];
+        if (u.length && !(last && last.place === el.dataset.rkPlace && last.kind === kind)) window.__seen.push({ place: el.dataset.rkPlace, kind, delays: [...new Set(u.map((x) => parseFloat(x.style.getPropertyValue('--_rk-turn-delay'))))].join(), title: u.filter((x) => x.contains(document.querySelector('#apps-title'))).map((x) => parseFloat(x.style.getPropertyValue('--_rk-turn-delay'))).join() });
+      }
+    });
+    window.__watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-rk-turn'] });
+  });
+  const seen = () => r.evaluate(() => window.__seen), kinds = (list) => list.map((x) => `${x.place}: ${x.kind}`).join('; ');
   await r.evaluate(() => window.site.home.goTo('system')); await r.waitForTimeout(900);
-  await watch('apps'); await r.click('#tile-apps');
-  const up = await seen(); await settle();
-  const half = await r.evaluate(() => Rekta.tokens.ms('--rk-duration-moderate') / 4);
-  ok(up && up.kinds === 'rise' && up.delays.filter((d) => d[2]).every((d) => d[1] === 0) && up.delays.filter((d) => !d[2]).every((d) => d[1] >= half - 1), 'all apps, called from a tile: its parts rise, the one that holds the carried title with the title, the rest from the middle of its travel', JSON.stringify(up));
-  await watch('home'); await r.evaluate(() => document.querySelector('[data-rk-place="apps"] [data-rk-back]').click());
-  const back = await seen(); await settle();
-  ok(back && back.kinds === 'back-in', 'back out of a place called up turns the place before it in', JSON.stringify(back));
+  await watch(); await r.click('#tile-apps'); await arrived(r, 'apps');
+  const up = await seen();
+  ok(kinds(up) === 'home: leave 0px, 0px; apps: rise 0px, 32px' && up[1].title === '0' && up[1].delays === '0' && !(await r.$('body > [aria-hidden][style*="position: fixed"]')), 'all apps, called from a tile: the page gives way by the fade alone, then the place rises, its title with the first section', JSON.stringify(up));
+  await watch(); await r.evaluate(() => document.querySelector('[data-rk-place="apps"] [data-rk-back]').click()); await arrived(r, 'home');
+  const back = await seen();
+  ok(kinds(back) === 'apps: leave 0px, 16px; home: rise 0px, 0px', 'back out of it, it goes downwards and the page comes back where it stood', JSON.stringify(back));
+  // Called back while it still leaves: it turns round, and the page it was leaving for never shows.
+  await r.evaluate(() => window.site.router.navigate('apps')); await arrived(r, 'apps');
+  await watch();
+  const round = await r.evaluate(async () => {
+    const shown = [], apps = document.querySelector('[data-rk-place="apps"]'), home = document.querySelector('[data-rk-place="home"]');
+    let on = true; (function frame() { if (!on) return; shown.push([!apps.hidden, !home.hidden].join()); requestAnimationFrame(frame); })();
+    history.back(); await new Promise((done) => { const wait = () => (apps.querySelector('[data-rk-turn="leave"]') ? done() : setTimeout(wait, 2)); wait(); });
+    apps.querySelectorAll('[data-rk-turn]').forEach((el) => el.getAnimations().forEach((a) => { a.currentTime = 60; }));
+    await window.site.router.navigate('apps'); on = false;
+    return { shown: [...new Set(shown)].join('|'), place: window.site.router.current };
+  });
+  await arrived(r, 'apps');
+  ok(round.shown === 'true,false' && (await visible(r, 'apps')) && !(await visible(r, 'home')), 'called back while it leaves, the place turns round and no other shows in between', JSON.stringify(round) + JSON.stringify(await seen()));
+  await r.evaluate(() => history.back()); await arrived(r, 'home');
+  // Sent away while it comes (the browser's way back takes a moment): it goes from what shows, not from its end.
+  const away = await r.evaluate(async () => {
+    window.site.router.navigate('apps');
+    const apps = document.querySelector('[data-rk-place="apps"]'), until = (f) => new Promise((done) => { const wait = () => { const x = f(); if (x) done(x); else setTimeout(wait, 2); }; wait(); });
+    const parts = await until(() => { const u = [...apps.querySelectorAll('[data-rk-turn="rise"]')]; return u.length && u; });
+    parts.forEach((el) => el.getAnimations().forEach((a) => { a.pause(); a.currentTime = 100; }));
+    const was = +getComputedStyle(parts[0]).opacity;
+    window.site.router.back(); const runs = parts[0].dataset.rkTurn === 'rise', u = await until(() => apps.querySelector('[data-rk-turn="leave"]'));
+    return { was, runs, from: parseFloat(u.style.getPropertyValue('--_rk-turn-opacity')) };
+  });
+  await arrived(r, 'home');
+  ok(away.runs && away.was > 0 && away.was < 1 && Math.abs(away.was - away.from) < 0.01, 'back while it comes, the place leaves from what shows', JSON.stringify(away));
   await r.evaluate(() => document.querySelector('[data-rk-place="home"]').setAttribute('data-rk-called', ''));
-  await watch('apps'); await r.evaluate(() => window.site.router.navigate('apps'));
-  const two = await seen(); await settle();
-  ok(two && two.kinds === 'in', 'from one place called up to another the change turns, as a place change does', JSON.stringify(two));
-  await r.evaluate(() => document.querySelector('[data-rk-place="apps"]').removeAttribute('data-rk-called'));
-  await watch('home'); await r.evaluate(() => document.querySelector('[data-rk-place="apps"] [data-rk-back]').click());
-  const into = await seen(); await settle();
-  ok(into && into.kinds === 'back-in', 'back into a place called up is a back turn, not a rise', JSON.stringify(into));
+  await watch(); await r.evaluate(() => window.site.router.navigate('apps')); await arrived(r, 'apps');
+  const two = await seen();
+  ok(kinds(two) === 'home: leave -32px, 0px; apps: rise 32px, 0px', 'from one place called up to another the change goes sideways', JSON.stringify(two));
+  await watch(); await r.evaluate(() => history.back()); await arrived(r, 'home');
+  const twoBack = await seen();
+  ok(kinds(twoBack) === 'apps: leave 32px, 0px; home: rise -32px, 0px', 'and back the other way', JSON.stringify(twoBack));
+  await r.evaluate(() => document.querySelectorAll('[data-rk-called]').forEach((x) => x.removeAttribute('data-rk-called')));
+  await watch(); await r.evaluate(() => window.site.router.navigate('apps')); await arrived(r, 'apps');
+  const ordinary = await seen();
+  ok(ordinary.length === 2 && /^out /.test(ordinary[0].kind) && /^in /.test(ordinary[1].kind), 'between two ordinary places the change still turns', JSON.stringify(ordinary));
   await r.close();
+
+  // A pivot that picks the place: a facet that is called up rises, and leaves downwards.
+  const v = await open();
+  const nav = await v.evaluate(async () => {
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0;background:var(--rk-bg);z-index:9';
+    box.innerHTML = '<div class="rk-pivot rk-pivot--nav" role="tablist" aria-label="places"><button role="tab" id="n1" aria-controls="p1" aria-selected="true">one</button><button role="tab" id="n2" aria-controls="p2" aria-selected="false">two</button></div><div id="p1" role="tabpanel"><p>first</p></div><div id="p2" role="tabpanel" data-rk-called hidden><p>second</p></div>';
+    document.body.append(box);
+    const api = Rekta.pivot(box.querySelector('.rk-pivot'), { turn: Rekta.turn }), p1 = box.querySelector('#p1 p'), p2 = box.querySelector('#p2 p'), way = (el) => `${el.dataset.rkTurn} ${el.style.getPropertyValue('--_rk-turn-way')}`, out = [];
+    const until = (f) => new Promise((done) => { const wait = () => (f() ? done() : setTimeout(wait, 2)); wait(); });
+    api.select(1); out.push(way(p1)); await until(() => p2.dataset.rkTurn); out.push(way(p2)); await until(() => !Rekta.turn.running);
+    api.select(0); out.push(way(p2)); await until(() => p1.dataset.rkTurn); out.push(way(p1)); await until(() => !Rekta.turn.running);
+    box.remove(); return out.join('; ');
+  });
+  ok(nav === 'leave 0px, 0px; rise 0px, 32px; leave 0px, 16px; rise 0px, 0px', 'a pivot that picks the place moves a facet that is called up as such a place', nav);
+  await v.close();
 
   const rm = await open({ reducedMotion: 'reduce' });
   const now = await rm.evaluate(async () => {
@@ -4720,10 +4752,11 @@ await sy.close();
     const entered = Rekta.turn.enter(m);
     const set = [...m.querySelectorAll('[data-rk-turn]')].map((u) => [u.dataset.rkTurn, u.style.getPropertyValue('--_rk-turn-delay'), u.style.getPropertyValue('--_rk-turn-duration')].join());
     const t0 = performance.now(); await entered; const took = performance.now() - t0;
-    const left = m.querySelectorAll('[data-rk-turn]').length; m.remove();
-    return { set, took, left };
+    const left = m.querySelectorAll('[data-rk-turn]').length;
+    const t1 = performance.now(); await Rekta.turn.leave(m); const went = performance.now() - t1, gone = m.hidden; m.remove();
+    return { set, took, left, went, gone };
   });
-  ok(now.set.length === 3 && now.set.every((x) => x === 'rise,0ms,0ms') && now.took < 100 && now.left === 0, 'reduced motion: a place called up stands at once, every part with no delay and no time', JSON.stringify(now));
+  ok(now.set.length === 3 && now.set.every((x) => x === 'rise,0ms,0ms') && now.took < 100 && now.left === 0 && now.gone && now.went < 100, 'reduced motion: a place called up stands at once, every part with no delay and no time, and is gone at once', JSON.stringify(now));
   await rm.close();
 }
 

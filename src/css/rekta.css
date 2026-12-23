@@ -1457,12 +1457,21 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   animation: rk-turn-in var(--_rk-turn-duration, var(--rk-duration-moderate)) var(--rk-ease-turn-in) var(--_rk-turn-delay, 0ms) backwards;
 }
 [data-rk-turn][data-rk-turn='back-in'] { animation-name: rk-turn-back-in; }
-/* A place called up does not turn in: each part rises as a tile builds in (the same keyframes), over the time and after the
-   delay rekta.js gives it, its fade over --_rk-turn-fade. Doubled, like the turn, so a tile's build-in gives way to it. */
+/* A place called up does not turn, nor does the place it was called from. Its parts come from --_rk-turn-way (below, or
+   the side as a page of such a place) as a tile builds in, and leave all at once towards their --_rk-turn-way; rekta.js
+   gives each its way, time and delay, and --_rk-turn-opacity where it turns round midway. Doubled, like the turn, so a
+   tile's build-in gives way to it. */
 [data-rk-turn][data-rk-turn='rise'] {
-  animation: rk-build-in var(--_rk-turn-duration, var(--rk-duration-long)) var(--rk-ease-landing) var(--_rk-turn-delay, 0ms) backwards,
-    rk-build-in-fade var(--_rk-turn-fade, var(--rk-duration-short)) var(--rk-ease-landing) var(--_rk-turn-delay, 0ms) backwards;
+  animation: rk-rise var(--_rk-turn-duration, var(--rk-duration-long)) var(--rk-ease-landing) var(--_rk-turn-delay, 0ms) backwards,
+    rk-rise-fade var(--_rk-turn-fade, var(--rk-duration-short)) var(--rk-ease-landing) var(--_rk-turn-delay, 0ms) backwards;
 }
+[data-rk-turn][data-rk-turn='leave'] {
+  pointer-events: none;
+  animation: rk-leave var(--_rk-turn-duration, var(--rk-duration-quick)) var(--rk-ease-out) var(--_rk-turn-delay, 0ms) both;
+}
+@keyframes rk-rise { from { transform: translate(var(--_rk-turn-way)); } }
+@keyframes rk-rise-fade { from { opacity: var(--_rk-turn-opacity, 0); } }
+@keyframes rk-leave { from { opacity: var(--_rk-turn-opacity, 1); } to { opacity: 0; transform: translate(var(--_rk-turn-way)); } }
 @keyframes rk-turn-out {
   from { transform: translate(var(--_rk-turn-snap, 0px)) perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateY(0deg); }
   40% { opacity: 1; }
