@@ -33,6 +33,8 @@ const browser = await chromium.launch();
 const errors = [], failures = [];
 let passed = 0;
 function ok(cond, what, detail = '') { if (cond) passed += 1; else failures.push(`${what}${detail !== '' ? ` (${detail})` : ''}`); }
+// A run that breaks off still says what had failed before.
+process.on('uncaughtException', (e) => { console.log(`BROKEN OFF after ${passed} checks passed${failures.length ? `; FAILED:\n  ${failures.join('\n  ')}` : ''}`); console.error(e); process.exit(1); });
 // A fixed wait ends only once the motion it was meant to outlast has ended, however late a busy machine runs it. Motion
 // that stands still, never ends or is slowed on purpose (3 s and more) is not waited for, so mid-motion reads stay. Waiting
 // for motion must not hide that it has become slow: one that says it takes longer than any of ours is an error, on any machine
@@ -65,7 +67,10 @@ async function outlast(p) {
 async function open(opts = {}, path = '') {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: 'light', reducedMotion: 'no-preference', ...opts });
   const p = await outlast(await ctx.newPage());
-  if (process.env.SMOKE_CPU) await (await ctx.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.SMOKE_CPU });   /* a busy runner, here */
+  if (process.env.SMOKE_CPU) {      // a busy runner, here: a press may take it longer than the 30s a browser is otherwise given
+    await (await ctx.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: +process.env.SMOKE_CPU });
+    p.setDefaultTimeout(180000);
+  }
   const tag = `${opts.viewport ? opts.viewport.width : 1440}${opts.reducedMotion === 'reduce' ? '/reduced' : ''}`;
   p.on('pageerror', (e) => errors.push(`${tag}: ${e.message}`));
   p.on('console', (m) => { if (m.type() === 'error') errors.push(`${tag} console: ${m.text()}`); });
