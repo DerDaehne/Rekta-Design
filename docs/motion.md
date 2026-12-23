@@ -38,8 +38,8 @@ between two; a movement between two steps takes the nearer one.
 |---|---|---|
 | Press | `base` | `press` in, `short` back |
 | Arrive | `landing` | something small (a word in a bar, a tooltip) `short`; a part of a surface (a row, a toast, a banner, a message) `moderate`; something whole (a tile, a window) `long` |
-| Leave | `out` | `quick` where it stood; `short` for a long way out (a side panel); a floating surface goes at once |
-| From the edge | `landing`; leaving, `out` | a sheet is a part: `moderate`; a side panel is whole: `long` |
+| Leave | `out` | `quick` where it stood; `short` for a long way out (a side panel, a sheet over the bottom edge); a floating surface goes at once |
+| From the edge | `landing`; leaving, `out` | a sheet is a part, from either edge: `moderate`; a side panel is whole: `long` |
 | Float | `landing` | `short`; it leaves at once |
 | Glide | `base` | inside a control `short`; across a surface `moderate`; a whole view (a pivot strip, a panorama) `moderate` on `pivot-glide` |
 | State | `base` | `short`, without exception |
@@ -99,7 +99,8 @@ tint, a switch) turns round the same way.
 ## A finger on a surface
 
 A surface a finger moves (a panel or a start screen drawn in from an
-edge, a row dragged away) follows it one to one: nothing eases, lags or
+edge, a sheet drawn down over the bottom edge it came from, a row
+dragged away) follows it one to one: nothing eases, lags or
 runs ahead of the hand. Let go, it goes on or back as in
 [Turning round](#turning-round), and two things decide which way:
 
@@ -326,7 +327,8 @@ stands at once.
 
 | Case | Duration · easing | Meaning |
 |---|---|---|
-| **Sheets (dialogs, command entry)** | `motion.duration.moderate` (400ms) · `motion.easing.landing`, 16px from the top edge, its shaded + blurred backdrop fading in with it; leaving `motion.duration.quick` (150ms) · `motion.easing.out`, back up 16px, the shading fading out with it. A close request while it leaves ends the leaving at once | "A short question, from above; everything behind it stays exactly where it was." Sheets enter from the top edge, never scale in from the center, and leave the way they came. |
+| **Sheets (dialogs, command entry)** | `motion.duration.moderate` (400ms) · `motion.easing.landing`, 16px from the top edge, its shaded + blurred backdrop fading in with it; leaving `motion.duration.quick` (150ms) · `motion.easing.out`, back up 16px, the shading fading out with it. A close request while it leaves ends the leaving at once | "A short question, from above; everything behind it stays exactly where it was." Sheets enter from the top edge (in a compact window from the bottom edge, next row), never scale in from the center, and leave the way they came. |
+| **Sheets in a compact window** | `motion.duration.moderate` (400ms) · `motion.easing.landing`, whole from the bottom edge, its shading fading in with it; leaving `motion.duration.short` (250ms) · `motion.easing.out`, whole, back down over that edge. No fade: it travels its own height. A finger draws it down as well ([A finger on a surface](#a-finger-on-a-surface)), and the shading goes with it | The same short question, where the thumb is. It is still a part, so it arrives in a sheet's time; its way out is a long one, as a side panel's is. |
 | **Side panel** | `motion.duration.long` (600ms) · `motion.easing.landing`: the panel slides in whole from the trailing edge, its shading fading in with it; leaving `motion.duration.short` (250ms) · `motion.easing.out`, whole, the way it came. No fade: it travels its own width. Its parts rise in it as the parts of a place called up do, at the full pace: `motion.transform.arrive-distance` (32px) over `motion.duration.long` · `motion.easing.landing`, whole after `motion.duration.short`, in waves, the title first, or led by the finger that draws the panel in ([A finger on a surface](#a-finger-on-a-surface)); they leave with the panel | "Settings and news for everything, from the side; everything behind it stays where it was." A sheet's meaning, from the side and for longer: something whole takes longer than a part, and a long way out longer than a short one. |
 
 A notification from another program enters from the window's edge too

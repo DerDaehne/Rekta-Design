@@ -438,6 +438,22 @@ From bottom to top:
   it sits above it.
 - Escape closes the topmost thing first (see the key layers in
   [navigation.md](navigation.md#who-gets-a-key)).
+- **Where a sheet stands.** At the top edge. In a compact window
+  ([layout.md](layout.md)) at the bottom edge, near the thumb: as wide
+  as the window up to the sheet's own width, square like everything
+  else, `space-xl` of the page left above it, and its last row clear of
+  the system's own bar and of the on-screen keyboard. A window that
+  turns compact while a sheet is open moves it there without a motion.
+  The side panel and the session's actions
+  ([shell.md](shell.md#the-session)) keep their edges.
+- **A finger draws a compact sheet away**, down over the edge it came
+  from ([motion.md](motion.md#a-finger-on-a-surface)). It starts on
+  words or free ground, never on a control, and only where nothing is
+  left to scroll upwards: until then the finger scrolls. Drawing it away
+  is a close request like Escape: with unsaved input the sheet comes
+  back and asks, and a sheet that no request closes does not follow.
+  Nothing marks the gesture, no handle and no hint, since it is only a
+  second way: the visible way out always stands.
 - A sheet holds focus. Focus goes back to what had it once the sheet
   has gone, not as it starts to leave. Report the result of an action
   taken in a sheet after the sheet has closed, not as a toast beneath

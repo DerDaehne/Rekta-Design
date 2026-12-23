@@ -5581,6 +5581,111 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await p.close();
 }
 
+// A sheet in a compact window stands at the bottom edge and comes from there; a finger draws it away, never the only
+// way (motion.md "From the edge", states.md "Layers"). Real touches, so the browser's own scrolling takes part.
+{
+  const make = (p, { rows = 0, dirty = false } = {}) => p.evaluate(async ({ rows, dirty }) => {
+    document.querySelectorAll('#bs, #bs-open').forEach((el) => el.remove());
+    const opener = document.createElement('button'); opener.id = 'bs-open'; opener.textContent = 'open';
+    const d = document.createElement('dialog'); d.className = 'rk-sheet'; d.id = 'bs'; d.setAttribute('aria-labelledby', 'bs-t');
+    if (dirty) d.setAttribute('closedby', 'closerequest');
+    d.innerHTML = `<form method="dialog"><p class="rk-kicker">service</p><h2 class="rk-group" id="bs-t">Restart now?</h2><p class="rk-meta" id="bs-text">Open connections are cut and come back by themselves.</p>${'<p class="rk-meta">A line to scroll past.</p>'.repeat(rows)}<p class="rk-field"><label for="bs-f">note</label><input id="bs-f"></p><p class="rk-actions"><button class="rk-btn" value="ok">restart</button><button class="rk-btn rk-btn--primary" value="cancel">keep it running</button></p></form>`;
+    document.querySelector('.rk').append(opener, d);
+    Rekta.sheet(d, { dirty: () => dirty });
+    window.bsClosed = 0; d.addEventListener('close', () => { window.bsClosed += 1; });
+    opener.focus(); d.showModal();
+  }, { rows, dirty });
+  const stand = async (p) => { await until(p, () => p.evaluate(() => !document.querySelector('#bs').getAnimations({ subtree: true }).length), 4000); };
+  const box = (p) => p.evaluate(() => { const d = document.querySelector('#bs'), r = d.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, width: r.width, height: r.height, open: d.open, value: d.returnValue, scroll: d.scrollTop, asking: d.hasAttribute('data-rk-asking'), shade: +getComputedStyle(d, '::backdrop').opacity }; });
+  const at = (p, sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + Math.min(40, r.width / 2), y: r.top + r.height / 2 }; }, sel);
+  // A finger that goes `dy` in steps, slow by default so that half the way decides; `end: false` leaves it down.
+  const finger = async (p, from, dy, { steps = 8, wait = 30, rest = 150, end = true, dx = 0, back = 0 } = {}) => {
+    const cdp = p.cdp || (p.cdp = await p.context().newCDPSession(p)), send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    await send('touchStart', from.x, from.y);
+    for (let i = 1; i <= steps; i++) { await p.waitForTimeout(wait); await send('touchMove', from.x + (dx * i) / steps, from.y + (dy * i) / steps); }
+    if (rest) { await p.waitForTimeout(rest); await send('touchMove', from.x + dx, from.y + dy); await p.waitForTimeout(rest); await send('touchMove', from.x + dx, from.y + dy); }
+    if (back) for (let i = 1; i <= steps; i++) { await p.waitForTimeout(wait); await send('touchMove', from.x + dx, from.y + dy - (back * i) / steps); }
+    if (end) await send('touchEnd');
+    return () => send('touchEnd');
+  };
+  const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+
+  // Where it stands, and how it comes and goes, in both windows.
+  for (const [name, opts, low] of [['compact', phone, true], ['a short window', { viewport: { width: 844, height: 390 } }, true], ['a wide window', {}, false]]) {
+    const p = await open(opts); await make(p);
+    const come = await p.evaluate(() => { const d = document.querySelector('#bs'), a = d.getAnimations().find((x) => x.animationName === 'rk-from-top'); a.pause(); a.currentTime = 0; const s = getComputedStyle(d), out = { y: new DOMMatrix(s.transform).m42, h: d.offsetHeight, opacity: +s.opacity, dur: a.effect.getTiming().duration, want: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-moderate')) }; a.play(); return out; });
+    await stand(p); const b = await box(p), win = opts.viewport || { width: 1440, height: 900 };
+    ok(low ? Math.abs(b.bottom - win.height) < 1 && b.top >= 47 : b.top === 0, `${name}: a sheet stands at the ${low ? 'bottom' : 'top'} edge`, JSON.stringify(b));
+    ok(low ? Math.abs(come.y - come.h) < 1 && come.opacity === 1 : come.y === -16 && come.opacity === 0, `${name}: it comes ${low ? 'whole from below, without a fade' : 'from 16px above with a fade'}`, JSON.stringify(come));
+    ok(come.dur === come.want || come.dur === come.want * 1000, `${name}: it comes over duration-moderate`, JSON.stringify(come));
+    const go = await p.evaluate(() => { const d = document.querySelector('#bs'); d.close('cancel'); const a = d.getAnimations().find((x) => !x.animationName && !x.effect.pseudoElement), k = a.effect.getKeyframes(), t = (n) => getComputedStyle(document.documentElement).getPropertyValue(n); return { dur: a.effect.getTiming().duration, to: k[k.length - 1].transform, short: parseFloat(t('--rk-duration-short')), quick: parseFloat(t('--rk-duration-quick')) }; });
+    ok(low ? go.dur === go.short && go.to === 'translateY(100%)' : go.dur === go.quick && go.to === 'translateY(-16px)', `${name}: it leaves the way it came`, JSON.stringify(go));
+    ok(await until(p, () => p.evaluate(() => window.bsClosed === 1 && document.activeElement.id === 'bs-open'), 3000), `${name}: gone, focus is back on what opened it`);
+    await p.close();
+  }
+
+  // The look: opaque ground, square, in both themes and under more contrast; the side panel keeps its edge.
+  for (const [scheme, contrast] of [['light', 'no-preference'], ['dark', 'no-preference'], ['light', 'more'], ['dark', 'more']]) {
+    const p = await open({ ...phone, colorScheme: scheme, contrast }); await make(p); await stand(p);
+    const look = await p.evaluate(() => { const s = getComputedStyle(document.querySelector('#bs')), probe = document.createElement('i'); probe.style.cssText = 'background: var(--rk-bg); color: var(--rk-text-primary)'; document.querySelector('.rk').append(probe); const w = getComputedStyle(probe), out = { bg: s.backgroundColor === w.backgroundColor, ink: s.color === w.color, radius: s.borderRadius, shadow: s.boxShadow }; probe.remove(); return out; });
+    ok(look.bg && look.ink && look.radius === '0px' && look.shadow === 'none', `${scheme}, contrast ${contrast}: a compact sheet is square on the ground's own colour`, JSON.stringify(look));
+    await p.close();
+  }
+
+  const p = await open(phone);
+  // The finger: one to one, the shading with it; short of half it comes back, past half it goes, answered as a cancel.
+  await make(p); await stand(p); let b0 = await box(p), text = await at(p, '#bs-text');
+  let lift = await finger(p, text, 60, { end: false }); let b = await box(p);
+  ok(Math.abs(b.top - b0.top - 60) < 1.5 && Math.abs(b.shade - (1 - 60 / b0.height)) < 0.02, 'a sheet follows the finger one to one, its shading with it', JSON.stringify([b0.top, b.top, b.shade]));
+  await lift(); await stand(p); b = await box(p);
+  ok(b.open && Math.abs(b.top - b0.top) < 1 && b.shade === 1, 'let go short of half the way, it comes back', JSON.stringify(b));
+  await finger(p, text, Math.round(b0.height * 0.7));
+  ok(await until(p, () => p.evaluate(() => window.bsClosed === 1 && !document.querySelector('#bs').open), 3000) && (await box(p)).value === 'cancel' && (await p.evaluate(() => document.activeElement.id)) === 'bs-open', 'past half the way it goes, answered as a cancel, and focus returns', JSON.stringify(await box(p)));
+  // Thrown: the direction decides, whatever the half says. The speed that counts as a throw is low here, so a busy
+  // machine's slow touches are one too.
+  await p.evaluate(() => document.documentElement.style.setProperty('--rk-flick-speed', '0.05'));
+  await make(p); await stand(p); await finger(p, await at(p, '#bs-text'), 80, { steps: 4, wait: 10, rest: 0 });
+  ok(b0.height > 170 && await until(p, () => p.evaluate(() => window.bsClosed === 1), 3000), 'thrown down, it goes, short of half the way too', b0.height);
+  await make(p); await stand(p); await finger(p, await at(p, '#bs-text'), Math.round(b0.height * 0.8), { steps: 4, wait: 10, rest: 150, back: 40 }); await stand(p);
+  ok((await box(p)).open, 'thrown back up past half the way, it stays');
+  await p.evaluate(() => document.documentElement.style.removeProperty('--rk-flick-speed'));
+  // Never from a control, never sideways, never upwards.
+  await make(p); await stand(p); b0 = await box(p);
+  for (const [what, sel, dy, dx] of [['a button', '#bs button[value=ok]', 60, 0], ['a field', '#bs-f', 60, 0], ['words, sideways', '#bs-text', 10, 90], ['words, upwards', '#bs-text', -90, 0]]) {
+    lift = await finger(p, await at(p, sel), dy, { end: false, dx }); b = await box(p); await lift(); await stand(p);
+    ok(b.open && Math.abs(b.top - b0.top) < 1, `a finger on ${what} does not draw the sheet`, JSON.stringify([b0.top, b.top]));
+  }
+  // Scrolled content scrolls first; at its top the finger draws the sheet.
+  await make(p, { rows: 40 }); await stand(p); b0 = await box(p);
+  await p.evaluate(() => { document.querySelector('#bs').scrollTop = 300; });
+  lift = await finger(p, { x: 60, y: 400 }, 120, { end: false }); b = await box(p); await lift();
+  ok(Math.abs(b.top - b0.top) < 1 && b.scroll < 300, 'with content scrolled, a finger drawn down scrolls it back and the sheet stands', JSON.stringify(b));
+  await p.evaluate(() => { document.querySelector('#bs').scrollTop = 0; }); await p.waitForTimeout(100);
+  lift = await finger(p, { x: 60, y: 200 }, 100, { end: false }); b = await box(p); await lift(); await stand(p);
+  ok(b0.top >= 47 && Math.abs(b.top - b0.top - 100) < 1.5, 'at the top of its content the finger draws the sheet', JSON.stringify([b0.top, b.top]));
+  // Something to lose: drawn away it comes back and asks.
+  await make(p, { dirty: true }); await stand(p); b0 = await box(p); await finger(p, await at(p, '#bs-text'), Math.round(b0.height * 0.7)); await stand(p); b = await box(p);
+  ok(b.open && b.asking && Math.abs(b.bottom - 844) < 1, 'with unsaved input it comes back and asks', JSON.stringify(b));
+  // The keyboard and assistive technology have the same way out as in any sheet.
+  await make(p); await stand(p); await p.keyboard.press('Escape');
+  ok(await until(p, () => p.evaluate(() => window.bsClosed === 1), 3000), 'Escape closes a compact sheet');
+  await make(p); await stand(p);
+  const said = await p.locator('#bs').ariaSnapshot();
+  ok(/dialog "Restart now\?"/.test(said) && /button "keep it running"/.test(said), 'assistive technology hears a dialog by its title and its way out', said);
+  // The on-screen keyboard: the sheet stands above what it covers.
+  const kb = await p.evaluate(() => { const vv = window.visualViewport; Object.defineProperty(vv, 'height', { configurable: true, get: () => innerHeight - 300 }); vv.dispatchEvent(new Event('resize')); const r = document.querySelector('#bs').getBoundingClientRect(), up = { bottom: r.bottom, top: r.top, h: innerHeight }; delete vv.height; vv.dispatchEvent(new Event('resize')); return { ...up, back: document.querySelector('#bs').getBoundingClientRect().bottom }; });
+  ok(Math.abs(kb.bottom - (kb.h - 300)) < 1 && kb.top >= 0 && Math.abs(kb.back - kb.h) < 1, 'a sheet stands above the on-screen keyboard and goes back down with it', JSON.stringify(kb));
+  await p.close();
+
+  // Reduced motion: it follows the finger, and the rest is there in one frame.
+  const q = await open({ ...phone, reducedMotion: 'reduce' }); await make(q); b0 = await box(q);
+  lift = await finger(q, await at(q, '#bs-text'), 60, { end: false }); const held = await box(q); await lift(); const after = await box(q);
+  ok(Math.abs(b0.bottom - 844) < 1 && Math.abs(held.top - b0.top - 60) < 1.5 && Math.abs(after.top - b0.top) < 1, 'reduced motion: it follows the finger and is back at once', JSON.stringify([b0.top, held.top, after.top]));
+  await finger(q, await at(q, '#bs-text'), Math.round(b0.height * 0.7));
+  ok(await q.evaluate(() => !document.querySelector('#bs').open), 'reduced motion: drawn away it is gone at once');
+  await q.close();
+}
+
 await browser.close();
 server.close();
 console.log(`${passed} checks passed`);

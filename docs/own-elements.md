@@ -300,7 +300,7 @@ measures, and `--check` holds them to each other.
 | `toast-travel` | 12 | A toast arrives from this far towards its edge. ([motion](motion.md)) |
 | `mode-change-rise` | 12 | The app bar's commands rise this far when it acts on a selection, and back. ([motion](motion.md)) |
 | `message-drop` | 8 | A message in place and a banner arrive from this far above. ([motion](motion.md)) |
-| `sheet-drop` | 16 | A sheet arrives from this far above, and leaves back up the same way. ([motion](motion.md)) |
+| `sheet-drop` | 16 | A sheet arrives from this far above, and leaves back up the same way; in a compact window it comes whole from the bottom edge instead. ([motion](motion.md)) |
 | `press-slop-mouse` | 4 | A press by mouse is given up once the pointer moves further. ([tiles](tiles.md#press)) |
 | `press-slop-touch` | 8 | A press by finger is given up once it moves further; a long press and a row dragged away the same. ([tiles](tiles.md#press)) |
 | `drag-start` | 4 | A grip's drag starts once the pointer has moved this far up or down. ([collections](collections.md#ordering-by-hand)) |

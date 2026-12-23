@@ -343,6 +343,9 @@ opened with `showModal()` and run by `sheet()`; a `<form method="dialog">`
 inside it makes each button's `value` the sheet's answer, and
 `aria-labelledby` names it by its title.
 
+- **Compact, it stands at the bottom edge** and can be drawn away
+  ([states.md](states.md#layers)). With the on-screen keyboard up it
+  stands above the keyboard, its field and its actions in view.
 - **A visible way out.** Every sheet has one a finger can reach: its
   safe answer ("cancel", "keep it"), or, where the sheet has no such
   answer, a close button at its top corner. A sheet the shading does not

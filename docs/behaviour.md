@@ -872,7 +872,13 @@ Returns `{ set(name, on, { from, since, text }), update(name, text), toggle(name
 For `<dialog class="rk-sheet">` opened with `showModal()`, and for a
 side panel, `<dialog class="rk-sheet rk-sheet--side">`, which leaves
 whole towards its trailing edge over `duration-short` (a sheet takes
-`duration-quick`). A tap on the
+`duration-quick`). In a compact window (narrower than 760px or no higher
+than 480px) the stylesheet puts a sheet at the bottom edge: it leaves
+whole over it, over `duration-short`, and a finger can draw it down
+([states.md](states.md#layers)), which counts as a close request with
+the answer `cancel`. The script keeps it above the on-screen keyboard
+where the browser says how much of the page that covers
+(`visualViewport`). A tap on the
 shading cancels where `closedby` is not supported. Use
 `closedby="closerequest"` on a sheet with unsaved input. The sheet leaves
 the way it came before it closes (`data-rk-phase="leaving"`), its

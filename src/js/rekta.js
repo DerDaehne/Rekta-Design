@@ -15,7 +15,7 @@
      pivot      facets of a place: fixed order, glide, keyboard
      toaster    one toast at a time, with an undo window that holds while hovered or focused
      banner     one lasting system state at a time, the most severe first
-     sheet      a short question from the top edge; a tap on the shading cancels
+     sheet      a short question from the top edge, compact from the bottom edge, where a finger draws it away
      busy       a data region loads: the line after busy-delay, never a flash
      pending    a button's action runs: it says what it is doing, at the same width
      menu       a menu button with a floating list, placed next to its control
@@ -1989,7 +1989,8 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
 
 // Sheet --------------------------------------------------------------------------------------------------------------
 // <dialog class="rk-sheet"> opened with showModal(). A tap on the shading cancels where closedby is not supported.
-// It leaves the way it came, back up to the top edge, over duration-quick: its answer counts once it has gone.
+// It leaves the way it came: back up to the top edge over duration-quick, compact down over the bottom edge over
+// duration-short, where a finger can draw it away too. Its answer counts once it has gone.
 // sheet(dialog, { dirty }): while dirty() is true, a close request (Escape, the shading, a cancel button) asks first,
 // in the sheet itself (one modal at a time): "keep editing" is the answer that is chosen and focused. Calling it again
 // for a dialog start() already attached updates its options.
@@ -2023,26 +2024,32 @@ export function sheet(dialog, opts = {}) {
   if (had) { Object.assign(had.opts, opts); return had.api; }
   const o = { dirty: null, ...opts };
   const close = HTMLDialogElement.prototype.close;
-  let leaving = null, ask = null, before = null;
+  let leaving = null, ask = null, before = null, drag = null;
+  // How it comes and goes, and how much of its way it has left behind (gone, 0 to 1): a side panel whole from its side,
+  // a sheet in a compact window whole from the bottom edge (the stylesheet says so), any other a little from above.
+  function way(now) {
+    const side = dialog.classList.contains('rk-sheet--side'), foot = !side && now.getPropertyValue('--_rk-foot').trim() === '1', at = new DOMMatrix(now.transform);
+    if (side) return { foot, whole: true, arrive: '--rk-duration-long', leave: '--rk-duration-short', gone: Math.abs(at.m41) / (dialog.offsetWidth || 1), away: { transform: `translateX(${now.direction === 'rtl' ? '-100%' : '100%'})` } };
+    if (foot) return { foot, whole: true, arrive: '--rk-duration-moderate', leave: '--rk-duration-short', gone: Math.max(0, at.m42) / (dialog.offsetHeight || 1), away: { transform: 'translateY(100%)' } };
+    return { foot, whole: false, arrive: '--rk-duration-moderate', leave: '--rk-duration-quick', gone: 1 - now.opacity, away: { opacity: 0, transform: 'translateY(-16px)' } };
+  }
   // The answer is given as the sheet starts to leave. A further close request while it leaves (a tap on the shading,
   // Escape, another button) changes no answer and asks nothing: it only ends the leaving at once.
   function leaveThen(value) {
-    const side = dialog.classList.contains('rk-sheet--side');
-    const d = ms(side ? '--rk-duration-short' : '--rk-duration-quick');
     if (!dialog.open) return;
     if (leaving) { leaving.end(); return; }
     if (ask) unask(false);
+    // Closed while it still comes, or drawn away by a finger, it goes on from where it stands.
+    const now = getComputedStyle(dialog), w = way(now), d = ms(w.leave), shade = getComputedStyle(dialog, '::backdrop').opacity;
     if (!d) { close.call(dialog, value); return; }
-    // Closed while it still comes, it turns round where it stands.
-    const now = getComputedStyle(dialog), at = { opacity: now.opacity, transform: now.transform }, shade = getComputedStyle(dialog, '::backdrop').opacity;
-    const share = side ? 1 - Math.abs(new DOMMatrix(now.transform).m41) / (dialog.offsetWidth || 1) : +now.opacity, time = timeFor(d, share);
+    const time = timeFor(d, 1 - w.gone);
     dialog.setAttribute('data-rk-phase', 'leaving');
-    // The sheet and its shading leave together, as they came: duration-quick, easing out; a side panel whole towards
-    // its trailing edge, a long way, over duration-short.
-    const ease = css('--rk-ease-out'), away = getComputedStyle(dialog).direction === 'rtl' ? '-100%' : '100%';
-    const frames = side ? [{ transform: at.transform }, { transform: `translateX(${away})` }] : [at, { opacity: 0, transform: 'translateY(-16px)' }];
-    const anims = [dialog.animate(frames, { duration: time, easing: ease, fill: 'forwards' })];
+    // The sheet and its shading leave together, as they came, easing out: duration-quick, and duration-short for the long
+    // way of what leaves whole.
+    const ease = css('--rk-ease-out'), at = w.whole ? { transform: now.transform } : { opacity: now.opacity, transform: now.transform };
+    const anims = [dialog.animate([at, w.away], { duration: time, easing: ease, fill: 'forwards' })];
     try { anims.push(dialog.animate([{ opacity: shade }, { opacity: 0 }], { duration: time, easing: ease, fill: 'forwards', pseudoElement: '::backdrop' })); } catch { /* no pseudo-element animation */ }
+    dropDrag();
     const run = leaving = {
       value, anims,
       end() {
@@ -2054,14 +2061,66 @@ export function sheet(dialog, opts = {}) {
   }
   // Called back while it leaves, it turns round where it stands and stays; its answer is taken back.
   function comeBack() {
-    const side = dialog.classList.contains('rk-sheet--side'), now = getComputedStyle(dialog), at = { opacity: now.opacity, transform: now.transform }, shade = getComputedStyle(dialog, '::backdrop').opacity;
-    const gone = side ? Math.abs(new DOMMatrix(now.transform).m41) / (dialog.offsetWidth || 1) : 1 - now.opacity;
-    const { anims } = leaving, t = { duration: timeFor(ms(side ? '--rk-duration-long' : '--rk-duration-moderate'), gone), easing: css('--rk-ease-landing') };
-    leaving = null; dialog.removeAttribute('data-rk-phase'); anims.forEach((a) => a.cancel());
-    dialog.getAnimations({ subtree: true }).filter((a) => a.animationName && a.effect.target === dialog).forEach((a) => a.finish());     // an arrival it was sent away from
+    const { anims } = leaving;
+    leaving = null; dialog.removeAttribute('data-rk-phase'); turnBack(anims);
+  }
+  const endArrival = () => dialog.getAnimations({ subtree: true }).filter((a) => a.animationName && a.effect.target === dialog).forEach((a) => a.finish());
+  // Back to its place from where these animations hold it, in the share of its arrival's time that the way takes.
+  function turnBack(anims) {
+    const now = getComputedStyle(dialog), at = { opacity: now.opacity, transform: now.transform }, shade = getComputedStyle(dialog, '::backdrop').opacity, w = way(now);
+    const t = { duration: timeFor(ms(w.arrive), w.gone), easing: css('--rk-ease-landing') };
+    anims.forEach((a) => a.cancel());
+    endArrival();     // an arrival it was sent away from
+    if (!t.duration) return;
     dialog.animate([at, { opacity: 1, transform: 'none' }], t);
     try { dialog.animate([{ opacity: shade }, { opacity: 1 }], { ...t, pseudoElement: '::backdrop' }); } catch { /* no pseudo-element animation */ }
   }
+  // A finger draws a sheet that came from the bottom edge back down over it (docs/motion.md, "A finger on a surface"): one
+  // to one, its shading going with it. Touch events, not pointer events: a page can take a finger over from the
+  // browser's scrolling only on its first touchmove, and only once it goes down where nothing is left to scroll.
+  const dropDrag = () => { if (drag && drag.anims) drag.anims.forEach((a) => a.cancel()); drag = null; };
+  const letBack = () => { if (drag && drag.anims) turnBack(drag.anims); drag = null; };
+  const grab = (e) => {
+    if (drag || e.touches.length !== 1) { letBack(); return; }
+    const t = e.touches[0], onShading = t.clientY < dialog.getBoundingClientRect().top;
+    if (leaving || onShading || dialog.getAttribute('closedby') === 'none' || !way(getComputedStyle(dialog)).foot || e.target.closest('a, button, input, select, textarea, label, .rk-grip')) return;
+    for (let n = e.target; n && n !== dialog.parentElement; n = n.parentElement) if (n.scrollTop > 0) return;
+    drag = { id: t.identifier, x: t.clientX, y: t.clientY, from: 0, share: 0, trail: [], anims: null };
+  };
+  const draw = (e) => {
+    if (!drag) return;
+    const t = e.touches[0], dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+    if (!drag.anims) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 8) return;
+      if (!e.cancelable || dy < Math.abs(dx)) { drag = null; return; }      // a scroll, or sideways
+      drag.from = way(getComputedStyle(dialog)).gone;
+      endArrival();
+      // Held at the finger's share of the way: the duration is only their scale.
+      const held = { duration: 1000, fill: 'both' };
+      drag.anims = [dialog.animate([{ transform: 'none' }, { transform: 'translateY(100%)' }], held)];
+      try { drag.anims.push(dialog.animate([{ opacity: 1 }, { opacity: 0 }], { ...held, pseudoElement: '::backdrop' })); } catch { /* no pseudo-element animation */ }
+      drag.anims.forEach((a) => a.pause());
+    }
+    if (e.cancelable) e.preventDefault();
+    drag.share = Math.min(1, Math.max(0, drag.from + dy / (dialog.offsetHeight || 1)));
+    drag.trail = trailOf(drag.trail, e.timeStamp, t.clientY);
+    drag.anims.forEach((a) => { a.currentTime = drag.share * 1000; });
+  };
+  const letGo = (e) => {
+    if (!drag || ![...e.changedTouches].some((t) => t.identifier === drag.id)) return;
+    if (!drag.anims) { drag = null; return; }
+    const speed = speedOf(drag.trail, e.timeStamp, e.changedTouches[0].clientY);
+    const away = e.type === 'touchend' && (Math.abs(speed) >= num('--rk-flick-speed') ? speed > 0 : drag.share > 0.5);
+    if (away && !ask && !isDirty()) { leaveThen('cancel'); return; }
+    letBack();
+    if (away) request('cancel');
+  };
+  // The on-screen keyboard covers the bottom edge without the page growing smaller: the sheet stands above it.
+  const vv = window.visualViewport;
+  const overKeyboard = () => {
+    const kb = dialog.open && vv.scale < 1.01 ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    if (kb) dialog.style.setProperty('--_rk-keyboard', `${kb}px`); else dialog.style.removeProperty('--_rk-keyboard');
+  };
   const isDirty = () => { try { return !!(o.dirty && o.dirty()); } catch { return false; } };
   function askFirst(value) {
     if (ask) return;
@@ -2116,24 +2175,30 @@ export function sheet(dialog, opts = {}) {
     if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !(ask || isDirty())) return;
     e.preventDefault(); request('cancel');
   };
-  const closed = () => unask(false);
+  const closed = () => { unask(false); dropDrag(); if (vv) overKeyboard(); };
   if (!dialog.hasAttribute('closedby')) dialog.setAttribute('closedby', 'any');
   dialog.close = (value) => leaveThen(value);
   // The page behind stops scrolling while the sheet is open; the root keeps its scrollbar's room as padding
   // (--rk-scrollbar, measured here), so nothing shifts and the sheet still spans the viewport.
   const showModal = HTMLDialogElement.prototype.showModal;
-  dialog.showModal = () => { if (leaving) { comeBack(); return; } docEl().style.setProperty('--rk-scrollbar', `${Math.max(0, innerWidth - docEl().clientWidth)}px`); showModal.call(dialog); if (dialog.classList.contains('rk-sheet--side')) rise(partsOf(dialog)); };
+  dialog.showModal = () => { if (leaving) { comeBack(); return; } docEl().style.setProperty('--rk-scrollbar', `${Math.max(0, innerWidth - docEl().clientWidth)}px`); showModal.call(dialog); if (vv) overKeyboard(); if (dialog.classList.contains('rk-sheet--side')) rise(partsOf(dialog)); };
   dialog.addEventListener('keydown', key);
   dialog.addEventListener('click', click);
   dialog.addEventListener('submit', submit);
   dialog.addEventListener('cancel', cancel);
   dialog.addEventListener('close', closed);
+  dialog.addEventListener('touchstart', grab, { passive: true }); dialog.addEventListener('touchmove', draw, { passive: false });
+  dialog.addEventListener('touchend', letGo); dialog.addEventListener('touchcancel', letGo);
+  if (vv) { vv.addEventListener('resize', overKeyboard); vv.addEventListener('scroll', overKeyboard); }
   const api = {
     get asking() { return !!ask; },
     destroy() {
       unask(false); sheets.delete(dialog);
       dialog.removeEventListener('click', click); dialog.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.removeEventListener('close', closed);
       dialog.removeEventListener('keydown', key);
+      dropDrag();
+      dialog.removeEventListener('touchstart', grab); dialog.removeEventListener('touchmove', draw); dialog.removeEventListener('touchend', letGo); dialog.removeEventListener('touchcancel', letGo);
+      if (vv) { vv.removeEventListener('resize', overKeyboard); vv.removeEventListener('scroll', overKeyboard); dialog.style.removeProperty('--_rk-keyboard'); }
       delete dialog.close; delete dialog.showModal;
     },
   };
@@ -4002,7 +4067,6 @@ export function removable(list, { items = ':scope > li, :scope > tr', onRemove =
     if (!item) return;
     e.preventDefault(); remove(item, false);
   };
-  const MOMENTUM = 100;                                // ms of the finger's last way that its speed is read from
   let drag = null, swallow = false;
   const down = (e) => {
     if (e.button !== 0 || drag) return;
@@ -4023,14 +4087,11 @@ export function removable(list, { items = ':scope > li, :scope > tr', onRemove =
       for (const a of drag.item.getAnimations()) a.cancel();
     }
     drag.dx = Math.max(0, dx * away()) * away();
-    drag.trail = [...drag.trail, { t: e.timeStamp, x: e.clientX }].filter((p) => e.timeStamp - p.t < MOMENTUM);
+    drag.trail = trailOf(drag.trail, e.timeStamp, e.clientX);
     drag.item.style.transform = `translateX(${drag.dx}px)`;
   };
   // A finger's speed as it lets go, in px/ms towards the way out; a mouse has none, half the way decides for it.
-  const momentum = (e) => {
-    const first = drag.trail.find((p) => e.timeStamp - p.t < MOMENTUM);
-    return e.pointerType === 'mouse' || !first || e.timeStamp === first.t ? 0 : ((e.clientX - first.x) / (e.timeStamp - first.t)) * away();
-  };
+  const momentum = (e) => (e.pointerType === 'mouse' ? 0 : speedOf(drag.trail, e.timeStamp, e.clientX) * away());
   const end = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const { item, dx, on } = drag, speed = momentum(e), flick = num('--rk-flick-speed');
@@ -4557,6 +4618,10 @@ const finished = (anims) => Promise.all(anims.map((a) => a.finished.catch(() => 
 // A movement turned round before its end starts from where the part stands and takes only the share of its time that
 // is left of its way, duration-press at least (docs/motion.md#turning-round). share: 0 to 1 of the whole way.
 const timeFor = (d, share) => d && Math.max(ms('--rk-duration-press'), d * Math.min(1, Math.max(0, share)));
+// A finger's speed as it lets go, in px/ms, read from its last way: trailOf keeps where it was over the last MOMENTUM ms.
+const MOMENTUM = 100;
+const trailOf = (trail, t, at) => [...trail, { t, at }].filter((p) => t - p.t < MOMENTUM);
+const speedOf = (trail, t, at) => { const first = trail.find((p) => t - p.t < MOMENTUM); return !first || t === first.t ? 0 : (at - first.at) / (t - first.t); };
 // Writes where a part stands into the custom properties its leaving or returning keyframes start from.
 function standsAt(el, d, share = +getComputedStyle(el).opacity) {
   const now = getComputedStyle(el);
@@ -5109,7 +5174,7 @@ export function elastic(root = document) {
   const wheel = (e) => { if (!e.ctrlKey) answer(e.target, (e.shiftKey ? e.deltaY : e.deltaX) * unit(e), e.shiftKey ? 0 : e.deltaY * unit(e)); };
   let touch = null;
   const down = (e) => { touch = e.touches.length === 1 ? e.touches[0] : null; };
-  const move = (e) => { const t = e.touches[0]; if (touch) answer(e.target, touch.clientX - t.clientX, touch.clientY - t.clientY); touch = t; };
+  const move = (e) => { const t = e.touches[0]; if (touch && !e.defaultPrevented) answer(e.target, touch.clientX - t.clientX, touch.clientY - t.clientY); touch = t; };
   root.addEventListener('wheel', wheel, { passive: true }); root.addEventListener('touchstart', down, { passive: true }); root.addEventListener('touchmove', move, { passive: true });
   return {
     destroy() {

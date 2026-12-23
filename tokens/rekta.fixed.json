@@ -721,7 +721,7 @@
     "sheet-drop": {
       "px": 16,
       "js": ["translateY(-16px)"],
-      "rule": "A sheet arrives from this far above, and leaves back up the same way.",
+      "rule": "A sheet arrives from this far above, and leaves back up the same way; in a compact window it comes whole from the bottom edge instead.",
       "see": "docs/motion.md",
       "css": [["@keyframes rk-from-top from", "transform"]]
     },
@@ -733,7 +733,7 @@
     },
     "press-slop-touch": {
       "px": 8,
-      "js": ["(start.touch ? 8 : 4)", "start.y) > 8)", "Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)", "dx * away() < 8"],
+      "js": ["(start.touch ? 8 : 4)", "start.y) > 8)", "Math.max(Math.abs(dx), Math.abs(dy)) < 8", "Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)", "dx * away() < 8"],
       "rule": "A press by finger is given up once it moves further; a long press and a row dragged away the same.",
       "see": "docs/tiles.md#press"
     },

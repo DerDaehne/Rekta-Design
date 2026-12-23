@@ -318,6 +318,9 @@ builds it from views or does without:
   `RK_EVENT_POINTER_LEAVE` yet, so a view that draws itself lit under the
   pointer (the scrollbar's grip) stays lit when the pointer leaves the
   window over it, until the pointer comes back.
+- **A sheet in a compact window:** rekta-core's sheets come from the top
+  in every window and no finger draws them away; Rekta's stand at the
+  bottom edge there ([states.md](states.md#layers)).
 - **A side panel and choosing in place:** rekta-core's sheets come from
   the top.
 - **A launch tile:** rekta-core's tiles carry a stat, a message, a

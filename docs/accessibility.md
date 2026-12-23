@@ -107,6 +107,8 @@ pointer a button is never under 44px high, whatever the density.
 - **Sheets keep the page still.** The page behind a sheet does not
   scroll, and a tap on the shading cancels the sheet unless it holds
   unsaved input.
+- **A gesture is never the only way.** A sheet a finger can draw away
+  also has its button, Escape and the shading.
 
 ## Also non-negotiable (carried from the source product, kept general)
 

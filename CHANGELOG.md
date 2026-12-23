@@ -23,6 +23,14 @@ it; each entry says how.
 
 ### Changed
 
+- **Sheets: in a compact window they come from the bottom edge**
+  (states.md, motion.md, forms.md), near the thumb, square, above the
+  on-screen keyboard, and a finger can draw them away; with unsaved
+  input they ask first. In every other window they come from the top as
+  before; the side panel and the session's actions keep their edges.
+  `rekta.css` and `rekta.js` do it for every `.rk-sheet` with no change
+  to a page. A page that placed a compact `.rk-sheet` itself takes its
+  rules out.
 - **Sound: work with progress begins silent** (sound.md). The
   notification of a copy, a transfer or an export plays nothing as it
   starts and nothing as it ends well; if it fails, it sounds as a

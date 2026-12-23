@@ -1200,8 +1200,9 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-crumb svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; }
 
 /* Sheet ---------------------------------------------------------------------------------------------------------- */
-/* A short question from the top edge; everything behind it stays where it was and does not scroll. A tap on the
-   shading cancels (closedby="any", with a script fallback); with unsaved input, use closedby="closerequest". */
+/* A short question from the top edge, in a compact window from the bottom edge; everything behind it stays where it was
+   and does not scroll. A tap on the shading cancels (closedby="any", with a script fallback); with unsaved input, use
+   closedby="closerequest". */
 .rk-sheet {
   margin: 0 auto auto; width: min(32rem, 100%); max-width: 100%; max-height: calc(100dvh - var(--rk-space-xl)); overflow-y: auto; overscroll-behavior: contain;
   padding: var(--rk-space-l) var(--rk-space-m);
@@ -1270,7 +1271,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-levels > [data-rk-group] > :first-child { margin-top: auto; }   /* one block at the foot, the free room above it */
 .rk-levels > :not([data-rk-group]) > * + * { margin-top: var(--rk-space-m); }
 .rk-scrim { position: fixed; inset: 0; background: var(--rk-shading); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-@keyframes rk-from-top { from { opacity: 0; transform: translateY(-16px); } }
+/* One arrival with two starts: a window that turns compact while a sheet is open moves it, but starts nothing over. */
+@keyframes rk-from-top { from { opacity: var(--_rk-in, 0); transform: translateY(var(--_rk-rise, -16px)); } }
 /* Something that appears in place to say a thing (an error summary, a refusal, waiting updates): a fade and 8px. */
 @keyframes rk-arrive { from { opacity: 0; transform: translateY(-8px); } }
 
@@ -1560,8 +1562,16 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-banner, .rk-place > .rk-pivot { position: static; }
   :root { scroll-padding-top: 0; }
 }
-/* Compact viewport: toasts rise from the app bar. */
+/* Compact viewport: toasts rise from the app bar, sheets from the bottom edge. */
 @media (max-width: 759.98px), (max-height: 480px) {
+  /* Near the thumb (docs/motion.md, "From the edge"): whole from the bottom edge, no fade. A side panel and the session's
+     actions keep their edges. sheet() reads --_rk-foot, lets a finger draw it away, and keeps it above the on-screen
+     keyboard (--_rk-keyboard). */
+  .rk-sheet:not(.rk-sheet--side, .rk-session) {
+    --_rk-foot: 1; --_rk-in: 1; --_rk-rise: 100%;
+    margin: auto auto var(--_rk-keyboard, 0px); max-height: calc(100dvh - var(--rk-space-xl) - var(--_rk-keyboard, 0px));
+    padding-bottom: calc(var(--rk-space-l) + env(safe-area-inset-bottom));
+  }
   .rk-side { grid-template-columns: minmax(0, 1fr); row-gap: var(--rk-space-m); }
   .rk-pivot--side { flex-direction: row; align-items: baseline; gap: var(--rk-space-l); overflow-x: auto; padding-inline-end: 0; }
   .rk-pivot--side > :is(a, button) {
