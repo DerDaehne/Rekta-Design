@@ -102,8 +102,9 @@ value in the sentence's place, the rest as its facts.
   (5s), as long as a toast would have stood, then the hint comes back
   at once; another refusal starts it again, a copy ends it. Assistive
   technology hears "not copied" once, politely.
-- **Pointer and touch** copy through the text selection; there is no
-  copy button.
+- **Pointer and touch** copy through the text selection; a block of
+  values has no copy button: its few short lines are quick to select. A
+  [block of code](#a-block-of-code) has one.
 - **Each line stays one line.** A value too long for its column ends in
   an ellipsis; the whole of it is in the overflow tip, in what is copied
   and in what is read.
@@ -124,6 +125,45 @@ On the web, `copyable(el, { toaster, text })` on the block does the rest
 hint, the focus stop and the name, and `data-rk-copyable`, under which
 each line keeps to one line. A refusal puts `data-status="error"` on the
 hint; any `.rk-hint` with it takes the field error's tone.
+
+### A block of code
+
+Code, a command or a program's output, of one line or many, is a block
+to copy whose lines stand as they were written. Four things differ:
+
+- **Set in `font-mono`,** `small`, on the ground: no fill, no frame, and
+  no colours for its syntax (a status colour would claim a status). Its
+  name is a kicker above it.
+- **It scrolls sideways in its own box.** A line keeps its length and is
+  neither wrapped nor cut; the block shows the
+  [thin scrollbar](layout.md#sideways-scrolling-by-mouse-wheel) where a
+  line is longer than it, and the page around it stays put. Focused, ←
+  and → scroll it. It is as high as its lines.
+- **A quiet button "copy"** stands at the end of the kicker's line, at
+  every width and for every hand: a long line cannot be selected by a
+  finger without scrolling, and what is copied is always the whole
+  block. Pressed, the button's word is the answer: it says "copied" for
+  `timing.level` (1.5s) at the same width, and assistive technology
+  hears it once, politely. No toast comes as well.
+- **Ctrl/Cmd+C copies it whole** while focus is in it, answered by the
+  toast, as in every block to copy. No hint tells the key: the button
+  already says how. The line end after the last line is left out, or a
+  command would run as it is pasted.
+
+A refusal is said under the block ("not copied"), as above; its line is
+kept free, so nothing moves.
+
+```html
+<div class="rk-code">
+  <p class="rk-kicker">set up</p>
+  <pre><code>git clone https://example.org/app.git
+cd app
+make</code></pre>
+</div>
+```
+
+On the web the same `copyable(el, { toaster, text })` runs it: it adds
+the button and makes the `pre` the focus stop, named by the kicker.
 
 ## Scale
 

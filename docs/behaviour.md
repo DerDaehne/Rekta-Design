@@ -143,9 +143,14 @@ state's `word`) are the caller's, in its own language.
 | `keyMeta` | `tips()`, `appbar()` | ("windows") → “Win”, ("other") → “Super”: the Meta key outside Apple |
 | `cannotAct` | `appbar()` | ("print", "needs a printer") → “print (needs a printer)”: a disabled control's item in "more" |
 | `back` | `menu()` | “back”: the row over a menu's second level, read with the level's name |
+| `copy` | `copyable()` | “copy” |
 | `copied` | `copyable()` | “copied” |
 | `notCopied` | `copyable()` | “not copied” |
 | `copyHint` | `copyable()` | ("Ctrl+C") → “Ctrl+C copies”: the key as the platform writes it, ⌘C on Apple |
+| `stepOf` | `steps()` | (2, 4) → “step 2 of 4” |
+| `stepNext` | `steps()` | ("Release") → “next: Release” |
+| `stepLast` | `steps()` | “the last step” |
+| `stepDone` | `steps()` | “done” |
 
 ## The contract
 
@@ -245,7 +250,9 @@ them:
 | `data-rk-places` | the app bar, the root | The bar holds the places (`appbar()`, compact). |
 | `data-rk-inactive` | a title bar | Another window is the active one: the name steps back (`titlebar()`). |
 | `data-rk-removable` | a list | Its entries can be dragged away (`removable()`): the browser keeps only the vertical scroll on them. |
-| `data-rk-copyable` | a statement block | Its values are copied whole (`copyable()`): each line stays one line, cut with an ellipsis. |
+| `data-rk-copyable` | a statement block, a block of code | It is copied whole (`copyable()`): a statement's lines each stay one line, cut with an ellipsis. |
+| `data-rk-copied` | the copy button of a block of code | It has just copied: its word says "copied" for `timing.level` (`copyable()`). |
+| `data-rk-short` | a `.rk-steps` | The steps' words do not fit on one line: two lines say where the flow is (`steps()`). |
 | `data-status="error"` | a block to copy's hint | The clipboard refused (`copyable()`): the hint says so in a field error's tone for `timing.toast`. |
 | `data-rk-held` | a toast | Its window holds: the pointer rests on it or focus is in it. |
 | `data-theme`, `data-ground`, `data-density`, `data-motion`, `data-contrast`, `data-transparency`, `data-accent` | the root | Prefs overrides (see `prefs`). |
@@ -291,7 +298,7 @@ product that lints its own `--rk-` use can tell a hook from a typo.
 
 The defaults for a page: restores prefs (unless `restore: false`, for an
 embedded page whose host owns theme, density and motion), attaches
-`press` to `root`, attaches `sheet` to every `dialog.rk-sheet`,
+`press` and `folds` to `root`, attaches `sheet` to every `dialog.rk-sheet`,
 `stepper` to every `.rk-stepper` and `grid` to every `.rk-tiles` that
 holds a tile that opens (unless it is a selection), keeps every `input.rk-range` filled
 to its value, gives every `.rk-toggle` checkbox `role="switch"`, turns on
@@ -405,6 +412,7 @@ Keys components take on their own element, while focus is in it:
 | `virtual()` | ↑ ↓ PageUp PageDown, Home End, letters, Space/Enter, Ctrl/Cmd+A |
 | `grid()` | ← → ↑ ↓ (the nearest tile that way), Home End, letters |
 | `tree()` | ↑ ↓ ← →, Home End, Enter/Space, `*`, letters |
+| `folds()` | → opens, ← closes (Enter and Space are the button's own); a key that would change nothing goes on |
 
 Letters, in each of these: a letter or digit goes to the next entry
 whose text starts with it; typed less than `timing.type-ahead` apart
@@ -417,7 +425,7 @@ status word is left out.
 | `sortable()` | Space/Enter picks up and puts down, ↑ ↓ move, Escape puts back; Alt+↑ ↓ moves at once |
 | `removable()` | Delete or Backspace on an entry (not in a text field, no modifier) removes it; focus moves to the next, and with none left to the control before the list, else to the focus fallback |
 | `copyable()` | Ctrl/Cmd+C copies the whole block, unless text is selected in it |
-| `inPlace()` | Escape, ← (not in a text field, a slider, a tree or a tab list) go back one level; Escape here comes before the sheet's |
+| `inPlace()` | Escape, ← (not in a text field, a slider, a tree, a tab list, on an open fold or in a block of code) go back one level; Escape here comes before the sheet's |
 | `chart()` | ← → Home End |
 
 ### `press(scope)`
@@ -1265,6 +1273,30 @@ a roving tab stop. A click selects and calls `onShow(li)`; the chevron or
 a double click opens and closes (`onToggle(li, open)`). Keys: ↑ ↓, → ←,
 Home End, Enter Space, `*`, letters (a prefix within `timing.type-ahead`). Returns `{ expand(li, open), expandAll(open), select(li, show), selected(), refresh(), destroy }`.
 
+### `folds(scope)`
+
+Rows and headings that open what they hold right below them
+([collections.md](collections.md#opening-in-place)): each a
+`button.rk-fold` with `aria-expanded` and an `aria-controls` that names
+the part, `hidden` while closed. The page writes both to agree, so the
+first paint is right. One listener serves `scope`, so rows rendered later
+need no call; `start()` attaches it to the page. A page that fills a part
+when it opens listens to the button's `click`. An open fold is no open
+layer: Escape on it still goes back. Returns `{ set(head, open), destroy }`;
+`set()` closing a part that holds the focus gives it to the head.
+
+### `steps(el, { at })`
+
+`el` is a `.rk-steps` around an `ol`, one `li` per step
+([navigation.md](navigation.md#the-steps-of-a-flow)). `at` is the step at
+hand, from 0; the number of steps says that all are done. It puts a
+`.rk-steps-tick` (an image named `stepDone`) into each step behind and
+`aria-current="step"` on the one at hand, and adds a `.rk-steps-short`
+with the two lines that show, under `data-rk-short`, while the words do
+not fit on one line. `go(to)` moves on or back: the words glide, a new
+check fades in. The step itself and the focus are the page's. Returns
+`{ at, go(to), destroy }`.
+
 ### `sortable(list, { items, handle, onMove })`
 
 Items (`:scope > li` by default) move by their grip (`.rk-grip`, a button):
@@ -1323,6 +1355,15 @@ context, no permission), the hint says `notCopied` with
 block (`.rk-sr`, `role="status"`) says it once; then the hint comes
 back. Returns `{ destroy }`, which takes the hint, the live region, the
 tips and the attribute away.
+
+On a `.rk-code` (a block of code,
+[typography.md](typography.md#a-block-of-code)) the `pre` is the focus
+stop, a group named by the kicker, and a `.rk-code-copy` button before it
+copies the block: the `pre`'s text (or `text`) without its last line end.
+Pressed, the button says `copied` for `timing.level`
+(`data-rk-copied`), and the live region says it once; Ctrl/Cmd+C shows
+the toast, or, without a `toaster`, the button's word. The hint is empty
+until the clipboard refuses. `destroy()` takes the button away too.
 
 ### `virtual(el, { count, render, text, onShow, onChange, appbar, label })`
 

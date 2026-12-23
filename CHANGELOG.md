@@ -7,8 +7,33 @@ it; each entry says how.
 
 ## Unreleased
 
+### Added
+
+- **The facts of one thing** (data.md): a word and its value per row in
+  two columns, the value under its word where three tile units do not
+  fit. On the web `dl.rk-pairs`.
+- **Opening in place** (collections.md): the rule trees and a program's
+  steps had now holds for every row and section. The chevron stands in
+  front, the whole row is the button, what it holds opens right below,
+  and several may stand open. On the web `button.rk-fold`,
+  `.rk-fold-body`, `.rk-folds` and `folds()`, which `start()` attaches.
+- **The steps of a flow** (navigation.md): their words in one row, a
+  check at those behind, the one at hand in semibold ink, those to come
+  grey; "step 2 of 4" and the next one's name where the words do not fit
+  on one line. On the web `.rk-steps` and `steps()`, with the words
+  `stepOf`, `stepNext`, `stepLast` and `stepDone`.
+- **A block of code** (typography.md): lines as they were written, in
+  `font-mono`, scrolling sideways in their own box, with a quiet button
+  "copy" that answers in its own word. On the web `.rk-code` with
+  `copyable()`, and the word `copy`. A catalogue of your own needs the
+  five new words; until it has them the English ones show.
+
 ### Changed
 
+- **A block of code has a copy button** (typography.md). The rule "there
+  is no copy button" now holds for a block of values only. Code and
+  output in a program's steps stand in a block of code (live.md), no
+  longer in a block to copy whose lines are cut.
 - **Sound: work with progress begins silent** (sound.md). The
   notification of a copy, a transfer or an export plays nothing as it
   starts and nothing as it ends well; if it fails, it sounds as a
