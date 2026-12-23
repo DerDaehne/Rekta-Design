@@ -1279,6 +1279,73 @@ const stretched = async (q) => {
 const elastic = await stretched(p);
 ok(elastic.most > 0.5 && elastic.most <= 10.05 && elastic.order, 'scrolled fast, the gaps between items stretch by up to 10px and never close', JSON.stringify(elastic));
 ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end gives by up to 16px and comes back; at rest nothing is moved', JSON.stringify(elastic));
+// The gaps stretch behind the hand alone, down a list, across a panorama and where the rows are made anew.
+{
+  const trail = await p.evaluate(async () => {
+    const stage = document.createElement('div'); stage.className = 'rk'; stage.style.cssText = 'position:fixed;left:40px;top:40px;z-index:99;background:var(--rk-bg)'; document.body.append(stage);
+    const next = () => new Promise((r) => requestAnimationFrame(r)), out = {};
+    const make = (html, css) => { stage.innerHTML = `<div style="width:300px;height:400px;${css}">${html}</div>`; return stage.firstChild; };
+    const list = (style = () => 'height:40px') => make(`<ul class="rk-rows">${Array.from({ length: 200 }, (_, i) => `<li style="box-sizing:border-box;${style(i)}">${i}</li>`).join('')}</ul>`, 'overflow-y:auto');
+    // One look at the box: what shows, its middle line across and how far it is moved, in the order it stands.
+    const look = (box, x) => {
+      const b = box.getBoundingClientRect(), [from, to, side] = x ? ['left', 'right', 0] : ['top', 'bottom', 1];
+      return [...box.querySelectorAll('li, section, .rk-virtual-row')].map((el) => { const r = el.getBoundingClientRect(); return { n: el.textContent, from: r[from] - b[from], to: r[to] - b[from], by: parseFloat((el.style.translate || '0 0').split(' ')[side]) || 0 }; }).filter((r) => r.to > 0 && r.from < b[to] - b[from]);
+    };
+    // A hand on the box: a finger the content goes with, or a wheel at a point of it; every frame is looked at.
+    const hand = (box, x) => {
+      const b = box.getBoundingClientRect(), at = (v) => ({ clientX: b.left + (x ? v : 90), clientY: b.top + (x ? 90 : v) }), go = (by) => box.scrollBy({ [x ? 'left' : 'top']: by, behavior: 'instant' });
+      const touch = (type, v) => { const t = new Touch({ identifier: 1, target: box, ...at(v) }); box.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] })); };
+      const seen = []; let y = 0;
+      const frame = async () => { await next(); await 0; seen.push({ now: performance.now(), y, rows: look(box, x) }); };
+      return { seen, touch, frame, go,
+        down(v) { y = v; touch('touchstart', v); }, up() { touch('touchend', y); },
+        async drag(by, frames) { for (let i = 0; i < frames; i += 1) { y += by; touch('touchmove', y); go(-by); await frame(); } },
+        async wheel(v, by, frames) { y = v; for (let i = 0; i < frames; i += 1) { box.dispatchEvent(new WheelEvent('wheel', { bubbles: true, [x ? 'deltaX' : 'deltaY']: by, ...at(v) })); go(by); await frame(); } } };
+    };
+    // Of all frames: the farthest an item ahead of the hand or under it is moved, the widest gap behind, the narrowest anywhere.
+    const sum = (seen, ahead) => {
+      const all = { ahead: 0, behind: 0, least: 0, most: 0 };
+      for (const { y, rows } of seen) rows.forEach((r, i) => {
+        const gap = i ? r.by - rows[i - 1].by : 0; all.least = Math.min(all.least, gap); all.most = Math.max(all.most, gap);
+        if (ahead < 0 ? r.from - r.by <= y : r.to - r.by >= y) all.ahead = Math.max(all.ahead, Math.abs(r.by)); else all.behind = Math.max(all.behind, gap);
+      });
+      return all;
+    };
+    const rounded = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)));
+    let box = list(), h = hand(box);
+    // Up with the finger: above it a pack, below it the stragglers. The finger keeps its row.
+    box.scrollTop = 3000; h.down(300); const mine = look(box).find((r) => r.from <= 300 && r.to > 300).n;
+    await h.drag(-14, 14); out.up = sum(h.seen, -1); out.keeps = h.seen.every(({ y, rows }) => { const r = rows.find((q) => q.n === mine); return r && r.from <= y + 1 && r.to >= y - 1; });
+    // Turned round: the side changes, and no frame moves a row by more than the gaps can open or close in it.
+    const turnAt = h.seen.length - 1; await h.drag(14, 18);
+    const turned = h.seen.slice(turnAt); out.down = sum(h.seen.slice(-6), 1);
+    out.jump = Math.max(...turned.slice(1).map((s, i) => { const near = 1 - Math.exp(-(s.now - turned[i].now + 12) / 70); return Math.max(...s.rows.map((r) => { const was = turned[i].rows.find((q) => q.n === r.n); return was ? Math.abs(r.by - was.by) - 20 * 10 * near : 0; })); }));
+    // Lifted, it runs on; caught again farther down, nothing jumps and the row under the finger is held from there on.
+    await h.drag(-14, 12); h.up(); for (let i = 0; i < 6; i += 1) { h.go(20); await h.frame(); }
+    const before = look(box); h.down(370); const after = look(box);
+    out.caught = { stretched: Math.max(...before.map((r) => Math.abs(r.by))), jump: Math.max(...before.map((r) => { const q = after.find((a) => a.n === r.n); return q ? Math.abs(q.from - r.from) : 0; })) };
+    const held = after.find((r) => r.from <= 370 && r.to > 370).n; h.seen.length = 0; await h.drag(-14, 12);
+    out.caught.slips = Math.max(...h.seen.map(({ y, rows }) => Math.abs(rows.find((r) => r.n === held).from - after.find((r) => r.n === held).from - (y - 370))));
+    out.caught.least = sum(h.seen, -1).least; out.caught.most = sum(h.seen, -1).most; h.up();
+    // The wheel holds what is under the pointer; another place of the pointer is no jump either.
+    box = list((i) => `height:${i % 7 ? 40 : 110}px`); h = hand(box); await h.wheel(200, 40, 14); out.wheel = sum(h.seen, -1);
+    const wheeled = look(box); await h.wheel(60, 0, 1); const moved = h.seen.at(-1).rows; out.wheel.jump = Math.max(...wheeled.map((r) => { const q = moved.find((a) => a.n === r.n); return q ? Math.abs(q.from - r.from) : 0; }));
+    // Arriving at the end, the last row stands where it rests and the box scrolls no farther than at rest.
+    const end = box.scrollHeight - box.clientHeight; box.scrollTop = end - 700; await h.frame(); h.seen.length = 0; let far = 0;
+    for (let i = 0; i < 24; i += 1) { await h.wheel(20, 60, 1); far = Math.max(far, box.scrollTop - end); } out.end = far;
+    // Sideways, and rows made anew while they scroll.
+    box = make(Array.from({ length: 40 }, (_, i) => `<section style="flex:none;width:${i % 3 ? 90 : 140}px;height:200px">${i}</section>`).join(''), 'display:flex;overflow-x:auto'); h = hand(box, true); h.down(250); await h.drag(-14, 12); out.across = sum(h.seen, -1);
+    box = make('<div class="rk-virtual" style="height:400px"></div>', '').firstChild; const v = Rekta.virtual(box, { count: 400, render: (i, el) => { el.textContent = i; }, label: 'x' }); h = hand(box); h.down(300); await h.drag(-30, 20); out.anew = sum(h.seen, -1); if (v.destroy) v.destroy();
+    stage.remove(); return rounded(out);
+  });
+  const oneSided = (s) => s.ahead < 0.05 && s.behind > 2 && s.most <= 10.05 && s.least > -0.05;
+  ok(oneSided(trail.up) && trail.keeps, 'scrolled fast by a finger, its row stays under it, what it pushes stays close and only what follows stretches, by up to 10px', JSON.stringify(trail.up));
+  ok(oneSided(trail.down) && trail.jump <= 0, 'turned round, the other side stretches, and no row jumps on the way', JSON.stringify([trail.down, trail.jump]));
+  ok(trail.caught.stretched > 5 && trail.caught.jump < 1 && trail.caught.slips < 1.5 && trail.caught.least > -0.05 && trail.caught.most <= 10.05, 'a finger that comes down elsewhere on a running list moves nothing and keeps the row it finds', JSON.stringify(trail.caught));
+  ok(oneSided(trail.wheel) && trail.wheel.jump < 9, 'the wheel holds what is under the pointer, however unequal the rows, and a pointer elsewhere is no jump', JSON.stringify(trail.wheel));
+  ok(trail.end <= 1, 'a list scrolled fast to its end stops where its last row rests', trail.end);
+  ok(oneSided(trail.across) && oneSided(trail.anew), 'the same across a panorama and where rows are made anew', JSON.stringify([trail.across, trail.anew]));
+}
 // The busy line goes as a state change once the work is done; work that ends before it shows leaves no line behind.
 const lineLeft = await p.evaluate(async () => {
   const el = document.createElement('div'); el.className = 'rk-region'; el.style.height = '40px'; document.querySelector('.rk').append(el);

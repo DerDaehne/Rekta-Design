@@ -5025,9 +5025,9 @@ function noPicture(img) { if (img.matches && img.matches('img.rk-row-pic') && im
 const onPictureError = (e) => noPicture(e.target);
 
 // Scrolling (docs/motion.md#scrolling) --------------------------------------------------------------------------------
-// elastic(root): while someone scrolls a box fast, the gaps between its items stretch, more the farther they are from
-// the middle of the view; wheeled on at its end, its content gives and comes back. Only a scroll by wheel or touch
-// answers, not one by script. The scroll itself stays the browser's: the answer is a `translate` over it, taken away
+// elastic(root): while someone scrolls a box fast, what the hand pushes ahead of it stays as close as at rest, and the
+// gaps behind the hand stretch; the item under it stays under it. Wheeled on at its end, the content gives and comes
+// back. Only a scroll by wheel or touch answers, not one by script. The scroll itself stays the browser's: the answer is a `translate` over it, taken away
 // at rest, when nothing runs. Where the platform answers a finger at the end itself (a bounce, a stretch), that stands.
 const ITEMS = '.rk-rows > *, .rk-tiles > *, tbody > tr, .rk-virtual-row';
 // What moves apart: sideways the box's own parts (a panorama's sections), down it every item and whatever stands between
@@ -5039,18 +5039,31 @@ function itemsOf(box, axis) {
 }
 function elasticBox(box) {
   const way = (axis) => (axis === 'x' ? box.scrollLeft : box.scrollTop), room = (axis) => (axis === 'x' ? box.scrollWidth - box.clientWidth : box.scrollHeight - box.clientHeight);
-  let axis = 'y', items = null, pitch = 1, raf = 0, last = 0, at = 0, asked = 0, gap = 0, over = 0, give = 0;
+  const length = () => (axis === 'x' ? box.clientWidth : box.clientHeight), within = (v, low, high) => Math.max(low, Math.min(high, v));
+  let axis = 'y', items = null, pitch = 1, raf = 0, last = 0, at = 0, asked = 0, over = 0, give = 0;
+  // The gap has a sign: scrolled on, what follows comes from the end and stretches there; scrolled back, from the start.
+  // A turn passes through nought, so the side changes without a jump.
+  let gap = 0;
+  // Where the hand is: a finger holds a point of the content; a pointer, and a finger once lifted, a point of the view.
+  let hand = 0, held = false;
+  // What was stretched when the hand came down elsewhere goes back on its own, by this share of each item's `was`.
+  let left = 0;
+  // Where the box can be at rest. The items moved out at its end lengthen what the browser lets it scroll.
+  let first = 0, end = 0;
+  const place = () => within(way(axis), first, end), anchor = () => within(hand + (held ? 0 : way(axis)), way(axis), way(axis) + length());
   const settle = () => { if (items) items.forEach(({ el }) => { el.style.translate = ''; }); };
   // Where each item's middle lies in the content, measured as a scroll begins and when the items are new. The pitch is
-  // the farthest two neighbours' middles can lie apart: all items share it, so no gap grows by more than the token and
+  // the farthest two neighbours' edges can lie apart: all items share it, so no gap grows by more than the token and
   // none closes, however unequal they are.
   const measure = () => {
     settle();
-    const b = box.getBoundingClientRect();
+    const b = box.getBoundingClientRect(), before = left ? items : null, back = axis === 'x' && getComputedStyle(box).direction === 'rtl';
+    first = back ? -room(axis) : 0; end = back ? 0 : room(axis);
     items = itemsOf(box, axis).map((el) => {
       const r = el.getBoundingClientRect(), half = (axis === 'x' ? r.width : r.height) / 2;
-      return { el, half, mid: half + (axis === 'x' ? r.left - b.left + box.scrollLeft : r.top - b.top + box.scrollTop) };
+      return { el, half, mid: half + (axis === 'x' ? r.left - b.left + box.scrollLeft : r.top - b.top + box.scrollTop), was: 0 };
     });
+    if (before && before.length) for (const it of items) it.was = before.reduce((a, b) => (Math.abs(b.mid - it.mid) < Math.abs(a.mid - it.mid) ? b : a)).was;
     const apart = items.slice(1).map((it, i) => Math.abs(it.mid - items[i].mid) - it.half - items[i].half);
     pitch = apart.length ? Math.max(1, 2 * Math.max(...items.map((it) => it.half)) + Math.max(0, ...apart)) : Infinity;
   };
@@ -5060,37 +5073,66 @@ function elasticBox(box) {
     if (!list.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && n.matches(ITEMS)))) return;
     measure(); lay();
   });
-  const rest = () => { cancelAnimationFrame(raf); raf = 0; news.disconnect(); settle(); items = null; gap = 0; over = 0; give = 0; };
+  const rest = () => { cancelAnimationFrame(raf); raf = 0; news.disconnect(); settle(); items = null; gap = 0; left = 0; over = 0; give = 0; };
+  // How far an item stands from its place: nought up to the hand, then farther with every item that follows. Never by
+  // more than there is still to scroll, so the last item arrives where it rests.
+  const moved = ({ mid, half, was }, from = anchor()) => {
+    const behind = gap > 0 ? Math.max(0, mid - half - from) : Math.max(0, from - mid - half);
+    return within((behind / pitch) * gap + was * left, Math.min(0, first - way(axis)), Math.max(0, end - way(axis)));
+  };
   const lay = () => {
-    const view = axis === 'x' ? box.clientWidth : box.clientHeight, middle = way(axis) + view / 2;
-    for (const { el, mid, half } of items) {
-      const off = mid - middle;
-      if (Math.abs(off) - half > view) { if (el.style.translate) el.style.translate = ''; continue; }
-      const by = (off / pitch) * gap - give;
+    const view = length(), middle = way(axis) + view / 2, from = anchor();
+    for (const it of items) {
+      const { el, mid, half } = it;
+      if (Math.abs(mid - middle) - half > view) { if (el.style.translate) el.style.translate = ''; continue; }
+      const by = moved(it, from) - give;
       el.style.translate = axis === 'x' ? `${by.toFixed(2)}px` : `0 ${by.toFixed(2)}px`;
     }
   };
   const frame = (now) => {
-    const dt = Math.max(1, now - last), speed = Math.abs(way(axis) - at) / dt, near = 1 - Math.exp(-dt / num('--rk-scroll-settle'));
-    last = now; at = way(axis);
-    gap += (Math.min(1, speed / num('--rk-scroll-speed')) * px('--rk-scroll-gap') - gap) * near;
+    const dt = Math.max(1, now - last), speed = (place() - at) / dt, near = 1 - Math.exp(-dt / num('--rk-scroll-settle'));
+    last = now; at = place();
+    left *= 1 - near;
+    gap += (within(speed / num('--rk-scroll-speed'), -1, 1) * px('--rk-scroll-gap') - gap) * near;
     give += (Math.sign(over) * px('--rk-scroll-give') * (1 - Math.exp(-Math.abs(over) / num('--rk-scroll-settle'))) - give) * near;
     over *= 1 - near;
     // The browser scrolls a frame or more after it was asked to: only then does standing still mean rest.
-    if (now - asked > num('--rk-scroll-settle') && speed < 0.01 && gap < 0.05 && Math.abs(give) < 0.05) { rest(); return; }
+    if (now - asked > num('--rk-scroll-settle') && Math.abs(speed) < 0.01 && Math.abs(gap) < 0.05 && left < 0.001 && Math.abs(give) < 0.05) { rest(); return; }
     lay();
     raf = requestAnimationFrame(frame);
   };
+  // The hand is at another point of the view: what is stretched goes back, and the gaps open anew from there. A finger
+  // takes hold of the item it finds where it shows, so that item's place becomes the one it rests in.
+  const grip = (point, finger) => {
+    const b = box.getBoundingClientRect(), to = axis === 'x' ? point.clientX - b.left : point.clientY - b.top;
+    if (!finger && !held && Math.abs(to - hand) < 1) return;
+    if (items && items.length) {
+      const from = anchor(), shown = items.map((it) => moved(it, from));
+      let kept = 0;
+      if (finger) {
+        const off = items.map((it, i) => Math.abs(it.mid + shown[i] - give - way(axis) - to) - it.half), old = way(axis);
+        box.scrollTo({ [axis === 'x' ? 'left' : 'top']: old - shown[off.indexOf(Math.min(...off))], behavior: 'instant' });
+        kept = old - way(axis); at = place();
+      }
+      items.forEach((it, i) => { it.was = shown[i] - kept; });
+      left = 1; gap = 0;
+    }
+    held = finger; hand = finger ? to + way(axis) : to;
+    if (items) lay();
+  };
   return {
     rest,
-    // By how much someone scrolls on; past the end of the box it gives.
-    scrolled(along, delta) {
+    // A finger comes down on what is still moving, and is lifted.
+    caught(point) { held = false; if (raf) grip(point, true); },
+    lifted() { if (held) { hand = anchor() - way(axis); held = false; } },
+    // By how much someone scrolls on, and where the hand is; past the end of the box it gives.
+    scrolled(along, delta, point, finger) {
       if (!ms('--rk-duration-short')) return;
-      if (along !== axis) { rest(); axis = along; }
-      if (!raf) { measure(); news.observe(box, { childList: true, subtree: true }); at = way(axis); last = performance.now(); raf = requestAnimationFrame(frame); }
+      if (along !== axis) { rest(); axis = along; held = false; }
+      if (!finger || !held) grip(point, finger);
+      if (!raf) { measure(); news.observe(box, { childList: true, subtree: true }); at = place(); last = performance.now(); raf = requestAnimationFrame(frame); }
       asked = performance.now();
-      const pos = Math.abs(way(axis));
-      if (delta > 0 ? pos >= room(axis) - 1 : pos <= 1) over += delta;
+      if (delta > 0 ? way(axis) >= end - 1 : way(axis) <= first + 1) over += delta;
     },
   };
 }
@@ -5098,22 +5140,24 @@ export function elastic(root = document) {
   const boxes = new Map();
   const scrolls = (el, axis) => { const s = getComputedStyle(el); return axis === 'x' ? el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(s.overflowX) : el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(s.overflowY); };
   const boxAt = (target, axis) => { for (let n = target; n && n !== document.body && n.nodeType === 1; n = n.parentElement) if (scrolls(n, axis)) return n; return null; };
-  const answer = (target, dx, dy) => {
+  const answer = (target, dx, dy, point, finger) => {
     let axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y', el = boxAt(target, axis);
     if (!el && axis === 'y') { axis = 'x'; el = boxAt(target, axis); }                      // the wheel over a panorama
     if (!el) return;
     if (!boxes.has(el)) boxes.set(el, elasticBox(el));
-    boxes.get(el).scrolled(axis, dx || dy);
+    boxes.get(el).scrolled(axis, dx || dy, point, finger);
   };
   const unit = (e) => (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-  const wheel = (e) => { if (!e.ctrlKey) answer(e.target, (e.shiftKey ? e.deltaY : e.deltaX) * unit(e), e.shiftKey ? 0 : e.deltaY * unit(e)); };
+  const wheel = (e) => { if (!e.ctrlKey) answer(e.target, (e.shiftKey ? e.deltaY : e.deltaX) * unit(e), e.shiftKey ? 0 : e.deltaY * unit(e), e, false); };
   let touch = null;
-  const down = (e) => { touch = e.touches.length === 1 ? e.touches[0] : null; };
-  const move = (e) => { const t = e.touches[0]; if (touch) answer(e.target, touch.clientX - t.clientX, touch.clientY - t.clientY); touch = t; };
-  root.addEventListener('wheel', wheel, { passive: true }); root.addEventListener('touchstart', down, { passive: true }); root.addEventListener('touchmove', move, { passive: true });
+  const down = (e) => { touch = e.touches.length === 1 ? e.touches[0] : null; if (touch) boxes.forEach((b, el) => { if (el.contains(e.target)) b.caught(touch); }); };
+  const move = (e) => { const t = e.touches[0]; if (touch) answer(e.target, touch.clientX - t.clientX, touch.clientY - t.clientY, touch, true); touch = t; };
+  const up = (e) => { if (!e.touches.length) boxes.forEach((b) => b.lifted()); };
+  const heard = { wheel, touchstart: down, touchmove: move, touchend: up, touchcancel: up };
+  for (const [type, hear] of Object.entries(heard)) root.addEventListener(type, hear, { passive: true });
   return {
     destroy() {
-      root.removeEventListener('wheel', wheel); root.removeEventListener('touchstart', down); root.removeEventListener('touchmove', move);
+      for (const [type, hear] of Object.entries(heard)) root.removeEventListener(type, hear);
       boxes.forEach((b) => b.rest()); boxes.clear();
     },
   };
