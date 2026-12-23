@@ -21,6 +21,11 @@ it; each entry says how.
   all. Until now a tile peeked only for news. `rekta.js` has
   `tileUpdate()` for the peek and no timer of its own for the turns.
 
+- **A person** (collections.md): a square picture beside the name where
+  there is one, and only the name where there is none; no initials, no
+  colour per person. `.rk-row-pic` in a row, `.rk-person` in a line of
+  text, `.rk-post` for a comment.
+
 ### Changed
 
 - **Sheets: in a compact window they come from the bottom edge**

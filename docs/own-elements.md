@@ -41,8 +41,8 @@ element decides and says why.
    accent only for an action, a selection or focus
    ([colour.md](colour.md#the-accent)); content fills only as the whole
    set, never one picked for its hue
-   ([colour.md](colour.md#content-fills)); a program or a person is
-   named, never coloured. A role that is missing is reported to Rekta,
+   ([colour.md](colour.md#content-fills)); a program or a person
+   ([collections.md](collections.md#a-person)) is named, never coloured. A role that is missing is reported to Rekta,
    not invented.
 5. **Type.** One size of the scale and one weight for each part
    ([typography.md](typography.md#scale),

@@ -937,9 +937,18 @@
   /* ---------- a whole system: a desktop, its bar, notifications, quick settings, the session, the lock screen ---------- */
   // Picture icons stand for what Rekta did not draw: another program's icon, a sender's photo. Coloured and off the
   // grid, they keep their own colours, on a neutral ground only. Here they are drawn from the content colours, so the
-  // page needs no image files; the letters are set in the ink of the theme the page opened in.
-  const PICS = { chat: ['content-teal', 'C'], ana: ['content-rose', 'AR'] };
+  // page needs no image files; the letters are set in the ink of the theme the page opened in. A person's picture is a
+  // small scene, never their initials (docs/collections.md, "A person").
+  const PICS = { chat: ['content-teal', 'C'] };
+  const SCENES = {
+    ana: ['content-steel', '<path d="M0 48V35l13-16 11 12 8-8 16 17v8z"/><circle cx="36" cy="12" r="5"/>'],
+    jon: ['content-rose', '<path d="M0 34h48v14H0z"/><path d="M10 31h28l-6 7H16zM24 8v20h11zM22 13v15h-9z"/>'],
+  };
   function pictureOf(name) {
+    if (SCENES[name]) {
+      const [ground, shapes] = SCENES[name];
+      return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="${tok.value(`--rk-${ground}`)}"/><g fill="${tok.value('--rk-text-primary')}" fill-opacity="0.6">${shapes}</g></svg>`)}`;
+    }
     const [fill, letters] = PICS[name];
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="${tok.value(`--rk-${fill}`)}"/>`
       + `<text x="24" y="31" font-family="sans-serif" font-size="${letters.length > 1 ? 18 : 24}" font-weight="600" text-anchor="middle" fill="${tok.value('--rk-text-primary')}">${letters}</text></svg>`;

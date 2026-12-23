@@ -5686,6 +5686,44 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await q.close();
 }
 
+// A person is a name, with a square picture beside it where there is one (collections.md, "A person").
+{
+  for (const [scheme, contrast] of [['light', 'no-preference'], ['dark', 'no-preference'], ['light', 'more'], ['dark', 'more']]) {
+    const p = await open({ colorScheme: scheme, contrast, viewport: scheme === 'light' ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: scheme === 'light', isMobile: scheme === 'light' });
+    const r = await p.evaluate(async () => {
+      const host = document.createElement('div'); host.className = 'rk';
+      const tall = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="90"><rect width="40" height="90" fill="#888"/></svg>')}`;
+      host.innerHTML = `<ul class="rk-rows"><li><img class="rk-row-pic" alt="" src="${tall}"><span><b>Mara</b></span></li><li><span id="no-pic"><b>Tomas</b></span></li></ul>`
+        + `<p>with <span class="rk-person"><img class="rk-row-pic" alt="" src="${tall}">Mara</span></p>`
+        + `<div class="rk-post"><img class="rk-row-pic" alt="" src="${tall}"><p id="by"><b>Mara</b></p><div class="rk-post-text"><p>${'A longer remark that takes several lines. '.repeat(12)}</p></div></div>`;
+      document.querySelector('#system').append(host);
+      await Promise.all([...host.querySelectorAll('img')].map((i) => i.decode()));
+      const probe = document.createElement('i'); probe.style.cssText = 'position: absolute; height: var(--rk-control-height); outline: 1px solid var(--rk-text-contrast-low)'; host.append(probe);
+      const b = (el) => el.getBoundingClientRect(), [row, line, post] = host.querySelectorAll('img'), s = (el) => getComputedStyle(el), name = (el) => el.closest('li, .rk-person').querySelector('b') || el.parentElement;
+      const out = {
+        control: b(probe).height, row: [b(row).width, b(row).height], line: [b(line).width, b(line).height], post: [b(post).width, b(post).height],
+        fit: [row, line, post].every((i) => s(i).objectFit === 'cover' && s(i).borderRadius === '0px' && s(i).outlineColor === s(probe).outlineColor && s(i).outlineStyle === 'solid'),
+        rowMid: Math.abs(b(row).top + b(row).height / 2 - b(name(row)).top - b(name(row)).height / 2), lineMid: Math.abs(b(line).top + b(line).height / 2 - b(line.parentElement).top - b(line.parentElement).height / 2),
+        postTop: b(post).top - b(host.querySelector('#by')).top, edges: [...host.querySelectorAll('#by, .rk-post-text')].map((el) => Math.round(b(el).left)), beside: b(host.querySelector('.rk-post-text')).left - b(post).right,
+        baseline: (() => { const bottom = (n) => { const g = document.createRange(); g.selectNodeContents(n); return g.getBoundingClientRect().bottom; }; return Math.abs(bottom(line.nextSibling) - bottom(line.parentElement.previousSibling)); })(),
+        bare: b(host.querySelector('#no-pic')).left - b(host.querySelector('#no-pic').parentElement).left, over: document.documentElement.scrollWidth - innerWidth,
+      };
+      host.id = 'people-probe'; return out;
+    });
+    const said = await p.locator('#people-probe').ariaSnapshot(), what = `${scheme}, contrast ${contrast}`;
+    ok(r.row.every((v) => v === r.control) && r.post.every((v) => v === r.control) && r.line.every((v) => v === 20), `${what}: a person's picture is square, at the control height in a row and beside a comment, 20px in a line`, JSON.stringify(r));
+    ok(r.fit, `${what}: it is cropped, square-cornered, with the hairline inside its edge`);
+    ok(r.baseline < 0.5 && r.beside > 0, `${what}: in a line of text the name stands on the line's own baseline`, r.baseline);
+    ok(r.rowMid < 1.5 && r.lineMid < 3 && Math.abs(r.postTop) < 1.5, `${what}: centred on the name in a row and a line, at the top of a comment`, JSON.stringify(r));
+    ok(r.edges[0] === r.edges[1] && r.beside > 0 && r.bare === 0 && r.over <= 1, `${what}: a comment's name and text share one edge beside the picture; without a picture the name stands at the row's start`, JSON.stringify(r));
+    ok(!/img/.test(said) && /Mara/.test(said), `${what}: assistive technology hears the name and no picture`, said);
+    await p.close();
+  }
+  const q = await open();
+  ok(await q.evaluate(() => [...document.querySelectorAll('#people > li')].every((li) => li.querySelector('b').textContent && (!li.querySelector('img') || li.querySelector('img').naturalWidth > 0)) && document.querySelectorAll('#people > li:not(:has(img))').length === 1), 'the showcase has people with a picture and one with only a name');
+  await q.close();
+}
+
 await browser.close();
 server.close();
 console.log(`${passed} checks passed`);

@@ -232,6 +232,44 @@ the page's ground instead of `surface`).
 </ul>
 ```
 
+## A person
+
+A person is a name. Where the product has a picture of them, it stands
+beside the name, and nothing else ever stands for them.
+
+- **The picture is a row's picture** (above): square, cropped about its
+  centre, square corners, a hairline inside its edge, and its square
+  stays still while it loads. In a list and beside a comment it has the
+  control height, in a line of text the icon's 20px.
+- **Without a picture there is only the name.** No initials, no
+  silhouette, no pattern: they say nothing the name does not say
+  better. The row keeps its own start, as every row without a picture.
+- **No colour per person,** not for the picture's edge, the name, or
+  what they wrote ([colour.md](colour.md#status-vocabulary)).
+- **Always with the name.** A picture never stands alone, so it is
+  hidden from assistive technology, which reads the name.
+- **What a person is doing is a word** in the row's meta line ("away
+  since 14:00"), never a dot on the picture.
+- **A comment** has the picture at its top, the name in semibold and the
+  time in the meta tone on one line, the text under them at the same
+  edge.
+- **Several people in one line:** two of them by name, each with their
+  picture, then the number of the others ("Mara Lind, Jonas Weber, +3"),
+  which opens the list of all. Pictures never overlap in a stack.
+
+On the web: `img.rk-row-pic` with `alt=""` in a row; in a line
+`.rk-person` around the picture and the name; for a comment `.rk-post`,
+whose first child is the picture if there is one.
+
+```html
+<ul class="rk-rows">
+  <li><img class="rk-row-pic" src="mara.jpg" alt=""><span><b>Mara Lind</b> <span class="rk-meta">writes the travel plan</span></span></li>
+  <li><span><b>Tomas Ek</b> <span class="rk-meta">away since 14:00</span></span></li>
+</ul>
+<p><span class="rk-person"><img class="rk-row-pic" src="mara.jpg" alt="">Mara Lind</span>, …</p>
+<div class="rk-post"><img class="rk-row-pic" src="mara.jpg" alt=""><p><b>Mara Lind</b> <span class="rk-meta">14:05</span></p><div class="rk-post-text"><p>The ferry does not run on Sundays.</p></div></div>
+```
+
 ## Removing entries
 
 A list whose entries a person may remove (notifications, recent files,
