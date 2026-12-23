@@ -65,7 +65,9 @@ called up, a side panel, the windows of a workspace) come in waves: at
 most four, `motion.duration.greet` (75ms) apart everywhere, the title
 first, everything after the third wave with the fourth. The order is the
 reading order; windows, which are no text, go lightest first. News that
-several tiles get at once keeps the same beat. Under reduced motion
+several tiles get at once keeps the same beat. Where a finger draws the
+surface in, the waves follow the finger instead of the time
+([A finger on a surface](#a-finger-on-a-surface)). Under reduced motion
 there are no waves: every part stands at once.
 
 ## Nothing out of nothing
@@ -106,10 +108,36 @@ runs ahead of the hand. Let go, it goes on or back as in
   way;
 - slower, or at rest, **half the way** decides.
 
-A mouse has no momentum: half the way decides for it. Under reduced
-motion the surface still follows the finger, always: reduced motion
-takes away what moves by itself, and what the hand moves is no
-animation. Let go, the rest is done in one frame.
+A mouse has no momentum: half the way decides for it.
+
+**The finger leads the parts too.** Where a surface that is called up
+brings its parts in one after another ([One after
+another](#one-after-another)), a finger that draws it in brings them in
+the same way: the farther it draws, the more of them are there. The
+waves follow the surface's way instead of the time. The share of its way
+that the surface has behind it is the share of their whole arrival that
+the parts have behind them, counted from the start of the first wave to
+the rest of the last. A side panel's takes 3 × 75 + 600 = 825ms, so with
+the panel a third of the way in, its parts show what they would show
+after 275ms; each keeps its own rise, fade and curve.
+
+- **The finger goes back:** the waves run back with it.
+- **Let go to go on:** the rest of the waves runs on in time from what
+  shows, for the share of their arrival that is left. None starts over
+  and none jumps.
+- **Let go to go back:** the parts stay as they show and leave with the
+  surface; nothing leaves by running its arrival backwards.
+
+Drawn in all the way, the parts stand as soon as the surface does. This
+holds for every surface a finger draws in whose parts come in waves when
+it is called up: a side panel, a start screen. One that has no waves
+gets none from the finger, and one that stands and is drawn out leaves
+as it does when it is closed.
+
+Under reduced motion the surface still follows the finger, always:
+reduced motion takes away what moves by itself, and what the hand moves
+is no animation. Its parts stand in it from the start. Let go, the rest
+is done in one frame.
 
 ## Press
 
@@ -293,7 +321,7 @@ stands at once.
 | Case | Duration · easing | Meaning |
 |---|---|---|
 | **Sheets (dialogs, command entry)** | `motion.duration.moderate` (400ms) · `motion.easing.landing`, 16px from the top edge, its shaded + blurred backdrop fading in with it; leaving `motion.duration.quick` (150ms) · `motion.easing.out`, back up 16px, the shading fading out with it. A close request while it leaves ends the leaving at once | "A short question, from above; everything behind it stays exactly where it was." Sheets enter from the top edge, never scale in from the center, and leave the way they came. |
-| **Side panel** | `motion.duration.long` (600ms) · `motion.easing.landing`: the panel slides in whole from the trailing edge, its shading fading in with it; leaving `motion.duration.short` (250ms) · `motion.easing.out`, whole, the way it came. No fade: it travels its own width. Its parts rise in it as the parts of a place called up do, at the full pace: `motion.transform.arrive-distance` (32px) over `motion.duration.long` · `motion.easing.landing`, whole after `motion.duration.short`, in waves, the title first; they leave with the panel | "Settings and news for everything, from the side; everything behind it stays where it was." A sheet's meaning, from the side and for longer: something whole takes longer than a part, and a long way out longer than a short one. |
+| **Side panel** | `motion.duration.long` (600ms) · `motion.easing.landing`: the panel slides in whole from the trailing edge, its shading fading in with it; leaving `motion.duration.short` (250ms) · `motion.easing.out`, whole, the way it came. No fade: it travels its own width. Its parts rise in it as the parts of a place called up do, at the full pace: `motion.transform.arrive-distance` (32px) over `motion.duration.long` · `motion.easing.landing`, whole after `motion.duration.short`, in waves, the title first, or led by the finger that draws the panel in ([A finger on a surface](#a-finger-on-a-surface)); they leave with the panel | "Settings and news for everything, from the side; everything behind it stays where it was." A sheet's meaning, from the side and for longer: something whole takes longer than a part, and a long way out longer than a short one. |
 
 A notification from another program enters from the window's edge too
 ([toast](#arrive-and-leave)): it came from outside.
@@ -407,8 +435,8 @@ motion in between disappears. A build that hides content under reduced
 motion rather than snapping to it instantly has a bug, not a feature.
 
 Reduced motion takes away what moves by itself. What the hand moves is no
-animation: a surface drawn by a finger follows it as always, and once let
-go it stands at its end in one frame
+animation: a surface drawn by a finger follows it as always, its parts
+standing in it, and once let go it stands at its end in one frame
 ([A finger on a surface](#a-finger-on-a-surface)).
 
 Live indicators (the one category above that isn't a one-shot

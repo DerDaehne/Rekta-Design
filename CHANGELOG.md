@@ -20,6 +20,13 @@ it; each entry says how.
   start again; the figure of another event sounds meanwhile. If the
   volume has changed by the time its figure ends, the last value sounds
   once.
+- **Motion: a finger that draws a surface in leads its parts too**
+  (motion.md, "A finger on a surface"). The waves of a side panel or a
+  start screen follow the surface's way instead of the time and run back
+  with the finger; let go, the rest runs on from what shows. Until now
+  nothing was said about them. `rekta.js` has no such gesture, so nothing
+  changes there.
+- **Notifications: the toast of an entry with progress carries no
 
 ### Fixed
 
