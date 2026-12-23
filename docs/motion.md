@@ -279,13 +279,25 @@ what scrolls never lags behind the hand. Two answers lie over that
 position, and both say something:
 
 - **The gaps stretch: "you are going fast, and every item is still an
-  item."** While someone scrolls fast, the gap between neighbours grows
-  along the way of the scroll by up to `motion.scroll.gap` (10px), in
-  proportion to the speed, in full at `motion.scroll.speed` (1.8px a
-  millisecond). It opens from the middle of the view, so items farther
-  out move farther. No gap grows by more, and none closes, however
-  unequal the items are: what stands between them (a heading) moves
-  with them. Lists, tiles and the sections of a panorama all do.
+  item."** What the hand pushes ahead of it stays together, and only what
+  follows is slow to come: the item under the hand stays under it, the
+  gaps ahead of it, the way the content moves, stay as at rest, and each
+  gap behind it grows by up to `motion.scroll.gap` (10px), in proportion
+  to the speed, in full at `motion.scroll.speed` (1.8px a millisecond).
+  So items farther behind the hand lie farther out. No gap grows by more,
+  and none is ever closer than at rest, however unequal the items are:
+  what stands between them (a heading) moves with them. Lists, tiles and
+  the sections of a panorama all do.
+
+  The hand is the finger, and after it lifts, for as long as the content
+  runs on, the place where it lifted; with the wheel it is the pointer. A
+  key and the scrollbar have no hand in the content: there everything
+  follows, from the edge the content moves towards. When the way turns,
+  the gaps close and open on the other side, and nothing jumps. Nor does
+  it when the hand comes down elsewhere: a finger holds the item it
+  finds, where it finds it, and the rest closes up to that. Near the end
+  no item stands farther out than there is still to scroll, so the last
+  one arrives where it rests.
 - **The edge gives: "this is the end."** Scrolled on at the end, the
   content gives by up to `motion.scroll.give` (16px), less for every
   further bit, and comes back without overshoot.

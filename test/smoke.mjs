@@ -1252,7 +1252,7 @@ const lateScroll = await p.evaluate(async () => {
   box.remove(); document.documentElement.style.removeProperty('--rk-duration-short'); return out;
 });
 ok(lateScroll.mid > 5 && lateScroll.mid < 445 && Math.abs(lateScroll.end - lateScroll.most) < 2, 'a second Tab on the way takes the glide to the new control, also where the browser scrolls after the focus', JSON.stringify(lateScroll));
-// Scrolled fast, the gaps stretch, more towards the edges of the view, and the end gives; at rest nothing is left.
+// Scrolled fast, the gaps stretch and the end gives; at rest nothing is left.
 const stretched = async (q) => {
   await q.evaluate(() => {
     const box = document.createElement('div'); box.id = 'el'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:400px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
@@ -1333,9 +1333,16 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
     // Arriving at the end, the last row stands where it rests and the box scrolls no farther than at rest.
     const end = box.scrollHeight - box.clientHeight; box.scrollTop = end - 700; await h.frame(); h.seen.length = 0; let far = 0;
     for (let i = 0; i < 24; i += 1) { await h.wheel(20, 60, 1); far = Math.max(far, box.scrollTop - end); } out.end = far;
+    // Where the platform lets a list run past its end and brings it back itself, that is no scroll the other way.
+    await h.wheel(20, 60, 30); let past = 90; Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => end + past }); h.seen.length = 0;
+    for (; past > 0; past -= 10) await h.frame(); delete box.scrollTop; out.bounce = Math.max(...h.seen.map((s) => sum([s]).most));
     // Sideways, and rows made anew while they scroll.
     box = make(Array.from({ length: 40 }, (_, i) => `<section style="flex:none;width:${i % 3 ? 90 : 140}px;height:200px">${i}</section>`).join(''), 'display:flex;overflow-x:auto'); h = hand(box, true); h.down(250); await h.drag(-14, 12); out.across = sum(h.seen, -1);
-    box = make('<div class="rk-virtual" style="height:400px"></div>', '').firstChild; const v = Rekta.virtual(box, { count: 400, render: (i, el) => { el.textContent = i; }, label: 'x' }); h = hand(box); h.down(300); await h.drag(-30, 20); out.anew = sum(h.seen, -1); if (v.destroy) v.destroy();
+    box = make('<div class="rk-virtual" style="height:400px"></div>', '').firstChild; const v = Rekta.virtual(box, { count: 400, render: (i, el) => { el.textContent = i; }, label: 'x' }); h = hand(box); h.down(300); await h.drag(-30, 20); out.anew = sum(h.seen, -1);
+    // Caught there, the rows made in the next frame go on from where the ones before them stood.
+    h.up(); for (let i = 0; i < 6; i += 1) { h.go(30); await h.frame(); }
+    const wide = () => { const rows = look(box); return rows.at(-1).by - rows[0].by; }; h.down(370); const spread = wide(), since = performance.now(); h.go(90); await h.frame();
+    out.anew.kept = wide() / (spread * Math.exp(-(performance.now() - since + 16) / 70)); h.up(); if (v.destroy) v.destroy();
     stage.remove(); return rounded(out);
   });
   const oneSided = (s) => s.ahead < 0.05 && s.behind > 2 && s.most <= 10.05 && s.least > -0.05;
@@ -1344,6 +1351,8 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
   ok(trail.caught.stretched > 5 && trail.caught.jump < 1 && trail.caught.slips < 1.5 && trail.caught.least > -0.05 && trail.caught.most <= 10.05, 'a finger that comes down elsewhere on a running list moves nothing and keeps the row it finds', JSON.stringify(trail.caught));
   ok(oneSided(trail.wheel) && trail.wheel.jump < 9, 'the wheel holds what is under the pointer, however unequal the rows, and a pointer elsewhere is no jump', JSON.stringify(trail.wheel));
   ok(trail.end <= 1, 'a list scrolled fast to its end stops where its last row rests', trail.end);
+  ok(trail.bounce < 0.05, 'a list that the platform brings back from past its end stretches nothing', trail.bounce);
+  ok(trail.anew.kept > 0.8, 'rows made anew while a caught list closes go on from where the ones before stood', trail.anew.kept);
   ok(oneSided(trail.across) && oneSided(trail.anew), 'the same across a panorama and where rows are made anew', JSON.stringify([trail.across, trail.anew]));
 }
 // The busy line goes as a state change once the work is done; work that ends before it shows leaves no line behind.

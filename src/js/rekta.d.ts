@@ -494,7 +494,7 @@ export declare function tileUpdate(tile: HTMLElement, change: () => void, option
 export declare function indicate(control: HTMLElement, content: Element): void;
 /** A clock's or countdown's figures change: only the characters that changed roll. */
 export declare function roll(el: Element, text: string): Promise<void>;
-/** Gaps between items stretch while someone scrolls fast, and the content gives at the end. start() calls it. */
+/** The gaps behind the hand stretch while someone scrolls fast, what it pushes stays close, and the content gives at the end. start() calls it. */
 export declare function elastic(root?: ParentNode): { destroy(): void };
 /** The keyboard's focus ring travels from one control of a group to the next. start() calls it. */
 export declare function ringTravels(root?: ParentNode): { destroy(): void };

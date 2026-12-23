@@ -33,6 +33,13 @@ it; each entry says how.
   stretch (motion.md, collections.md): the whole content gives way, the
   gaps stay as wide as they are. On the web a key scrolls without the
   gaps, so nothing changes there; behaviour.md names the one case left.
+- **Scrolling: only what follows the hand stretches** (motion.md,
+  `elastic()`). What a finger or the wheel pushes ahead of it keeps its
+  gaps as at rest, the item under the hand stays under it, and only the
+  gaps behind it open, by up to 10px as before. Until now they opened
+  both ways from the middle of the view, which moved items away from the
+  finger. A list scrolled fast to its end no longer runs past it while
+  its gaps are open.
 
 ### Fixed
 
