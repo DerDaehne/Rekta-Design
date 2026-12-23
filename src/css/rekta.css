@@ -158,7 +158,7 @@ a.rk-tile, button.rk-tile { cursor: pointer; touch-action: manipulation; -webkit
    goes under its word. */
 .rk-pairs { margin: 0; font-variant-numeric: tabular-nums; }
 .rk-pairs > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--rk-space-m); padding-block: var(--rk-space-xs); }
-.rk-pairs dt { flex: 0 0 var(--rk-tile-unit); font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
+.rk-pairs dt { flex: 0 0 var(--rk-tile-unit); max-width: 100%; font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
 .rk-pairs dd { flex: 1 1 calc(2 * var(--rk-tile-unit) - var(--rk-space-m)); min-width: 0; margin: 0; }
 .rk-pairs :is(dt, dd) { overflow-wrap: anywhere; }
 /* A status region (docs/tiles.md): kicker, figures, actions, with the rhythm of a section; the kicker stands over the

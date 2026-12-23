@@ -1634,6 +1634,185 @@ const cased = await p.evaluate(() => {
 });
 ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s text-transform and letter-spacing', JSON.stringify(cased));
 
+// The facts of one thing (data.md), wide and in a narrow box: every value on one edge, or under its word; nothing cut.
+{
+  const p = await open();
+  const facts = (width) => p.evaluate((w) => {
+    const dl = document.querySelector('#backup-facts'); dl.style.width = w;
+    const box = (e) => e.getBoundingClientRect(), left = box(dl).left;
+    const rows = [...dl.children].map((r) => { const [dt, dd] = r.children; return { at: Math.round(box(dd).left - left), under: box(dd).top >= box(dt).bottom - 1 }; });
+    const px = (n) => Rekta.tokens.px(n);
+    return { rows, column: px('--rk-tile-unit') + px('--rk-space-m'), cut: dl.scrollWidth > dl.clientWidth, line: getComputedStyle(dl.children[1]).borderTopWidth };
+  }, width);
+  const wide = await facts('450px'), narrow = await facts('440px'), tiny = await facts('120px');
+  ok(wide.rows.every((r) => r.at === wide.column && !r.under), 'the values of one thing\'s facts all start a tile unit and space-m in', JSON.stringify(wide));
+  ok(narrow.rows.every((r) => r.at === 0 && r.under), 'where fewer than three tile units fit, each value stands under its word', JSON.stringify(narrow));
+  ok(!wide.cut && !narrow.cut && !tiny.cut && wide.line === '0px', 'a long value wraps in every width, and no line parts the pairs', JSON.stringify([wide.cut, narrow.cut, tiny.cut, wide.line]));
+  const read = await p.locator('#backup-facts').ariaSnapshot();
+  ok(/term: duration\n\s*- definition: 4 min 12 s/.test(read), 'a reader hears each value with its word', read);
+  await p.close();
+}
+
+// Opening in place (collections.md): the whole row by pointer and keys, several at once, closed parts out of reach.
+{
+  const p = await open();
+  const row = (n) => p.locator(`[aria-controls=fold-${n}]`);
+  const isOpen = (n) => until(p, () => p.evaluate((i) => { const h = document.querySelector(`[aria-controls=fold-${i}]`), b = document.getElementById(`fold-${i}`); return h.getAttribute('aria-expanded') === 'true' && !b.hidden && b.offsetHeight > 0; }, n));
+  const isShut = (n) => until(p, () => p.evaluate((i) => document.querySelector(`[aria-controls=fold-${i}]`).getAttribute('aria-expanded') === 'false' && document.getElementById(`fold-${i}`).hidden, n));
+  const look = await p.evaluate(() => {
+    const h = document.querySelector('[aria-controls=fold-1]'), r = h.firstElementChild, box = (e) => e.getBoundingClientRect();
+    return { whole: Math.abs(box(h).width - box(h.closest('ol')).width) < 1, height: box(h).height === Rekta.tokens.px('--rk-control-height'), front: r.firstElementChild.matches('.rk-tree-twisty') && getComputedStyle(r.firstElementChild, '::before').content !== 'none' };
+  });
+  ok(look.whole && look.height && look.front, 'what opens in place is a whole row at the density\'s height, its chevron in front', JSON.stringify(look));
+  await row(1).scrollIntoViewIfNeeded(); await p.waitForTimeout(600);
+  const b1 = await row(1).boundingBox();
+  await p.mouse.click(b1.x + b1.width - 4, b1.y + b1.height / 2);
+  ok(await isOpen(1), 'a press at the row\'s far end opens it');
+  await row(2).focus();
+  await p.keyboard.press('ArrowRight');
+  ok(await isOpen(2) && await isOpen(1), '→ opens a row, and the one that was open stays open');
+  await p.keyboard.press('ArrowRight');
+  const kept = await p.evaluate(() => document.activeElement.getAttribute('aria-controls'));
+  await p.waitForTimeout(500);
+  const place = await p.evaluate(() => {
+    const words = document.querySelector('[aria-controls=fold-2] .rk-meta').getBoundingClientRect(), body = document.querySelector('#fold-2 > p').getBoundingClientRect();
+    return { under: Math.abs(words.left - body.left), below: body.top - document.querySelector('[aria-controls=fold-2]').getBoundingClientRect().bottom, xs: Rekta.tokens.px('--rk-space-xs') };
+  });
+  ok(kept === 'fold-2' && place.under < 1 && Math.abs(place.below - place.xs) < 1, 'focus stays on the row, and what it opens starts under its words', JSON.stringify([kept, place]));
+  await p.keyboard.press('Tab');
+  ok(await p.evaluate(() => !!document.activeElement.closest('#fold-2')), 'Tab goes on into what the row opened');
+  await row(2).focus(); await p.keyboard.press('ArrowLeft');
+  ok(await isShut(2), '← closes it');
+  await p.keyboard.press('Enter'); const byEnter = await isOpen(2);
+  await p.keyboard.press('Space'); const bySpace = await isShut(2);
+  ok(byEnter && bySpace, 'Enter and Space open and close it', `${byEnter} ${bySpace}`);
+  await p.keyboard.press('Tab');
+  ok(await p.evaluate(() => document.activeElement.getAttribute('aria-controls')) === 'fold-adv', 'Tab passes over what is closed');
+  const head = await p.locator('#lists h3:has(> .rk-fold)').ariaSnapshot();
+  ok(/heading "advanced" \[level=3\]/.test(head) && /button "advanced"/.test(head) && !/\[expanded\]/.test(head), 'a section\'s heading holds the button and says it is closed', head);
+  await p.keyboard.press('Enter');
+  ok(/button "advanced" \[expanded\]/.test(await p.locator('#lists h3:has(> .rk-fold)').ariaSnapshot()), 'open, it says so');
+
+  // The motion: opening runs moderate on landing, closing quick on out, both from where it stands.
+  const runs = await p.evaluate(async () => {
+    const folds = Rekta.folds(document.createElement('div')), h = document.querySelector('[aria-controls=fold-2]'), b = document.getElementById('fold-2');
+    const run = () => { const a = b.getAnimations()[0], t = a && a.effect.getTiming(); return a && { d: t.duration, ease: t.easing, from: parseFloat(a.effect.getKeyframes()[0].height), a }; };
+    folds.set(h, true); const up = run(), full = b.offsetHeight; up.a.finish(); b.querySelector('a').focus();
+    folds.set(h, false); const down = run(), focus = document.activeElement === h; down.a.pause(); down.a.currentTime = 60; const mid = b.getBoundingClientRect().height;
+    folds.set(h, true); const back = run(); back.a.finish(); folds.set(h, false); b.getAnimations()[0].finish();
+    const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim().replace(/\s+/g, '');
+    return { up: up.d === 400 && up.from === 0 && up.ease.replace(/\s+/g, '') === css('--rk-ease-landing'), down: down.d === 150, focus, turned: Math.abs(back.from - mid) < 1 && back.d < 400, full };
+  });
+  ok(runs.up && runs.down && runs.turned, 'opening takes moderate, closing quick, and turned round it goes on from where it stands', JSON.stringify(runs));
+  ok(runs.focus, 'closing what holds the focus hands it to the row');
+
+  // An open row is no open layer, and ← closes it before it leaves a level chosen in place.
+  const nested = await p.evaluate(() => {
+    const d = document.createElement('div');
+    d.innerHTML = '<div data-rk-group><button data-rk-in="fl" data-rk-in-name="x">x</button></div><div id="fl" hidden><button class="rk-fold" aria-expanded="true" aria-controls="fb"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span>row</span></span></button><div class="rk-fold-body" id="fb">text</div></div>';
+    document.querySelector('.rk').append(d);
+    const ip = Rekta.inPlace(d), h = d.querySelector('.rk-fold'); d.querySelector('[data-rk-in]').click(); h.focus();
+    const press = () => h.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    press(); const first = [h.getAttribute('aria-expanded'), d.querySelector('#fl').hidden];
+    press(); const second = d.querySelector('#fl').hidden;
+    const free = Rekta.keys.escapeIsFree({ target: document.querySelector('[aria-controls=fold-adv]') });
+    ip.destroy(); d.remove();
+    return { first: String(first), second, free };
+  });
+  ok(nested.first === 'false,false' && nested.second, '← closes the row first, and only then leaves the level it stands in', JSON.stringify(nested));
+  ok(nested.free, 'an open row keeps Escape free to go back');
+  await p.close();
+
+  const still = await open({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  const now = await still.evaluate(() => { const h = document.querySelector('[aria-controls=fold-1]'), b = document.getElementById('fold-1'); h.click(); const a = [b.hidden, b.getAnimations().length]; h.click(); return `${a},${b.hidden}`; });
+  ok(now === 'false,0,true', 'under reduced motion a row opens and closes at once', now);
+  await still.close();
+}
+
+// The steps of a flow (navigation.md): words in one row, or two lines where they do not fit; light, dark, German.
+{
+  for (const colorScheme of ['light', 'dark']) {
+    const p = await open({ colorScheme });
+    await p.click('#flow-next'); await p.waitForTimeout(700);
+    const row = await p.evaluate(() => {
+      const probe = document.createElement('i'); document.querySelector('.rk').append(probe);
+      const tone = (n) => { probe.style.color = `var(--rk-${n})`; return getComputedStyle(probe).color; };
+      const li = [...document.querySelectorAll('#flow-steps li')], ink = tone('text-primary'), grey = tone('text-contrast-high'); probe.remove();
+      return { tones: li.map((l) => (getComputedStyle(l).color === ink ? 'ink' : getComputedStyle(l).color === grey ? 'grey' : '?')).join(), bold: li.map((l) => getComputedStyle(l).fontWeight).join(), ticks: li.map((l) => l.querySelectorAll('.rk-steps-tick').length).join(''), focus: document.activeElement.id, one: new Set(li.map((l) => l.offsetTop)).size };
+    });
+    ok(row.tones === 'grey,ink,grey,grey' && row.bold === '400,600,400,400' && row.ticks === '1000' && row.one === 1, `${colorScheme}: a check behind, the step at hand in semibold ink, the rest grey, in one row`, JSON.stringify(row));
+    ok(row.focus === 'flow-title', 'the next step takes the focus', row.focus);
+    await p.close();
+  }
+  const p = await open();
+  await p.evaluate(() => { document.querySelector('#flow-next').click(); });
+  const moved = await p.evaluate(() => { const li = [...document.querySelectorAll('#flow-steps li')]; return { glide: li.slice(1).every((l) => l.getAnimations().some((a) => a.effect.getKeyframes().some((k) => /translate/.test(k.transform || '') || (k.translate && k.translate !== 'none')))), tick: li[0].firstChild.getAnimations().length > 0 }; });
+  ok(moved.glide && moved.tick, 'the words glide aside for the check, which fades in', JSON.stringify(moved));
+  await p.waitForTimeout(600);
+  const wide = await p.locator('#flow-steps').ariaSnapshot();
+  ok(/list "steps of the import"/.test(wide) && /img "done"/.test(wide) && !/step 2 of 4/.test(wide), 'a reader hears the list, and "done" at a step behind', wide);
+  ok(await p.evaluate(() => [...document.querySelectorAll('#flow-steps [aria-current]')].map((l) => l.textContent).join()) === 'check', 'only the step at hand is marked as the current one');
+  const width = (w) => p.evaluate((x) => { document.querySelector('#flow-steps').style.width = x; }, w);
+  await width('180px');
+  const short = () => p.locator('#flow-steps').ariaSnapshot();
+  ok(await until(p, async () => /step 2 of 4/.test(await short())), 'too narrow for its words, the row says "step 2 of 4"', await short());
+  const lines = await p.evaluate(() => { const el = document.querySelector('#flow-steps'); return { next: el.querySelector('.rk-meta').textContent, over: el.scrollWidth > el.clientWidth, high: el.offsetHeight, ol: getComputedStyle(el.firstElementChild).visibility }; });
+  ok(lines.next === 'next: release' && !/listitem/.test(await short()) && !lines.over && lines.ol === 'hidden', 'and the next one\'s name, in place of the row', JSON.stringify(lines));
+  await p.click('#flow-next'); await p.click('#flow-next');
+  const last = await text(p, '#flow-steps .rk-meta'); await p.click('#flow-next'); const all = await text(p, '#flow-steps .rk-steps-short');
+  ok(last === 'the last step' && all === 'step 4 of 4done', 'the last step says so, and once all are done that too', `${last} | ${all}`);
+  await p.click('#flow-back');
+  await width('');
+  ok(await until(p, () => p.evaluate(() => !document.querySelector('#flow-steps').hasAttribute('data-rk-short') && document.querySelectorAll('#flow-steps .rk-steps-tick').length === 3)), 'back a step its check goes, and with room again the row stands again');
+  await p.close();
+  const de = await open({ reducedMotion: 'reduce' }, '?lang=de');
+  await de.evaluate(() => { document.querySelector('#flow-steps').style.width = '180px'; document.querySelector('#flow-next').click(); });
+  ok(await until(de, async () => (await text(de, '#flow-steps .rk-steps-short')) === 'schritt 2 von 4danach: release'), 'in German: "schritt 2 von 4", "danach: …"', await text(de, '#flow-steps .rk-steps-short'));
+  ok(await de.evaluate(() => document.querySelector('#start-code .rk-code-copy').innerText.trim()) === 'kopieren', 'and the button says "kopieren"');
+  await de.close();
+}
+
+// A block of code (typography.md): its lines as written, its button, its key, a refusal, on a phone and with more contrast.
+{
+  const p = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await p.evaluate(() => { document.documentElement.style.setProperty('--rk-duration-level', '700ms'); const pre = document.querySelector('#start-code > pre'); pre.append('\n'); document.querySelector('#start-code').scrollIntoView(); window.said = []; const l = document.querySelector('#start-code + [role=status]'); new MutationObserver(() => { if (l.textContent) window.said.push(l.textContent); }).observe(l, { childList: true, characterData: true, subtree: true }); });
+  await p.waitForTimeout(600);
+  const word = () => p.evaluate(() => { const b = document.querySelector('#start-code .rk-code-copy'); return [b.innerText.trim(), b.offsetWidth].join(); });
+  const clip = () => p.evaluate(() => navigator.clipboard.readText());
+  const code = await p.evaluate(() => document.querySelector('#start-code > pre').textContent.replace(/\n$/, ''));
+  const before = await word();
+  await p.click('#start-code .rk-code-copy');
+  ok(await until(p, async () => /^copied/.test(await word())), 'pressed, the button says "copied"', await word());
+  const after = await word();
+  ok(before.startsWith('copy,') && before.split(',')[1] === after.split(',')[1], 'and keeps its width', `${before} ${after}`);
+  ok(await clip() === code && code.split('\n').length > 5 && code.includes('\n  import'), 'the block is copied as it was written, without its last line end', JSON.stringify(await clip()));
+  ok(await until(p, async () => /^copy,/.test(await word())), 'then it says "copy" again', await word());
+  ok(await p.evaluate(() => window.said.join() === 'copied' && !document.querySelector('.rk-toast')), 'a reader hears it once, and no toast comes as well', await p.evaluate(() => window.said.join()));
+  await p.evaluate(() => navigator.clipboard.writeText('')); await p.focus('#start-code > pre'); await p.keyboard.press('Control+c');
+  ok(await until(p, async () => (await clip()) === code) && await until(p, () => p.evaluate(() => [...document.querySelectorAll('.rk-toast')].some((t) => /copied/.test(t.textContent)))) && /^copy,/.test(await word()), 'Ctrl+C on the focused block copies it whole, answered by the toast', await word());
+  const read = await p.locator('#start-code').ariaSnapshot();
+  ok(/group "the page"/.test(read) && /button "copy the page"/.test(read), 'a reader hears the block and its button by the block\'s name', read);
+  const high = () => p.evaluate(() => [document.querySelector('#start-code').offsetHeight, document.querySelector('#start-code > .rk-hint').textContent, document.querySelector('#start-code > .rk-hint').dataset.status || ''].join());
+  const quiet = await high();
+  await p.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => Promise.reject(new Error('refused')) }));
+  await p.click('#start-code .rk-code-copy');
+  ok(await until(p, async () => (await high()) === `${quiet.split(',')[0]},not copied,error`) && quiet.endsWith(',,') && /^copy,/.test(await word()), 'a refusal is said under the block, in the line kept for it', `${quiet} | ${await high()}`);
+  const frame = () => p.evaluate(() => { const s = getComputedStyle(document.querySelector('#start-code .rk-code-copy')); return s.borderTopColor === s.color; });
+  const plain = await frame(); await p.evaluate(() => { document.documentElement.dataset.contrast = 'more'; });
+  ok(!plain && await until(p, frame), 'under more contrast the button shows its frame');
+  await p.close();
+
+  const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark' });
+  const roll = await phone.evaluate(async () => {
+    const pre = document.querySelector('#start-code > pre'), b = document.querySelector('#start-code .rk-code-copy'), lines = pre.textContent.split('\n').length, s = getComputedStyle(pre);
+    pre.scrollLeft = 40;
+    return { rolls: pre.scrollLeft === 40, page: document.documentElement.scrollWidth <= innerWidth, lines: Math.abs(pre.clientHeight - 2 * Rekta.tokens.px('--rk-space-s') - lines * parseFloat(s.lineHeight)) < 2, mono: s.fontFamily === getComputedStyle(document.documentElement).getPropertyValue('--rk-font-mono').trim(), button: b.getBoundingClientRect().height >= Rekta.tokens.px('--rk-touch-target') && b.getBoundingClientRect().right <= innerWidth, fold: document.querySelector('[aria-controls=fold-1]').offsetHeight >= Rekta.tokens.px('--rk-touch-target') };
+  });
+  ok(roll.rolls && roll.page && roll.lines && roll.mono, 'on a phone a long line scrolls in its own box: no line breaks, the page stays put', JSON.stringify(roll));
+  ok(roll.button && roll.fold, 'under a finger the button and a row that opens are touch targets', JSON.stringify(roll));
+  await phone.close();
+}
+
 // rekta.js in German (?lang=de): its words from the catalogue, its numbers in the locale; none of its English shows.
 {
   const de = await open({}, '?lang=de');
