@@ -7,6 +7,20 @@ it; each entry says how.
 
 ## Unreleased
 
+### Added
+
+- **What Rekta leaves out** (own-elements.md): five elements that
+  contradict its rules (split button, floating button, star rating,
+  navigation drawer, carousel) and twelve it does not need, each with
+  what stands in its place. There is no tour at the first start: empty
+  places and the list of keys are enough.
+- **A tile with several items** (tiles.md, motion.md): a live tile may
+  show a few things one after another, each for `timing.toast`, for one
+  round. It holds still under the pointer and with focus, never changes
+  by itself under reduced motion, and opens the place that shows them
+  all. Until now a tile peeked only for news. `rekta.js` has
+  `tileUpdate()` for the peek and no timer of its own for the turns.
+
 ### Changed
 
 - **Sound: work with progress begins silent** (sound.md). The

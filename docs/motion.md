@@ -344,6 +344,11 @@ A notification from another program enters from the window's edge too
 |---|---|---|
 | **Live tile news** | `motion.duration.moderate`. Peek: the old content leaves upwards by `motion.transform.peek-travel` (40%) of its height with `motion.easing.out` (0.6×), while the new one rises from 40% below with `motion.easing.in` (0.8×, after 0.2×); the tile clips both. Flip: the tile turns `motion.transform.flip-angle` (90°) away around its horizontal axis with `easing.out` (half), changes, and turns back from 90° on the other side with `easing.in` (half), perspective `turnstile-perspective` | Peek: "a new number or line"; flip: "a new status." A continuous reading (frames a second, requests a second) is no news: it changes in place. Inside a live region the change waits while the region is held. Several tiles with news within `duration-moderate` show it one after another in reading order, `motion.duration.greet` (75ms) apart, four steps at most (the rest with the fourth), so the order stays legible; each piece of news moves as it would alone, and only real news is ordered, never invented. Under reduced motion all of it appears at once. |
 
+A tile that shows several items one after another peeks to the next one
+the same way: "here is another of these"
+([tiles.md](tiles.md#a-tile-with-several-items)). It is the one peek
+without news, and it ends after one round.
+
 A **digit that changes** (a clock's minute, its date, a countdown) rolls
 as a tile's news peeks: only the digits that changed, the old one out
 upwards and the new one in from below, over `motion.duration.moderate`;

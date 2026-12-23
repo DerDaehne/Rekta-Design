@@ -179,6 +179,31 @@ show a stat pair, a sparkline, a progress meter and a long status
 description all at once has stopped being a tile and become a page that
 needs its own screen.
 
+### A tile with several items
+
+A live tile may stand for a few things of one kind (the newest photos,
+the next appointments, headlines) and show them one after another. It is
+what Rekta has instead of a carousel.
+
+- **Its turn:** each item stands for `timing.toast` (5 s), then the next
+  one peeks in as news does ([motion.md](motion.md#news)). After one
+  round the tile rests on its first item; a new item starts a round
+  again, with that item first. It never loops: a loop is only for what is
+  really live.
+- **It holds still** while the pointer rests on it, while it has focus or
+  is pressed, while it is out of view and while the app's live drawing is
+  paused ([live.md](live.md#the-live-contract)); then it goes on from the
+  item it shows.
+- **Reduced motion:** it does not change by itself. It shows its first
+  item, and a new one takes that place at once.
+- **Nothing important only there.** The tile opens the place that shows
+  all its items, whichever one it shows just now. What needs the person,
+  a status and its word, a count, stands the whole time and never takes
+  turns. There are no dots and no arrows.
+- **A screen reader** hears one name that does not change with the turns
+  (what the tile holds, how many, the newest: "photos, 4 new, Ferry at
+  dawn"). A turn is not announced.
+
 ## What a tile does
 
 A tile **opens** something, or it is only information. It never changes

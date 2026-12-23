@@ -23,7 +23,8 @@ element decides and says why.
    live region, a growing list, a chart. A near fit used as it is beats
    a new element; a near fit that needs one default left is still a near
    fit ([below](#leaving-a-default)). Only when nothing fits does a new
-   element begin.
+   element begin, and what Rekta leaves out on purpose has its
+   substitute [below](#what-rekta-leaves-out).
 2. **What it means, and what kind of thing it is.** Information, a
    control or a surface. A control has one meaning
    ([tiles.md](tiles.md#status-region-figures-with-their-own-controls));
@@ -93,6 +94,51 @@ element decides and says why.
     transparency ([accessibility.md](accessibility.md#more-contrast-less-transparency));
     forced colours, where an edge and a word must carry what fills
     carried; every theme and both densities ([layout.md](layout.md#density)).
+
+## What Rekta leaves out
+
+Some common elements are missing on purpose. Before one of them is built
+as an element of its own, this is what stands in its place.
+
+**Against the rules.** These five contradict what the other pages say:
+
+- **Split button.** A button does one thing; what goes with it stands in
+  a menu with a button of its own
+  ([navigation.md](navigation.md#app-bar)).
+- **Floating button.** No button floats over the content; what is needed
+  everywhere is a command in the app bar
+  ([navigation.md](navigation.md#app-bar)).
+- **Star rating.** A rating is given and shown in words or as a number,
+  not in stars ([forms.md](forms.md#inputs)).
+- **Navigation drawer.** Places do not hide behind a menu sign; they
+  stand in the pivot or in the app bar
+  ([navigation.md](navigation.md#pivot)).
+- **Carousel.** Content does not lie behind dots: a panorama or a grid of
+  tiles shows more of it, and a live tile may show a few items one after
+  another ([tiles.md](tiles.md#a-tile-with-several-items)).
+
+**Not needed.** What Rekta has covers these twelve:
+
+| Left out | Instead |
+|---|---|
+| Boxes for the digits of a one-time code | One field ([forms.md](forms.md#fields)) |
+| A free colour picker | A choice of named, checked accents ([colour.md](colour.md#the-accent)) |
+| A transfer list (two lists to move between) | Selection in one list ([collections.md](collections.md#selection)) |
+| A select that opens a tree | A tree in a sheet ([collections.md](collections.md#tree)) |
+| A navigation rail of icons | A pivot down the side, in words ([navigation.md](navigation.md#along-the-top-or-down-the-side)) |
+| Page numbers | A long list that loads as it scrolls ([collections.md](collections.md#long-lists)) |
+| A preview card on hover | A tooltip for a few words, a split view for the detail ([collections.md](collections.md#split-view)) |
+| A pricing table | A table ([collections.md](collections.md#table)) |
+| A testimonial | A statement block with its author's name ([typography.md](typography.md#statement-block)) |
+| A call-to-action section | One sentence and a primary button ([forms.md](forms.md#buttons)) |
+| A cookie notice | A banner, if one is ever needed ([states.md](states.md#a-lasting-state)) |
+| A product card | A tile or a row with a picture ([tiles.md](tiles.md#no-cards)) |
+
+**No tour at the first start.** Nothing stands in front of the content to
+explain it: no spotlight, no bubble with "next", no welcome. An empty
+place says what will be there and the way on
+([states.md](states.md#data-states)), and the list of keys behind `?`
+shows the shortcuts ([navigation.md](navigation.md#keyboard)).
 
 ## Fixed measures
 
