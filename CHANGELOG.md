@@ -7,6 +7,15 @@ it; each entry says how.
 
 ## Unreleased
 
+### Changed
+
+- **Sound: work with progress begins silent** (sound.md). The
+  notification of a copy, a transfer or an export plays nothing as it
+  starts and nothing as it ends well; if it fails, it sounds as a
+  refusal. Until now every notification with a toast sounded, this one
+  included. An app or a desktop that plays the family leaves the sound
+  out there; the recipe and its tables are unchanged.
+
 ### Fixed
 
 - A level that grows out of its tile and is turned round several times

@@ -5347,6 +5347,32 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(running && !stopped && !(await mark()), 'stopped, it takes its mark off the page and hears no further press');
   await ctx.close();
 }
+// Work with progress (sound.md): its toast comes without a sound, its end too, and only its failure sounds, as a refusal.
+// Every tone and every toast's words are noted in the page as they come, so the machine's speed does not matter.
+{
+  const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), s = await c.newPage(), { base: tone, partials, figures } = JSON.parse(readFileSync(join(root, 'tokens/rekta.sound.json'), 'utf8')).sound;
+  s.on('pageerror', (e) => errors.push(`work with progress: ${e.message}`));
+  await s.addInitScript(() => {
+    window.heard = []; window.said = [];
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (at) { window.heard.push(Math.round(this.frequency.value)); return start.call(this, at); };
+    new MutationObserver(() => { const word = document.querySelector('#toasts .rk-toast:not([data-rk-phase]) .rk-toast-msg')?.textContent; if (word && !window.said.includes(word)) window.said.push(word); }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  await s.goto(base); const refusal = figures.refusal.notes.flatMap(([, note]) => partials.map(([multiple]) => Math.round(tone * note * multiple)));
+  // A figure pressed last sounds after everything the copy may have played: what is heard before it is all there was.
+  const copy = async (end, words) => {
+    await s.evaluate(() => { window.heard = []; }); await s.click(`[data-copy="${end}"]`);
+    await s.waitForFunction((w) => window.said.includes(w), words, { timeout: 15000 });
+    if (end === 'done') await s.click('[data-sound="volume"]');
+    await until(s, () => s.evaluate(() => window.heard.length > 0), 15000);
+    return s.evaluate(() => ({ heard: window.heard, began: window.said.includes('Copying 3 photos.') }));
+  };
+  const failed = await copy('failed', '3 photos were not copied: the disk is full.');
+  ok(failed.began && JSON.stringify(failed.heard) === JSON.stringify(refusal), 'a copy starts silent, and its failure sounds as a refusal', JSON.stringify(failed));
+  const done = await copy('done', 'Copied 3 photos.');
+  ok(done.began && JSON.stringify(done.heard) === JSON.stringify(partials.map(([multiple]) => Math.round(tone * multiple))), 'a copy that works is silent at its start and its end: the next thing heard is the figure pressed after it', JSON.stringify(done));
+  await c.close();
+}
 // Alt+Tab away after a click and back: the shortcut's own key brings no ring, on a select least of all, to which a browser
 // gives one after a click; the next Tab does. The window's leaving is told as the browser tells it, the keys are real.
 {

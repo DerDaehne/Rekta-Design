@@ -10,7 +10,7 @@ opening, closing, typing, switching, locking, signing in and out.
 |---|---|---|
 | **Arrival** | "This came without you." | a notification that shows as a toast; a critical one |
 | **Answer** | "Your hand set this." | something set by hand that is heard, or hardly seen: the volume, a screenshot |
-| **Refusal** | "This does not work." | something the person asked for that cannot be done |
+| **Refusal** | "This does not work." | something the person asked for that cannot be done, or that fails on its way |
 
 A sound without one of these reasons is left out.
 
@@ -19,11 +19,18 @@ A sound without one of these reasons is left out.
   cannot hear it, misses nothing.
 - **Arrival follows the toast; answer and refusal follow the hand.**
   Every notification that shows as a toast and brings no sound of its
-  own sounds with it, as far as [the table below](#when-it-is-silent)
-  lets it: in a call the toast comes without its sound. One that goes to
-  the centre only ([live.md](live.md#a-notification-centre)) is silent.
-  An answer or a refusal was called by the person, so do not disturb
-  does not hold it back.
+  own sounds with it, but for work with progress (next), and as far as
+  [the table below](#when-it-is-silent) lets it: in a call the toast
+  comes without its sound. One that goes to the centre only
+  ([live.md](live.md#a-notification-centre)) is silent. An answer or a
+  refusal was called by the person, so do not disturb does not hold it
+  back.
+- **Work with progress begins silent.** The notification of a copy, a
+  transfer or an export shows its toast and plays nothing as it starts:
+  the person has just started it and sees it. It plays nothing as it
+  ends well either. If it fails, that is a refusal and sounds as one:
+  the person has looked away by then, and what they asked for is not
+  done.
 - **A program's own sound wins.** A notification that brings a sound is
   heard with that one, in the figure's place, never with both. It also
   takes the figure's row in the table below: silent where the figure is
