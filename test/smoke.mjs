@@ -5347,6 +5347,43 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(running && !stopped && !(await mark()), 'stopped, it takes its mark off the page and hears no further press');
   await ctx.close();
 }
+// Turning round (motion.md), several times: each run of a level takes the time of what is left of the whole way, read
+// from the box it stands on, and the whole time again once it stood, or for another tile's level. The page is told how
+// far each run is, all in one go, so no machine is too slow for it.
+{
+  const p = await open();
+  await p.evaluate(() => {
+    const d = document.createElement('dialog'), tile = (id) => `<button class="rk-tile rk-opener" type="button" id="${id}" data-rk-in="${id}-level"><span class="rk-opener-name">${id}</span></button>`;
+    d.className = 'rk-sheet rk-sheet--side'; d.id = 'tr';
+    d.innerHTML = `<form method="dialog"><div class="rk-levels"><div data-rk-group><div class="rk-tiles">${tile('tr-a')}${tile('tr-b')}</div></div>`
+      + ['tr-a', 'tr-b'].map((id) => `<section class="rk-region" id="${id}-level" aria-label="${id}" hidden><button class="rk-btn" type="button" style="display: flex; height: 400px">row</button></section>`).join('') + '</div></form>';
+    document.querySelector('.rk').append(d); window.trIn = Rekta.inPlace(d); d.showModal();
+  });
+  const turns = await p.evaluate(() => {
+    const el = (id) => document.querySelector(`#${id}`), wide = (id) => el(id).getBoundingClientRect().width, whole = Rekta.tokens.ms('--rk-duration-moderate');
+    const grown = (id) => el(id).getAnimations().filter((a) => !(a instanceof CSSTransition) && /scale/.test(a.effect.getKeyframes()[0].transform || ''));
+    const small = wide('tr-a'), out = []; let big = 0;
+    // Turns with `turn`, notes the run on `id` (the last growth there, and how many there are) and where it starts, then takes it to `time`, a share of its own.
+    const run = (what, turn, id, to, time) => {
+      const was = wide(out.length ? out.at(-1).id : 'tr-a-level'); turn();
+      const all = grown(id), a = all.at(-1), took = a.effect.getTiming().duration;
+      out.push({ what, id, was, starts: wide(id), runs: all.length, took, want: Math.max(Rekta.tokens.ms('--rk-duration-press'), whole * Math.abs(to() - was) / (big - small || Infinity)) });
+      a.currentTime = took * time;
+    };
+    const open = (id) => () => el(id).click(), back = () => window.trIn.back(), level = () => big, tile = () => small;
+    open('tr-a')(); grown('tr-a-level').forEach((a) => a.finish()); big = wide('tr-a-level');
+    run('back from the whole level', back, 'tr-a', tile, 0.4);
+    run('up again', open('tr-a'), 'tr-a-level', level, 0.45);
+    run('back again', back, 'tr-a', tile, 0.35);
+    run('up a third time', open('tr-a'), 'tr-a-level', level, 0.02);
+    run('back at once', back, 'tr-a', tile, 0.2);
+    out.push({ what: 'another tile meanwhile', ...(() => { open('tr-b')(); const a = grown('tr-b-level').at(-1); return { runs: 1, took: a.effect.getTiming().duration, want: whole }; })() });
+    return { small, big, out };
+  });
+  ok(turns.big > turns.small + 50 && turns.out.length === 6, 'turning round: a level grown out of its tile, wider than it', JSON.stringify(turns));
+  for (const t of turns.out) ok(Math.abs(t.took - t.want) < 2 && t.runs === 1 && Math.abs((t.starts ?? 0) - (t.was ?? 0)) < 0.5, `turning round, ${t.what}: from where it stands, in the time of what is left of the whole way`, JSON.stringify(t));
+  await p.close();
+}
 // Three heights (forms.md): the row at the density's control height, the bar's 48px, the tile.
 {
   const p = await open();

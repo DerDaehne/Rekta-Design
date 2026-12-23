@@ -86,11 +86,13 @@ What is still coming can be sent away, and what is leaving can be called
 back. Either turns round at once, from where it stands, on the curve of
 its new direction, and takes only the share of that direction's time
 that is left of its way, `motion.duration.press` (100ms) at least: a
-panel closed halfway in leaves in half its leaving time. No surface
-finishes first, starts over or jumps to an end to turn. This holds for
-every surface, by whatever it is closed: a key, a press, a finger. A
-state that changes back while it still changes (a tint, a switch) turns
-round the same way.
+panel closed halfway in leaves in half its leaving time. What turns
+round again counts what is left of the whole way, not of the shortened
+run it breaks off, so it is no more hurried the third time than the
+first. No surface finishes first, starts over or jumps to an end to
+turn. This holds for every surface, by whatever it is closed: a key, a
+press, a finger. A state that changes back while it still changes (a
+tint, a switch) turns round the same way.
 
 ## A finger on a surface
 

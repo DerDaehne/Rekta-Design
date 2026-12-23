@@ -5,6 +5,18 @@ tokens, public hooks, `data-rk-*` attributes, events and the `rekta.js`
 API are the public surface. Before 1.0, a minor version may still break
 it; each entry says how.
 
+## Unreleased
+
+### Fixed
+
+- A level that grows out of its tile and is turned round several times
+  (`inPlace()`) keeps its pace: each run takes the time of what is left
+  of the whole way. Until now every turn was measured by the shortened
+  run before it, so each was more hurried than the last. Opened again
+  while it shrinks, it also lands on its own box without a jump, and
+  another tile's level opened meanwhile takes its whole time. motion.md
+  says the rule for every surface ("Turning round").
+
 ## 0.7.0 — 2026-12-22
 
 Rekta is first the design of a desktop shell and its apps; the web is a

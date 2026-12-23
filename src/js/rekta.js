@@ -2156,17 +2156,23 @@ export function inPlace(scope) {
   let armed = false;                                   // a level was just opened by a press: its second press is held back
   // Resize and re-flow from one box to another (docs/motion.md, "Growing into a level"): el scales from the box `from`
   // to its own and its fill from `fill` to its own, above what it passes over; its content fades in over the last 45%.
-  let growing = null;
-  const grow = (el, from, fill) => {
-    const back = growing && growing.playState === 'running' ? growing.effect.getComputedTiming().progress : 1;
-    const d = timeFor(ms('--rk-duration-moderate'), back), b = el.getBoundingClientRect();
+  // Turned round, also for the third time, it takes the time of what is left of the whole way: a run counts by the part
+  // of the way it had before it. Another tile's level has its whole way before it. The run before goes, or el would be
+  // measured where that run has it.
+  const growths = new WeakMap();                       // control → its last growth: { runs, left }, left the share of the way before it
+  const wayLeft = ({ runs: [run], left }) => (run.playState === 'running' ? 1 - left * (1 - run.effect.getComputedTiming().progress) : 1);
+  const grow = (control, el, from, fill) => {
+    const last = growths.get(control), left = last ? wayLeft(last) : 1;
+    if (last) last.runs.forEach((a) => a.cancel());
+    const d = timeFor(ms('--rk-duration-moderate'), left), b = el.getBoundingClientRect();
     if (!d || !b.width || !b.height || !from.width) return;
     const own = getComputedStyle(el).backgroundColor, ease = css('--rk-ease-base');
-    growing = el.animate([
+    const run = el.animate([
       { transformOrigin: '0 0', transform: `translate(${from.left - b.left}px, ${from.top - b.top}px) scale(${from.width / b.width}, ${from.height / b.height})`, backgroundColor: fill, zIndex: 2 },
       { transformOrigin: '0 0', transform: 'none', backgroundColor: own, zIndex: 2 },
     ], { duration: d, easing: ease });
-    for (const c of el.children) c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: d, easing: 'linear' });
+    const contents = [...el.children].map((c) => c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: d, easing: 'linear' }));
+    growths.set(control, { runs: [run, ...contents], left });
   };
   const box = (el) => [el.getBoundingClientRect(), getComputedStyle(el).backgroundColor];
   const focusIn = (el) => { const f = el.querySelector('[aria-selected="true"], [aria-checked="true"], :checked, a[href], button:not(.rk-in-back), input, select, [tabindex]:not([tabindex="-1"])') || el.querySelector('.rk-in-back'); if (f) f.focus(); };
@@ -2220,7 +2226,7 @@ export function inPlace(scope) {
     armed = tile;
     if (tile) group.inert = true; else group.hidden = true;
     list.hidden = false;
-    if (tile) grow(list, ...from); else stepIn(list, 1);
+    if (tile) grow(control, list, ...from); else stepIn(list, 1);
     focusIn(list);
   }
   function out() {
@@ -2228,7 +2234,7 @@ export function inPlace(scope) {
     if (!top) return false;
     const from = top.tile && box(top.list);
     top.list.hidden = true;
-    if (top.tile) { top.group.inert = false; grow(top.control, ...from); } else { top.group.hidden = false; stepIn(top.group, -1); }
+    if (top.tile) { top.group.inert = false; grow(top.control, top.control, ...from); } else { top.group.hidden = false; stepIn(top.group, -1); }
     if (top.control.isConnected) top.control.focus();
     return true;
   }
