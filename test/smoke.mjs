@@ -1341,7 +1341,7 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
     box = make('<div class="rk-virtual" style="height:400px"></div>', '').firstChild; const v = Rekta.virtual(box, { count: 400, render: (i, el) => { el.textContent = i; }, label: 'x' }); h = hand(box); h.down(300); await h.drag(-30, 20); out.anew = sum(h.seen, -1);
     // Caught there, the rows made in the next frame go on from where the ones before them stood.
     h.up(); for (let i = 0; i < 6; i += 1) { h.go(30); await h.frame(); }
-    const wide = () => { const rows = look(box); return rows.at(-1).by - rows[0].by; }; h.down(370); const spread = wide(), since = performance.now(); h.go(90); await h.frame();
+    const wide = () => { const rows = look(box); return rows.at(-1).by - rows[0].by; }; h.down(370); const spread = wide(), since = performance.now(); h.go(90); await h.frame(); await h.frame();
     out.anew.kept = wide() / (spread * Math.exp(-(performance.now() - since + 16) / 70)); h.up(); if (v.destroy) v.destroy();
     stage.remove(); return rounded(out);
   });

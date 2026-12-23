@@ -1442,8 +1442,8 @@ What sticks (`position: sticky`, a table's head) stays. It writes only
 `translate`, takes it away at rest and computes nothing then. A finger
 that catches a running box while its gaps are open sets the scroll
 position once, by as much as the item it found was moved, so that
-nothing moves on the screen. `start()` turns it on. Returns `{ destroy
-}`.
+nothing moves on the screen. `start()` turns it on.
+Returns `{ destroy }`.
 
 Limits of the web:
 
