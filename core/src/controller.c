@@ -553,12 +553,15 @@ static void sections_of(rk_view *v, turn *t, int *of, int *n) {
 }
 
 /* The wave each part comes with: the title with the first section, then section by section, the fourth with all that
-   follow; a strip that is not the title with the third. Tiles or a list before the first heading are a section of their
+   follow; a strip that is not the title and a text field outside the sections with the third, but in a stacked place,
+   where the field stands above the content, the field with the title. Tiles or a list before the first heading are a section of their
    own. */
 static int *waves_of(turn *t, rk_view *place) {
   int n = 0, *of = rk__alloc((size_t)RK_MAX(t->n, 1) * sizeof(int));
   sections_of(place, t, of, &n);
   rk_view *mark = find_mark(place);
+  rk_window *w = rk__view_window(place);
+  bool stacked = w && (w->size.w < 760 || w->size.h < 481);
   bool *used = rk__alloc((size_t)(n + 1) * sizeof(bool)), early = false;
   for (int i = 0; i < t->n; i++) {
     rk_view *u = t->units[i];
@@ -570,7 +573,8 @@ static int *waves_of(turn *t, rk_view *place) {
   for (int i = 0; i < t->n; i++) {
     int rank = early ? 0 : -1;
     for (int k = 1; k <= of[i]; k++) rank += used[k];
-    of[i] = !of[i] && is_strip(t->units[i]) && t->units[i] != mark ? 2 : RK_CLAMP(rank, 0, 3);
+    bool strip = is_strip(t->units[i]) && t->units[i] != mark, field = t->units[i]->access == RK_ACCESS_TEXT_FIELD;
+    of[i] = !of[i] && (strip || (field && !stacked)) ? 2 : RK_CLAMP(rank, 0, 3);
   }
   free(used);
   return of;

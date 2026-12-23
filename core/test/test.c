@@ -2853,6 +2853,23 @@ static void test_rise_strip_third(void) {
   done(w);
 }
 
+/* A field to search in stands above the content in a stacked place, narrow or low, and comes with the title there */
+static void test_rise_field(void) {
+  const struct { float w, h; double at; } size[] = { { 900, 600, 2 * RK_TOK_DURATION_GREET }, { 760, 481, 2 * RK_TOK_DURATION_GREET }, { 759, 600, 0 }, { 900, 480, 0 } };
+  for (int i = 0; i < 4; i++) {
+    rk_window *w = window(size[i].w, size[i].h);
+    rk_view *root = col(16, 0), *u[4];
+    u[0] = rk_add(root, rk_label("Launcher", RK_TEXT_TITLE));
+    u[1] = rk_add(root, rk_field("Search", NULL));
+    u[2] = rk_add(root, rk_label("One", RK_TEXT_GROUP));
+    u[3] = rk_add(root, rk_label("Two", RK_TEXT_GROUP));
+    watch r = enter_called(w, rk_controller_create_with_view(root, "launcher"), u, 4);
+    CHECK(r.entered && r.begin[0] == 0 && r.begin[1] == size[i].at, "%g by %g: the search field at %g ms (%g)", size[i].w, size[i].h, size[i].at, r.begin[1]);
+    CHECK(r.begin[2] == 0 && r.begin[3] == RK_TOK_DURATION_GREET, "%g by %g: the sections keep their waves (%g, %g)", size[i].w, size[i].h, r.begin[2], r.begin[3]);
+    done(w);
+  }
+}
+
 /* The place's title is its first title, else its first pivot's strip */
 static void test_rise_strip_leads(void) {
   rk_window *w = window(900, 600);
@@ -4489,6 +4506,7 @@ static void launch(void *user) {
   test_rise_pivot();
   test_rise_panorama();
   test_rise_strip_third();
+  test_rise_field();
   test_rise_strip_leads();
   test_rise_carry();
   test_month();

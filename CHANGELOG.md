@@ -11,7 +11,8 @@ it; each entry says how.
 
 - **Motion: a place called up comes at once and does not turn**
   (motion.md, "A place called up"). Its title comes with its first
-  section in the first frame, then section by section, 75ms apart, each
+  section in the first frame (and a search field that stands above the
+  content of a stacked place), then section by section, 75ms apart, each
   part 32px up over the whole `duration-long`; the windows behind it step
   back meanwhile. It leaves all at once over `duration-quick`, 16px down
   with a fade, a pressed part last, while the windows come forward.

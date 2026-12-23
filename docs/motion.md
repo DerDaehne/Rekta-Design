@@ -178,7 +178,9 @@ another place, for the windows behind it or for its title.
   the first section. Then section by section, from the front to the
   back, `motion.duration.greet` (75ms) apart, the fourth with all that
   follow; a search field and a strip of the sections come with the third
-  wave, however few sections there are. A section moves as one, its
+  wave, however few sections there are. In a stacked place
+  ([compact](layout.md#window-size-classes)) a search field stands above the content and
+  comes with the title, in the first wave. A section moves as one, its
   heading with its tiles. Each part rises
   `motion.transform.arrive-distance` (32px) over `motion.duration.long`
   (600ms) and is whole after `motion.duration.short` (250ms), both on

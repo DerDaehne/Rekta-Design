@@ -127,6 +127,20 @@ async function calledPlace(p) {
     m.remove(); home.remove();
     return rec;
   }, dir);
+  // Stacked, the search field stands above the content and comes with the title; the strip of sections keeps its wave.
+  const size = p.viewportSize();
+  const field = async (width, height) => { await p.setViewportSize({ width: 1000, height }); return p.evaluate(async (width) => {
+    const m = document.createElement('main'); m.className = 'rk-place'; m.setAttribute('data-rk-called', ''); m.style.cssText = `position:fixed;inset:0 auto 0 0;width:${width}px;background:var(--rk-bg);z-index:5`;
+    m.innerHTML = '<h1 class="rk-title" style="font-size:20px">A place</h1><div class="rk-search"><input class="rk-input" type="search" aria-label="find"></div><div class="rk-pivot"><button>one</button></div><h2 class="rk-group">one</h2><p>a</p><h2 class="rk-group">two</h2><p>b</p>';
+    document.body.append(m); m.hidden = true;
+    const coming = Rekta.turn.enter(m, { called: true });
+    const at = (sel) => { const el = m.querySelector(sel); return parseFloat((el.closest('[data-rk-turn]') || el.querySelector('[data-rk-turn]') || el).style.getPropertyValue('--_rk-turn-delay')) / Rekta.tokens.ms('--rk-duration-greet'); };
+    const waves = ['.rk-title', '.rk-search', '.rk-pivot', '.rk-group', 'p:last-child'].map(at).join();
+    await coming; m.remove(); return waves;
+  }, width); };
+  const sizes = [await field(760, 481), await field(759, 481), await field(760, 480)];
+  await p.setViewportSize(size);
+  ok(sizes.join(' ') === '0,2,2,0,1 0,0,2,0,1 0,0,2,0,1', 'the search field of a place called up comes with the third wave, in a stacked place (narrow or low) with the title', sizes.join(' '));
   const all = (list, f) => list.length > 0 && list.every(f), brief = (list) => JSON.stringify(list.map((u) => [u.el, u.kind, u.at, u.d, u.from, u.to]));
   for (const r of [await run('ltr'), await run('rtl')]) {
     const w = r.want, side = r.rtl ? -1 : 1, where = r.rtl ? 'right to left' : 'left to right';

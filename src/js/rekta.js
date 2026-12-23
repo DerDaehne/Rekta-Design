@@ -649,8 +649,8 @@ function leaveParts(place, u, { held, hold, back, page, from }) {
   return end;
 }
 // The wave each part of a place called up comes with: the title with the first section, then section by section, the
-// fourth with all that follow; a search field and a strip of the sections outside them with the third. A section is a
-// <section>, or what follows a heading (.rk-group, h2); tiles, rows, a table or a form before the first one are a
+// fourth with all that follow; a search field and a strip of the sections outside them with the third, but in a stacked
+// place, where the field stands above the content, the field with the title. A section is a <section>, or what follows a heading (.rk-group, h2); tiles, rows, a table or a form before the first one are a
 // section of their own.
 function wavesOf(place, list) {
   const mark = place.querySelector('.rk-title') || place.querySelector('.rk-pivot');
@@ -661,10 +661,12 @@ function wavesOf(place, list) {
   const head = list.map((el) => !!mark && (el === mark || el.contains(mark)));
   const after = list.map((el, i) => (head[i] ? 0 : starts.filter((s) => s === el || s.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).length));
   const holds = (el, sel) => el.matches(sel) || !!el.querySelector(sel);
-  const tool = list.map((el, i) => !after[i] && !head[i] && (!!el.closest('.rk-search, [role="search"]') || holds(el, '.rk-search, [role="search"], [type="search"], .rk-pivot')));
+  const loose = (sel) => list.map((el, i) => !after[i] && !head[i] && (!!el.closest('.rk-search, [role="search"]') || holds(el, sel)));
+  const field = loose('.rk-search, [role="search"], [type="search"]'), tool = loose('.rk-search, [role="search"], [type="search"], .rk-pivot');
+  const stacked = place.clientWidth < num('--rk-bp-sideways-scroll-min') || innerHeight <= num('--rk-bp-short-height');
   const early = list.some((el, i) => !after[i] && !tool[i] && el.closest('.rk-tiles, .rk-rows, table, form'));
   const order = [...new Set(after)].filter((n) => n).sort((a, b) => a - b);
-  return list.map((el, i) => (tool[i] ? 2 : after[i] ? Math.min(order.indexOf(after[i]) + (early ? 1 : 0), 3) : 0));
+  return list.map((el, i) => (tool[i] ? (stacked && field[i] ? 0 : 2) : after[i] ? Math.min(order.indexOf(after[i]) + (early ? 1 : 0), 3) : 0));
 }
 // A place called up comes (motion.md): each part travels arrive-distance over duration-long on ease-landing, from below,
 // or from the side as a page of such a place, and is whole after duration-short, in waves duration-greet apart. The
