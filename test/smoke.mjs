@@ -92,6 +92,14 @@ const until = async (p, cond, ms = 2000) => {
   for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 50))) if (await cond()) return true;
   return !!(await cond());
 };
+// Something that stands for a second or two may have gone before a press on a busy machine returns. So the page itself looks
+// for it at every change: watchFor(cond) before the press, cond running in the page, then cameUp() says whether it came.
+const watchFor = (p, cond) => p.evaluate((src) => {
+  const holds = (0, eval)(`(${src})`);
+  window.cameUp = false;
+  new MutationObserver((_, o) => { if (holds()) { window.cameUp = true; o.disconnect(); } }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+}, String(cond));
+const cameUp = (p) => until(p, () => p.evaluate(() => window.cameUp));
 // A place has arrived once it alone shows and nothing turns any more, however long a busy machine takes.
 const arrived = (p, place) => until(p, () => p.evaluate((n) => { const shown = [...document.querySelectorAll('[data-rk-place]:not([hidden])')]; return shown.length === 1 && shown[0].dataset.rkPlace === n && !document.querySelector('[data-rk-turn]'); }, place), 15000);
 // A place called up rises (motion.md "Place called up"): drives Rekta.turn on a synthetic place and samples every frame.
@@ -2338,8 +2346,8 @@ await go(p, 'feedback');
 await holdToasts(p); await p.click('#f-undo'); await p.waitForTimeout(300);
 await p.click('#feedback-title'); await restoreToasts(p); await p.keyboard.press('Control+z');
 ok(await until(p, async () => (await toast(p)) === 'It is back.', 15000), 'Ctrl+Z undoes', await toast(p));
-await p.click('#f-pending');
-ok((await text(p, '#f-pending')) === 'saving…', 'pending: the button says what it does', await text(p, '#f-pending'));
+await watchFor(p, () => document.querySelector('#f-pending').textContent.trim() === 'saving…'); await p.click('#f-pending');
+ok(await cameUp(p), 'pending: the button says what it does', await text(p, '#f-pending'));
 ok(await until(p, async () => (await toast(p)) === 'Saved.' && (await text(p, '#f-pending')) === 'save', 15000), 'pending ends, label back');
 await p.check('#s-halted'); await until(p, async () => (await text(p, '.rk-banner-word')) === 'halted');
 ok((await text(p, '.rk-banner-word')) === 'halted' && await p.evaluate(() => !!document.querySelector('#banner [role=alert] .rk-banner-word')) && (await p.getAttribute('#bar', 'data-rk-state')) === 'halted', 'halted: an alert, the app bar follows');
@@ -2931,8 +2939,9 @@ await p.click('#chart-line .rk-chart-table summary'); await p.waitForTimeout(100
 ok((await p.evaluate(() => document.querySelectorAll('#chart-line .rk-chart-table tbody tr').length)) === 14, 'every chart shows its numbers as a table');
 ok((await p.evaluate(() => getComputedStyle(document.querySelector('.rk-meter[data-status=error]'), '::before').width)) === (await p.evaluate(() => getComputedStyle(document.querySelector('.rk-meter[data-status=error]')).width)), 'a full meter is full');
 ok(await p.evaluate(() => { const m = document.querySelector('.rk-meter[data-status=warning]'), f = getComputedStyle(m, '::before').backgroundColor, probe = document.createElement('i'); probe.style.color = 'var(--rk-status-warning-full)'; document.body.appendChild(probe); const c = getComputedStyle(probe).color; probe.remove(); return f === c; }), 'a meter takes a status colour only when its value means one');
+await watchFor(p, () => !document.querySelector('#dots').hidden && getComputedStyle(document.querySelector('#dots i')).animationName === 'rk-dots');
 await p.click('#signin');
-ok(await until(p, () => p.evaluate(() => !document.querySelector('#dots').hidden && getComputedStyle(document.querySelector('#dots i')).animationName === 'rk-dots')), 'the dots fly while a sign-in blocks');
+ok(await cameUp(p), 'the dots fly while a sign-in blocks');
 ok(await until(p, async () => (await p.evaluate(() => document.querySelector('#dots').hidden)) && (await toast(p)) === 'Signed in.', 15000), 'and stop when it is done');
 // The busy line, the dots and the (deprecated) beads move by their tokens (motion.busy, motion.dots, motion.beads).
 const waits = await p.evaluate(() => {
@@ -4232,10 +4241,13 @@ const sy = await open();
   const calShut = await tint('#clock');
   ok(calShut.expanded === 'false' && !calShut.held, 'once the month has closed, the clock lets the tint go', JSON.stringify(calShut));
   // The level: in a toast, then in the bar's middle in place of the clock.
+  await watchFor(sy, () => { const t = document.querySelector('.rk-toast.rk-toast--level:not([data-rk-phase])'); return !!t && t.textContent.includes('volume') && t.textContent.includes('70') && !t.dataset.status; });
   await sy.click('#vol-up');
-  ok(await until(sy, () => sy.evaluate(() => { const t = document.querySelector('.rk-toast.rk-toast--level:not([data-rk-phase])'); return !!t && t.textContent.includes('volume') && t.textContent.includes('70') && !t.dataset.status; })), 'volume up: the level indicator in a toast, at 70%');
-  await sy.click('label:has(> input[name=level-in][value=bar])'); await sy.click('#vol-down');
-  ok(await until(sy, () => sy.evaluate(() => document.querySelector('#clock').hasAttribute('data-rk-indicating') && document.querySelector('#clock .level b').textContent === '60%' && document.querySelector('#level-said').textContent === 'volume 60%')), 'in the bar: the level stands in place of the clock (indicate()) and is said in a live region');
+  ok(await cameUp(sy), 'volume up: the level indicator in a toast, at 70%');
+  await sy.click('label:has(> input[name=level-in][value=bar])');
+  await watchFor(sy, () => document.querySelector('#clock').hasAttribute('data-rk-indicating') && document.querySelector('#clock .level b')?.textContent === '60%' && document.querySelector('#level-said').textContent === 'volume 60%');
+  await sy.click('#vol-down');
+  ok(await cameUp(sy), 'in the bar: the level stands in place of the clock (indicate()) and is said in a live region');
   ok(await until(sy, () => sy.evaluate(() => !document.querySelector('#clock').hasAttribute('data-rk-indicating') && !!document.querySelector('#clock-time').offsetWidth), 3500), 'then the clock turns back');
   // Programs in the background: a menu with icons and a second level.
   await sy.evaluate(() => { const b = document.querySelector('#sb-bg'); if (b.hasAttribute('data-rk-overflow')) window.site.screenBar.layout(); });
@@ -4404,8 +4416,9 @@ const sy = await open();
   ok(locked.shown && locked.display && locked.size >= 80 && locked.inert && locked.focus === 'lock-pw', 'lock: the lock screen with the time in the display step; the desktop behind it is inert', JSON.stringify(locked));
   await sy.click('#lock-in'); await sy.waitForTimeout(300);
   ok(await sy.evaluate(() => /Type the password/.test(document.querySelector('#lock-form').textContent) && document.querySelector('#lock-pw').getAttribute('aria-invalid') === 'true'), 'an empty password is refused at the field');
-  await sy.fill('#lock-pw', 'x'); await sy.click('#lock-in');
-  ok(await until(sy, () => sy.evaluate(() => !document.querySelector('#lock-dots').hidden)), 'signing in: the dots run');
+  await sy.fill('#lock-pw', 'x');
+  await watchFor(sy, () => !document.querySelector('#lock-dots').hidden); await sy.click('#lock-in');
+  ok(await cameUp(sy), 'signing in: the dots run');
   ok(await until(sy, () => sy.evaluate(() => document.querySelector('#lock').hidden && !document.querySelector('#desk').inert), 15000), 'then the desktop is back');
   // The recent stack: the one before the current one has focus; Enter brings it to the front.
   await sy.click('#recent-open'); await sy.waitForTimeout(400);
