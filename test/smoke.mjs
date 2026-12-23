@@ -1746,7 +1746,7 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
   }
   const p = await open();
   await p.evaluate(() => { document.querySelector('#flow-next').click(); });
-  const moved = await p.evaluate(() => { const li = [...document.querySelectorAll('#flow-steps li')]; return { glide: li.slice(1).every((l) => l.getAnimations().some((a) => a.effect.getKeyframes().some((k) => /translate/.test(k.transform || '') || (k.translate && k.translate !== 'none')))), tick: li[0].firstChild.getAnimations().length > 0 }; });
+  const moved = await p.evaluate(() => { const li = [...document.querySelectorAll('#flow-steps li')]; return { glide: li.slice(1).every((l) => l.getAnimations().some((a) => a.effect.getKeyframes().some((k) => /translate/.test(k.transform || '') || (k.translate && k.translate !== 'none')))), tick: !!li[0].querySelector('.rk-steps-tick')?.getAnimations().length }; });
   ok(moved.glide && moved.tick, 'the words glide aside for the check, which fades in', JSON.stringify(moved));
   await p.waitForTimeout(600);
   const wide = await p.locator('#flow-steps').ariaSnapshot();
@@ -1804,6 +1804,7 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
 
   const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark' });
   const roll = await phone.evaluate(async () => {
+    document.documentElement.dataset.density = 'compact';
     const pre = document.querySelector('#start-code > pre'), b = document.querySelector('#start-code .rk-code-copy'), lines = pre.textContent.split('\n').length, s = getComputedStyle(pre);
     pre.scrollLeft = 40;
     return { rolls: pre.scrollLeft === 40, page: document.documentElement.scrollWidth <= innerWidth, lines: Math.abs(pre.clientHeight - 2 * Rekta.tokens.px('--rk-space-s') - lines * parseFloat(s.lineHeight)) < 2, mono: s.fontFamily === getComputedStyle(document.documentElement).getPropertyValue('--rk-font-mono').trim(), button: b.getBoundingClientRect().height >= Rekta.tokens.px('--rk-touch-target') && b.getBoundingClientRect().right <= innerWidth, fold: document.querySelector('[aria-controls=fold-1]').offsetHeight >= Rekta.tokens.px('--rk-touch-target') };
