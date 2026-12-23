@@ -39,11 +39,16 @@ function outlast(p) {
   const wait = p.waitForTimeout.bind(p);
   p.waitForTimeout = async (ms) => {
     await wait(ms);
+    if (ms < 50) return;      // the pace of a gesture
     await p.evaluate(async () => {
-      const frame = () => new Promise((r) => { requestAnimationFrame(() => setTimeout(r)); setTimeout(r, 1000); });
-      const moving = () => document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime - (a.currentTime || 0) < 3000);
-      const end = performance.now() + 10000;
-      do await frame(); while (moving() && performance.now() < end);
+      const after = (ms) => new Promise((r) => setTimeout(r, ms));
+      // three rounds: what one motion starts as it ends; not for ever, a live page is never wholly still
+      for (let round = 0; round < 3; round += 1) {
+        await Promise.race([new Promise((r) => requestAnimationFrame(() => setTimeout(r))), after(1000)]);
+        const moving = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().endTime - (a.currentTime || 0) < 3000);
+        if (!moving.length) return;
+        await Promise.race([Promise.allSettled(moving.map((a) => a.finished)), after(3000)]);
+      }
     }).catch(() => {});      // a page on its way elsewhere has nothing left to wait for
   };
   return p;
@@ -1172,12 +1177,13 @@ await p.evaluate(() => {
   document.getElementById('tg-a').focus();
 });
 await p.keyboard.press('Tab');
-await until(p, () => p.evaluate(() => document.getElementById('tg-b').getBoundingClientRect().bottom <= document.getElementById('tg').getBoundingClientRect().bottom + 1), 15000);
+// the browser scrolls with the focus at once and the glide takes it back: arrived only after a painted position short of it
+await until(p, () => p.evaluate(() => { const box = document.getElementById('tg'); return document.getElementById('tg-b').getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom + 1 && window.tgSeen.some((y) => y < box.scrollTop - 5); }), 15000);
 // On its way the glide gives way to a held key, which jumps, and to the wheel.
 const glideAgain = async (then) => {
   await p.evaluate(() => { window.tgFirst ??= [...window.tgSeen]; document.getElementById('tg-a').focus({ focusVisible: true }); document.getElementById('tg').scrollTop = 0; }); await p.waitForTimeout(100);
   await p.keyboard.press('Tab');
-  await until(p, () => p.evaluate(() => document.getElementById('tg').scrollTop > 5), 15000);
+  await until(p, () => p.evaluate(() => { const y = document.getElementById('tg').scrollTop; return y > 5 && y < 460; }), 15000);
   const [at, stopped] = await p.evaluate(`(() => { const box = document.getElementById('tg'), at = box.scrollTop; (${then})(); return [at, box.scrollTop]; })()`);
   // A glide still under way would have moved the box on by then: some frames and a while, not its end.
   const end = await p.evaluate(async () => { const t0 = performance.now(); for (let i = 0; i < 3 || performance.now() - t0 < 500; i += 1) await new Promise((r) => requestAnimationFrame(r)); return document.getElementById('tg').scrollTop; });
@@ -1196,8 +1202,9 @@ const lateScroll = await p.evaluate(async () => {
   document.body.append(box); document.documentElement.style.setProperty('--rk-duration-short', '4000ms');
   const [one, two, three] = box.querySelectorAll('button'), arrives = async (there) => { for (const end = performance.now() + 15000; !there() && performance.now() < end;) await new Promise((r) => requestAnimationFrame(r)); };
   const tab = (el, y) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })); el.focus({ preventScroll: true }); box.scrollTop = y; document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab' })); };
-  one.focus({ preventScroll: true }); tab(two, 450); await arrives(() => box.scrollTop > 5); const mid = box.scrollTop;
-  tab(three, 1e4); await arrives(() => Math.abs(box.scrollTop - (box.scrollHeight - box.clientHeight)) < 2);
+  one.focus({ preventScroll: true }); tab(two, 450); await arrives(() => box.scrollTop > 5 && box.scrollTop < 445); const mid = box.scrollTop;
+  tab(three, 1e4); for (let i = 0; i < 2; i += 1) await new Promise((r) => requestAnimationFrame(r));      // the glide has taken that scroll back
+  await arrives(() => Math.abs(box.scrollTop - (box.scrollHeight - box.clientHeight)) < 2);
   const out = { mid, end: box.scrollTop, most: box.scrollHeight - box.clientHeight };
   box.remove(); document.documentElement.style.removeProperty('--rk-duration-short'); return out;
 });
@@ -2259,12 +2266,15 @@ const agent = () => p.evaluate(() => ({
   note: document.querySelector('#ag-by').closest('li').textContent,
   newest: [...document.querySelector('#h-list li').children].map((c) => c.textContent).join('|'),
 }));
+// the program's first step is held back until its task has been looked at and chosen, however long that takes
+await p.evaluate(() => { const set = window.setTimeout; window.setTimeout = (f, ms, ...a) => (ms === 900 ? (window.goOn = () => { window.setTimeout = set; f(); }, 0) : set(f, ms, ...a)); });
 await p.click('#ag-run');
 const task = await p.evaluate(() => { const t = document.querySelector('#bar .rk-ab-run'); return t && `${t.previousElementSibling.className}|${t.textContent}`; });
 ok(task === 'rk-ab-status|Writing aid', 'while it works, its task is a running thing in the app bar, after the live state', task);
 await p.click('#bar .rk-ab-run');
 ok(await until(p, () => p.evaluate(() => document.activeElement.id === 'ag-log')), 'choosing the task opens its steps', await focused(p));
-ok(await until(p, async () => (await agent()).state === 'success|done', 5000), 'the program finishes its task', (await agent()).state);
+await p.evaluate(() => window.goOn());
+ok(await until(p, async () => (await agent()).state === 'success|done', 15000), 'the program finishes its task', (await agent()).state);
 ok(!(await p.$('#bar .rk-ab-run')), 'its task leaves the app bar when it ends');
 const ran = await agent();
 ok(ran.role === 'log' && ran.steps.length === 2 && /^\|\d\d:\d\d · read the note · Meeting with the team$/.test(ran.steps[0])
