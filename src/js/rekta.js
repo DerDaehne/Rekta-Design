@@ -193,8 +193,10 @@ function typeAhead() {
     return order.find((x) => String(textOf(x)).replace(/\s+/g, ' ').trim().toLowerCase().startsWith(want)) ?? null;
   };
 }
+// A box's glide ends where it is. _rkRaf says whether one runs, so it is cleared here and nowhere cancelled alone.
+const haltScroll = (el) => { cancelAnimationFrame(el._rkRaf); el._rkRaf = 0; };
 function animateScroll(el, to, duration, ease, side = 'left') {
-  cancelAnimationFrame(el._rkRaf); el._rkRaf = 0;
+  haltScroll(el);
   const from = side === 'left' ? el.scrollLeft : el.scrollTop;
   if (!duration || Math.abs(from - to) < 1) { el.scrollTo({ [side]: to, behavior: 'instant' }); return; }
   const t0 = performance.now();
@@ -5158,12 +5160,12 @@ export function ringTravels(root = document) {
   // event has told of yet is not taken for the focus's own: put the box back there and glide.
   const stood = new Map(), prune = () => { for (const n of stood.keys()) if (!n.isConnected) stood.delete(n); };
   const scrolled = (e) => { const n = e.target === document ? document.scrollingElement : e.target; if (!n) return; if (!stood.has(n)) prune(); stood.set(n, n.scrollTop); };
-  const gliding = new Set(), stop = () => { gliding.forEach((n) => cancelAnimationFrame(n._rkRaf)); gliding.clear(); };
+  const gliding = new Set(), stop = () => { gliding.forEach(haltScroll); gliding.clear(); };
   // True once the browser has moved the box from where it stood; a glide under way gives way to it.
   const moved = (n, before, smooth) => {
     const to = n.scrollTop;
     if (Math.abs(to - before) < 1 || getComputedStyle(n).scrollBehavior === 'smooth') return false;
-    cancelAnimationFrame(n._rkRaf); gliding.delete(n); land();
+    haltScroll(n); gliding.delete(n); land();
     if (!smooth) return true;
     n.scrollTo({ top: before, behavior: 'instant' }); gliding.add(n);
     animateScroll(n, to, ms('--rk-duration-short'), bezier('--rk-ease-base'), 'top');
@@ -5173,7 +5175,7 @@ export function ringTravels(root = document) {
     const boxes = [];
     for (let n = el.parentElement; n; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 1) boxes.push([n, stood.get(n) ?? 0]);
     const late = boxes.filter(([n, before]) => !moved(n, before, smooth));
-    late.forEach(([n]) => { if (gliding.delete(n)) cancelAnimationFrame(n._rkRaf); });     // where the browser has not scrolled, the control is in view, or it scrolls later: the glide to the last one would take it out again
+    late.forEach(([n]) => { if (gliding.delete(n)) haltScroll(n); });     // where the browser has not scrolled, the control is in view, or it scrolls later: the glide to the last one would take it out again
     if (smooth) requestAnimationFrame(() => late.forEach(([n, before]) => moved(n, before, smooth)));     // a browser that scrolls after it tells of the focus
   };
   const standNow = () => { prune(); for (let n = document.activeElement; n; n = n.parentElement) stood.set(n, 0); for (const n of stood.keys()) stood.set(n, n.scrollTop); };

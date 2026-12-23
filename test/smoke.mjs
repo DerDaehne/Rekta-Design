@@ -826,6 +826,11 @@ const wide = await p.evaluate(async () => {
   for (const end = performance.now() + 900; performance.now() < end;);
   await until(() => wfs.scrollLeft >= wfs.scrollWidth - wfs.clientWidth - 1); await wait(100);
   out.stalled = String(held);
+  // A glide called off by the next choice before its first frame: the strip still follows a scroll by hand.
+  pv.select(0, { silent: true }); await until(() => wfs.scrollLeft === 0); await wait(600); held = 'none';
+  pv.select(3, { silent: true }); pv.select(0, { silent: true }); await wait(600);      /* longer than the guard against following a glide */
+  wfs.scrollTo({ left: wfs.scrollWidth, behavior: 'instant' }); await until(() => held !== 'none', 15000);
+  out.byHand = String(held);
   box.style.width = '700px'; await wait(200);
   out.narrow = !pv.wide && shown() === 1;
   // #38: an override in calc() reads as the length it is.
@@ -846,6 +851,7 @@ ok(wide.narrow, 'below it, one facet at a time again', JSON.stringify(wide));
 ok(wide.bound, 'wide, panels show even with hidden bound by a framework (data-rk-reveal)', JSON.stringify(wide));
 ok(wide.silent, 'select(i, { silent }) calls no onSelect', JSON.stringify(wide));
 ok(wide.midway && wide.stalled === 'none', 'a page that stands still in the middle of the glide does not choose the facet on the way', JSON.stringify(wide));
+ok(wide.byHand === '3', 'a glide called off by the next choice leaves the strip following a scroll by hand', JSON.stringify(wide));
 ok(wide.calc, 'a --rk-pivot-wide written in calc() is read as its length', JSON.stringify(wide));
 ok(new Set(wide.gaps.split(',')).size === 1, 'a title whose words change is measured again: even gaps', wide.gaps);
 // strip(): a strip of links a router marks (#41); arrive() is exported (#42).
@@ -5405,6 +5411,25 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await s.click('#y'); const running = await mark(); await s.evaluate(() => window.started.destroy()); const stopped = await mark(); await s.click('#y');
   ok(running && !stopped && !(await mark()), 'stopped, it takes its mark off the page and hears no further press');
   await ctx.close();
+}
+// A wide pivot whose row scrolls downwards too: Tab glides it down and the wheel stops that glide. A sideways scroll by hand
+// still chooses the facet it leads to.
+{
+  const c = await browser.newContext({ viewport: { width: 1900, height: 800 } }), s = await outlast(await c.newPage()), five = [0, 1, 2, 3, 4];
+  s.on('pageerror', (e) => errors.push(`a pivot's stopped glide: ${e.message}`));
+  await s.goto(base + 'none');
+  await s.setContent(`<link rel="stylesheet" href="${base}rekta.tokens.css"><link rel="stylesheet" href="${base}rekta.css"><style>#row { height: 400px; overflow-y: auto } #row > [role=tabpanel] { overflow: visible; height: auto }</style><body class="rk"><div style="width:1800px"><div class="rk-pivot" role="tablist" aria-label="facets">${five.map((i) => `<button role="tab" id="t${i}" aria-controls="p${i}" aria-selected="${!i}">t${i}</button>`).join('')}</div><div id="row">${five.map((i) => `<div role="tabpanel" id="p${i}" aria-labelledby="t${i}"><button class="rk-btn" type="button" id="a${i}">a</button><div style="height:900px;width:560px"></div><button class="rk-btn" type="button">b</button></div>`).join('')}</div></div>`);
+  await s.addScriptTag({ url: `${base}rekta.global.js` });
+  await s.evaluate(() => { document.documentElement.style.setProperty('--rk-duration-short', '20000ms'); Rekta.start({ restore: false }); window.told = []; window.pv = Rekta.pivot(document.querySelector('.rk-pivot'), { onSelect: (i) => window.told.push(i) }); });      /* so slow that the glide is still on its way when the wheel comes */
+  const top = () => s.evaluate(() => document.querySelector('#row').scrollTop), row = await (await s.$('#row')).boundingBox();
+  await s.mouse.move(row.x + 300, row.y + 200); await s.focus('#a0'); await s.keyboard.press('Tab');
+  const glides = await until(s, async () => (await top()) > 2, 15000);
+  await s.mouse.wheel(0, 1);
+  let was = -1; const stands = await until(s, async () => { const now = await top(), same = now === was; was = now; return same; }, 15000);
+  for (let i = 0; i < 20; i += 1) { await s.mouse.wheel(80, 0); await s.waitForTimeout(20); }
+  const chosen = await until(s, () => s.evaluate(() => window.pv.wide && window.told.length > 0 && document.querySelector('[aria-selected=true]').id === `t${window.told.at(-1)}`), 15000);
+  ok(glides && stands && was < 500 && chosen, 'a wide pivot whose downward glide the wheel has stopped still follows a sideways scroll', JSON.stringify({ glides, stands, was, told: await s.evaluate(() => window.told) }));
+  await c.close();
 }
 // Work with progress (sound.md): its toast comes without a sound, its end too, and only its failure sounds, as a refusal.
 // Every tone and every toast's words are noted in the page as they come, so the machine's speed does not matter.
