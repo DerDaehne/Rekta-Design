@@ -1210,6 +1210,19 @@ const news = await p.evaluate(async () => {
   return out;
 });
 ok(news.leaves === 'translateY(-40%)' && news.rises === 'translateY(40%)' && news.status.old === 'fineok' && news.status.inert && news.status.goes && news.status.comes && news.status.still === 0 && news.after === '2,faileddown,new', 'tile news peeks by peek-travel, a new status with all the tile says; the tile itself stands', JSON.stringify(news));
+const chosen = await p.evaluate(async () => {
+  const grid = document.createElement('div'); grid.className = 'rk-tiles'; grid.style.cssText = 'position:fixed;left:0;top:0;width:640px;z-index:-1';
+  grid.innerHTML = '<div class="rk-tile"><span class="rk-tile-status">fine</span><label><input type="radio" name="speed" checked>slow</label><label><input type="radio" name="speed" id="speed-fast">fast</label></div>';
+  document.body.append(grid);
+  const tile = grid.firstChild, [slow, fast] = tile.querySelectorAll('input'), state = () => [slow.checked, fast.checked, document.getElementById('speed-fast') === fast, document.activeElement === slow].join();
+  slow.focus();
+  const flip = Rekta.tileUpdate(tile, () => { tile.firstChild.textContent = 'failed'; }, { kind: 'flip' });
+  const during = state(), copied = tile.querySelectorAll(':scope > [aria-hidden] input').length;
+  await flip;
+  const after = state(); grid.remove();
+  return { during, after, copied };
+});
+ok(chosen.copied === 2 && chosen.during === 'true,false,true,true' && chosen.after === chosen.during, 'a new status leaves a tile\'s choice, ids and focus as they were, while it moves and after', JSON.stringify(chosen));
 // News on several tiles at once comes one after another in reading order, duration-greet apart, four steps at most.
 // The showcase's live feed has news every 1.5s too, which would join the batch: it is off while this is measured, and
 // the check waits until any news it had is past duration-moderate.

@@ -4877,7 +4877,8 @@ export function tileUpdate(tile, change, { kind = 'peek' } = {}) {
   if (whole ? !rising.length : target.textContent === was || target === tile) return Promise.resolve();
   ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
   [...ghost.children].filter(old).forEach((x) => x.remove());
-  for (const x of [ghost, ...ghost.querySelectorAll('[id]')]) x.removeAttribute('id');
+  // Ids and names stay with the originals: a second checked radio button of a group would clear the first.
+  for (const x of [ghost, ...ghost.querySelectorAll('[id], [name]')]) { x.removeAttribute('id'); x.removeAttribute('name'); }
   ghost.style.cssText = `position:absolute;left:${r.left - tr.left}px;top:${r.top - tr.top}px;width:${r.width}px;margin:0;pointer-events:none${whole ? `;height:${r.height}px;box-sizing:border-box;background:none;animation:none` : ''}`;
   tile.appendChild(ghost);
   tile.style.overflow = 'hidden';                                                    // the old number leaves through the edge
