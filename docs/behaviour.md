@@ -275,6 +275,7 @@ them:
 | `--rk-split-w` | the page, `split()` | The width of a split's list pane; the handle writes it while dragged. |
 | `--rk-banner-h` | `banner()` | `scroll-padding`, the sticky strip, toasts without anchor positioning. |
 | `--rk-pivot-h` | `panorama()` | `scroll-padding` under a sticky section strip. |
+| `--rk-topedge-fill` | the page | The colour behind the status bar of an installed phone, for a stage that begins right below; the ground's when unset. |
 | `--rk-toast-left` | `toaster()`, or the page | What is left of a toast's undo window, 1 to 0: the countdown line along the toast's foot. A page without the script sets it with the figure. |
 | `--rk-scrollbar` | `sheet()` | The root's right padding while a sheet is open: the scrollbar's room, so nothing behind shifts. |
 | `--rk-stage-top` | the page | Where a wide facet row starts below the fixed chrome and the place's title block; the row fills the height under it (`docs/layout.md`). |

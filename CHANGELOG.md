@@ -7,6 +7,15 @@ it; each entry says how.
 
 ## Unreleased
 
+### Fixed
+
+- **Installed on a phone, nothing shows blurred behind the status bar.**
+  `.rk-topedge`, first in `.rk`, keeps the upper safe area (at least 12px)
+  opaque; banner, toasts, sheets and scroll-padding begin below it. A
+  browser tab is unchanged. `start()` adds the element where it is missing,
+  so look at your app if a rule of yours counts `.rk`'s children. New hook:
+  `--rk-topedge-fill`.
+
 ## 0.8.0 — 2026-12-24
 
 Nothing turns over any more: you go to a place sideways, and it comes in

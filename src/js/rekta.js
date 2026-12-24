@@ -5677,12 +5677,22 @@ export function ringTravels(root = document) {
 // The defaults for a page: restore the user's prefs, press on tiles, sheets, steppers, sliders, switches, tile grids
 // (one tab stop, arrows), row pictures that cannot be shown, and the first paint's build-in. An embedded page whose host
 // owns theme, density and motion passes restore: false.
+// The element an installed phone keeps opaque behind its status bar (docs/shell.md); CSS shows it only then.
+function topEdge() {
+  const app = document.querySelector('.rk');
+  if (!app || app.querySelector(':scope > .rk-topedge')) return { destroy() {} };
+  const edge = Object.assign(document.createElement('div'), { className: 'rk-topedge' });
+  edge.setAttribute('aria-hidden', 'true');
+  app.prepend(edge);
+  return { destroy() { edge.remove(); } };
+}
+
 export function start({ root = document, restore = true, locale: tag = '', strings: words = null, focusFallback = null } = {}) {
   if (tag) setLocale(tag);
   if (focusFallback) fallbackFocus = focusFallback;
   if (words) setStrings(words);
   if (restore) prefs.restore();
-  const parts = [press(root), folds(root)];
+  const parts = [press(root), folds(root), topEdge()];
   root.querySelectorAll('dialog.rk-sheet').forEach((d) => parts.push(sheet(d)));
   root.querySelectorAll('.rk-stepper').forEach((s) => parts.push(stepper(s)));
   root.querySelectorAll('.rk-tiles').forEach((g) => { if (!g.hasAttribute('data-rk-select') && g.querySelector(OPENS)) parts.push(grid(g)); });

@@ -128,6 +128,15 @@ drag area.
 - **Install** stays the browser's offer: the app keeps the prompt and
   offers it on its own button; where the browser does not offer it, the
   button says why.
+- **Nothing shows blurred behind a phone's status bar.** Installed on a
+  phone, the top edge is kept free and opaque, in the colour of what
+  begins right below it (the ground, or a stage): as tall as the area the
+  system reserves there, and 12px where it reports none. Content ends
+  under it, never half shows through; banner, messages and sheets begin
+  below it. In a browser tab nothing changes. On the web:
+  `<div class="rk-topedge" aria-hidden="true"></div>` first in `.rk`
+  (`start()` adds it where it is missing), `viewport-fit=cover`, and
+  `--rk-topedge-fill` for a stage of another colour.
 
 ## The ground of a workspace
 

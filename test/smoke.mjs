@@ -3382,6 +3382,47 @@ ok(undone.note === 'Meeting with the teamchanged 13:58 · you' && /^rk-kicker\|u
 });
 
 // Feedback: toasts with undo, pending, the banner.
+// No engine here can be told that it is installed, so the test opens the rules for that mode in the page's own sheets.
+const install = (p) => p.evaluate(() => {
+  const rules = [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => r.media && r.media.mediaText === '(display-mode: standalone)');
+  rules.forEach((r) => { r.media.mediaText = 'all'; });
+  return rules.length;
+});
+const topEdge = (p) => p.evaluate(() => {
+  const edge = document.querySelector('.rk > .rk-topedge'), at = document.elementFromPoint(innerWidth / 2, 5), css = getComputedStyle(edge);
+  return { shown: css.display !== 'none', on: at === edge, height: edge.getBoundingClientRect().height, width: edge.getBoundingClientRect().width === document.documentElement.clientWidth, fill: css.backgroundColor, ground: getComputedStyle(document.body).backgroundColor, padding: parseFloat(getComputedStyle(edge.parentElement).paddingTop), scroll: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) };
+});
+
+block('top-edge', 8, async () => {
+  for (const [what, viewport, colorScheme] of [['upright light', { width: 390, height: 844 }, 'light'], ['upright dark', { width: 390, height: 844 }, 'dark'], ['landscape', { width: 844, height: 390 }, 'light']]) {
+    const p = await open({ viewport, colorScheme, hasTouch: true, isMobile: true });
+    const tab = await topEdge(p);
+    ok(!tab.shown && tab.padding === 0, `${what}: in a browser tab there is no top edge`, JSON.stringify(tab));
+    ok(await install(p) === 1, `${what}: one rule is for the installed app`);
+    await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(200);
+    const app = await topEdge(p);
+    ok(app.on && app.width && app.height === 12 && app.padding === 12, `${what}: installed, an element of 12px holds the top edge over scrolled content`, JSON.stringify(app));
+    ok(app.fill === app.ground && !/rgba|transparent/.test(app.fill), `${what}: it is opaque, in the ground's colour`, `${app.fill} ${app.ground}`);
+    ok(app.scroll >= 12, `${what}: focus scrolls clear of it`, app.scroll);
+    await p.screenshot({ path: join(shots, `top-edge-${what.replace(' ', '-')}.png`) });
+    await p.close();
+  }
+  const p = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await go(p, 'feedback'); await install(p); await p.check('#s-halted'); await p.waitForTimeout(600);
+  await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(300);
+  const top = await p.evaluate(() => Math.round(document.querySelector('#banner').getBoundingClientRect().top));
+  ok(top === 12, 'installed, a standing banner sticks below the top edge', top);
+  const sheets = await p.evaluate(() => {
+    document.documentElement.style.setProperty('--rk-duration-long', '0ms');
+    const d = document.querySelector('.rk').appendChild(document.createElement('dialog'));
+    d.className = 'rk-sheet rk-sheet--side'; d.style.setProperty('--rk-space-l', '0px'); d.showModal();
+    const side = parseFloat(getComputedStyle(d).paddingTop);
+    d.className = 'rk-sheet'; d.style.setProperty('--rk-space-xl', '0px'); d.innerHTML = '<div style="height:2000px"></div>';
+    return [side, Math.round(parseFloat(getComputedStyle(d).maxHeight))];
+  });
+  ok(sheets[0] === 12 && sheets[1] === 832, 'installed, a sheet of full height begins its content, and a bottom sheet ends, below the top edge', JSON.stringify(sheets));
+});
+
 block('toasts-and-banner', 19, async () => {
 const p = await open();
 await go(p, 'feedback');
