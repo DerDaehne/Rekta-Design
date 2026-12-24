@@ -190,7 +190,7 @@ them:
 
 | Rule | Why |
 |---|---|
-| `:root { scroll-padding-block: … }` | Anchors and focus scroll clear of the banner and section strip above (`--rk-banner-h`, `--rk-pivot-h`) and the app bar below. |
+| `:root { scroll-padding-block: … }` | Anchors and focus scroll clear of the top edge, the banner and the section strip above (`--rk-topedge-h`, `--rk-banner-h`, `--rk-pivot-h`) and the app bar below. |
 | `:root { scrollbar-width: thin; scrollbar-color: … }` | The page's own scrollbar is the thin one in `text-contrast-low`, and the colour reaches every scroller below by inheritance ([layout.md](layout.md)). |
 | `:root:has(dialog.rk-sheet[open])` | The page under an open sheet stops scrolling; the root keeps its scrollbar's room as right padding (`--rk-scrollbar`, measured by `sheet()` as it opens), so nothing shifts and the sheet spans the viewport. |
 | `[data-status='…']` | Sets only the internal `--_rk-fill` and `--_rk-mark`, which nothing outside Rekta's components reads. |
@@ -275,6 +275,8 @@ them:
 | `--rk-split-w` | the page, `split()` | The width of a split's list pane; the handle writes it while dragged. |
 | `--rk-banner-h` | `banner()` | `scroll-padding`, the sticky strip, toasts without anchor positioning. |
 | `--rk-pivot-h` | `panorama()` | `scroll-padding` under a sticky section strip. |
+| `--rk-topedge-h` | the stylesheet | The height the system reserves at the top (at least 12px in an app installed on a phone or tablet), `0px` in an embedded page; before the script and in a page without the element, what the system reports ([shell.md](shell.md#installing-and-offline)): `scroll-padding`, the banner, the section strip, toasts, sheets, a page's own sticky header (`top: var(--rk-topedge-h, 0px)`). |
+| `--rk-topedge-fill` | the page | The colour behind the status bar of an installed phone, for a stage that begins right below; the ground's when unset. |
 | `--rk-toast-left` | `toaster()`, or the page | What is left of a toast's undo window, 1 to 0: the countdown line along the toast's foot. A page without the script sets it with the figure. |
 | `--rk-scrollbar` | `sheet()` | The root's right padding while a sheet is open: the scrollbar's room, so nothing behind shifts. |
 | `--rk-stage-top` | the page | Where a wide facet row starts below the fixed chrome and the place's title block; the row fills the height under it (`docs/layout.md`). |
@@ -313,7 +315,11 @@ tooltips (`tips()`), the travelling focus ring (`ringTravels()`) and the
 answers to scrolling (`elastic()`), gives a row's picture (`img.rk-row-pic`) that
 cannot be shown a transparent pixel for its source, so no browser draws
 its broken-picture sign there ([collections.md](collections.md#a-picture-in-a-row)),
+puts the top edge (`.rk-topedge`, [shell.md](shell.md#installing-and-offline))
+first in the page's first `.rk` where the page has none of its own,
 and marks the first paint as an arrival. Returns `{ destroy }`.
+The top edge belongs to the whole page, whatever `root` is: an added one
+stays until the last `start()` is destroyed.
 
 **Where focus goes back.** A toast or the banner that goes while it has
 focus (its state ended, or the person hid it), or a control of a banner
@@ -696,7 +702,8 @@ With `0` (never wide), leave `.rk-facets` out.
 
 Wide below a title block (a record, a profile), the row is a stage: at
 most as tall as the window under the sticky chrome (`--rk-stage-top`,
-the page's sticky header and strip; the banner's height without it) and
+the page's sticky header and strip; the top edge's and the banner's
+height without it) and
 above the app bar, and each facet scrolls within itself. While the row
 is not yet whole in view, a vertical wheel over it scrolls the window
 and stops where the row meets the sticky chrome; from there the facets

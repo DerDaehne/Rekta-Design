@@ -542,6 +542,12 @@
       "see": "docs/states.md#layers",
       "css": [[".rk-recent::backdrop", "backdrop-filter"], [".rk-sheet::backdrop", "backdrop-filter"], [".rk-scrim", "backdrop-filter"], [".rk-recent::backdrop", "-webkit-backdrop-filter"], [".rk-sheet::backdrop", "-webkit-backdrop-filter"], [".rk-scrim", "-webkit-backdrop-filter"]]
     },
+    "topedge-floor": {
+      "px": 12,
+      "rule": "The least height of the opaque edge behind an installed phone's status bar, for a phone that reports no safe area.",
+      "see": "docs/shell.md#installing-and-offline",
+      "css": [[":root:has(.rk > .rk-topedge:not([hidden]))", "--rk-topedge-h"]]
+    },
     "titlebar-height": {
       "px": 36,
       "rule": "A title bar drawn by the app, where the system says nothing.",
