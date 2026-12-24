@@ -56,6 +56,11 @@ This becomes 0.8.0.
     `RK_TRANSITION_FLIP`). A short indicator in the app bar comes the
     same way. A tile whose words stand in it without an element of their
     own changes at once.
+  - On the web, `tileUpdate` with `kind: 'flip'` now calls your `change()`
+    at once, no longer after half the time. While the old words leave, the
+    tile holds a copy of itself, hidden from readers and without ids or
+    names: look at code that counts a tile's children or finds them by
+    class. `.rk-ab` is now `position: relative`.
   - All names and options stay: `places()`, `turn.leave()`,
     `turn.enter()`, `indicate()`, `tileUpdate()`.
   - Look at your own styles and tests if they read `data-rk-turn`: it now
