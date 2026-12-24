@@ -521,6 +521,11 @@
   let customAccent = store.get('rekta-site-accent-def');
   if (customAccent && !customAccent.pairs) customAccent = null;   /* one made before accents had a pair per contrast set */
   const HEX = /^#[0-9a-f]{6}$/i, C = window.RektaColor, { themes: THEMES_DATA, accents: RektaAccents } = JSON.parse($('#themes-data').textContent);
+  // Where the words of a pair are the ground, its veil is the ink; on ink words it is the ground.
+  function setVeils(a) {
+    for (const [theme, pair] of Object.entries(a.pairs)) pair['accent-veil'] = pair['on-accent'] === THEMES_DATA[theme].bg ? 'hover' : 'hover-fill';
+  }
+  if (customAccent) { setVeils(customAccent); window.siteAccent(customAccent); }
   const onFor = (hex, t) => (C.contrast(hex, t.bg) >= C.contrast(hex, t['text-primary']) ? t.bg : t['text-primary']);
   function accentHint(v, theme) {
     const t = v.trim(), th = THEMES_DATA[theme];
@@ -557,6 +562,7 @@
       };
       pairs['dark-contrast'] = from(pairs.dark.accent, 'dark-contrast');
       customAccent = { name: values['a-name'].trim(), pairs };
+      setVeils(customAccent);
       window.siteAccent(customAccent);
       store.set('rekta-site-accent-def', customAccent); prefs.set('accent', 'custom');
       accentGuard.clean();

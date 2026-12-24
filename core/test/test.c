@@ -4371,7 +4371,7 @@ static void test_checked_ink(void) {
 /* The accent's rules and the named accents (docs/colour.md), and content fills in a tile grid (docs/tiles.md). */
 static void test_accents(void) {
   double chroma;
-  CHECK(CLOSE_TO(rk__hue(0x2762ecffu, &chroma), 263.393, 1e-2) && CLOSE_TO(chroma, 0.217, 1e-3), "OKLCH hue and chroma, as color.mjs (%f, %f)", rk__hue(0x2762ecffu, NULL), chroma);
+  CHECK(CLOSE_TO(rk__hue(0x3355aaffu, &chroma), 265.014, 1e-2) && CLOSE_TO(chroma, 0.142, 1e-3), "OKLCH hue and chroma, as color.mjs (%f, %f)", rk__hue(0x3355aaffu, NULL), chroma);
   int was = logged;
   rk_app_set_accent(0x7a2a8cffu, 0xd39be0ffu);
   CHECK(logged == was, "the docs' plum holds every rule (%s)", logged == was ? "" : logged_last);

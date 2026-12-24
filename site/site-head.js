@@ -27,7 +27,7 @@
     var el = document.getElementById('site-accent'), r = ':root[data-accent="custom"]';
     if (!a) { if (el) el.remove(); if (Rekta.prefs.get('accent') === 'custom') Rekta.prefs.set('accent', 'product', { remember: false }); return; }
     if (!el) { el = document.createElement('style'); el.id = 'site-accent'; document.head.appendChild(el); }
-    var p = function (t) { return '--rk-accent: ' + a.pairs[t].accent + '; --rk-on-accent: ' + a.pairs[t]['on-accent'] + ';'; };
+    var p = function (t) { return '--rk-accent: ' + a.pairs[t].accent + '; --rk-on-accent: ' + a.pairs[t]['on-accent'] + '; --rk-accent-veil: var(--rk-' + (a.pairs[t]['accent-veil'] || 'hover-fill') + ');'; };
     el.textContent = r + ' { ' + p('light') + ' }\n'
       + '@media (prefers-color-scheme: dark) { ' + r + ':not([data-theme="light"]) { ' + p('dark') + ' } }\n'
       + r + '[data-theme="dark"] { ' + p('dark') + ' }\n'

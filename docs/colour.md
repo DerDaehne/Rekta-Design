@@ -506,10 +506,14 @@ Hover and press lay a **veil**, and it follows what it lies on:
   accent the fill is ink and takes `hover-fill` like any other, or the veil
   could not be seen. A product with an accent of its own follows the same
   rule: where its words are the ground, it sets
-  `--rk-accent-veil: var(--rk-hover)` beside its accent.
-- A primary button on the accent surface has the accent as its words, so
-  its veil is 10% of the accent; there the words lose some while the
-  pointer is there, to about 4:1.
+  `--rk-accent-veil: var(--rk-hover)` beside its accent. The stylesheet
+  cannot tell this from the colours, so it has to be said;
+  `build.mjs --accent` writes it, and `--check-product` warns where it is
+  missing.
+- A primary button on the accent surface turns over: its ground is the
+  colour of the surface's words, its words the accent. Under the pointer
+  and pressed the ground takes 10% of the accent, and the words take the
+  surface's veil, as the fill they repeat does; they keep 4.5:1.
 
 `disabled` is ink mixed into the ground until 3:1 is left on `bg` and on
 `surface`: one flat grey per theme (`#898681` in light, `#73706c` in

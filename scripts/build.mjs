@@ -1304,7 +1304,7 @@ export function checkProduct(css, file = 'product CSS') {
       const theme = themeOf(stack.join(' '));
       codes[theme][+m[1]] = m[2];
     }
-    const a = /^\s*--rk-(accent|on-accent)\s*:\s*(.+?)\s*$/.exec(decl);
+    const a = /^\s*--rk-(accent|on-accent|accent-veil)\s*:\s*(.+?)\s*$/.exec(decl);
     if (a) {
       const ctx = stack.join(' '), last = stack[stack.length - 1] || '';
       const theme = themeOf(ctx);
@@ -1341,8 +1341,18 @@ export function checkProduct(css, file = 'product CSS') {
   }
   // The accents: a theme a set leaves alone keeps ink, which holds every rule; each named set is held to them on its own.
   let accentCount = 0;
+  // The words on an accent never read worse under its veil; with none set it is the one for words that are ink.
+  function warnVeil(label, pairName, set, [accent, on]) {
+    const role = set ? (/^var\(--rk-(hover|hover-fill)\)$/.exec(set) || [])[1] : 'hover-fill';
+    if (!role) { problems.push(`${file}: ${label}: --rk-accent-veil is var(--rk-hover) or var(--rk-hover-fill), not ${set}`); return; }
+    for (const shown of shownIn(pairName)) {
+      const theme = t.themes[shown], rest = contrast(on, accent), under = contrast(on, over(theme[role], accent));
+      if (accent !== theme['text-primary'] && under < rest) fault(warnings, null, `under its veil the words on ${label} ${accent} fall from ${rest.toFixed(2)}:1 to ${under.toFixed(2)}:1: set --rk-accent-veil beside it (docs/platforms.md)`);
+    }
+  }
   function checkAccentSet(name, accents) {
     const label = name ? `accent "${name}"` : '--rk-accent';
+    let lightVeil;   // a veil set for light holds in dark too, unless dark sets its own
     let carried = null;   // a set on an element carries its light pair, and its light contrast pair, into every theme that does not set its own
     for (const theme of ['light', 'dark']) {
       const carry = name && theme === 'dark' ? carried : null;
@@ -1350,12 +1360,17 @@ export function checkProduct(css, file = 'product CSS') {
       if (!own.accent && !own['on-accent'] && !more.accent && !more['on-accent'] && !carry) continue;
       const read = (v, fallback) => { if (v === undefined) return fallback; try { return toHex8(parse(v)); } catch { problems.push(`${file}: ${theme} ${label} value ${v} is not a colour the check reads (hex or rgb)`); return null; } };
       const base = carry && carry.pair ? carry.pair : [t.themes[theme].accent, t.themes[theme]['on-accent']], pair = [read(own.accent, base[0]), read(own['on-accent'], base[1])];
-      accentCount += Object.keys(own).length + Object.keys(more).length;
+      accentCount += [...Object.keys(own), ...Object.keys(more)].filter((k) => k !== 'accent-veil').length;
       if (pair.includes(null)) continue;
       for (const shown of shownIn(theme)) for (const p of accentCheck(pair[0], pair[1], t.themes[shown], TEXT[theme]).problems) fault(problems, shown, `${label} ${pair[0]}: ${p}`);
       const set = !!(more.accent || more['on-accent'] || (carry && carry.hi));
       const hiBase = carry && carry.hi ? carry.hi : pair, hi = [read(more.accent, hiBase[0]), read(more['on-accent'], hiBase[1])];
       if (hi.includes(null)) continue;
+      const veil = own['accent-veil'] || lightVeil, writes = (s) => !!(s.accent || s['on-accent']);
+      if (theme === 'light') lightVeil = veil;
+      const written = writes(own) || !!(carry && carry.pair);
+      if (written) warnVeil(label, theme, veil, pair);
+      if (written || writes(more) || (carry && carry.hi)) warnVeil(label, CONTRAST[theme], more['accent-veil'] || veil, hi);
       if (theme === 'light') carried = { pair: own.accent || own['on-accent'] ? pair : null, hi: set ? hi : null };
       for (const shown of shownIn(CONTRAST[theme])) for (const p of accentCheck(hi[0], hi[1], t.themes[shown], TEXT[CONTRAST[theme]]).problems) {
         if (set) fault(problems, shown, `${label} ${hi[0]}: ${p}`);
@@ -1512,6 +1527,9 @@ function ownValuesSelfTest(json) {
     if (!ruleProblems(j, only).some((p) => p.includes(name))) problems.push(`--check does not hold ${name} to its rule`);
   }
   if (!accentVeilProblems(json.accents, json.themes, ALL_TEXT, () => 'hover-fill').length) problems.push('--check takes the ground\'s veil on every accent fill');
+  // A grey that just holds at rest loses the turned-over button's words under a veil of the ground.
+  const grey = { grey: { light: { accent: '#747474', 'on-accent': '#ffffff' } } };
+  if (!accentVeilProblems(grey, json.themes, { light: 4.5 }, () => 'hover-fill').some((p) => p.includes('primary button'))) problems.push('--check does not measure the primary button on the accent surface');
   problems.push(...borrowedSelfTest(valueSources()));
   return problems;
 }
@@ -1607,11 +1625,19 @@ export function checkAll() {
   } catch (e) { problems.push(`the C target: ${e.message}`); }
   // The showcase sets a domain colour code as a product would: it is held to the same rules.
   const site = checkProduct(readFileSync(join(root, 'site', 'site.css'), 'utf8'), 'site/site.css');
-  problems.push(...site.problems); notes.push(...site.notes);
+  problems.push(...site.problems, ...site.warnings.filter((w) => w.includes('veil'))); notes.push(...site.notes);
+  // Rekta's own ways to an accent of one's own set its veil: --accent and the example of docs/platforms.md.
+  const own = buildTokensJson(tokens, 'check').themes, example = /```css\n(\/\* after rekta[\s\S]*?)```/.exec(readFileSync(join(root, 'docs', 'platforms.md'), 'utf8'));
+  const ways = { '--accent': derivedAccentCss('#5d7587', deriveAccent('#5d7587', own).themes, own), 'docs/platforms.md': example ? example[1] : '' };
+  for (const [way, text] of Object.entries(ways)) {
+    const r = checkProduct(text, way);
+    if (!r.accents || r.problems.length || r.warnings.some((w) => w.includes('veil'))) problems.push(`the accent of ${way} does not hold under its veil: ${[...r.problems, ...r.warnings].join(' | ') || 'no accent read'}`);
+  }
+  if (!checkProduct(':root { --rk-accent: #714d4b; --rk-on-accent: #faf8f4; }', 'a product').warnings.some((w) => w.includes('--rk-accent-veil'))) problems.push('--check-product does not warn of an accent whose words lose under the veil');
   // A product's fault is said once, however many themes its value shows in, naming them: this CSS has three faults (a
   // light code too faint on bg and on surface, a dark on-accent too faint) and two warnings (each accent under more
   // contrast), in light and dark as on black and in dusk.
-  const once = checkProduct(':root { --rk-accent: #647687; --rk-on-accent: #ffffff; --rk-series-1: #b0b8c0; } :root[data-theme="dark"] { --rk-accent: #6d7f90; --rk-on-accent: #555555; --rk-series-1: #6d7f90; }', 'a product');
+  const once = checkProduct(':root { --rk-accent: #647687; --rk-on-accent: #ffffff; --rk-accent-veil: var(--rk-hover); --rk-series-1: #b0b8c0; } :root[data-theme="dark"] { --rk-accent: #6d7f90; --rk-on-accent: #555555; --rk-series-1: #6d7f90; }', 'a product');
   if (once.problems.length !== 3 || once.warnings.length !== 2 || !once.problems.some((x) => x.endsWith('(also in black, dusk-dark, dusk-black)'))) problems.push(`--check-product does not say each fault once, naming its themes (3 faults, 2 warnings): ${[...once.problems, ...once.warnings].join(' | ')}`);
   // An accent set of its own (a picture's, [data-accent="NAME"] on an element) is held to the rules on its own: a faulty
   // "b" is said by its name and never taken for the good "a" or the product's own.
@@ -1622,9 +1648,24 @@ export function checkAll() {
   const classed = checkProduct(':root .screen.darkroom[data-accent="x"] { --rk-accent: #c8928e; --rk-on-accent: #faf8f4; } :root[data-theme="dark"] .screen.darkroom[data-accent="x"] { --rk-accent: #bb9390; --rk-on-accent: #1b1916; }', 'a product').problems;
   if (!classed.some((p) => p.startsWith('a product: light ')) || classed.some((p) => p.startsWith('a product: dark '))) problems.push(`--check-product reads the theme from a class (.darkroom) of the selector, not from the theme selectors alone: ${classed.join(' | ') || 'no fault said'}`);
   const onlyHi = checkProduct(':root[data-contrast="more"] .screen[data-accent="x"] { --rk-accent: #6f4c4a; --rk-on-accent: #faf8f4; }', 'a product');
-  if (!onlyHi.problems.some((p) => p.startsWith('a product: dark-contrast ')) || onlyHi.problems.some((p) => p.startsWith('a product: dark ')) || onlyHi.warnings.length) problems.push(`--check-product does not say a fault of a set that writes only a contrast pair where it shows (dark with more contrast), as a fault: ${[...onlyHi.problems, ...onlyHi.warnings].join(' | ') || 'no fault said'}`);
+  if (!onlyHi.problems.some((p) => p.startsWith('a product: dark-contrast ')) || onlyHi.problems.some((p) => p.startsWith('a product: dark ')) || onlyHi.warnings.some((w) => !w.includes('--rk-accent-veil'))) problems.push(`--check-product does not say a fault of a set that writes only a contrast pair where it shows (dark with more contrast), as a fault: ${[...onlyHi.problems, ...onlyHi.warnings].join(' | ') || 'no fault said'}`);
   if (!carry('x').some((p) => p.startsWith('a product: dark ')) || carry('x').length !== carry('dark-x').length) problems.push(`--check-product does not measure a named set's light pair in the dark theme it carries into, or reads the theme from the set's name: ${carry('x').join(' | ') || 'no fault said'} / ${carry('dark-x').join(' | ') || 'no fault said'}`);
   return problems;
+}
+
+// The CSS of a derived accent, with the veil each pair takes: the ground's ink where the words are the ground.
+function derivedAccentCss(hex, pairs, themes) {
+  const d = (theme) => `--rk-accent: ${pairs[theme].accent}; --rk-on-accent: ${pairs[theme]['on-accent']}; --rk-accent-veil: var(--rk-${pairs[theme]['on-accent'] === themes[theme].bg ? 'hover' : 'hover-fill'});`;
+  return `/* after rekta.tokens.css and rekta.css: an accent derived from ${hex} */
+:root { ${d('light')} }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${d('dark')} } }
+:root[data-theme="dark"] { ${d('dark')} }
+@media (prefers-contrast: more) { :root:not([data-contrast="normal"]) { ${d('light-contrast')} } }
+:root[data-contrast="more"] { ${d('light-contrast')} }
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root:not([data-contrast="normal"]):not([data-theme="light"]) { ${d('dark-contrast')} } }
+@media (prefers-contrast: more) { :root:not([data-contrast="normal"])[data-theme="dark"] { ${d('dark-contrast')} } }
+@media (prefers-color-scheme: dark) { :root[data-contrast="more"]:not([data-theme="light"]) { ${d('dark-contrast')} } }
+:root[data-contrast="more"][data-theme="dark"] { ${d('dark-contrast')} }`;
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -1641,21 +1682,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     // A pair shows in every theme over its own too (the black ground, dusk's variant), and holds there as well.
     const far = Object.entries(r.themes).flatMap(([theme, p]) => shownIn(theme).flatMap((shown) => accentCheck(p.accent, p['on-accent'], t.themes[shown], TEXT[theme]).problems.map((x) => `✗ ${hex} in ${shown}: ${x}`)));
     if (far.length) { console.error(far.join('\n')); process.exit(1); }
-    const d = (theme, indent = '') => `${indent}--rk-accent: ${r.themes[theme].accent}; --rk-on-accent: ${r.themes[theme]['on-accent']};`;
     for (const [theme, p] of Object.entries(r.themes)) {
       const a = apartFromStatus(p.accent, t.themes[theme]).nearest;
       console.log(`/* ${theme}: ${p.accent} with ${p['on-accent']}, ${contrast(p.accent, t.themes[theme].bg).toFixed(2)}:1 on bg, text ${contrast(p.accent, p['on-accent']).toFixed(2)}:1, ${a.normal.distance.toFixed(3)} from status-${a.normal.status}-${a.normal.form} (protan ${a.protan.distance.toFixed(3)}, deutan ${a.deutan.distance.toFixed(3)}) */`);
     }
-    console.log(`/* after rekta.tokens.css and rekta.css: an accent derived from ${hex} */
-:root { ${d('light')} }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${d('dark')} } }
-:root[data-theme="dark"] { ${d('dark')} }
-@media (prefers-contrast: more) { :root:not([data-contrast="normal"]) { ${d('light-contrast')} } }
-:root[data-contrast="more"] { ${d('light-contrast')} }
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root:not([data-contrast="normal"]):not([data-theme="light"]) { ${d('dark-contrast')} } }
-@media (prefers-contrast: more) { :root:not([data-contrast="normal"])[data-theme="dark"] { ${d('dark-contrast')} } }
-@media (prefers-color-scheme: dark) { :root[data-contrast="more"]:not([data-theme="light"]) { ${d('dark-contrast')} } }
-:root[data-contrast="more"][data-theme="dark"] { ${d('dark-contrast')} }`);
+    console.log(derivedAccentCss(hex, r.themes, t.themes));
   } else if (productAt > 0) {
     const file = process.argv[productAt + 1];
     if (!file) { console.error('usage: node scripts/build.mjs --check-product product.css'); process.exit(2); }

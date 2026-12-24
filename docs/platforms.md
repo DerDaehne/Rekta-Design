@@ -126,11 +126,11 @@ On the web, with the selectors `rekta.tokens.css` uses:
 
 ```css
 /* after rekta.tokens.css and rekta.css */
-:root { --rk-accent: #7a2a8c; --rk-on-accent: #ffffff; --rk-duration-toast: 10000ms; }
+:root { --rk-accent: #7a2a8c; --rk-on-accent: #ffffff; --rk-accent-veil: var(--rk-hover); --rk-duration-toast: 10000ms; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --rk-accent: #d39be0; --rk-on-accent: #2a0f31; }
+  :root:not([data-theme="light"]) { --rk-accent: #d39be0; --rk-on-accent: #2a0f31; --rk-accent-veil: var(--rk-hover); }
 }
-:root[data-theme="dark"] { --rk-accent: #d39be0; --rk-on-accent: #2a0f31; }
+:root[data-theme="dark"] { --rk-accent: #d39be0; --rk-on-accent: #2a0f31; --rk-accent-veil: var(--rk-hover); }
 ```
 
 An accent must hold 3:1 against `bg` and `surface` in its theme,

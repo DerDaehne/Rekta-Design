@@ -257,6 +257,8 @@ a.rk-tile, button.rk-tile { cursor: pointer; touch-action: manipulation; -webkit
 }
 .rk-accent-surface :focus-visible { outline-color: currentColor; }
 .rk-accent-surface .rk-btn--primary { --_rk-veil: color-mix(in srgb, var(--rk-accent) 10%, transparent); background-color: var(--rk-on-accent); border-color: var(--rk-on-accent); color: var(--rk-accent); }
+/* Its words are the accent fill, so under the pointer and pressed they take the fill's veil with it. */
+.rk-accent-surface .rk-btn--primary:active:where(:not(:disabled, [aria-disabled='true']:not([data-rk-pending]))) { background-color: var(--rk-on-accent); border-color: var(--rk-on-accent); color: color-mix(in srgb, var(--rk-accent) 90%, rgb(from var(--rk-accent-veil, var(--rk-hover-fill)) r g b / 1)); }
 /* Its words are the accent, which the ring outside it would lie on: the ring takes the surface's words. */
 .rk-accent-surface .rk-btn--primary:focus-visible { outline-color: var(--rk-on-accent); }
 
@@ -1546,6 +1548,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-btn:hover { background-color: var(--_rk-veil); }
   .rk-btn--primary:hover { background-color: var(--rk-accent); --_rk-tint: var(--_rk-veil); }
   .rk-accent-surface .rk-btn--primary:hover { background-color: var(--rk-on-accent); }
+  .rk-accent-surface .rk-btn--primary:hover:where(:not(:disabled, [aria-disabled='true']:not([data-rk-pending]))) { color: color-mix(in srgb, var(--rk-accent) 90%, rgb(from var(--rk-accent-veil, var(--rk-hover-fill)) r g b / 1)); }
   .rk-btn:disabled:hover, .rk-btn[aria-disabled='true']:not([data-rk-pending]):hover { background: none; }
   .rk-btn[aria-pressed='true']:hover { background-color: var(--rk-text-primary); --_rk-tint: var(--_rk-veil); }
   .rk-btn[aria-pressed='true']:is(:disabled, [aria-disabled='true']:not([data-rk-pending])):hover { background: var(--rk-disabled); }

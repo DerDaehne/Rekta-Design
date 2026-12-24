@@ -22,6 +22,11 @@ Coming from 0.8: update, and look at your app once. Look closer if you
 - let people pick an accent: `mauve`, `pink` and `magenta` are gone from
   the list, `plum` and `rose` are new;
 - draw your own hover on a status tile, a content fill or a filled button;
+- have an accent of your own whose words are the ground (white words on a
+  dark accent in light, dark words on a light one in dark): set
+  `--rk-accent-veil: var(--rk-hover)` beside `--rk-accent`, in each theme
+  and contrast set you give it, or its words read worse under the pointer
+  (`--check-product` warns);
 - have an accent of your own called `plum` or `rose`: Rekta has one of that
   name now, so give yours another.
 

@@ -521,6 +521,66 @@ block('own-values', 6, async () => {
   const onFills = (veil) => ({ banner: 'fill', surface: veil, reverse: 'accent', primary: veil, row: veil });
   ok(JSON.stringify(more) === JSON.stringify({ ink: onFills('fill'), teal: onFills('fill'), steel: onFills('ground') }), 'on an accent fill the veil is the neutral the words are not; a banner with a status takes the one for a fill', JSON.stringify(more));
 
+  // Words on an accent under their veil: the turned-over button under the pointer and pressed, and the showcase's own
+  // accents (the pictures' and one made here), each against what its words read at rest.
+  const ratios = () => p.evaluate(() => {
+    const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgb = (...layers) => { paint.clearRect(0, 0, 1, 1); for (const c of layers) { paint.fillStyle = c; paint.fillRect(0, 0, 1, 1); } return paint.getImageData(0, 0, 1, 1).data; };
+    const lum = (d) => [0, 1, 2].map((i) => d[i] / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const el = document.querySelector('#probe-accent button'), s = getComputedStyle(el), tint = s.backgroundImage.match(/(rgba?|color)\([^()]*\)/);
+    const layers = [s.backgroundColor, ...(tint ? [tint[0]] : [])];
+    const [a, b] = [lum(rgb(...layers, s.color)), lum(rgb(...layers))].sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  });
+  const probe = (html) => p.evaluate((h) => { document.getElementById('probe-accent')?.remove(); const host = document.createElement('div'); host.id = 'probe-accent'; host.className = 'rk'; host.style.cssText = 'position:fixed;top:40%;left:40%;z-index:99999'; host.innerHTML = h; document.body.append(host); }, html);
+  const read = async () => {
+    const button = p.locator('#probe-accent button'), out = {};
+    await p.mouse.move(2, 2); await p.waitForTimeout(400); out.rest = await ratios(); const rested = await ground();
+    await button.hover(); await p.waitForTimeout(400); out.hover = await ratios();
+    await p.mouse.down(); await p.waitForTimeout(400); out.pressed = await ratios();
+    await p.mouse.up(); await p.mouse.move(2, 2);
+    // Pressed without a pointer over it, as under a finger: :active alone.
+    await button.focus(); await p.keyboard.down(' '); await p.waitForTimeout(400); out.held = await ratios(); const held = await ground(); await p.keyboard.up(' ');
+    return { ...out, turned: held === rested };
+  };
+  const ground = () => p.evaluate(() => getComputedStyle(document.querySelector('#probe-accent button')).backgroundColor);
+  const holds = (r, least) => Math.min(r.hover, r.pressed, r.held) >= least(r);
+  const said = (r) => Object.entries(r).map(([k, v]) => `${k} ${Number(v).toFixed(2)}`).join(', ');
+  for (const [theme, contrast] of [['light', 'normal'], ['dark', 'normal'], ['light', 'more']]) {
+    await p.evaluate(([t, c]) => { Rekta.prefs.set('theme', t, { remember: false }); Rekta.prefs.set('contrast', c, { remember: false }); }, [theme, contrast]);
+    const at = `${theme}, contrast ${contrast}`;
+    for (const accent of ['ink', 'plum', 'violet', 'teal']) {
+      await p.evaluate((n) => { document.documentElement.dataset.accent = n; }, accent);
+      await probe('<header class="rk-accent-surface"><button class="rk-btn rk-btn--primary">reverse</button></header>');
+      const r = await read();
+      ok(r.turned && Math.min(r.rest, r.hover, r.pressed, r.held) >= 4.5, `${at}, ${accent}: the button on the accent surface keeps its words at rest, under the pointer and pressed`, said(r));
+    }
+    await p.evaluate(() => { delete document.documentElement.dataset.accent; });
+    for (const accent of ['rose', 'himmel']) {
+      await probe(`<div class="screen" data-accent="${accent}" style="width:20rem;height:6rem"><button class="rk-btn rk-btn--primary">sky</button></div>`);
+      const r = await read();
+      ok(holds(r, (x) => x.rest - 0.05), `${at}: the words on the picture's ${accent} never read worse than at rest`, said(r));
+    }
+    await p.evaluate(() => {
+      const pair = { accent: '#5d7587', 'on-accent': '#faf8f4', 'accent-veil': 'hover' }, dark = { accent: '#6d8598', 'on-accent': '#1b1916', 'accent-veil': 'hover' };
+      window.siteAccent({ pairs: { light: pair, dark, 'light-contrast': { ...pair, accent: '#405768' }, 'dark-contrast': { ...dark, accent: '#8fa8bc' } } });
+      document.documentElement.dataset.accent = 'custom';
+    });
+    await probe('<button class="rk-btn rk-btn--primary">own</button>');
+    const r = await read();
+    ok(holds(r, (x) => x.rest - 0.05), `${at}: the words on an accent made in the showcase never read worse than at rest`, said(r));
+    await p.evaluate(() => { delete document.documentElement.dataset.accent; window.siteAccent(null); });
+  }
+  // A stored accent made before it named its veil gets one.
+  await p.evaluate(() => {
+    const pair = { accent: '#5d7587', 'on-accent': '#faf8f4' };
+    localStorage.setItem('rekta-site-accent-def', JSON.stringify({ name: 'old', pairs: { light: pair, dark: { accent: '#6d8598', 'on-accent': '#1b1916' }, 'light-contrast': pair, 'dark-contrast': pair } }));
+  });
+  await p.reload(); await p.waitForTimeout(600);
+  const stored = await p.evaluate(() => document.getElementById('site-accent')?.textContent.split('\n')[0]);
+  ok(/--rk-accent-veil: var\(--rk-hover\)/.test(stored), 'an accent stored without a veil gets the ink veil for words that are the ground', stored);
+  await p.evaluate(() => { localStorage.removeItem('rekta-site-accent-def'); window.siteAccent(null); Rekta.prefs.set('theme', 'light', { remember: false }); Rekta.prefs.set('contrast', 'normal', { remember: false }); });
+
   const arrivals = await p.evaluate(async () => {
     const host = document.createElement('div'); host.className = 'rk'; document.body.append(host);
     host.innerHTML = '<div class="rk-place" style="width:400px"><div class="rk-pivot" role="tablist"><button role="tab" aria-controls="ov-a" aria-selected="true">a</button><button role="tab" aria-controls="ov-b">b</button></div><div id="ov-a">a</div><div id="ov-b" hidden>b</div></div>'

@@ -91,12 +91,15 @@ export function accentVeilProblems(accents, themes, levels, veilOf) {
   return Object.entries(accents).flatMap(([name, a]) => Object.entries(levels).flatMap(([theme, level]) => {
     const { accent, 'on-accent': on } = a[theme], rest = contrast(on, accent), under = contrast(on, over(themes[theme][veilOf(name, theme)], accent));
     const needed = name === 'ink' ? level : Math.max(level, rest);
-    return under >= needed ? [] : [`${theme}: under the veil the words on accent ${name} fall from ${rest.toFixed(2)}:1 to ${under.toFixed(2)}:1, they need ${needed.toFixed(2)}:1 (docs/colour.md)`];
+    // On the accent surface the primary button turns over; under the pointer and pressed its words take the surface's veil.
+    const button = contrast(mix(themes[theme][veilOf(name, theme)], accent, 0.1), over(veil(accent, 0.1), on));
+    const turned = Math.min(rest, button) >= 4.5 ? [] : [`${theme}: on the accent surface of ${name} the primary button's words are ${rest.toFixed(2)}:1 at rest and ${button.toFixed(2)}:1 pressed, they need 4.5:1 (docs/colour.md)`];
+    return under >= needed ? turned : [...turned, `${theme}: under the veil the words on accent ${name} fall from ${rest.toFixed(2)}:1 to ${under.toFixed(2)}:1, they need ${needed.toFixed(2)}:1 (docs/colour.md)`];
   }));
 }
 
 // The search, tried on every notation and on a file of every kind; a self-test names what --check does not catch.
-const PLANTED = ['a: #2762EC;', '0x2762ecff', '0X2762EC', 'rgba(148, 149, 152, 0.4)', 'rgb(148 149 152 / 18%)', 'RGB(148,149,152)',
+const PLANTED = ['a: #2762EC;', '0x2762ecff', '0x2762ecffu', '0X2762ECUL', '0X2762EC', 'rgba(148, 149, 152, 0.4)', 'rgb(148 149 152 / 18%)', 'RGB(148,149,152)',
   '#d556b4', '#d70473', '#009694', 'cubic-bezier(.1, .9, .2, 1)', '[0, 0, 0.2, 1]', '{ 0.4f, 0.0f, 0.5f, 1.0f }'];
 const CLEAN = 'a: #2762ed; 0x2762ed00; rgb(148 149 153); b: cubic-bezier(0.1, 0.9, 0.2, 0.9); c: [0, 0, 0.2]; #2762ec0; 0x2762ecff0';
 const SEARCHED = ['docs/platforms.md', 'site/de.mjs', 'core/demo/demo.c', 'core/include/rekta.h', 'src/js/rekta.d.ts', 'core/src/tip.c', 'tokens/rekta.accents.json', 'src/css/rekta.css', 'scripts/build.mjs', 'test/smoke.mjs'];
@@ -122,8 +125,8 @@ const BORROWED_COLOURS = ['#2762ec', '#178bff', '#f7cb47', '#949598', '#7e7f82',
   '#009694', '#005f5e', '#0daeac', '#637586', '#6c7e8f', '#495a6a', '#8d9fb1', '#756089', '#7e6892', '#655078', '#aa93c0',
   '#d556b4', '#9e1c81', '#95004e', '#c2a7f4', '#65389f', '#d70473', '#d90a74', '#ff9bbb'];
 const BORROWED_CURVES = ['0.25,0.1,0.25,1', '0,0,0.2,1', '0.4,0,0.5,1', '0.1,0.9,0.2,1', '0.42,0,0.58,1'];
-// #rrggbb and 0xRRGGBB, with or without alpha (group 1), and rgb() with commas or spaces (groups 2 to 4).
-const COLOUR = /(?:#|\b0x)([0-9a-f]{6})(?:[0-9a-f]{2})?(?![0-9a-z])|\brgba?\(\s*(\d+)(?:\s*,\s*|\s+)(\d+)(?:\s*,\s*|\s+)(\d+)(?:\s*[,/]\s*[\d.]+%?)?\s*\)/gi;
+// #rrggbb and 0xRRGGBB, with or without alpha (group 1) and a C suffix, and rgb() with commas or spaces (groups 2 to 4).
+const COLOUR = /(?:#|\b0x)([0-9a-f]{6})(?:[0-9a-f]{2})?[ul]*(?![0-9a-z])|\brgba?\(\s*(\d+)(?:\s*,\s*|\s+)(\d+)(?:\s*,\s*|\s+)(\d+)(?:\s*[,/]\s*[\d.]+%?)?\s*\)/gi;
 const hexOf = ([, hex, ...channels]) => `#${hex ? hex.toLowerCase() : channels.map((n) => (+n).toString(16).padStart(2, '0')).join('')}`;
 const CURVE = /(?:cubic-bezier\(|[[{])\s*(-?[\d.]+f?(?:\s*,\s*-?[\d.]+f?){3})\s*[)\]}]/g;
 
