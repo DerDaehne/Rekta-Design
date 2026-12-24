@@ -1845,8 +1845,8 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
     const paused = (n) => d.querySelectorAll('.rk-steps-tick')[n].getAnimations().every((a) => a.playState === 'paused');
     s.go(1); s.go(0); s.go(1); await window.outlast(600); out.waited = ticks();
     s.go(0); s.go(1); await window.outlast(600); out.stood = ticks();
-    s.go(2); s.go(3); words().forEach((a) => a.pause()); await window.outlast(0); await new Promise((r) => setTimeout(r));
-    out.second = ticks() === '1,0,0' && paused(1) && paused(2); words().forEach((a) => a.finish()); await window.outlast(400); out.both = ticks();
+    s.go(2); s.go(3); const still = paused(1); words().forEach((a) => a.pause()); await window.outlast(0); await new Promise((r) => setTimeout(r));
+    out.second = ticks() === '1,0,0' && still && paused(2); words().forEach((a) => a.finish()); await window.outlast(400); out.both = ticks();
     s.go(2); s.go(4); words().forEach((a) => a.pause()); await new Promise((r) => setTimeout(r));
     out.overtaken = getComputedStyle(d.querySelectorAll('.rk-steps-tick')[3]).opacity === '0' && paused(3); words().forEach((a) => a.finish()); await window.outlast(400); out.end = ticks();
     s.destroy(); d.remove(); return out;
