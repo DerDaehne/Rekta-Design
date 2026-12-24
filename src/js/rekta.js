@@ -3982,11 +3982,12 @@ export function steps(el, { at = 0 } = {}) {
     short.lastChild.textContent = next ? tx('stepNext', next.textContent.replace(/\s+/g, ' ').trim()) : tx(at < list.length ? 'stepLast' : 'stepDone');
   }
   const motions = (part, moves) => part.getAnimations().filter((a) => a.effect.getKeyframes().some((k) => k.transform !== undefined) === moves);
-  // A check that was leaving and stays after all comes back from where it stands.
+  // A check that was leaving and stays after all comes back from where it stands, or goes on waiting for its room. Its
+  // leaving goes first in either case: it holds its end, unseen, for good.
   function comeBack(tick) {
     const fades = motions(tick, false), stands = +getComputedStyle(tick).opacity;
+    fades.filter((a) => !waiting.includes(a)).forEach((a) => a.cancel());
     if (stands === 1 || waiting.some((a) => a.effect.target === tick)) return;
-    fades.forEach((a) => a.cancel());
     tick.animate([{ opacity: stands }, { opacity: 1 }], { duration: timeFor(ms('--rk-duration-short'), 1 - stands), easing: css('--rk-ease-landing') });
   }
   // As in any one-line bar (motion.md, "Arriving, leaving"): a check that goes fades first, then the words close the gap;

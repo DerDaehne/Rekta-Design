@@ -1836,6 +1836,24 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
   ok(/list "steps of the import"/.test(wide) && /img "done"/.test(wide) && !/step 2 of 4/.test(wide), 'a reader hears the list, and "done" at a step behind', wide);
   ok(await p.evaluate(() => [...document.querySelectorAll('#flow-steps [aria-current]')].map((l) => l.textContent).join()) === 'check', 'only the step at hand is marked as the current one');
   const width = (w) => p.evaluate((x) => { document.querySelector('#flow-steps').style.width = x; }, w);
+  // Back and on again before the check has left: it must not stay unseen, whether it stood or still waited for its room.
+  const again = await p.evaluate(async () => {
+    const d = document.createElement('div'), out = {}; d.className = 'rk-steps'; d.innerHTML = '<ol><li>source</li><li>check</li><li>release</li><li>finish</li></ol>';
+    document.querySelector('#flow-steps').after(d);
+    const s = Rekta.steps(d), ticks = () => [...d.querySelectorAll('.rk-steps-tick')].map((t) => getComputedStyle(t).opacity).join();
+    const words = () => d.firstChild.getAnimations({ subtree: true }).filter((a) => a.effect.getKeyframes().some((k) => k.transform !== undefined));
+    const paused = (n) => d.querySelectorAll('.rk-steps-tick')[n].getAnimations().every((a) => a.playState === 'paused');
+    s.go(1); s.go(0); s.go(1); await window.outlast(600); out.waited = ticks();
+    s.go(0); s.go(1); await window.outlast(600); out.stood = ticks();
+    s.go(2); s.go(3); words().forEach((a) => a.pause()); await window.outlast(0); await new Promise((r) => setTimeout(r));
+    out.second = ticks() === '1,0,0' && paused(1) && paused(2); words().forEach((a) => a.finish()); await window.outlast(400); out.both = ticks();
+    s.go(2); s.go(4); words().forEach((a) => a.pause()); await new Promise((r) => setTimeout(r));
+    out.overtaken = getComputedStyle(d.querySelectorAll('.rk-steps-tick')[3]).opacity === '0' && paused(3); words().forEach((a) => a.finish()); await window.outlast(400); out.end = ticks();
+    s.destroy(); d.remove(); return out;
+  });
+  ok(again.waited === '1' && again.stood === '1', 'back and on again at once, the check still comes', JSON.stringify(again));
+  ok(again.second && again.both === '1,1,1', 'after a second press amid the glide both checks wait until the words of the second stand', JSON.stringify(again));
+  ok(again.overtaken && again.end === '1,1,1,1', 'a step back that is overtaken no longer brings the next check in early', JSON.stringify(again));
   const loops = await p.evaluate(async () => {
     const el = document.querySelector('#flow-steps'), out = { errors: 0, forms: '' }, hear = (e) => { if (/ResizeObserver/.test(e.message)) out.errors += 1; };
     addEventListener('error', hear);
