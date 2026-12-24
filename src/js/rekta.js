@@ -416,7 +416,7 @@ export function press(scope = document) {
 // that follows its size (heft): a small part turns quicker than a large one, as something light starts and stops
 // sooner than something heavy.
 let turning = null;
-const TURN_PROPS = ['--_rk-turn-origin', '--_rk-turn-oy', '--_rk-turn-delay', '--_rk-turn-duration', '--_rk-turn-fade', '--_rk-turn-way', '--_rk-turn-opacity', '--_rk-turn-perspective', '--_rk-turn-snap', '--_rk-tint'];
+const TURN_PROPS = ['--_rk-turn-origin', '--_rk-turn-oy', '--_rk-turn-delay', '--_rk-turn-duration', '--_rk-turn-fade', '--_rk-turn-way', '--_rk-turn-from', '--_rk-turn-opacity', '--_rk-turn-perspective', '--_rk-turn-snap', '--_rk-tint'];
 const TURN_WHOLE = '.rk-pivot, a, button, input, select, textarea, label, li, tr, p, h1, h2, h3, h4, h5, h6, table, figure, img, svg, canvas, video, pre, blockquote, hr, [role]:not([role=list], [role=group], [role=region], [role=tabpanel], [role=presentation], [role=none])';
 const clear = (c) => c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
 // a fill, a border or a shadow of its own
@@ -622,19 +622,19 @@ function turnAway(place, u, { held, hold, back, carry, timers }) {
 }
 function letGo(el) {
   TURN_PROPS.forEach((p) => el.style.removeProperty(p));
-  if (el.getAttribute('data-rk-turn') === 'leave') el.style.translate = '';
   el.removeAttribute('data-rk-turn');
   unalignLayer(el);
 }
 // A leaving part takes no pointer, so its hover would end: it keeps its tint.
 function keepTint(el) { if (el.matches(':hover')) el.style.setProperty('--_rk-tint', 'var(--rk-hover)'); }
 // Where the parts of a place stood when a change with a place called up was broken off, for the next one to go on from
-// (motion.md, "Turning round"). It holds until the frame is drawn: the change that broke it off follows at once.
+// (motion.md, "Turning round"): only what the change itself did, as `translate` is what elastic() gives a scrolled
+// row. It holds until the frame is drawn: the change that broke it off follows at once.
 let stood = null;
 function remember(place, parts) {
   const mine = stood = { place, at: new Map(parts.map((el) => {
-    const s = getComputedStyle(el), m = new DOMMatrix(s.transform), [x, y = 0] = s.translate === 'none' ? [0] : s.translate.split(' ').map(parseFloat);
-    return [el, { x: m.m41 + x, y: m.m42 + y, opacity: +s.opacity }];
+    const s = getComputedStyle(el), m = new DOMMatrix(s.transform);
+    return [el, { x: m.m41, y: m.m42, opacity: +s.opacity }];
   })) };
   setTimeout(() => { if (stood === mine) stood = null; }, 0);
 }
@@ -649,15 +649,16 @@ const pageWay = (place, back) => (back ? 1 : -1) * (getComputedStyle(place).dire
 // nudge-distance down; as a page of such a place, arrive-distance to its side. The place it was called from gives way
 // where it stands, by the fade alone. The pressed part sinks first and goes a beat after the rest.
 function leaveParts(place, u, { held, hold, back, page, from }) {
-  const way = page ? `${pageWay(place, back) * num('--rk-arrive-distance')}px, 0px` : `0px, ${calledUp(place) ? num('--rk-nudge-distance') : 0}px`;
+  const [dx, dy] = page ? [pageWay(place, back) * num('--rk-arrive-distance'), 0] : [0, calledUp(place) ? num('--rk-nudge-distance') : 0];
   const seen = from ? Math.max(0, ...[...from.values()].map((s) => s.opacity)) : 1;
   const d = timeFor(ms('--rk-duration-quick'), seen);
   let end = 0;
   for (const el of u.list) {
-    const at = el === held ? Math.max(hold, ms('--rk-duration-greet')) : 0, s = from && from.get(el);
-    if (s) { el.style.translate = [`${s.x}px`, `${s.y}px`].join(' '); el.style.setProperty('--_rk-turn-opacity', s.opacity); }
+    const at = el === held ? Math.max(hold, ms('--rk-duration-greet')) : 0, s = (from && from.get(el)) || { x: 0, y: 0, opacity: 1 };
+    el.style.setProperty('--_rk-turn-from', `${s.x}px, ${s.y}px`);
+    el.style.setProperty('--_rk-turn-opacity', s.opacity);
     if (el === held) keepTint(el);
-    el.style.setProperty('--_rk-turn-way', way);
+    el.style.setProperty('--_rk-turn-way', `${s.x + dx}px, ${s.y + dy}px`);
     el.style.setProperty('--_rk-turn-duration', `${Math.round(d)}ms`);
     el.style.setProperty('--_rk-turn-delay', `${at}ms`);
     el.setAttribute('data-rk-turn', 'leave');
@@ -667,8 +668,9 @@ function leaveParts(place, u, { held, hold, back, page, from }) {
 }
 // The wave each part of a place called up comes with: the title with the first section, then section by section, the
 // fourth with all that follow; a search field and a strip of the sections outside them with the third, but in a stacked
-// place, where the field stands above the content, the field with the title. A section is a <section>, or what follows a heading (.rk-group, h2); tiles, rows, a table or a form before the first one are a
-// section of their own.
+// place, where the field stands above the content, the field with the title. A section is a <section>, or what follows
+// a heading (.rk-group, h2); content before the first one (tiles, rows, a table, a form, value pairs, folds, a block of
+// code) is a section of its own.
 function wavesOf(place, list) {
   const mark = place.querySelector('.rk-title') || place.querySelector('.rk-pivot');
   const starts = [...place.querySelectorAll('section, .rk-group, h2')].filter((el) => {
@@ -681,7 +683,7 @@ function wavesOf(place, list) {
   const loose = (sel) => list.map((el, i) => !after[i] && !head[i] && (!!el.closest('.rk-search, [role="search"]') || holds(el, sel)));
   const field = loose('.rk-search, [role="search"], [type="search"]'), tool = loose('.rk-search, [role="search"], [type="search"], .rk-pivot');
   const stacked = place.clientWidth < num('--rk-bp-sideways-scroll-min') || innerHeight <= num('--rk-bp-short-height');
-  const early = list.some((el, i) => !after[i] && !tool[i] && el.closest('.rk-tiles, .rk-rows, table, form'));
+  const early = list.some((el, i) => !after[i] && !tool[i] && el.closest('.rk-tiles, .rk-rows, table, form, .rk-pairs, .rk-folds, .rk-code'));
   const order = [...new Set(after)].filter((n) => n).sort((a, b) => a - b);
   return list.map((el, i) => (tool[i] ? (stacked && field[i] ? 0 : 2) : after[i] ? Math.min(order.indexOf(after[i]) + (early ? 1 : 0), 3) : 0));
 }

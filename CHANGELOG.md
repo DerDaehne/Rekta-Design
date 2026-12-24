@@ -79,7 +79,9 @@ This becomes 0.8.0.
     a change between two such places. The option `rise` is gone, and
     `called` no longer means half the pace. `data-rk-turn` has the new
     value `leave`.
-  - rekta-core does the same (`rk_controller_set_called`).
+  - rekta-core does the same (`rk_controller_set_called`), with one
+    exception: called back while it leaves, the place first goes all the
+    way, then comes again.
 - **Sheets: in a compact window they come from the bottom edge**
   (states.md, motion.md, forms.md), near the thumb, square, above the
   on-screen keyboard, and a finger can draw them away; with unsaved

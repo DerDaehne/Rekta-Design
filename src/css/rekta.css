@@ -1538,11 +1538,14 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 }
 [data-rk-turn][data-rk-turn='leave'] {
   pointer-events: none;
-  animation: rk-leave var(--_rk-turn-duration, var(--rk-duration-quick)) var(--rk-ease-out) var(--_rk-turn-delay, 0ms) both;
+  animation: rk-leave var(--_rk-turn-duration, var(--rk-duration-quick)) var(--rk-ease-out) var(--_rk-turn-delay, 0ms) both,
+    rk-leave-fade var(--_rk-turn-duration, var(--rk-duration-quick)) var(--rk-ease-out) var(--_rk-turn-delay, 0ms) both;
 }
 @keyframes rk-rise { from { transform: translate(var(--_rk-turn-way)); } }
 @keyframes rk-rise-fade { from { opacity: var(--_rk-turn-opacity, 0); } }
-@keyframes rk-leave { from { opacity: var(--_rk-turn-opacity, 1); } to { opacity: 0; transform: translate(var(--_rk-turn-way)); } }
+/* Its start adds to the pose the part rests in, so a pressed one leaves out of its press. */
+@keyframes rk-leave { from { transform: translate(var(--_rk-turn-from, 0px)); animation-composition: add; } to { transform: translate(var(--_rk-turn-way)); } }
+@keyframes rk-leave-fade { from { opacity: var(--_rk-turn-opacity, 1); } to { opacity: 0; } }
 @keyframes rk-turn-out {
   from { transform: translate(var(--_rk-turn-snap, 0px)) perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateY(0deg); }
   40% { opacity: 1; }
