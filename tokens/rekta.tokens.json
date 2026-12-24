@@ -1322,7 +1322,7 @@
       "gap": {
         "$type": "dimension",
         "$value": { "value": 10, "unit": "px" },
-        "$description": "Fast scrolling: the gap between two neighbouring items stretches by up to this much, so an item lies farther out the farther it is from the middle of the view. At rest, and under reduced motion, nothing stretches."
+        "$description": "Fast scrolling: each gap behind the hand stretches by up to this much, so an item lies farther out the farther it follows behind; what the hand pushes ahead of it keeps its gaps. At rest, and under reduced motion, nothing stretches."
       },
       "speed": {
         "$type": "number",

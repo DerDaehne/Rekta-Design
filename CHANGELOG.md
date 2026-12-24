@@ -34,6 +34,13 @@ it; each entry says how.
   is no copy button" now holds for a block of values only. Code and
   output in a program's steps stand in a block of code (live.md), no
   longer in a block to copy whose lines are cut.
+- **Scrolling: only what follows the hand stretches** (motion.md,
+  `elastic()`). What a finger or the wheel pushes ahead of it keeps its
+  gaps as at rest, the item under the hand stays under it, and only the
+  gaps behind it open, by up to 10px as before. Until now they opened
+  both ways from the middle of the view, which moved items away from the
+  finger. A list scrolled fast to its end no longer runs past it while
+  its gaps are open.
 
 ### Fixed
 

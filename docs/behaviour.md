@@ -1483,12 +1483,15 @@ Surfaces and parts that come and go keep it.
 ### `elastic(root)`
 
 The two answers to [scrolling](motion.md#scrolling), for every box that
-scrolls inside `root` (the document by default): the gaps between its
-items stretch while someone scrolls fast, and its content gives at its
-end. Down a box the items are its rows, tiles and virtual rows and what
-stands between them; sideways, its own children. What sticks
-(`position: sticky`, a table's head) stays. It writes only `translate`,
-takes it away at rest and computes nothing then. `start()` turns it on.
+scrolls inside `root` (the document by default): the gaps behind the
+finger or the pointer stretch while someone scrolls fast, and its
+content gives at its end. Down a box the items are its rows, tiles and
+virtual rows and what stands between them; sideways, its own children.
+What sticks (`position: sticky`, a table's head) stays. It writes only
+`translate`, takes it away at rest and computes nothing then. A finger
+that catches a running box while its gaps are open sets the scroll
+position once, by as much as the item it found was moved, so that
+nothing moves on the screen. `start()` turns it on.
 Returns `{ destroy }`.
 
 Limits of the web:

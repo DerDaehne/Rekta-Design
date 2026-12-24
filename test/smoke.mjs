@@ -1252,7 +1252,7 @@ const lateScroll = await p.evaluate(async () => {
   box.remove(); document.documentElement.style.removeProperty('--rk-duration-short'); return out;
 });
 ok(lateScroll.mid > 5 && lateScroll.mid < 445 && Math.abs(lateScroll.end - lateScroll.most) < 2, 'a second Tab on the way takes the glide to the new control, also where the browser scrolls after the focus', JSON.stringify(lateScroll));
-// Scrolled fast, the gaps stretch, more towards the edges of the view, and the end gives; at rest nothing is left.
+// Scrolled fast, the gaps stretch and the end gives; at rest nothing is left.
 const stretched = async (q) => {
   await q.evaluate(() => {
     const box = document.createElement('div'); box.id = 'el'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:400px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
@@ -1279,6 +1279,173 @@ const stretched = async (q) => {
 const elastic = await stretched(p);
 ok(elastic.most > 0.5 && elastic.most <= 10.05 && elastic.order, 'scrolled fast, the gaps between items stretch by up to 10px and never close', JSON.stringify(elastic));
 ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end gives by up to 16px and comes back; at rest nothing is moved', JSON.stringify(elastic));
+// The gaps stretch behind the hand alone, down a list, across a panorama and where the rows are made anew. The page gets a
+// clock of the test's own, 16ms a frame unless it says otherwise, so the speed is what the test says however busy the machine is; nothing waits for
+// a real frame until the clock is given back.
+{
+  const trail = await p.evaluate(async () => {
+    const stage = document.createElement('div'); stage.className = 'rk'; stage.style.cssText = 'position:fixed;left:40px;top:40px;z-index:99;background:var(--rk-bg)'; document.body.append(stage);
+    let clock = performance.now(), queue = []; const real = { raf: window.requestAnimationFrame, off: window.cancelAnimationFrame };
+    performance.now = () => clock;
+    window.requestAnimationFrame = (f) => { const one = { f }; queue.push(one); one.id = -queue.length - clock; return one.id; };
+    window.cancelAnimationFrame = (id) => { queue = queue.filter((one) => one.id !== id); if (id > 0) real.off.call(window, id); };
+    const next = async (ms = 16) => { clock += ms; const now = queue; queue = []; now.forEach((one) => one.f(clock)); await 0; }, out = {};
+    const make = (html, css) => { stage.innerHTML = `<div style="width:300px;height:400px;${css}">${html}</div>`; return stage.firstChild; };
+    const list = (style = () => 'height:40px', n = 200) => make(`<ul class="rk-rows">${Array.from({ length: n }, (_, i) => `<li style="box-sizing:border-box;${style(i)}">${i}</li>`).join('')}</ul>`, 'overflow-y:auto');
+    const across = (dir) => make(Array.from({ length: 40 }, (_, i) => `<section style="flex:none;width:${i % 3 ? 90 : 140}px;height:200px">${i}</section>`).join(''), `display:flex;overflow-x:auto;direction:${dir}`);
+    const anew = () => { const el = make('<div class="rk-virtual" style="height:400px"></div>', '').firstChild; Rekta.virtual(el, { count: 400, render: (i, row) => { row.textContent = i; }, label: 'x' }); return el; };
+    // One look at the box: what shows, where it lies and how far it is moved, in the order it lies.
+    const look = (box, x) => {
+      const b = box.getBoundingClientRect(), [from, to, side] = x ? ['left', 'right', 0] : ['top', 'bottom', 1];
+      return [...box.querySelectorAll('li, section, .rk-virtual-row')].map((el) => { const r = el.getBoundingClientRect(); return { n: el.textContent, from: r[from] - b[from], to: r[to] - b[from], by: parseFloat((el.style.translate || '0 0').split(' ')[side]) || 0 }; }).filter((r) => r.to > 0 && r.from < b[to] - b[from]).sort((a, b) => a.from - b.from);
+    };
+    // A hand on the box: a finger the content goes with, or a wheel at a point of it; every frame is looked at. A finger's
+    // events go to the row it came down on, wherever that row is by then.
+    const hand = (box, x) => {
+      const b = box.getBoundingClientRect(), at = (v) => ({ clientX: b.left + (x ? v : 90), clientY: b.top + (x ? 90 : v) });
+      const go = (by) => { box.scrollBy({ [x ? 'left' : 'top']: by, behavior: 'instant' }); box.dispatchEvent(new Event('scroll')); };
+      const seen = []; let y = 0, on = box;
+      const point = () => new Touch({ identifier: Number(box.dataset.finger || 1), target: on, ...at(y) }), lifts = (type) => /end|cancel/.test(type);
+      const touch = (type, others = []) => { on.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: lifts(type) ? others : [...others, point()], changedTouches: [point()] })); };
+      const turn = (v, by) => { y = v; box.dispatchEvent(new WheelEvent('wheel', { bubbles: true, [x ? 'deltaX' : 'deltaY']: by, ...at(v) })); go(by); };
+      const frame = async () => { await next(); seen.push({ y, rows: look(box, x) }); };
+      return { seen, frame, go, turn, touch, point,
+        down(v, others) { y = v; const c = at(v); on = [...box.querySelectorAll('li, section, .rk-virtual-row')].find((el) => { const r = el.getBoundingClientRect(); return x ? r.left <= c.clientX && r.right > c.clientX : r.top <= c.clientY && r.bottom > c.clientY; }) || box; touch('touchstart', others); return on; },
+        up() { touch('touchend'); },
+        async drag(by, frames) { for (let i = 0; i < frames; i += 1) { y += by; touch('touchmove'); go(-by); await frame(); } },
+        async run(by, frames) { for (let i = 0; i < frames; i += 1) { go(by); await frame(); } },
+        async wheel(v, by, frames) { for (let i = 0; i < frames; i += 1) { turn(v, by); await frame(); } } };
+    };
+    // Of all frames: the farthest an item ahead of the hand or under it is moved, the widest gap behind, the narrowest anywhere.
+    const sum = (seen, ahead) => {
+      const all = { ahead: 0, behind: 0, least: 0, most: 0 };
+      for (const { y, rows } of seen) rows.forEach((r, i) => {
+        const gap = i ? r.by - rows[i - 1].by : 0; all.least = Math.min(all.least, gap); all.most = Math.max(all.most, gap);
+        if (ahead < 0 ? r.from - r.by <= y : r.to - r.by >= y) all.ahead = Math.max(all.ahead, Math.abs(r.by)); else all.behind = Math.max(all.behind, gap);
+      });
+      return all;
+    };
+    const apart = (one, other) => Math.max(...one.map((r) => { const q = other.find((a) => a.n === r.n); return q ? Math.abs(q.from - r.from) : 0; }));
+    const under = (rows, y) => rows.find((r) => r.from <= y && r.to > y), still = async (h) => { for (let i = 0; i < 70; i += 1) await h.frame(); };
+    const near = 1 - Math.exp(-16 / 70), rounded = (o) => JSON.parse(JSON.stringify(o, (k, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)));
+    let box = list(), h = hand(box);
+    // Up with the finger: above it a pack, below it the stragglers. The finger keeps its row.
+    box.scrollTop = 3000; h.down(300); const mine = under(look(box), 300).n;
+    await h.drag(-14, 14); out.up = sum(h.seen, -1); out.keeps = h.seen.every(({ y, rows }) => { const r = rows.find((q) => q.n === mine); return r && r.from <= y + 1 && r.to >= y - 1; });
+    // Turned round: the side changes, and no frame moves a row by more than the gaps can open or close in it.
+    const turnAt = h.seen.length - 1; await h.drag(14, 18);
+    const turned = h.seen.slice(turnAt); out.down = sum(h.seen.slice(-6), 1);
+    out.jump = Math.max(...turned.slice(1).map((s, i) => Math.max(...s.rows.map((r) => { const was = turned[i].rows.find((q) => q.n === r.n); return was ? Math.abs(r.by - was.by) - (400 / 40) * 10 * near : 0; }))));
+    // Lifted, it runs on; caught again farther down, nothing jumps and the row under the finger is held from there on.
+    const caught = async () => { box.scrollTop = 3000; h.down(300); await h.drag(-14, 14); h.up(); await h.run(20, 6); const before = look(box); h.down(370); h.seen.length = 0; return before; };
+    await still(h); const before = await caught(), after = look(box), held = under(after, 370);
+    out.caught = { stretched: Math.max(...before.map((r) => Math.abs(r.by))), jump: apart(before, after) };
+    await h.drag(-14, 12); out.caught.slips = Math.max(...h.seen.map(({ y, rows }) => Math.abs(rows.find((r) => r.n === held.n).from - held.from - (y - 370))));
+    out.caught.least = sum(h.seen, -1).least; out.caught.most = sum(h.seen, -1).most; h.up();
+    // The finger that only holds: its row stays, the others close up to it, slower from frame to frame, until none is moved.
+    await still(h); await caught(); const holds = look(box), row = under(holds, 370); await still(h);
+    out.hold = { stretched: Math.max(...holds.map((r) => Math.abs(r.by))), slips: Math.max(...h.seen.map(({ rows }) => Math.abs(rows.find((r) => r.n === row.n).from - row.from))), step: Math.max(...h.seen.map((s, i) => apart(i ? h.seen[i - 1].rows : holds, s.rows))), left: box.querySelectorAll('li[style*=translate]').length }; h.up();
+    // A finger beside the box is no hand on it.
+    box.scrollTop = 3000; h.down(300); await h.drag(-14, 14); h.up(); await h.run(20, 6); const alone = look(box), place = box.scrollTop, aside = document.createElement('div'); stage.append(aside);
+    const t = new Touch({ identifier: 2, target: aside, clientX: box.getBoundingClientRect().left + 90, clientY: box.getBoundingClientRect().top + 370 });
+    for (const type of ['touchstart', 'touchend']) aside.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] })); out.beside = Math.abs(box.scrollTop - place) + apart(alone, look(box));
+    // A finger drawn out of the box: what follows does so from the edge, not from the finger beyond it.
+    await still(h); box.scrollTop = 3000; h.down(60); await h.drag(-14, 20); out.beyond = h.seen.at(-1).rows[1].by;
+    h.up(); await still(h);
+    // The wheel holds what is under the pointer; another place of the pointer is no jump either.
+    box = list((i) => `height:${i % 7 ? 40 : 110}px`); h = hand(box); await h.wheel(200, 40, 14); out.wheel = sum(h.seen, -1);
+    const wheeled = look(box); h.turn(60, 0); out.wheel.jump = apart(wheeled, look(box)); await h.frame(); out.wheel.after = apart(wheeled, h.seen.at(-1).rows);
+    // Arriving at the end, the last row stands where it rests and the box scrolls no farther than at rest; so at the start.
+    const end = box.scrollHeight - box.clientHeight; box.scrollTop = end - 700; await h.frame(); let far = 0, late = 0;
+    for (let i = 0; i < 24; i += 1) { await h.wheel(20, 60, 1); far = Math.max(far, box.scrollTop - end); if (box.scrollTop >= end - 1) late = Math.max(late, ...h.seen.at(-1).rows.map((r) => r.by)); } out.end = [far, late];
+    // Turned back from the end, it still gives when a finger comes down: the row that shows under it is the one it holds.
+    h.seen.length = 0; await h.wheel(380, -60, 3); const gives = look(box), edge = gives.find((r) => r.from > 150), pick = edge.from + 2, given = gives.at(-1).by; h.down(pick); const first = under(look(box), pick); await still(h);
+    out.giving = { given, first: first.n === edge.n, slips: Math.abs(h.seen.at(-1).rows.find((r) => r.n === edge.n).from - edge.from - -given) }; h.up();
+    // Where the platform lets a list run past its end and brings it back itself, that is no scroll the other way.
+    box.scrollTop = end; await still(h); await h.wheel(20, 60, 30); let past = 90; Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => end + past }); h.seen.length = 0;
+    for (; past > 0; past -= 10) await h.frame(); delete box.scrollTop; out.bounce = Math.max(...h.seen.map((s) => sum([s]).most));
+    await still(h); box.scrollTop = 500; h.seen.length = 0; await h.wheel(380, -40, 13); out.start = { stretched: Math.max(...h.seen.flatMap((s) => s.rows.map((r) => Math.abs(r.by)))), at: box.scrollTop, first: Math.min(...h.seen.at(-1).rows.map((r) => r.by - h.seen.at(-1).rows.at(-1).by)) };
+    // Frames of any length, also uneven ones, take the gaps the same way: on their way and in full.
+    out.pace = [];
+    for (const lengths of [[17], [4], [34], [8, 40, 4, 16]]) {
+      box = list(); box.scrollTop = 2000; h = hand(box); const wide = [];
+      for (let ms = 0, i = 0; ms < 544; i += 1) { const d = lengths[i % lengths.length]; h.turn(40, d); await next(d); ms += d; if (ms === 68 || ms === 544) wide.push(sum([{ y: 40, rows: look(box) }], -1).most); }
+      out.pace.push(wide); await still(h);
+    }
+    // Two fingers: a tap of the second on another list takes nothing from the first, and the first lifted, the second draws its own.
+    {
+      stage.innerHTML = ['380', '200'].map((height, k) => `<div data-finger="${k + 1}" style="width:300px;height:${height}px;overflow-y:auto"><ul class="rk-rows">${'<li style="height:40px;box-sizing:border-box">x</li>'.repeat(200)}</ul></div>`).join('');
+      const [one, two] = [...stage.children], a = hand(one), b = hand(two), shifts = (el) => Math.max(...[...el.querySelectorAll('li')].map((li) => Math.abs(parseFloat((li.style.translate || '0 0').split(' ')[1]) || 0)));
+      one.scrollTop = 3000; const heard = new Set(); a.down(330); await a.drag(-14, 10); const wide = sum(a.seen.slice(-1), -1).most;
+      const count = (el) => { for (const [name, by] of [['addEventListener', 'add'], ['removeEventListener', 'delete']]) { const own = el[name]; el[name] = function (...args) { heard[by](args[1]); return own.apply(this, args); }; } };
+      const other = two.querySelector('li'); count(other);
+      b.down(20, [a.point()]); b.touch('touchend', [a.point()]); a.seen.length = 0; await a.drag(-14, 8);
+      out.fingers = { first: sum(a.seen, -1), before: wide, least: Math.min(...a.seen.map((s) => sum([s]).most)), other: shifts(two) };
+      a.seen.length = 0; await still(a); await a.drag(14, 8); out.fingers.again = sum(a.seen.slice(-1), 1).most; a.up(); await still(a);
+      one.scrollTop = 3000; a.down(60); b.down(20, [a.point()]); b.touch('touchend', [a.point()]); await a.drag(14, 10); out.fingers.early = [sum(a.seen.slice(-1), 1).most, shifts(two)];
+      // The content goes on with the finger before its moves are told: the item it holds is still where the gaps begin.
+      b.down(20, [a.point()]); b.touch('touchend', [a.point()]); a.seen.length = 0; await a.run(-14, 5); { const { y, rows } = a.seen.at(-1); out.fingers.holds = Math.min(...rows.filter((r) => r.by > -0.05).map((r) => r.from)) - (y + 70); } await still(a);
+      b.down(190, [a.point()]); a.touch('touchmove'); a.touch('touchend', [b.point()]); await still(a); b.seen.length = 0; await b.drag(-6, 1); out.fingers.gives = shifts(two); await b.drag(-6, 10); out.fingers.second = sum(b.seen, -1).most; b.up(); out.fingers.heard = heard.size;
+      await still(b); one.scrollTop = 3000; a.down(300); await a.drag(-14, 14); a.touch('touchcancel'); a.seen.length = 0; await a.run(20, 14); out.fingers.cancelled = sum(a.seen, -1); await still(a);
+    }
+    // Content that grows while it scrolls: the old end is none any more, for the wheel and for what runs on by itself.
+    out.grown = [];
+    for (const alone of [false, true]) {
+      box = list(undefined, 30); h = hand(box); await h.wheel(200, 30, 14); box.querySelector('li:last-child').style.height = '4000px'; h.seen.length = 0;
+      if (alone) await h.run(30, 24); else await h.wheel(200, 30, 24);
+      out.grown.push({ least: Math.min(...h.seen.flatMap((s) => s.rows.map((r) => r.by))), over: box.scrollTop - 800 });
+      box.querySelector('li:last-child').style.height = '40px'; for (let i = 0; i < 40; i += 1) box.querySelector('ul').append(Object.assign(document.createElement('li'), { style: 'height:40px' }));
+      await still(h);
+    }
+    box = list(undefined, 30); h = hand(box); h.down(300); await h.drag(-14, 14); h.up(); box.insertAdjacentHTML('beforeend', Array.from({ length: 60 }, (_, i) => `<section style="height:40px">more ${i}</section>`).join('')); h.seen.length = 0; await h.run(40, 30);
+    out.runsOn = Math.max(...h.seen.slice(-6).map((s) => sum([s]).most));
+    // At the old end everything stands close; from there it stretches as from any other place, in no jump.
+    box = list(undefined, 50); h = hand(box); box.scrollTop = 1100; h.seen.length = 0;
+    await h.wheel(20, 30, 8); box.insertAdjacentHTML('beforeend', Array.from({ length: 100 }, (_, i) => `<section style="height:40px">more ${i}</section>`).join('')); await h.wheel(20, 30, 7); h.seen.length = 0; await h.wheel(20, 30, 26);
+    out.onward = { step: Math.max(...h.seen.slice(1).flatMap((s, i) => s.rows.map((r) => { const was = h.seen[i].rows.find((q) => q.n === r.n); return was ? Math.abs(r.by - was.by) : 0; }))), limit: (400 / 40) * 10 * near, most: sum(h.seen.slice(-6)).most };
+    // Sideways, both reading directions, and rows made anew while they scroll: the lift is heard though its row is gone.
+    for (const dir of ['ltr', 'rtl']) { box = across(dir); h = hand(box, true); box.scrollLeft = dir === 'rtl' ? -1500 : 1500; h.down(250); await h.drag(-14, 12); out[dir] = sum(h.seen, -1); await h.drag(14, 20); out[`${dir}Back`] = sum(h.seen.slice(-6), 1); h.up(); await still(h); }
+    box = anew(); h = hand(box); h.down(380); await h.drag(-20, 10); out.anew = sum(h.seen, -1); h.up(); h.seen.length = 0; await h.run(40, 24); out.lifted = sum(h.seen, -1);
+    // Caught there, the rows made in the next frames go on from where the ones before them stood.
+    const wide = () => { const rows = look(box); return rows.at(-1).by - rows[0].by; }; h.down(370); const spread = wide(); h.go(90); await h.frame(); await h.frame();
+    out.anew.kept = wide() / (spread * (1 - near) ** 2); h.up(); await still(h);
+    // The work of a frame: the box's place is read as often for many rows as for few, and rows that come while a caught list
+    // closes are placed in one walk along those before them.
+    const abs = Math.abs; out.reads = []; out.steps = [];
+    for (const n of [200, 800]) {
+      box = list(undefined, n); h = hand(box); let reads = 0, steps = 0; const get = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+      await h.wheel(300, 30, 8); Object.defineProperty(box, 'scrollTop', { configurable: true, get() { reads += 1; return get.get.call(box); }, set(v) { get.set.call(box, v); } });
+      h.turn(200, 30); await next(); out.reads.push(reads); delete box.scrollTop;
+      h.turn(100, 30); Math.abs = (v) => { steps += 1; return abs(v); }; box.querySelector('ul').append(Object.assign(document.createElement('li'), { textContent: 'new' })); await 0; await 0; Math.abs = abs; out.steps.push(steps / n);
+      await still(h);
+    }
+    delete performance.now; window.requestAnimationFrame = real.raf; window.cancelAnimationFrame = real.off; queue.forEach((one) => requestAnimationFrame(one.f));
+    stage.remove(); return rounded(out);
+  });
+  const oneSided = (s) => s.ahead < 0.05 && s.behind > 2 && s.most <= 10.05 && s.least > -0.05;
+  ok(oneSided(trail.up) && trail.keeps, 'scrolled fast by a finger, its row stays under it, what it pushes stays close and only what follows stretches, by up to 10px', JSON.stringify(trail.up));
+  ok(oneSided(trail.down) && trail.jump <= 0, 'turned round, the other side stretches, and no row jumps on the way', JSON.stringify([trail.down, trail.jump]));
+  ok(trail.caught.stretched > 5 && trail.caught.jump < 1 && trail.caught.slips < 1.5 && trail.caught.least > -0.05 && trail.caught.most <= 10.05, 'a finger that comes down elsewhere on a running list moves nothing and keeps the row it finds', JSON.stringify(trail.caught));
+  ok(trail.hold.stretched > 5 && trail.hold.slips < 1 && trail.hold.step < trail.hold.stretched * 0.25 && trail.hold.left === 0, 'a finger that only holds a running list keeps its row while the others close up to it, none in a jump', JSON.stringify(trail.hold));
+  ok(trail.beside === 0, 'a finger beside a running list moves nothing in it', trail.beside);
+  ok(trail.beyond < 10, 'a finger drawn out of the box leaves what follows to stretch from the edge', trail.beyond);
+  ok(oneSided(trail.wheel) && trail.wheel.jump < 1 && trail.wheel.after < 12, 'the wheel holds what is under the pointer, however unequal the rows, and a pointer elsewhere is no jump', JSON.stringify(trail.wheel));
+  ok(trail.end[0] <= 1 && trail.end[1] < 0.05, 'a list scrolled fast to its end stops where its last row rests', trail.end);
+  ok(trail.start.stretched > 2 && trail.start.at === 0 && trail.start.first > -0.05, 'a list scrolled fast to its start arrives with its first row where it rests', JSON.stringify(trail.start));
+  ok(trail.giving.given < -1 && trail.giving.first && trail.giving.slips < 0.6, 'a finger on a list that still gives holds the row that shows under it', JSON.stringify(trail.giving));
+  ok(trail.bounce < 0.05, 'a list that the platform brings back from past its end stretches nothing', trail.bounce);
+  ok(trail.grown.every((g) => g.least > -0.05 && g.over > 200) && trail.runsOn > 2, 'content that grows while it scrolls does not give at its old end and stretches on past it', JSON.stringify([trail.grown, trail.runsOn]));
+  ok(trail.onward.step <= trail.onward.limit && trail.onward.most > 5, 'past its old end, content that grew stretches from close on, in no jump', JSON.stringify(trail.onward));
+  ok(trail.pace.every((w) => w.length === 2 && w[0] > 2 && w[1] > 5 && w.every((v, i) => Math.abs(v - trail.pace[0][i]) < 0.1)), 'frames of 4 to 40ms, also uneven ones, stretch the gaps alike, on their way and in full', JSON.stringify(trail.pace));
+  ok(oneSided(trail.fingers.first) && trail.fingers.least >= trail.fingers.before && trail.fingers.other === 0 && Math.abs(trail.fingers.holds) <= 40 && trail.fingers.again > 2 && trail.fingers.early[0] > 2 && trail.fingers.early[1] === 0, 'a second finger that taps another list takes nothing from the first and moves nothing in the other', JSON.stringify(trail.fingers));
+  ok(trail.fingers.gives === 0 && trail.fingers.second > 1, 'the first finger lifted, the second draws the list it is on, from where it is', JSON.stringify(trail.fingers));
+  ok(trail.fingers.heard === 0, 'no row keeps a listener once the last finger is lifted', trail.fingers.heard);
+  ok(oneSided(trail.fingers.cancelled), 'a touch the platform takes over leaves the list to run on from where the finger was', JSON.stringify(trail.fingers.cancelled));
+  ok(trail.anew.kept > 0.8, 'rows made anew while a caught list closes go on from where the ones before stood', trail.anew.kept);
+  ok([trail.ltr, trail.ltrBack, trail.rtl, trail.rtlBack, trail.anew].every(oneSided), 'the same across a panorama, in both reading directions, and where rows are made anew', JSON.stringify([trail.ltr, trail.ltrBack, trail.rtl, trail.rtlBack, trail.anew]));
+  ok(oneSided(trail.lifted), 'where rows are made anew, a list runs on from where the finger lifted, though its row is gone', JSON.stringify(trail.lifted));
+  ok(trail.reads[0] === trail.reads[1] && trail.steps[1] < trail.steps[0] * 1.5, 'a frame reads the place of the box as often for many rows as for few, and rows that come are placed in one walk', JSON.stringify([trail.reads, trail.steps]));
+}
 // The busy line goes as a state change once the work is done; work that ends before it shows leaves no line behind.
 const lineLeft = await p.evaluate(async () => {
   const el = document.createElement('div'); el.className = 'rk-region'; el.style.height = '40px'; document.querySelector('.rk').append(el);
