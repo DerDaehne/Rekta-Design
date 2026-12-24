@@ -7,6 +7,11 @@ it; each entry says how.
 
 ## Unreleased
 
+## 0.7.1 — 2026-12-24
+
+Three corrections, and five rules that 0.7.0 left open. No token, class,
+attribute or call changes: an app on 0.7.0 updates without work.
+
 ### Changed
 
 - **Sound: work with progress begins silent** (sound.md). The

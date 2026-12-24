@@ -31,7 +31,7 @@
 
 #define RK_VERSION_MAJOR 0
 #define RK_VERSION_MINOR 7
-#define RK_VERSION_PATCH 0
+#define RK_VERSION_PATCH 1
 #define RK_VERSION ((RK_VERSION_MAJOR << 16) | (RK_VERSION_MINOR << 8) | RK_VERSION_PATCH)
 
 #if defined(_WIN32) && defined(RK_SHARED)
