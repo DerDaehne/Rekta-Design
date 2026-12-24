@@ -1033,7 +1033,7 @@ function check(tokens) {
   }
   problems.push(...typeScale(tokens), ...radii(tokens), ...densities(tokens), ...stylesheetSurfaces(css));
   {
-    const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html', 'scripts/build-site.mjs'];
+    const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html', 'site/pages.css', 'site/pages.js', 'site/pages/home.html', 'site/pages/shell.html', 'scripts/build-site.mjs', 'scripts/lib/site-pages.mjs'];
     problems.push(...deprecatedReads(tokens, Object.fromEntries(own.map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
     problems.push(...deprecatedUses(Object.fromEntries(own.filter((f) => f !== 'src/css/rekta.css').map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
     // The check itself: each planted use fails with exactly one problem that names it, and clean text passes.
@@ -1415,13 +1415,13 @@ function coreFiles(tokens, version, icons) {
   return { 'rk_tokens.h': out, 'rk_icons.h': coreIcons(icons), 'rk_fonts.h': coreFonts(join(root, 'core', 'fonts')) };
 }
 
-// A rule gives its own reason (docs/principles.md), never another design system's. The origin is credited once, in
-// README.md and NOTICE; the changelog keeps its history, and this file names the systems to find them.
+// A rule gives its own reason (docs/principles.md), never another design system's, and so do the README and the site in
+// every language. NOTICE alone credits what was taken; the changelog keeps its history, and this file names the systems to find them.
 const FOREIGN_NAMES = ['metro', 'porsche', 'fluent design', 'material design', 'human interface guidelines'];
 // A name of two words is found across a line break too: the docs are wrapped.
 const FOREIGN_SYSTEM = new RegExp(`\\b(?:${FOREIGN_NAMES.map((n) => n.replace(/ /g, '\\s+')).join('|')})\\b`, 'gi');
-const ORIGIN_FILES = new Set(['README.md', 'NOTICE', 'CHANGELOG.md', 'scripts/build.mjs']);
-const ORIGIN_SAID = 'README.md, NOTICE, CHANGELOG.md and scripts/build.mjs';
+const ORIGIN_FILES = new Set(['NOTICE', 'CHANGELOG.md', 'scripts/build.mjs']);
+const ORIGIN_SAID = 'NOTICE, CHANGELOG.md and scripts/build.mjs';
 
 // files: { path: text }. One problem per place that names another design system outside the origin files.
 export function foreignReasons(files) {
@@ -1458,7 +1458,7 @@ function foreignReasonsSelfTest() {
       if (found.length !== 1 || !found[0].startsWith('docs/x.md:2 ')) problems.push(`foreignReasons does not find ${JSON.stringify(said)} planted in docs/x.md:2: ${found.join(' | ') || 'none'}`);
     }
   }
-  const origin = foreignReasons(Object.fromEntries(['README.md', 'NOTICE', 'CHANGELOG.md', 'scripts/build.mjs'].map((f) => [f, 'metro'])));
+  const origin = foreignReasons(Object.fromEntries(['NOTICE', 'CHANGELOG.md', 'scripts/build.mjs'].map((f) => [f, 'metro'])));
   if (origin.length) problems.push(`foreignReasons reports an origin file: ${origin.join(' | ')}`);
   const dir = mkdtempSync(join(tmpdir(), 'rekta-check-'));
   try {

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="same-origin">
 <meta name="description" content="Rekta Design, a platform-neutral design language of panoramas, pivots, full-colour live tiles and meaningful motion, shown in itself.">
 <title>Rekta Design</title>
 <meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
@@ -19,7 +19,6 @@
 <link rel="stylesheet" href="site.css">
 <!-- Prefs go on the root before first paint, so a remembered theme never flashes. -->
 <script src="rekta.global.js"></script>
-<script src="rekta.strings.de.global.js"></script>
 <script src="rekta.color.global.js"></script>
 <script src="site-head.js"></script>
 </head>
@@ -41,7 +40,7 @@
        the place, so it sticks on a phone. -->
   <main class="rk-place place-home" data-rk-place="home" aria-labelledby="overview-title">
     <nav class="rk-pivot rk-pivot--nav" id="nav" aria-label="Rekta Design, sections">
-      <a href="#overview" aria-current="location">rekta</a><a href="#roots">roots</a><a href="#principles">principles</a><a href="#colour">colour</a><a href="#typography">typography</a><a href="#tiles">tiles</a><a href="#panorama">panorama &amp; pivot</a><a href="#motion">motion</a><a href="#sound">sound</a><a href="#lists">lists &amp; tables</a><a href="#desktop">desktop</a><a href="#feedback">feedback</a><a href="#live-undo">live &amp; undo</a><a href="#navigation">navigation</a><a href="#forms">forms</a><a href="#inputs">inputs</a><a href="#data">data</a><a href="#look">look</a><a href="#accessibility">accessibility</a><a href="#icons">icons</a><a href="#shell">app shell</a><a href="#system">system</a><a href="#platforms">platforms</a><a href="#start">get started</a>
+      <a href="#overview" aria-current="location">rekta</a><a href="#roots">reasons</a><a href="#principles">principles</a><a href="#colour">colour</a><a href="#typography">typography</a><a href="#tiles">tiles</a><a href="#panorama">panorama &amp; pivot</a><a href="#motion">motion</a><a href="#sound">sound</a><a href="#lists">lists &amp; tables</a><a href="#desktop">desktop</a><a href="#feedback">feedback</a><a href="#live-undo">live &amp; undo</a><a href="#navigation">navigation</a><a href="#forms">forms</a><a href="#inputs">inputs</a><a href="#data">data</a><a href="#look">look</a><a href="#accessibility">accessibility</a><a href="#icons">icons</a><a href="#shell">app shell</a><a href="#system">system</a><a href="#platforms">platforms</a><a href="#start">get started</a>
     </nav>
 
     <div class="rk-panorama" id="pan" tabindex="0" role="region" aria-label="Rekta Design, sections side by side">
@@ -80,17 +79,18 @@
           </div>
         </div>
         <p class="note">Move sideways with the mouse wheel, a trackpad swipe, or ← → once the panorama has focus. On a phone, just scroll down. <kbd class="rk-key">Ctrl+K</kbd> goes anywhere; <kbd class="rk-key">?</kbd> lists every key.</p>
+        <p class="note" data-in="place">This place is an example to use. Read <a href="./">what Rekta is</a>, or look things up in the <a href="reference/">reference</a>: it has a page for each section here.</p>
+        <p class="note" data-in="place"><!--language--></p>
       </section>
 
       <section class="rk-sec" id="roots" aria-labelledby="roots-title">
         <h2 class="rk-group" id="roots-title">Type is the structure.</h2>
-        <p>Rekta comes from the signs that lead people through a station and from the printed page: large, plain words on a strict grid, read at a glance. It brings them to the screen in a form of its own, with its own tokens, type and components, and a reason of its own for every rule.</p>
+        <p>Most looks at a screen are short: between two tasks, across a desk, on the way out. So Rekta sets large, plain words on a strict grid, and a glance tells you where you are and what matters. Tokens, type and parts follow from that, and every rule comes with its reason.</p>
         <ul class="rk-rows defs">
           <li><b>content over chrome</b><span>The information is the interface. Nothing gets a box just to look tidy.</span></li>
           <li><b>made for the screen</b><span>No imitation leather or paper: type, colour and motion that belong to a screen.</span></li>
-          <li><b>type as structure</b><span>Large, plain, readable at a glance, like the signs of a station: size, weight and space order the page.</span></li>
+          <li><b>type as structure</b><span>Large, plain, readable at a glance: size, weight and space order the page.</span></li>
         </ul>
-        <p class="note">Where its ideas come from, and which token values it takes from elsewhere: <a href="https://github.com/DerDaehne/Rekta-Design#origin" rel="noreferrer">origin</a> · <a href="https://github.com/DerDaehne/Rekta-Design/blob/main/NOTICE" rel="noreferrer">NOTICE</a>.</p>
       </section>
 
       <section class="rk-sec" id="principles" aria-labelledby="principles-title">
@@ -138,7 +138,7 @@
           <p class="rk-title">Migrate the nightly import</p>
           <p class="rk-facts">3 of 5 steps · failed at the schema check · 4 comments</p>
         </div>
-        <p>Level 1, a quiet kicker. Level 2, the one semibold title per screen. Level 3, a fact line. Navigation titles, like the pivot above, are large and <span class="light">light</span>: they name a place, not a thing. UI words are lowercase; content keeps its own case. Sizes are in rem, so they follow your text size; large ones grow with the place, not the screen.</p>
+        <p>Level 1, a quiet kicker. Level 2, the one semibold title per screen. Level 3, a fact line. Navigation titles are large and <span class="light">light</span>: they name a place, not a thing. UI words are lowercase; content keeps its own case. Sizes are in rem, so they follow your text size; large ones grow with the place, not the screen.</p>
         <p class="rk-kicker group-label">what matters</p>
         <div class="matters">
           <p class="rk-kicker">nightly import · this month</p>
@@ -220,7 +220,9 @@
         <div class="facet" role="tabpanel" id="facet-2" aria-labelledby="tab-2" hidden><ul class="rk-rows"><li>schema.sql<span class="rk-meta">4 kB</span></li><li>import.log<span class="rk-meta">18 kB</span></li></ul></div>
         <div class="facet" role="tabpanel" id="facet-3" aria-labelledby="tab-3" hidden><ul class="rk-rows"><li>Retry on failure<span class="rk-meta">on</span></li><li>Notify on done<span class="rk-meta">off</span></li></ul></div>
         </div></div>
-        <p class="note">The strip above this site is the same component: move the panorama and watch it follow, a step behind. Use ← → once a facet has focus. Wider than {{pivot-wide}}, facets show side by side; <code>.rk-facets</code> around them decides that from the first paint, before the script.</p>
+        <p class="note" data-in="place">The strip above this site is the same component: move the panorama and watch it follow, a step behind. Use ← → once a facet has focus. Wider than {{pivot-wide}}, facets show side by side; <code>.rk-facets</code> around them decides that from the first paint, before the script.</p>
+        <p class="note" data-in="reading">These four facets are one component, the strip. Use ← → once a facet has focus. Wider than {{pivot-wide}}, facets show side by side; <code>.rk-facets</code> around them decides that from the first paint, before the script.</p>
+        <p class="rk-actions" data-in="reading"><a class="rk-btn" href="example/">try a panorama</a></p>
         <p>The window's edge never falls between two sections: it cuts into one, at least {{space-xl}} from either of its ends, so a piece of the next section always says there is more. The gaps give way a little for it, never below {{space-m}}.</p>
       </section>
 
@@ -486,7 +488,7 @@
             <button class="rk-ab rk-ab-more" type="button"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-more"/></svg><span>more</span></button>
           </div>
         </figure>
-        <p class="note">In the compact window class an app with up to five places may put them in the app bar, in the thumb's reach (<code>.rk-ab-places</code>); its commands move into “more”, back stays first, and a selection takes the bar over. Sideways the pivot holds them, as on this page.</p>
+        <p class="note">In the compact window class an app with up to five places may put them in the app bar, in the thumb's reach (<code>.rk-ab-places</code>); its commands move into “more”, back stays first, and a selection takes the bar over. Sideways the pivot holds them.</p>
         <div id="n-sort-menu">
           <p class="rk-menu-label">sort tokens by</p>
           <button class="rk-menu-item" role="menuitemradio" aria-checked="true" type="button" data-sort="1">name</button>
@@ -849,7 +851,7 @@
 &lt;/script&gt;</code></pre>
         <p class="rk-kicker group-label">for a bug report</p>
         <div class="rk-statement" id="about-block"><p class="rk-kicker">version</p><p id="about-version">Rekta Design</p><p class="rk-facts" id="about-browser">–</p></div>
-        <p class="note">Code, tokens, CSS and script: MIT. Docs and images: CC BY 4.0. Figtree: SIL Open Font License 1.1. Provenance: <a href="https://github.com/DerDaehne/Rekta-Design/blob/main/NOTICE" rel="noreferrer">NOTICE</a>.</p>
+        <p class="note">Code, tokens, CSS and script: MIT. Documentation: CC BY 4.0. Figtree: SIL Open Font License 1.1. Provenance: <a href="https://github.com/DerDaehne/Rekta-Design/blob/main/NOTICE" rel="noreferrer">NOTICE</a>.</p>
       </section>
       <span class="rk-panorama-end" aria-hidden="true"></span>
     </div>

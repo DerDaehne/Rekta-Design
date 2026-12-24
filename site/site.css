@@ -47,6 +47,7 @@ kbd.rk-key { font-family: inherit; }
 .states { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--rk-space-m); }
 .small-tiles { --rk-tile-unit: 5.5rem; }
 .small-tiles .rk-tile { min-height: 5.5rem; }
+.small-tiles .rk-stat b { font-size: var(--rk-font-size-body); }      /* a longer word stays on its tile */
 pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; font-size: var(--rk-font-size-small); line-height: var(--rk-line-height-body); }
 
 /* Places below the home: a detail column, and the tokens' split. */
