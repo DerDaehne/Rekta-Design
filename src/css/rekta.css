@@ -19,10 +19,9 @@
      data-rk-reveal on the element is the way out: hidden stays (for the script, for a page without CSS) and the
      page's own display applies.
    - Public hooks a page may set: --rk-topedge-fill (the colour behind the status bar of an installed phone), --rk-i (build-in order of a tile, 0-3; higher goes with the fourth), --rk-sec-w (width of a panorama section),
-     --rk-split-w (width of a split's list pane; rekta.js writes it while the handle is dragged), --rk-table-top (where a
-     table's head sticks, where Rekta cannot know: the height of a header of the page's own above it), --rk-toast-left (what
+     --rk-split-w (width of a split's list pane; rekta.js writes it while the handle is dragged), --rk-toast-left (what
      is left of a toast's undo window, 1 to 0; toaster() writes it).
-     Public hooks a page may read: --rk-banner-h and --rk-pivot-h, which rekta.js writes, and --rk-topedge-h (the height kept
+     Public hooks a page may read: --rk-banner-h and --rk-pivot-h, which rekta.js writes, and --rk-topedge-h (the height
      the system reserves at the top; 0px in an embedded page).
      Everything named --_rk-* is internal.
    - State that rekta.js writes lives in data-rk-* attributes (data-rk-pressed, data-rk-phase, data-rk-turn,
@@ -1108,10 +1107,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    than 760px, rows stack (below). */
 .rk-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .rk-table :is(th, td) { padding: var(--rk-space-xs) var(--rk-space-s); text-align: left; vertical-align: middle; }
-/* A head sticks to the box its table scrolls in. Only a table known to scroll with the page begins below the top edge. */
-:is(.rk-place, .rk-place > .rk-sec, .rk-place > .rk-panorama > .rk-sec, .rk-place > [role='tabpanel']) > .rk-table { --_rk-table-top: var(--rk-topedge-h, 0px); }
 .rk-table thead th {
-  position: sticky; top: var(--rk-table-top, var(--_rk-table-top, 0px)); z-index: 1; padding-block: var(--rk-space-s); background: var(--rk-bg); border-bottom: 1px solid var(--rk-text-contrast-low);
+  position: sticky; top: 0; z-index: 1; padding-block: var(--rk-space-s); background: var(--rk-bg); border-bottom: 1px solid var(--rk-text-contrast-low);
   font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); white-space: nowrap;
 }
 .rk-table thead th:is([aria-sort='ascending'], [aria-sort='descending']) { color: var(--rk-text-primary); }
@@ -1130,7 +1127,6 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-table th[aria-sort='ascending'] .rk-sort::after { border-top-width: 0; border-bottom-color: currentColor; }
 .rk-table th[aria-sort='descending'] .rk-sort::after { border-bottom-width: 0; border-top-color: currentColor; }
 .rk-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; }
-/* In a box that scrolls by itself the head sticks to the box's own top; a page's own scroller says so the same way. */
 
 /* Search and filters: a row above a list or table. The search field leads; each filter is a button that says what it
    keeps ("status: failed, done", or "status: any") and opens a menu of checkbox items; "clear filters" shows while
@@ -1757,8 +1753,6 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
     .rk-split-handle:focus-visible { outline-offset: -2px; }
     .rk-split-detail .rk-split-back { display: none; }
     .rk-table-wrap { overflow-x: visible; }
-    /* Sideways a wrap scrolls no more, so its table scrolls with the page. */
-    :is(.rk-place, .rk-place > [role='tabpanel']) > .rk-table-wrap > .rk-table { --_rk-table-top: var(--rk-topedge-h, 0px); }
   }
 }
 @media (min-width: 2560px) {

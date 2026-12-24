@@ -3400,28 +3400,29 @@ const topEdge = (p) => p.evaluate(() => {
   return { shown: css.display !== 'none', on: at === edge, height: edge.getBoundingClientRect().height, width: edge.getBoundingClientRect().width === document.documentElement.clientWidth, fill: css.backgroundColor, ground: getComputedStyle(document.body).backgroundColor, padding: parseFloat(getComputedStyle(edge.parentElement).paddingTop), scroll: parseFloat(root.scrollPaddingTop), strip: parseFloat(root.getPropertyValue('--rk-pivot-h')) || 0, told: root.getPropertyValue('--rk-topedge-h') };
 });
 
-// Where a table's head stands: on the page from the window's top, in a box from the box's.
-const TABLE_HEADS = async (keep) => {
-  const table = `<table class="rk-table"><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(60)}</tbody></table>`, out = {};
-  const place = document.querySelector('.rk-place:not([hidden])'), app = document.querySelector('.rk');
-  const put = (html, parent = place) => { const d = document.createElement('div'); d.innerHTML = html; parent.prepend(d.firstElementChild); return parent.firstElementChild; };
-  const head = (d) => Math.round(d.querySelector('thead th').getBoundingClientRect().top);
-  const within = (d) => head(d) - Math.round(d.getBoundingClientRect().top);
-  const at = async (d, by) => { scrollTo({ top: scrollY + d.getBoundingClientRect().top + by, behavior: 'instant' }); await window.outlast(200); };
-  const onPage = async (html, parent) => { const d = put(html, parent); await at(d, 600); const top = head(d); d.remove(); return top; };
-  const own = put(`<div style="height:300px;overflow-y:auto">${table}</div>`); await at(own, -200); out.still = within(own);
-  own.scrollTop = 200; await window.outlast(100); out.own = within(own);
-  if (keep) return out;
-  own.remove();
-  out.page = await onPage(table);
-  out.section = await onPage(`<section class="rk-sec">${table}</section>`);
-  out.panorama = await onPage(`<div class="rk-panorama"><section class="rk-sec">${table}</section></div>`);
-  out.panel = await onPage(`<div role="tabpanel">${table}</div>`);
-  const wrap = put(`<div class="rk-table-wrap">${table}</div>`);
-  const scrolls = getComputedStyle(wrap).overflowX === 'auto';
-  await at(wrap, scrolls ? -200 : 600); out.wrap = scrolls ? within(wrap) : head(wrap); wrap.remove();
-  const loose = put(`<div class="rk-table-wrap">${table}</div>`, app); await at(loose, -200); out.loose = within(loose); loose.remove();
-  const sheet = put(`<dialog class="rk-sheet rk-sheet--side">${table}</dialog>`, app); sheet.showModal(); await window.outlast(800); sheet.style.padding = 0; sheet.scrollTop = 300; out.sheet = head(sheet); sheet.close(); sheet.remove();
+// Every way a table can stand in an application, by what scrolls it. For each: how far its head stands from the top of
+// the box that scrolls it, once scrolled (null: the page scrolls it, or narrow its rows stack), and how many px of the first row it covers at rest.
+const TABLE_HEADS = async () => {
+  const table = `<table class="rk-table"><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(60)}</tbody></table>`;
+  const box = 'height:300px;overflow-y:auto', place = (inner) => `<div class="rk-place">${inner}</div>`;
+  const layouts = {
+    page: place(table), section: place(`<section class="rk-sec">${table}</section>`), facet: place(`<div class="rk-facets"><div data-rk-narrow><div role="tabpanel">${table}</div></div></div>`),
+    wrap: place(`<div class="rk-table-wrap">${table}</div>`), 'own box': place(`<div style="${box}">${table}</div>`),
+    'application shell': `<div style="${box}">${place(table)}</div>`, 'place that scrolls': `<div class="rk-place" style="${box}">${table}</div>`,
+    'split pane': place(`<div class="rk-split" style="height:300px"><div class="rk-split-list">list</div><div class="rk-split-handle"></div><div class="rk-split-detail rk-place">${table}</div></div>`),
+    'wide facets': `<div class="rk-place" data-rk-wide style="max-height:300px"><div role="tabpanel">${table}</div></div>`,
+  };
+  const scroller = (e) => { for (let b = e.parentElement; b !== document.body; b = b.parentElement) if (/auto|scroll/.test(getComputedStyle(b).overflowY) && b.scrollHeight > b.clientHeight + 1) return b; return null; };
+  const out = {};
+  for (const [name, html] of Object.entries(layouts)) {
+    const d = document.createElement('div'); d.innerHTML = html; document.querySelector('.rk').append(d);
+    const head = d.querySelector('thead th'), row = d.querySelector('tbody tr'), own = getComputedStyle(head).position === 'sticky' ? scroller(head) : null;
+    scrollTo({ top: scrollY + d.getBoundingClientRect().top - 200, behavior: 'instant' }); await window.outlast(100);
+    const covered = Math.max(0, Math.round(head.getBoundingClientRect().bottom - row.getBoundingClientRect().top) - 1);
+    if (own) { own.scrollTop = 200; await window.outlast(100); }
+    out[name] = { covered, stuck: own && Math.round(head.getBoundingClientRect().top - own.getBoundingClientRect().top) };
+    d.remove();
+  }
   scrollTo({ top: 0, behavior: 'instant' });
   return out;
 };
@@ -3545,17 +3546,13 @@ block('top-edge-surfaces', 12, async () => {
     await p.screenshot({ path: join(shots, `top-edge-${className.split(/-+/).at(-1)}.png`) });
     await p.evaluate(() => { const d = document.querySelector('#t-edge-sheet'); d.close(); d.remove(); });
   }
-  const heads = await p.evaluate(TABLE_HEADS);
-  ok(heads.page === 59 && heads.wrap === 59, "on a wide screen a table's head on the page sticks below the top edge, in a wrap too", JSON.stringify(heads));
-  ok(heads.still === 0 && heads.own === 0, 'in a scroller of the application the head stays at its place and then sticks to the box', JSON.stringify(heads));
-  ok(heads.loose === 0 && heads.sheet === 59, "outside a place a wrap holds its head, and a sheet's head sticks below its edge", JSON.stringify(heads));
-  const short = await installed({ ...PHONE, viewport: { width: 844, height: 390 } }, 59);
-  await go(short, 'feedback');
-  const nested = await short.evaluate(TABLE_HEADS);
-  ok(nested.section === 59 && nested.panorama === 59 && nested.panel === 59, 'a table in a section or a facet of the page sticks below the top edge', JSON.stringify(nested));
-  ok(nested.wrap === 0 && nested.still === 0, 'on a low screen a wrap scrolls by itself and holds its head', JSON.stringify(nested));
-  await short.close();
-  await p.evaluate(TABLE_HEADS, true); await p.screenshot({ path: join(shots, 'top-edge-table-own.png') });
+  const low = await installed({ ...PHONE, viewport: { width: 844, height: 390 } }, 59), desk = await installed({ viewport: { width: 1500, height: 900 } }, 59);
+  for (const [what, page] of [['tablet', p], ['landscape', low], ['wide window', desk]]) {
+    const heads = await page.evaluate(TABLE_HEADS), boxed = Object.values(heads).filter((h) => h.stuck !== null);
+    ok(Object.values(heads).every((h) => h.covered === 0), `${what}: under a reserved area no table's head covers its first row, whatever scrolls it`, JSON.stringify(heads));
+    ok(boxed.length >= 3 && boxed.every((h) => h.stuck === 0), `${what}: in a box that scrolls, a table's head sticks to the box`, JSON.stringify(heads));
+  }
+  await low.close(); await desk.close();
   const stage = await p.evaluate(async () => {
     const rec = document.createElement('section'), ids = [0, 1, 2];
     rec.innerHTML = `<div style="height:700px">title block</div><div class="rk-pivot" role="tablist" aria-label="s" style="--rk-pivot-wide: 900px">${ids.map((i) => `<button role="tab" id="te${i}" aria-controls="tf${i}" aria-selected="${i === 0}">facet ${i}</button>`).join('')}</div>`

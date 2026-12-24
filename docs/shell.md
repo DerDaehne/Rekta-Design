@@ -132,10 +132,10 @@ drag area.
   phone or tablet, the top edge is kept free and opaque, in the colour of what
   begins right below it (the ground, or a stage): as tall as the area the
   system reserves there, and 12px where it reports none. Content ends
-  under it, never half shows through; whatever sticks to the top (a
-  banner, a table's head, the page's own header) and every message begins
-  below it, and a sheet at the top edge keeps its own ground there while
-  its content scrolls. Installed with a mouse, the area is kept as far as
+  under it, never half shows through; the banner, the section strip, the
+  page's own header and every message begin below it, and a sheet at the
+  top edge keeps its own ground there while its content scrolls.
+  Installed with a mouse, the area is kept as far as
   the system reserves one. A desktop window and a page embedded in another
   keep none. On the web:
   `<div class="rk-topedge" aria-hidden="true"></div>` first in `.rk`

@@ -11,8 +11,9 @@ it; each entry says how.
 
 - **Installed on a phone or tablet, nothing shows blurred behind the status
   bar.** `.rk-topedge`, first in `.rk`, keeps the upper safe area (at least
-  12px) opaque; banner, table heads, toasts, sheets and scroll-padding begin
-  below it. A desktop window and an embedded page are
+  12px) opaque; banner, section strip, toasts, sheets and scroll-padding begin
+  below it. A table head sticks where it did: scrolling with the page, it
+  goes behind the edge. A desktop window and an embedded page are
   unchanged. To do in your app:
   - Remove a strip and a top padding of your own for the safe area: `.rk`
     has the padding now. A padding on a child of yours adds to it; a
@@ -21,13 +22,10 @@ it; each entry says how.
     that counts `.rk`'s children.
   - A sticky header of your own takes `top: var(--rk-topedge-h, 0px)`, and
     `--rk-stage-top` counts that height too.
-  - A table deeper in wrappers of your own that the page scrolls sets
-    `--rk-table-top: var(--rk-topedge-h, 0px)`; a place that scrolls
-    itself sets `0px`.
   - A sheet's room behind the status bar is its border: a `border` of
     your own takes it away, and a gradient as its ground repeats there.
 
-  New hooks: `--rk-topedge-h`, `--rk-topedge-fill`, `--rk-table-top`.
+  New hooks: `--rk-topedge-h`, `--rk-topedge-fill`.
 
 ## 0.8.0 — 2026-12-24
 
