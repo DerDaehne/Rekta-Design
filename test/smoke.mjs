@@ -1742,12 +1742,12 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
     const folds = Rekta.folds(document.createElement('div')), h = document.querySelector('[aria-controls=fold-2]'), b = document.getElementById('fold-2');
     const run = () => { const a = b.getAnimations()[0], t = a && a.effect.getTiming(); return a && { d: t.duration, ease: t.easing, from: parseFloat(a.effect.getKeyframes()[0].height), a }; };
     folds.set(h, true); const up = run(), full = b.offsetHeight; up.a.finish(); b.querySelector('a').focus();
-    folds.set(h, false); const down = run(), focus = document.activeElement === h; down.a.pause(); down.a.currentTime = 60; const mid = b.getBoundingClientRect().height;
+    folds.set(h, false); const down = run(), focus = document.activeElement === h; down.a.pause(); down.a.currentTime = 149.99; const shut = b.getBoundingClientRect().height < 1; down.a.currentTime = 60; const mid = b.getBoundingClientRect().height;
     folds.set(h, true); const back = run(); back.a.finish(); folds.set(h, false); b.getAnimations()[0].finish();
     const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim().replace(/\s+/g, '');
-    return { up: up.d === 400 && up.from === 0 && up.ease.replace(/\s+/g, '') === css('--rk-ease-landing'), down: down.d === 150, focus, turned: Math.abs(back.from - mid) < 1 && back.d < 400, full };
+    return { up: up.d === 400 && up.from === 0 && up.ease.replace(/\s+/g, '') === css('--rk-ease-landing'), down: down.d === 150 && shut, focus, turned: Math.abs(back.from - mid) < 1 && back.d < 400, full };
   });
-  ok(runs.up && runs.down && runs.turned, 'opening takes moderate, closing quick, and turned round it goes on from where it stands', JSON.stringify(runs));
+  ok(runs.up && runs.down && runs.turned, 'opening takes moderate, closing quick and all the way to nothing, and turned round it goes on from where it stands', JSON.stringify(runs));
   ok(runs.focus, 'closing what holds the focus hands it to the row');
 
   // An open row is no open layer, and ← closes it before it leaves a level chosen in place.
@@ -1801,15 +1801,15 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
   const moved = await p.evaluate(async () => {
     const before = window.words(); document.querySelector('#flow-next').click();
     const runs = window.wordRuns(); runs.forEach((a) => { a.pause(); a.currentTime = 0; });
-    const start = window.near(window.words(), before), seen = +getComputedStyle(window.tick(0)).opacity;
+    const start = window.near(window.words(), before), seen = +getComputedStyle(window.tick(0)).opacity, waits = window.tick(0).getAnimations().every((a) => a.playState === 'paused');
     const whole = runs.every((a) => a.effect.getKeyframes().every((k) => k.transform === 'none' || /scale\(1, 1\)|^translate\([^)]*\)$/.test(k.transform)));
     runs.forEach((a) => { a.currentTime = 200; }); const half = +getComputedStyle(window.tick(0)).opacity;
     runs.forEach((a) => a.finish()); const end = window.words();
     await new Promise((r) => setTimeout(r)); const fade = window.tick(0).getAnimations().find((a) => a.playState === 'running');
-    return { start, seen, half, whole, all: end.every((x, i) => x > before[i] + 5), fades: !!fade };
+    return { start, seen, half, waits, whole, all: end.every((x, i) => x > before[i] + 5), fades: !!fade };
   });
   ok(moved.start && moved.all && moved.whole, 'on to the next step every word glides from where it stood, the finished one too, and none is stretched', JSON.stringify(moved));
-  ok(moved.seen === 0 && moved.half === 0 && moved.fades, 'the check fades in only once they have made room', JSON.stringify(moved));
+  ok(moved.seen === 0 && moved.half === 0 && moved.waits && moved.fades, 'the check fades in only once they have made room', JSON.stringify(moved));
   const returned = await p.evaluate(async () => {
     await window.outlast(400); const before = window.words(); document.querySelector('#flow-back').click();
     const t = window.tick(0), fade = t.getAnimations().at(-1), first = window.near(window.words(), before) && window.wordRuns().length === 0;
