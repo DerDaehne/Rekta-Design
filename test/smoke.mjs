@@ -1376,14 +1376,16 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
     {
       stage.innerHTML = ['380', '200'].map((height, k) => `<div data-finger="${k + 1}" style="width:300px;height:${height}px;overflow-y:auto"><ul class="rk-rows">${'<li style="height:40px;box-sizing:border-box">x</li>'.repeat(200)}</ul></div>`).join('');
       const [one, two] = [...stage.children], a = hand(one), b = hand(two), shifts = (el) => Math.max(...[...el.querySelectorAll('li')].map((li) => Math.abs(parseFloat((li.style.translate || '0 0').split(' ')[1]) || 0)));
-      one.scrollTop = 3000; let heard = 0; a.down(330); await a.drag(-14, 10); const wide = sum(a.seen.slice(-1), -1).most;
-      const count = (el) => { for (const [name, by] of [['addEventListener', 1], ['removeEventListener', -1]]) { const own = el[name]; el[name] = function (...args) { heard += by; return own.apply(this, args); }; } };
+      one.scrollTop = 3000; const heard = new Set(); a.down(330); await a.drag(-14, 10); const wide = sum(a.seen.slice(-1), -1).most;
+      const count = (el) => { for (const [name, by] of [['addEventListener', 'add'], ['removeEventListener', 'delete']]) { const own = el[name]; el[name] = function (...args) { heard[by](args[1]); return own.apply(this, args); }; } };
       const other = two.querySelector('li'); count(other);
       b.down(20, [a.point()]); b.touch('touchend', [a.point()]); a.seen.length = 0; await a.drag(-14, 8);
       out.fingers = { first: sum(a.seen, -1), before: wide, least: Math.min(...a.seen.map((s) => sum([s]).most)), other: shifts(two) };
       a.seen.length = 0; await still(a); await a.drag(14, 8); out.fingers.again = sum(a.seen.slice(-1), 1).most; a.up(); await still(a);
-      one.scrollTop = 3000; a.down(60); b.down(20, [a.point()]); b.touch('touchend', [a.point()]); await a.drag(14, 10); out.fingers.early = [sum(a.seen.slice(-1), 1).most, shifts(two)]; await still(a);
-      b.down(190, [a.point()]); a.touch('touchend', [b.point()]); await still(a); b.seen.length = 0; await b.drag(-6, 1); out.fingers.gives = shifts(two); await b.drag(-6, 10); out.fingers.second = sum(b.seen, -1).most; b.up(); out.fingers.heard = heard;
+      one.scrollTop = 3000; a.down(60); b.down(20, [a.point()]); b.touch('touchend', [a.point()]); await a.drag(14, 10); out.fingers.early = [sum(a.seen.slice(-1), 1).most, shifts(two)];
+      // The content goes on with the finger before its moves are told: the item it holds is still where the gaps begin.
+      b.down(20, [a.point()]); b.touch('touchend', [a.point()]); a.seen.length = 0; await a.run(-14, 5); { const { y, rows } = a.seen.at(-1); out.fingers.holds = Math.min(...rows.filter((r) => r.by > -0.05).map((r) => r.from)) - (y + 70); } await still(a);
+      b.down(190, [a.point()]); a.touch('touchmove'); a.touch('touchend', [b.point()]); await still(a); b.seen.length = 0; await b.drag(-6, 1); out.fingers.gives = shifts(two); await b.drag(-6, 10); out.fingers.second = sum(b.seen, -1).most; b.up(); out.fingers.heard = heard.size;
       await still(b); one.scrollTop = 3000; a.down(300); await a.drag(-14, 14); a.touch('touchcancel'); a.seen.length = 0; await a.run(20, 14); out.fingers.cancelled = sum(a.seen, -1); await still(a);
     }
     // Content that grows while it scrolls: the old end is none any more, for the wheel and for what runs on by itself.
@@ -1435,7 +1437,7 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
   ok(trail.grown.every((g) => g.least > -0.05 && g.over > 200) && trail.runsOn > 2, 'content that grows while it scrolls does not give at its old end and stretches on past it', JSON.stringify([trail.grown, trail.runsOn]));
   ok(trail.onward.step <= trail.onward.limit && trail.onward.most > 5, 'past its old end, content that grew stretches from close on, in no jump', JSON.stringify(trail.onward));
   ok(trail.pace.every((w) => w.length === 2 && w[0] > 2 && w[1] > 5 && w.every((v, i) => Math.abs(v - trail.pace[0][i]) < 0.1)), 'frames of 4 to 40ms, also uneven ones, stretch the gaps alike, on their way and in full', JSON.stringify(trail.pace));
-  ok(oneSided(trail.fingers.first) && trail.fingers.least >= trail.fingers.before && trail.fingers.other === 0 && trail.fingers.again > 2 && trail.fingers.early[0] > 2 && trail.fingers.early[1] === 0, 'a second finger that taps another list takes nothing from the first and moves nothing in the other', JSON.stringify(trail.fingers));
+  ok(oneSided(trail.fingers.first) && trail.fingers.least >= trail.fingers.before && trail.fingers.other === 0 && Math.abs(trail.fingers.holds) <= 40 && trail.fingers.again > 2 && trail.fingers.early[0] > 2 && trail.fingers.early[1] === 0, 'a second finger that taps another list takes nothing from the first and moves nothing in the other', JSON.stringify(trail.fingers));
   ok(trail.fingers.gives === 0 && trail.fingers.second > 1, 'the first finger lifted, the second draws the list it is on, from where it is', JSON.stringify(trail.fingers));
   ok(trail.fingers.heard === 0, 'no row keeps a listener once the last finger is lifted', trail.fingers.heard);
   ok(oneSided(trail.fingers.cancelled), 'a touch the platform takes over leaves the list to run on from where the finger was', JSON.stringify(trail.fingers.cancelled));
