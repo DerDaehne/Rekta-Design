@@ -73,7 +73,9 @@ html, body { margin: 0; height: auto; background: var(--rk-bg); color: var(--rk-
 .ref article > * + * { margin-top: var(--rk-space-m); }
 .ref article > h2 { margin-top: var(--rk-space-xl); }
 .ref article > .rk-sec { margin-inline-start: 0; padding: 0; overflow: visible; }        /* it scrolls with the page, not inside itself */
-.ref .topics > li { display: grid; gap: 0; }
+.ref article:has(> .topics) { max-width: none; }
+.ref article > .topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); column-gap: var(--rk-space-xl); }
+.ref .topics > li { display: grid; gap: 0; align-content: start; }
 @container rk (min-width: 960px) {
   .ref { padding-inline: var(--m); }
   .ref:has(> nav) { grid-template-columns: 13rem minmax(0, 1fr); }
