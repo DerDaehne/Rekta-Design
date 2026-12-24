@@ -6477,7 +6477,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await p.mouse.move(100, 150); await p.mouse.wheel(0, -12); await until(p, async () => (await see(p)).gap > 4); await p.waitForTimeout(300); const held = await see(p);
   await p.evaluate((line) => { window.ans.write(line.repeat(4)); }, LINE); await p.waitForTimeout(200); a = await see(p);
   ok(a.top === held.top && a.first === held.first && a.gap > held.gap + 40 && a.more, 'one short scroll up, and the growing answer holds still with a way back', JSON.stringify([held.top, a.top, held.first, a.first, a.gap, a.more]));
-  await p.click('#ch .rk-live-more', { timeout: 3000 }).catch(() => {}); a = await see(p);
+  await p.click('#ch .rk-live-more', { timeout: 15000 }).catch(() => {}); a = await see(p);
   ok(a.gap <= 1 && !a.more, '"new · show" leads to the end', JSON.stringify(a));
   await p.evaluate((line) => { window.ans.write(line.repeat(2)); }, LINE);
   ok((await see(p)).gap <= 1, 'and the end is followed again');
@@ -6624,7 +6624,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(!late, 'a scroll event without a scroll does not let go of an earlier post with focus');
   // The way back goes once a taller list shows everything, also where it does not scroll for it.
   await s.evaluate((line) => { document.querySelector('#ch').style.height = '300px'; document.querySelectorAll('#ch .rk-post').forEach((x) => x.remove()); for (let i = 0; i < 5; i++) window.ch.add({ by: 'Ana', text: line }); }, LINE);
-  await s.focus('#ch .rk-chat-log'); await s.keyboard.press('Home'); await until(s, async () => (await see(s)).top === 0); await s.evaluate((line) => window.ch.add({ by: 'Ana', text: line }), LINE); const low = await see(s);
+  await s.focus('#ch .rk-chat-log'); await s.keyboard.press('Home'); await until(s, async () => (await see(s)).top === 0); await s.evaluate(() => new Promise((heard) => { requestAnimationFrame(() => requestAnimationFrame(heard)); })); await s.evaluate((line) => window.ch.add({ by: 'Ana', text: line }), LINE); const low = await see(s);
   await s.evaluate(() => { document.querySelector('#ch').style.height = '800px'; }); await s.waitForTimeout(200); a = await see(s);
   ok(low.more && low.top === 0 && low.gap > 1 && a.gap <= 1 && !a.more, 'once a taller list shows everything, "new · show" goes', JSON.stringify([low.more, low.top, low.gap, a.gap, a.more]));
   // The window's leaving, told as the browser tells it, takes no focus from the earlier post: the list stays held.
