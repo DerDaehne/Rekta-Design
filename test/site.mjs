@@ -254,8 +254,12 @@ async function inTheBrowser() {
     ok(await until(p, () => /Design\/shell\/$/.test(location.pathname)), 'and back', p.url());
     await p.goto(`${base}de/`);
     ok(await until(p, () => location.pathname === '/Rekta-Design/'), 'which is kept too', p.url());
-    await p.goto(`${base}example/#tokens/accent`); await p.evaluate(() => document.querySelector('a[hreflang=de]').click());
-    ok(await until(p, () => location.pathname.endsWith('/de/example/') && location.hash === '#tokens/accent'), 'a place inside a page is kept across the languages', p.url());
+    await p.goto(`${base}example/?q=tile#tokens/accent`); await p.evaluate(() => document.querySelector('a[hreflang=de]').click());
+    ok(await until(p, () => location.pathname.endsWith('/de/example/') && location.search === '?q=tile' && location.hash === '#tokens/accent'), 'a place inside a page and its query are kept across the languages', p.url());
+    await p.goto(`${base}de/shell/`);
+    const [tab] = await Promise.all([p.context().waitForEvent('page'), p.click('a[hreflang=en]', { button: 'middle' })]);
+    await tab.waitForLoadState('load');
+    ok(tab.url() === `${base}shell/`, 'a language link opened in a new tab stays in its language', tab.url());
     await p.close();
   }
 

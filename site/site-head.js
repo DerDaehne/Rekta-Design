@@ -2,14 +2,16 @@
 (function () {
   'use strict';
   // The language someone chose by its link leads from then on, to the same page; without a choice nobody is sent anywhere.
+  // A link inside the site is followed as it stands: a middle click or "open in new tab" stores no choice.
   var LANGUAGE = 'rekta-site-language', spoken = document.documentElement.lang;
   var site = document.currentScript.src.replace(/[^/]*$/, ''), page = location.href.slice(site.length), chosen = null;
   try { chosen = localStorage.getItem(LANGUAGE); } catch (e) { /* this visit only */ }
-  if (site && location.href.indexOf(site) === 0 && (chosen === 'de' || chosen === 'en') && chosen !== spoken) location.replace(site + (chosen === 'de' ? 'de/' + page : page.replace(/^de\//, '')));
+  if (site && location.href.indexOf(site) === 0 && (chosen === 'de' || chosen === 'en') && chosen !== spoken && document.referrer.indexOf(site) !== 0) location.replace(site + (chosen === 'de' ? 'de/' + page : page.replace(/^de\//, '')));
   document.addEventListener('click', function (e) {
     var link = e.target.closest('a[hreflang]');
     if (!link) return;
     try { localStorage.setItem(LANGUAGE, link.hreflang); } catch (error) { /* this visit only */ }
+    link.search = location.search;
     link.hash = location.hash;
   }, true);
   // What a script shows, in the page's language: siteText`Copied ${n} names.` looks up "Copied {0} names." (site/de.mjs).

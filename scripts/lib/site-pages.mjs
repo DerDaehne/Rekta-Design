@@ -69,7 +69,7 @@ function frame({ title, description, at, here = 'page', up, main, topic = '', he
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="same-origin">
 <meta name="description" content="${description}">
 <title>${title}</title>
 <meta name="theme-color" content="#faf8f4" media="(prefers-color-scheme: light)">
