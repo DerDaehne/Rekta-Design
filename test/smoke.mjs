@@ -4153,8 +4153,8 @@ block('look', 11, async () => {
 const p = await open();
 await go(p, 'look');
 await p.check('input[name=theme][value=dark]'); await p.selectOption('#accent-select', 'teal');
-await p.waitForFunction(() => document.documentElement.dataset.theme === 'dark' && getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim() === '#00aba9', null, { timeout: 5000 }).catch(() => {});
-ok((await p.evaluate(() => document.documentElement.dataset.theme)) === 'dark' && (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim())) === '#00aba9', 'theme dark, the named accent teal in dark', await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim()));
+await p.waitForFunction(() => document.documentElement.dataset.theme === 'dark' && getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim() === '#0b9695', null, { timeout: 5000 }).catch(() => {});
+ok((await p.evaluate(() => document.documentElement.dataset.theme)) === 'dark' && (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim())) === '#0b9695', 'theme dark, the named accent teal in dark', await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim()));
 await p.screenshot({ path: join(shots, 'dark-teal.png') });
 // Named accents (#151): each pair as tokens/rekta.accents.json has it, in each theme and contrast set, over a
 // product's own accent; product goes back to it.

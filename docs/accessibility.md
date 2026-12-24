@@ -125,8 +125,9 @@ pointer a button is never under 44px high, whatever the density.
   statuses come closer than 0.09 (OKLab) under protanopia or deuteranopia, or
   when a named accent or a content fill comes closer to a status than
   the rule allows ([colour.md](colour.md#apart-from-status)). Under
-  tritanopia (blue-yellow, far rarer) light info and success come to
-  about 0.07: the check reports the measured distances on every build
+  tritanopia (blue-yellow, far rarer) the marks of all
+  four keep 0.10 too, but the tiles of info and success come to about 0.06
+  in light and 0.03 in dark under more contrast: the check reports the measured distances on every build
   instead of failing, because pulling those two apart would cost the
   calm hues the tiles depend on, and the word on each tile already says
   which is which.

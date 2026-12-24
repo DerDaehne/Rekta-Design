@@ -4,7 +4,9 @@ Seven principles say what Rekta wants, six [promises](#promises) say
 what it never gives up, and everything else is a [default](#defaults):
 the main case of a pattern, which a component may leave with a reason.
 Every rule in these pages answers to a principle and gives its own
-reason. The words they use are in the [glossary](#glossary).
+reason. So does every value: none stands there because another system
+has it, and `node scripts/build.mjs --check` works the rules out again.
+The words they use are in the [glossary](#glossary).
 
 ## One language for every surface
 
