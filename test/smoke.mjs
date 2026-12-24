@@ -460,6 +460,58 @@ const go = async (p, id) => { await p.click(`#nav a[href="#${id}"]`); await p.wa
 const TURN = 1300;
 const WHEEL_LATCH = 1500;
 
+// The names and accents that left lead on for one release, the veil of hover and press follows the fill it lies on, and
+// the curves are the same numbers in the stylesheet and in the script (docs/colour.md, docs/motion.md).
+block('own-values', 6, async () => {
+  const LEFT = { 'text-contrast-high': 'text-quiet', 'text-contrast-medium': 'text-faint', 'text-contrast-low': 'line', shading: 'behind', 'duration-short': 'duration-small', 'duration-moderate': 'duration-part', 'duration-long': 'duration-whole', 'ease-in': 'ease-base', 'ease-in-out': 'ease-base' };
+  const pairsApart = (p) => p.evaluate((left) => {
+    const host = document.createElement('div'); host.className = 'rk'; document.body.append(host);
+    host.innerHTML = '<ul class="rk-rows" data-rk-select><li aria-selected="true">a</li></ul>';
+    const at = [document.documentElement, host.querySelector('li')].map((el) => getComputedStyle(el)), out = [];
+    for (const [i, s] of at.entries()) for (const [old, now] of Object.entries(left)) {
+      const a = s.getPropertyValue(`--rk-${old}`).trim(), b = s.getPropertyValue(`--rk-${now}`).trim();
+      if (!b || a !== b) out.push(`${i ? 'selected row' : 'root'}: ${old} ${a}, ${now} ${b}`);
+    }
+    host.remove(); return out;
+  }, LEFT);
+  const p = await open({ colorScheme: 'light' });
+  for (const [theme, contrast] of [['light', 'normal'], ['dark', 'normal'], ['dusk', 'normal'], ['dark', 'more'], ['dusk', 'more']]) {
+    await p.evaluate(([t, c]) => { Rekta.prefs.set('theme', t, { remember: false }); Rekta.prefs.set('contrast', c, { remember: false }); }, [theme, contrast]);
+    const apart = await pairsApart(p);
+    ok(!apart.length, `${theme}, contrast ${contrast}: every name that left reads as its new one, on the page and in a selected row`, apart.join(' | '));
+  }
+  await p.evaluate(() => { Rekta.prefs.set('theme', 'light', { remember: false }); Rekta.prefs.set('contrast', 'normal', { remember: false }); });
+
+  const ACCENTS = { mauve: ['violet', '#8455be'], pink: ['rose', '#d6539a'], magenta: ['rose', '#d6539a'] };
+  const accentOf = () => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim());
+  for (const [left, [now, colour]] of Object.entries(ACCENTS)) {
+    await p.evaluate((n) => { document.documentElement.dataset.accent = n; }, left);
+    ok((await accentOf()) === colour && (await p.evaluate(() => Rekta.prefs.get('accent'))) === now, `markup that still says ${left} shows ${now} and reads as ${now}`, await accentOf());
+    await p.evaluate((n) => { delete document.documentElement.dataset.accent; localStorage.setItem('rekta-prefs', JSON.stringify({ accent: n })); Rekta.prefs.restore(); }, left);
+    ok((await accentOf()) === colour && (await p.evaluate(() => document.documentElement.dataset.accent)) === now, `a stored ${left} comes back as ${now}`, await accentOf());
+  }
+  await p.evaluate(() => { Rekta.prefs.set('accent', 'pink'); });
+  await until(p, () => p.evaluate(() => document.documentElement.dataset.accent === 'rose'), 5000);
+  ok((await p.evaluate(() => JSON.parse(localStorage.getItem('rekta-prefs')).accent)) === 'rose', 'picked by its old name, the new one is stored');
+  await p.evaluate(() => { localStorage.removeItem('rekta-prefs'); Rekta.prefs.set('accent', 'product', { remember: false }); });
+
+  const veils = await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'rk'; document.body.append(host);
+    host.innerHTML = '<a class="rk-tile" href="#">a</a><a class="rk-tile" href="#" data-status="error">b</a><div class="rk-tiles" data-rk-fills="content"><a class="rk-tile" href="#" data-rk-fill="teal">c</a></div><button class="rk-btn">d</button>'
+      + '<button class="rk-btn rk-btn--primary">e</button><button class="rk-btn" aria-pressed="true">f</button><div class="rk-toast"><button class="rk-toast-act">g</button></div><div class="rk-toast"><div class="rk-float"><button class="rk-menu-item">h</button></div></div>'
+      + '<ul class="rk-rows" data-rk-select><li aria-selected="true">i</li><li>j</li></ul>';
+    const root = getComputedStyle(document.documentElement), ground = root.getPropertyValue('--rk-hover').trim(), fill = root.getPropertyValue('--rk-hover-fill').trim();
+    const got = Object.fromEntries([...host.querySelectorAll('a, button, li')].map((el) => { const v = getComputedStyle(el).getPropertyValue('--_rk-veil').trim(); return [el.textContent, v === ground ? 'ground' : v === fill ? 'fill' : v]; }));
+    host.remove(); return { got, ground, fill };
+  });
+  ok(veils.ground === 'rgba(31, 26, 20, 0.1)' && veils.fill === 'rgba(250, 248, 244, 0.1)', 'the veil is 10% of the ink on a ground and 10% of the ground on a fill', JSON.stringify(veils));
+  ok(JSON.stringify(veils.got) === JSON.stringify({ a: 'ground', b: 'fill', c: 'fill', d: 'ground', e: 'fill', f: 'fill', g: 'fill', h: 'ground', i: 'fill', j: 'ground' }), 'tiles with a status or a content fill, primary and pressed buttons, toasts and selected rows take the veil for a fill; a neutral part and a menu opened from a fill take the one for a ground', JSON.stringify(veils.got));
+
+  const curves = await p.evaluate(() => ['landing', 'base', 'out', 'pivot-glide'].map((n) => getComputedStyle(document.documentElement).getPropertyValue(`--rk-ease-${n}`).trim()));
+  ok(curves.join(' ') === 'cubic-bezier(0.15, 0.98, 0.29, 1) cubic-bezier(0.24, 0.21, 0.15, 1) cubic-bezier(0.3333, 0, 0.6667, 0.3333) cubic-bezier(0.65, 0, 0.35, 1)', 'arrive, move and leave run on Rekta\'s curves; the pivot\'s glide stays', curves.join(' '));
+  await p.context().close();
+});
+
 // Rest looks: no horizontal page overflow in either theme, on a desktop, a phone and a short window.
 block('rest-looks', 3, async () => {
 for (const [w, h, scheme] of [[1440, 900, 'light'], [1440, 900, 'dark'], [390, 844, 'light'], [390, 844, 'dark'], [844, 390, 'light']]) {
