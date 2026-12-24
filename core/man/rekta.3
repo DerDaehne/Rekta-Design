@@ -1064,12 +1064,14 @@ Escape or the back button turn back, and
 hears it.
 .Fn rk_controller_set_called
 marks a place that is called up and left again many times an hour (a
-launcher): a change to or from it runs at half the pace, every duration and
-the stagger halved, the curves and angles as they are.
-Going forward into it from a place that is not called up, it does not turn in:
-its parts rise by the design's arrive-distance
-on the landing curve, in reading order, the title ahead of the rest.
-The way back into it, and a change between two places called up, still turn.
+launcher): a change to or from it does not turn.
+Its parts rise by the design's arrive-distance on the landing curve in waves,
+the title with the first section, then section by section (a section starts at a
+.Dv RK_TEXT_GROUP
+label or is a panorama's), and leave all at once, downwards.
+The place on the other side fades where it stands.
+Between two places called up the change goes sideways, back the other way.
+No title is carried into such a place or out of it.
 .Pp
 A view marked with
 .Fn rk_view_set_carry

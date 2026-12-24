@@ -48,6 +48,7 @@ export const de = {
   keyMeta: (os) => (os === 'windows' ? 'Win' : 'Super'),
   cannotAct: (label, reason) => `${label} (${reason})`,
   back: 'zurück',
+  copy: 'kopieren',
   copied: 'kopiert',
   notCopied: 'nicht kopiert',
   copyHint: (keys) => `${keys} kopiert`,
@@ -58,4 +59,8 @@ export const de = {
   isWriting: (name) => `${name} schreibt`,
   stopped: 'angehalten · der Rest fehlt',
   newBelow: 'neues · zeigen',
+  stepOf: (at, of) => `schritt ${at} von ${of}`,
+  stepNext: (word) => `danach: ${word}`,
+  stepLast: 'der letzte Schritt',
+  stepDone: 'erledigt',
 };

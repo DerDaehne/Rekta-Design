@@ -90,9 +90,9 @@ export declare function press(scope?: Document | Element): Destroyable;
 
 export declare function arrive(el: Element): void;
 export declare const turn: {
-  /** `called`: a change to or from a place that is called up (`data-rk-called`) turns at half the pace; by default, whether `place` is one. `carry`: a title that does not turn away but stands for the next enter(), which takes it to its own `carry`. */
-  leave(place: Element, options?: { pressed?: Element | null; back?: boolean; called?: boolean; carry?: Element | null }): Promise<void>;
-  enter(place: Element, options?: { back?: boolean; focus?: HTMLElement | null; arriving?: boolean; called?: boolean; carry?: Element | null }): Promise<void>;
+  /** `called`: a change to or from a place that is called up (`data-rk-called`) does not turn: the place called up rises in waves and leaves at once, the other one fades where it stands; by default, whether `place` is one. `page`: both are called up, so the change goes sideways. `carry`: a title that does not turn away but stands for the next enter(), which takes it to its own `carry`. */
+  leave(place: Element, options?: { pressed?: Element | null; back?: boolean; called?: boolean; page?: boolean; carry?: Element | null }): Promise<void>;
+  enter(place: Element, options?: { back?: boolean; focus?: HTMLElement | null; arriving?: boolean; called?: boolean; page?: boolean; carry?: Element | null }): Promise<void>;
   finish(): void;
   readonly running: boolean;
 };
@@ -394,8 +394,17 @@ export declare function sortable(list: HTMLElement, options?: {
   onMove?: ((from: number, to: number, item: HTMLElement) => void) | null;
 }): Destroyable & { move(item: HTMLElement, to: number): boolean; refresh(): void };
 
+/** Rows and headings that open what they hold right below them (`button.rk-fold` with `aria-controls`): a press, Enter,
+ * Space, → and ←. `start()` attaches it to the page. */
+export declare function folds(scope?: ParentNode & EventTarget): Destroyable & { set(head: HTMLElement, open: boolean): void };
+
+/** The words of a flow's steps in one row (`.rk-steps` around an `ol`): done, at hand (`at`, from 0; the number of steps:
+ * all done) and to come; two lines where the row does not fit. */
+export declare function steps(el: HTMLElement, options?: { at?: number }): Destroyable & { readonly at: number; go(to: number): void };
+
 /** A statement block of values to copy: one focus stop, Ctrl/Cmd+C copies it whole as lines (`text`, else the lines it
- * shows) and the toaster says "copied"; a refusal is said in the block's hint. */
+ * shows) and the toaster says "copied"; a refusal is said in the block's hint. A block of code (`.rk-code`) keeps its
+ * lines, scrolls sideways and gets a button that copies it. */
 export declare function copyable(el: HTMLElement, options?: {
   toaster?: Toaster | null;
   text?: string | (() => string) | null;
@@ -509,7 +518,7 @@ export declare function tileUpdate(tile: HTMLElement, change: () => void, option
 export declare function indicate(control: HTMLElement, content: Element): void;
 /** A clock's or countdown's figures change: only the characters that changed roll. */
 export declare function roll(el: Element, text: string): Promise<void>;
-/** Gaps between items stretch while someone scrolls fast, and the content gives at the end. start() calls it. */
+/** The gaps behind the hand stretch while someone scrolls fast, what it pushes stays close, and the content gives at the end. start() calls it. */
 export declare function elastic(root?: ParentNode): { destroy(): void };
 /** The keyboard's focus ring travels from one control of a group to the next. start() calls it. */
 export declare function ringTravels(root?: ParentNode): { destroy(): void };

@@ -54,7 +54,7 @@
      start      the defaults for a page: prefs, press, sheets, steppers, sliders, switches, arrival build-in, words
      tokens     token values as they apply right now (theme, density, reduced motion) */
 
-export const version = '0.7.0';
+export const version = '0.7.1';
 
 // Tokens -------------------------------------------------------------------------------------------------------------
 // The document's root, looked up when used: importing the module touches no DOM, so it loads during server rendering.
@@ -134,6 +134,7 @@ export const strings = {
   keyMeta: (os) => (os === 'windows' ? 'Win' : 'Super'),
   cannotAct: (label, reason) => `${label} (${reason})`,
   back: 'back',
+  copy: 'copy',
   copied: 'copied',
   notCopied: 'not copied',
   copyHint: (keys) => `${keys} copies`,
@@ -144,6 +145,10 @@ export const strings = {
   isWriting: (name) => `${name} is writing`,
   stopped: 'stopped · the rest is missing',
   newBelow: 'new · show',
+  stepOf: (at, of) => `step ${at} of ${of}`,
+  stepNext: (word) => `next: ${word}`,
+  stepLast: 'the last step',
+  stepDone: 'done',
 };
 // rk-strings-end
 const COUNT_ARG = { undoWindow: 0, selected: 0, guardText: 1, updatesWaiting: 0, needAttention: 0 };
@@ -299,7 +304,7 @@ export const keys = {
   escapeIsFree(e) {
     const t = e.target;
     if (isEditable(t)) return false;
-    if (t.closest && t.closest('[role=combobox], [role=listbox], [role=menu], [aria-expanded=true]')) return false;
+    if (t.closest && t.closest('[role=combobox], [role=listbox], [role=menu], [aria-expanded=true]:not(.rk-fold)')) return false;
     if (openLayer(':modal') || openLayer(':popover-open')) return false;
     return true;
   },
@@ -411,7 +416,7 @@ export function press(scope = document) {
 // that follows its size (heft): a small part turns quicker than a large one, as something light starts and stops
 // sooner than something heavy.
 let turning = null;
-const TURN_PROPS = ['--_rk-turn-origin', '--_rk-turn-oy', '--_rk-turn-delay', '--_rk-turn-duration', '--_rk-turn-fade', '--_rk-turn-perspective', '--_rk-turn-snap', '--_rk-tint'];
+const TURN_PROPS = ['--_rk-turn-origin', '--_rk-turn-oy', '--_rk-turn-delay', '--_rk-turn-duration', '--_rk-turn-fade', '--_rk-turn-way', '--_rk-turn-opacity', '--_rk-turn-perspective', '--_rk-turn-snap', '--_rk-tint'];
 const TURN_WHOLE = '.rk-pivot, a, button, input, select, textarea, label, li, tr, p, h1, h2, h3, h4, h5, h6, table, figure, img, svg, canvas, video, pre, blockquote, hr, [role]:not([role=list], [role=group], [role=region], [role=tabpanel], [role=presentation], [role=none])';
 const clear = (c) => c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
 // a fill, a border or a shadow of its own
@@ -439,9 +444,9 @@ function heftOf() {
 // Heft sets when a part starts as well as how long it takes: light parts first, heavy ones later, (heft - heft-min) ×
 // heft-spread × duration-stagger after the turn begins. Parts of one size (heft within 0.05) follow one another in
 // reading order, half a duration-stagger apart, six steps at most: the size leads, the order only sorts what weighs
-// the same. `pace` is 1, or 0.5 for a place that is called up (calledUp()): half the stagger as well as half the time.
-function turnStarts(list, at, held, pace = 1) {
-  const step = ms('--rk-duration-stagger') * pace, seen = new Map(), heft = heftOf(), lo = num('--rk-heft-min'), spread = num('--rk-heft-spread');
+// the same.
+function turnStarts(list, at, held) {
+  const step = ms('--rk-duration-stagger'), seen = new Map(), heft = heftOf(), lo = num('--rk-heft-min'), spread = num('--rk-heft-spread');
   return list.map((el) => {
     const h = heft(at.get(el));
     if (el === held) return { h, at: 0 };
@@ -507,13 +512,11 @@ function turnRows(u, place, held) {
 }
 // A row's perspective grows with its reach from the edge it turns about, so a wide row turns as flat as a narrow one.
 function perspective(far) { return Math.round((num('--rk-turnstile-perspective') || 800) + num('--rk-turnstile-reach') * Math.max(0, far)) + 'px'; }
-// A place that is called up and left again many times an hour (a launcher, a start surface; data-rk-called) turns at
-// half the pace, in and out: every duration and the stagger halve, the curves, angles and hand-over stay (motion.md).
-// A change takes that pace when either side is such a place, so the way in and the way out match.
-const calledUp = (...list) => list.some((p) => p && p.hasAttribute && p.hasAttribute('data-rk-called'));
-// A place called up does not turn in: its parts rise (risePlan). Only forward, and only from a place that is not called
-// up itself: a change between two places called up (a start surface and its all-apps) still turns.
-const rises = (from, to, back) => !back && calledUp(to) && !calledUp(from);
+// A place that is called up and left again many times an hour (a launcher, a start surface; data-rk-called) does not
+// turn, and neither does the place on the other side of the change: see leaveParts() and risePlan().
+const calledUp = (p) => !!(p && p.hasAttribute && p.hasAttribute('data-rk-called'));
+// What a change from one place to another is: called, when either is called up; page, when both are (two pages of it).
+const changeOf = (from, to) => ({ called: calledUp(from) || calledUp(to), page: calledUp(from) && calledUp(to) });
 // arrive(el): a place (or the root) builds in: tiles rise and sparklines draw while data-rk-arriving is on, for the arrival
 // window: the last tile (three duration-greet steps, then its duration-long rise), a sparkline's duration-long after
 // it, and a frame to spare. A framework router calls it for a place it opened by client navigation.
@@ -580,34 +583,131 @@ function flyTitle(to, d) {
   return f;
 }
 // The turn in: each part by its weight, light ones first; after a carried title's flight, from the middle of its travel on.
-function turnInPlan(place, u, d0, pace, flight) {
+function turnInPlan(place, u, d0, flight) {
   turnRows(u, place, null);
-  const starts = turnStarts(u.list, u.at, null, pace);
+  const starts = turnStarts(u.list, u.at, null);
   return u.list.map((el, i) => {
     const d = d0 * starts[i].h;
     return { d, at: !flight ? starts[i].at : el === flight.host ? Math.max(0, flight.d - d) : starts[i].at + flight.d / 2 };
   });
 }
-// A place called up rises (motion.md): each part rises arrive-distance on ease-landing over duration-long, in reading
-// order duration-greet apart, four waves at most; the durations keep the place's pace, the beat is one everywhere. The place's title (its first .rk-title, or
-// the strip that is its title) goes ahead alone: the other parts begin when it is turn-overlap through. A carried title
-// flies instead (flight), and the rest rise from the middle of its travel on, as parts turn in.
-function riseOrder(place, u) {
-  const rtl = getComputedStyle(place).direction === 'rtl', row = num('--rk-turnstile-row') || 8;
-  u.list.sort((a, b) => { const p = u.at.get(a), q = u.at.get(b); return (Math.round(p.top / row) - Math.round(q.top / row)) || (rtl ? q.right - p.right : p.left - q.left); });
+// The turn out. Returns when the place can go: its last part turn-overlap (75%) through, fading, so the next one swings
+// in without a gap.
+function turnAway(place, u, { held, hold, back, carry, timers }) {
+  const out = ms('--rk-duration-short'), overlap = num('--rk-turn-overlap'), kind = back ? 'back-out' : 'out';
+  // A title carried into the next place stands: it is lifted when the part that holds it starts to turn, at once
+  // when it is a part of its own.
+  const title = carry && ms('--rk-duration-moderate') && carry.getClientRects().length ? carry : null;
+  if (title && u.list.includes(title)) { u.list.splice(u.list.indexOf(title), 1); liftTitle(title); }
+  const titleHost = title && !lifted ? u.list.find((el) => el.contains(title)) : null;
+  turnRows(u, place, held);
+  // the pressed tile goes when the last of the others does, or later
+  const starts = turnStarts(u.list, u.at, held), lastStart = Math.max(0, ...starts.filter((x, i) => u.list[i] !== held).map((x) => x.at));
+  let end = 0;
+  u.list.forEach((el, i) => {
+    const d = out * starts[i].h;
+    let at = el === held ? lastStart : starts[i].at;
+    el.style.setProperty('--_rk-turn-duration', `${Math.round(d)}ms`);
+    if (el === titleHost) timers.push(later(() => liftTitle(title), el === held ? Math.max(at, hold) : at));
+    if (el === held) {
+      at = Math.max(at, hold);
+      timers.push(later(() => { keepTint(el); el.setAttribute('data-rk-turn', 'pressed'); }, at));
+    } else {
+      el.style.setProperty('--_rk-turn-delay', `${at}ms`);
+      el.setAttribute('data-rk-turn', kind);
+    }
+    end = Math.max(end, at + overlap * d);
+  });
+  return end;
 }
-function risePlan(place, u, pace, flight) {
-  const step = ms('--rk-duration-greet'), d = ms('--rk-duration-long') * pace, fade = ms('--rk-duration-short') * pace;
-  const mark = flight ? null : place.querySelector('.rk-title, .rk-pivot');
-  const head = mark && u.list.find((el) => el === mark || el.contains(mark));
-  const lead = head ? num('--rk-turn-overlap') * d : flight ? flight.d / 2 : 0;
-  return u.list.map((el, i) => ({ d, fade, at: el === head || (flight && el === flight.host) ? 0 : Math.min(i, 3) * step + lead }));
+function letGo(el) {
+  TURN_PROPS.forEach((p) => el.style.removeProperty(p));
+  if (el.getAttribute('data-rk-turn') === 'leave') el.style.translate = '';
+  el.removeAttribute('data-rk-turn');
+  unalignLayer(el);
+}
+// A leaving part takes no pointer, so its hover would end: it keeps its tint.
+function keepTint(el) { if (el.matches(':hover')) el.style.setProperty('--_rk-tint', 'var(--rk-hover)'); }
+// Where the parts of a place stood when a change with a place called up was broken off, for the next one to go on from
+// (motion.md, "Turning round"). It holds until the frame is drawn: the change that broke it off follows at once.
+let stood = null;
+function remember(place, parts) {
+  const mine = stood = { place, at: new Map(parts.map((el) => {
+    const s = getComputedStyle(el), m = new DOMMatrix(s.transform), [x, y = 0] = s.translate === 'none' ? [0] : s.translate.split(' ').map(parseFloat);
+    return [el, { x: m.m41 + x, y: m.m42 + y, opacity: +s.opacity }];
+  })) };
+  setTimeout(() => { if (stood === mine) stood = null; }, 0);
+}
+function stoodIn(place) {
+  const at = stood && stood.place === place ? stood.at : null;
+  stood = null;
+  return at;
+}
+// The way a page of a place called up goes, sideways: 1 to the right, -1 to the left. Forward, towards the leading edge.
+const pageWay = (place, back) => (back ? 1 : -1) * (getComputedStyle(place).direction === 'rtl' ? -1 : 1);
+// A place called up leaves (motion.md): every part at once, over duration-quick on ease-out, fading out and going
+// nudge-distance down; as a page of such a place, arrive-distance to its side. The place it was called from gives way
+// where it stands, by the fade alone. The pressed part sinks first and goes a beat after the rest.
+function leaveParts(place, u, { held, hold, back, page, from }) {
+  const way = page ? `${pageWay(place, back) * num('--rk-arrive-distance')}px, 0px` : `0px, ${calledUp(place) ? num('--rk-nudge-distance') : 0}px`;
+  const seen = from ? Math.max(0, ...[...from.values()].map((s) => s.opacity)) : 1;
+  const d = timeFor(ms('--rk-duration-quick'), seen);
+  let end = 0;
+  for (const el of u.list) {
+    const at = el === held ? Math.max(hold, ms('--rk-duration-greet')) : 0, s = from && from.get(el);
+    if (s) { el.style.translate = [`${s.x}px`, `${s.y}px`].join(' '); el.style.setProperty('--_rk-turn-opacity', s.opacity); }
+    if (el === held) keepTint(el);
+    el.style.setProperty('--_rk-turn-way', way);
+    el.style.setProperty('--_rk-turn-duration', `${Math.round(d)}ms`);
+    el.style.setProperty('--_rk-turn-delay', `${at}ms`);
+    el.setAttribute('data-rk-turn', 'leave');
+    end = Math.max(end, at + d);
+  }
+  return end;
+}
+// The wave each part of a place called up comes with: the title with the first section, then section by section, the
+// fourth with all that follow; a search field and a strip of the sections outside them with the third, but in a stacked
+// place, where the field stands above the content, the field with the title. A section is a <section>, or what follows a heading (.rk-group, h2); tiles, rows, a table or a form before the first one are a
+// section of their own.
+function wavesOf(place, list) {
+  const mark = place.querySelector('.rk-title') || place.querySelector('.rk-pivot');
+  const starts = [...place.querySelectorAll('section, .rk-group, h2')].filter((el) => {
+    const outer = el.parentElement.closest('section');
+    return !el.matches('.rk-title') && !(outer && outer !== place && place.contains(outer)) && !list.some((u) => u !== el && u.contains(el));
+  });
+  const head = list.map((el) => !!mark && (el === mark || el.contains(mark)));
+  const after = list.map((el, i) => (head[i] ? 0 : starts.filter((s) => s === el || s.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).length));
+  const holds = (el, sel) => el.matches(sel) || !!el.querySelector(sel);
+  const loose = (sel) => list.map((el, i) => !after[i] && !head[i] && (!!el.closest('.rk-search, [role="search"]') || holds(el, sel)));
+  const field = loose('.rk-search, [role="search"], [type="search"]'), tool = loose('.rk-search, [role="search"], [type="search"], .rk-pivot');
+  const stacked = place.clientWidth < num('--rk-bp-sideways-scroll-min') || innerHeight <= num('--rk-bp-short-height');
+  const early = list.some((el, i) => !after[i] && !tool[i] && el.closest('.rk-tiles, .rk-rows, table, form'));
+  const order = [...new Set(after)].filter((n) => n).sort((a, b) => a - b);
+  return list.map((el, i) => (tool[i] ? (stacked && field[i] ? 0 : 2) : after[i] ? Math.min(order.indexOf(after[i]) + (early ? 1 : 0), 3) : 0));
+}
+// A place called up comes (motion.md): each part travels arrive-distance over duration-long on ease-landing, from below,
+// or from the side as a page of such a place, and is whole after duration-short, in waves duration-greet apart. The
+// place it was called from comes back where it stood, by the fade alone. Broken off on its way out, all turn round at
+// once, each from where it stands.
+function risePlan(place, u, { back, page, from }) {
+  const d = ms('--rk-duration-long'), fade = ms('--rk-duration-short'), reach = num('--rk-arrive-distance');
+  if (from) {
+    const still = { x: 0, y: 0, opacity: 0 };
+    return u.list.map((el) => { const s = from.get(el) || still, left = 1 - s.opacity; return { at: 0, d: timeFor(d, left), fade: timeFor(fade, left), way: `${s.x}px, ${s.y}px`, opacity: s.opacity }; });
+  }
+  if (!calledUp(place)) return u.list.map(() => ({ at: 0, d: fade, fade, way: '0px, 0px', opacity: 0 }));
+  const waves = wavesOf(place, u.list), step = ms('--rk-duration-greet'), way = page ? `${-pageWay(place, back) * reach}px, 0px` : `0px, ${reach}px`;
+  return u.list.map((el, i) => ({ at: waves[i] * step, d, fade, way, opacity: 0 }));
 }
 export const turn = {
   get running() { return !!turning; },
-  finish() { if (turning) turning.finish(); },
-  leave(place, { pressed = null, back = false, called = calledUp(place), carry = null } = {}) {
+  finish() {
+    if (turning && turning.parts) remember(turning.place, turning.parts);
+    if (turning) turning.finish();
+  },
+  leave(place, { pressed = null, back = false, called = calledUp(place), page = false, carry = null } = {}) {
     turn.finish();
+    const from = stoodIn(place);
     dropTitle();
     // A place still building in leaves from its end state: the turn wins over the arrival.
     for (const el of [place, docEl()]) { clearTimeout(el._rkArrive); el.removeAttribute('data-rk-arriving'); }
@@ -624,67 +724,46 @@ export const turn = {
       }
       releasePress(true);
       if (held) held.setAttribute('data-rk-pressed', '');
-      const pace = called ? 0.5 : 1, out = ms('--rk-duration-short') * pace, overlap = num('--rk-turn-overlap');
-      const u = turnUnits(place, held), kind = back ? 'back-out' : 'out';
-      // A title carried into the next place stands: it is lifted when the part that holds it starts to turn, at once
-      // when it is a part of its own.
-      const title = carry && ms('--rk-duration-moderate') && carry.getClientRects().length ? carry : null;
-      if (title && u.list.includes(title)) { u.list.splice(u.list.indexOf(title), 1); liftTitle(title); }
-      const titleHost = title && !lifted ? u.list.find((el) => el.contains(title)) : null;
-      turnRows(u, place, held);
-      // the pressed tile goes when the last of the others does, or later
-      const starts = turnStarts(u.list, u.at, held, pace), lastStart = Math.max(0, ...starts.filter((x, i) => u.list[i] !== held).map((x) => x.at));
-      let end = 0;
-      u.list.forEach((el, i) => {
-        const h = starts[i].h, d = out * h;
-        let at = el === held ? lastStart : starts[i].at;
-        el.style.setProperty('--_rk-turn-duration', `${Math.round(d)}ms`);
-        if (el === titleHost) timers.push(later(() => liftTitle(title), el === held ? Math.max(at, hold) : at));
-        if (el === held) {
-          at = Math.max(at, hold);
-          timers.push(later(() => { if (el.matches(':hover')) el.style.setProperty('--_rk-tint', 'var(--rk-hover)'); el.setAttribute('data-rk-turn', 'pressed'); }, at));
-        } else {
-          el.style.setProperty('--_rk-turn-delay', `${at}ms`);
-          el.setAttribute('data-rk-turn', kind);
-        }
-        end = Math.max(end, at + overlap * d);
-      });
+      const u = turnUnits(place, held);
+      const end = called ? leaveParts(place, u, { held, hold, back, page, from }) : turnAway(place, u, { held, hold, back, carry, timers });
       const done = () => {
         timers.forEach(clearTimeout);
         place.hidden = true;
         if (held) held.removeAttribute('data-rk-pressed');
-        for (const el of u.list) { el.removeAttribute('data-rk-turn'); TURN_PROPS.forEach((p) => el.style.removeProperty(p)); unalignLayer(el); }
+        u.list.forEach(letGo);
         turning = null;
         resolve();
       };
-      turning = { finish: done };
-      // The place goes when its last unit is turn-overlap (75%) through, fading, so the next one swings in without a gap.
+      turning = { finish: done, place, parts: called ? u.list : null };
       timers.push(later(done, u.list.length ? end : 0));
     });
   },
-  enter(place, { back = false, focus = null, arriving = !back, called = calledUp(place), rise = !back && calledUp(place), carry = null } = {}) {
+  enter(place, { back = false, focus = null, arriving = !back, called = calledUp(place), page = false, carry = null } = {}) {
     turn.finish();
+    const from = stoodIn(place);
     return new Promise((resolve) => {
       place.hidden = false;
       // A place you return to comes back as you left it: no second build-in, no redraw.
       if (arriving) arrive(place);
       else place.getAnimations({ subtree: true }).forEach((a) => { if (['rk-build-in', 'rk-build-in-fade', 'rk-draw', 'rk-wipe'].includes(a.animationName)) a.finish(); });
-      // Its units turn in from the other side, light ones first, each in its own time; a place called up rises instead.
-      const pace = called ? 0.5 : 1, d0 = ms('--rk-duration-moderate') * pace;
-      const u = turnUnits(place, null), kind = rise ? 'rise' : back ? 'back-in' : 'in';
-      if (rise) riseOrder(place, u);
+      // Its units turn in from the other side, light ones first, each in its own time; with a place called up they rise.
+      const d0 = ms('--rk-duration-moderate'), u = turnUnits(place, null), kind = called ? 'rise' : back ? 'back-in' : 'in';
       // The carried title travels in; the part that holds it lands with it, the others arrive from its middle on.
-      const flight = lifted && carry && d0 && carry.getClientRects().length ? flyTitle(carry, d0) : null;
+      const flight = !called && lifted && carry && d0 && carry.getClientRects().length ? flyTitle(carry, d0) : null;
       if (!flight) dropTitle();
       else if (u.list.includes(carry)) u.list.splice(u.list.indexOf(carry), 1);
       else if ((flight.host = u.list.find((el) => el.contains(carry)) || null)) flight.held = true;
       let end = flight ? d0 : 0;
-      const plan = rise ? risePlan(place, u, pace, flight) : turnInPlan(place, u, d0, pace, flight);
+      const plan = called ? risePlan(place, u, { back, page, from }) : turnInPlan(place, u, d0, flight);
       u.list.forEach((el, i) => {
-        const { at, d, fade } = plan[i];
+        const { at, d, fade, way, opacity } = plan[i];
         el.style.setProperty('--_rk-turn-delay', `${at}ms`);
         el.style.setProperty('--_rk-turn-duration', `${Math.round(d)}ms`);
-        if (rise) el.style.setProperty('--_rk-turn-fade', `${Math.round(fade)}ms`);
+        if (called) {
+          el.style.setProperty('--_rk-turn-fade', `${Math.round(fade)}ms`);
+          el.style.setProperty('--_rk-turn-way', way);
+          el.style.setProperty('--_rk-turn-opacity', opacity);
+        }
         el.setAttribute('data-rk-turn', kind);
         end = Math.max(end, at + d);
       });
@@ -695,7 +774,7 @@ export const turn = {
       // one let go a frame early would jump, one held after it stopped would keep its layer and sharpen a moment
       // later. The parts fill backwards only, so motion, animation and layer all end in the same frame.
       let over = false;
-      const release = (el) => { el.removeAttribute('data-rk-turn'); TURN_PROPS.forEach((p) => el.style.removeProperty(p)); unalignLayer(el); if (flight && el === flight.host) flight.landed(); };
+      const release = (el) => { letGo(el); if (flight && el === flight.host) flight.landed(); };
       const done = () => {
         if (over) return;
         over = true;
@@ -705,9 +784,9 @@ export const turn = {
         turning = null;
         resolve();
       };
-      turning = { finish: done };
+      turning = { finish: done, place, parts: called ? u.list : null };
       Promise.all([...u.list.map((el) => {
-        const own = el.getAnimations().filter((a) => /^rk-(turn-(back-)?in|build-in(-fade)?)$/.test(a.animationName));
+        const own = el.getAnimations().filter((a) => /^rk-(turn-(back-)?in|rise(-fade)?)$/.test(a.animationName));
         return Promise.all(own.map((a) => a.finished)).then(() => { if (!over) release(el); }, () => {});
       }), flight && flight.finished]).then(done);
       const timer = later(done, end + 250);                      // a part that never animates (hidden meanwhile)
@@ -812,14 +891,17 @@ export function places({ root = document, mode = 'hash', base = '', home, title 
     showBack();
     const run = async () => {
       const [lifts, lands] = from && from !== to && !instant ? carryOf(from, to, state, back, pressed) : [null, null];
+      // Called back while it still leaves, a place turns round where it stands: the one that was to come never shows.
+      const change = changeOf(from, to), turnsRound = change.called && !!stood && stood.place === to;
       if (from && from !== to) {
-        if (instant) { turn.finish(); from.hidden = true; } else await turn.leave(from, { back, pressed, called: calledUp(from, to), carry: lifts });
+        if (instant || turnsRound) { turn.finish(); from.hidden = true; } else await turn.leave(from, { back, pressed, ...change, carry: lifts });
+        if (change.called && current === prev) instant = true;
       }
       to.hidden = false;
       setItem(state && state.item, { back, place: true });
       restore(to, state);
       const f = focusTarget(to, state, back);
-      if (instant) { turn.finish(); if (!back) arrive(to); f.focus({ preventScroll: true }); } else await turn.enter(to, { back, focus: f, called: calledUp(from, to), rise: rises(from, to, back), carry: lands });
+      if (instant) { turn.finish(); if (!back) arrive(to); f.focus({ preventScroll: true }); } else await turn.enter(to, { back, focus: f, ...change, carry: lands });
       if (onChange) onChange({ from: prev, to: name, back });
       document.dispatchEvent(new CustomEvent('rk:placechange', { detail: { from: prev, to: name, back } }));
     };
@@ -873,7 +955,7 @@ export function places({ root = document, mode = 'hash', base = '', home, title 
     }
     if (target && target !== below) { navigate(target); return true; }
     if (index > 0) {
-      turn.finish(); history.replaceState(snapshot(), '');
+      history.replaceState(snapshot(), '');              /* pop() ends a turn that still runs */
       if (target && pushedItem && index > 1) history.go(-2); else history.back();
       return true;
     }
@@ -1386,11 +1468,11 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     const turn = placeTurn || navTurn;
     if (nav && turn) {
       turn.finish();
-      const from = list.map(panel).find((p) => p && !p.hidden), to = panel(list[i]), back = i < prev, mine = ++gen;
+      const from = list.map(panel).find((p) => p && !p.hidden), to = panel(list[i]), back = i < prev, change = changeOf(from || panel(list[prev]), to), mine = ++gen;
       list.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; const p = panel(t); if (p && p !== from) p.hidden = true; });
       pivotGlide(el, list[i]);
       if (focus) list[i].focus();
-      (from ? turn.leave(from, { back, called: calledUp(from, to) }) : Promise.resolve()).then(() => { if (mine === gen && to) turn.enter(to, { back, called: calledUp(from, to), rise: rises(from, to, back) }); });
+      (from ? turn.leave(from, { back, ...change }) : Promise.resolve()).then(() => { if (mine === gen && to) turn.enter(to, { back, ...change }); });
       told(i);
       return;
     }
@@ -2016,7 +2098,7 @@ function partsOf(panel) {
   const within = (el) => [...el.children].filter((c) => c.getClientRects().length);
   return within(panel).flatMap((c) => (c.localName === 'form' ? within(c) : [c])).flatMap((c) => (c.matches('.rk-levels') ? within(c).flatMap(within) : [c]));
 }
-// Parts rise as the parts of a place called up do, in four waves at most, the title first (with the kicker above it and
+// Parts rise as the parts of a place called up do, one by one in four waves at most, the title first (with the kicker above it and
 // the way out beside it).
 function rise(parts) {
   const d = ms('--rk-duration-long'), easing = css('--rk-ease-landing');
@@ -2342,7 +2424,7 @@ export function inPlace(scope) {
     if (!open.length || e.defaultPrevented || e.isComposing || isEditable(e.target)) return;
     const top = open[open.length - 1];
     if (!top.list.contains(e.target)) return;
-    if (e.key === 'Escape' || (e.key === 'ArrowLeft' && !e.target.closest('[role=slider], input[type=range], [role=tree], [role=tablist]'))) { e.preventDefault(); e.stopPropagation(); out(); }
+    if (e.key === 'Escape' || (e.key === 'ArrowLeft' && !e.target.closest('[role=slider], input[type=range], [role=tree], [role=tablist], .rk-fold[aria-expanded=true], .rk-code > pre'))) { e.preventDefault(); e.stopPropagation(); out(); }
   };
   scope.addEventListener('click', click);
   scope.addEventListener('keydown', key);
@@ -3797,6 +3879,44 @@ export function grid(el) {
   return ctl;
 }
 
+// Opening in place ---------------------------------------------------------------------------------------------------
+// unfold(head, part, open): head says it is open (aria-expanded), and part gives its height free or takes it back
+// (docs/motion.md, "Opening in place"); turned round halfway, it goes on from where it stands.
+function unfold(head, part, open) {
+  head.setAttribute('aria-expanded', String(open));
+  const d = ms('--rk-duration-moderate'), from = part.hidden ? { h: 0, o: 0 } : { h: part.getBoundingClientRect().height, o: +getComputedStyle(part).opacity };
+  part.getAnimations().forEach((a) => a.cancel());
+  if (!d) { part.hidden = !open; return; }
+  part.hidden = false;
+  const to = open ? { h: part.offsetHeight, o: 1 } : { h: 0, o: 0 };
+  const run = part.animate([from, to].map(({ h, o }) => ({ height: `${h}px`, opacity: o, overflow: 'hidden' })),
+    { duration: timeFor(open ? d : ms('--rk-duration-quick'), Math.abs(to.o - from.o)), easing: css(open ? '--rk-ease-landing' : '--rk-ease-out') });
+  if (!open) run.finished.then(() => { if (head.getAttribute('aria-expanded') === 'false') part.hidden = true; }, () => {});
+}
+// folds(scope): every row or heading in scope that opens what it holds right below it (docs/collections.md, "Opening
+// in place"): a button.rk-fold whose aria-controls names that part. A press, Enter or Space opens and closes it, →
+// opens, ← closes. One listener for the scope, so a row rendered later needs nothing; start() attaches it to the page.
+export function folds(scope = document) {
+  const partOf = (head) => document.getElementById(head.getAttribute('aria-controls')), isOpen = (head) => head.getAttribute('aria-expanded') === 'true';
+  function set(head, open) {
+    const part = partOf(head);
+    if (!part || isOpen(head) === open) return;
+    if (!open && part.contains(document.activeElement)) head.focus({ preventScroll: true });
+    unfold(head, part, open);
+  }
+  // What answers a press or a key marks it as handled, so a scope inside another that listens too, as the page does after
+  // start(), does not undo it. A row disabled with its reason (aria-disabled) answers neither.
+  const headOf = (e) => (e.defaultPrevented || !e.target.closest ? null : e.target.closest('.rk-fold:not([aria-disabled="true"])'));
+  const click = (e) => { const head = headOf(e); if (head) { e.preventDefault(); set(head, !isOpen(head)); } };
+  const key = (e) => {
+    const head = headOf(e), open = { ArrowRight: true, ArrowLeft: false }[e.key];
+    if (!head || open === undefined || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || isOpen(head) === open) return;
+    e.preventDefault(); set(head, open);
+  };
+  scope.addEventListener('click', click); scope.addEventListener('keydown', key);
+  return { set, destroy() { scope.removeEventListener('click', click); scope.removeEventListener('keydown', key); } };
+}
+
 // Tree -------------------------------------------------------------------------------------------------------------
 // tree(el, { onShow, onToggle }): a hierarchy (ul.rk-tree of li, each its row first, then a ul of children). A click
 // selects an item and shows it; the chevron or a double click opens and closes it. Keys: ↑ ↓, → opens or goes in,
@@ -3833,18 +3953,7 @@ export function tree(el, { onShow = null, onToggle = null } = {}) {
   function expand(li, open) {
     const sub = li.querySelector(':scope > ul');
     if (!sub || (li.getAttribute('aria-expanded') === 'true') === open) return;
-    li.setAttribute('aria-expanded', String(open));
-    const d = ms('--rk-duration-moderate'), from = sub.hidden ? { h: 0, o: 0 } : { h: sub.getBoundingClientRect().height, o: +getComputedStyle(sub).opacity };
-    sub.getAnimations().forEach((a) => a.cancel());
-    if (!d) sub.hidden = !open;
-    else if (open) {
-      sub.hidden = false;
-      const h = sub.offsetHeight;
-      sub.animate([{ height: `${from.h}px`, opacity: from.o, overflow: 'hidden' }, { height: `${h}px`, opacity: 1, overflow: 'hidden' }], { duration: timeFor(d, 1 - from.o), easing: css('--rk-ease-landing') });
-    } else {
-      sub.animate([{ height: `${from.h}px`, opacity: from.o, overflow: 'hidden' }, { height: '0px', opacity: 0, overflow: 'hidden' }], { duration: timeFor(ms('--rk-duration-quick'), from.o), easing: css('--rk-ease-out') })
-        .finished.then(() => { if (li.getAttribute('aria-expanded') === 'false') sub.hidden = true; }, () => {});
-    }
+    unfold(li, sub, open);
     if (onToggle) onToggle(li, open);
   }
   function choose(li, show = true) {
@@ -3985,67 +4094,179 @@ export function sortable(list, { items = ':scope > li', handle = '.rk-grip', onM
   };
 }
 
+// Steps ---------------------------------------------------------------------------------------------------------------
+// steps(el, { at }): the words of a flow's steps in one row (docs/navigation.md, "The steps of a flow"): el holds an
+// ol, one li per step. Those behind have a check and are read as done, the one at hand is aria-current="step". Where
+// the words do not fit on one line, two lines say it instead: "step 2 of 4", "next: Release". at counts from 0; the
+// number of steps says that all are done. The row shows where someone is; it takes no press.
+export function steps(el, { at = 0 } = {}) {
+  const row = el.querySelector(':scope > ol'), items = () => [...row.children], tickOf = (li) => li.querySelector(':scope > .rk-steps-tick');
+  const parts = () => items().flatMap((li) => [...li.children]);         // each word, and the checks: what glides
+  const short = document.createElement('div');
+  let run = 0, waiting = [];
+  short.className = 'rk-steps-short';
+  short.innerHTML = '<p class="rk-kicker"></p><p class="rk-meta"></p>';
+  el.append(short);
+  // The row keeps its place unseen while the two lines show, so its words are measured the same way either time. It is
+  // the row that is observed: the two lines change the height of el, and an observer that did so to its own would loop.
+  const fit = () => { const tops = new Set(items().map((li) => li.offsetTop)); el.toggleAttribute('data-rk-short', tops.size > 1); };
+  const ro = new ResizeObserver(fit);
+  ro.observe(row);
+  function newTick() {
+    const t = document.createElement('span');
+    t.className = 'rk-steps-tick'; t.setAttribute('role', 'img'); t.setAttribute('aria-label', tx('stepDone')); t.setAttribute('data-rk-motion', 'inline');
+    return t;
+  }
+  function wrapWord(li) {
+    if (li.querySelector(':scope > .rk-steps-word')) return;
+    const word = document.createElement('span');
+    word.className = 'rk-steps-word'; word.append(...li.childNodes); li.append(word);
+  }
+  // Draws the row as it is at this step; returns the checks that are new.
+  function draw() {
+    return items().flatMap((li, i) => {
+      wrapWord(li);
+      if (i === at) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      const old = tickOf(li);
+      if (i >= at && old) old.remove();
+      if (i >= at || old) return [];
+      li.prepend(newTick());
+      return [tickOf(li)];
+    });
+  }
+  function drawShort() {
+    const list = items(), next = list[at + 1];
+    short.firstChild.textContent = tx('stepOf', Math.min(at + 1, list.length), list.length);
+    short.lastChild.textContent = next ? tx('stepNext', next.textContent.replace(/\s+/g, ' ').trim()) : tx(at < list.length ? 'stepLast' : 'stepDone');
+  }
+  const fadesOf = (part) => part.getAnimations().filter((a) => a.effect.getKeyframes().some((k) => k.opacity !== undefined));
+  // A check that was leaving and stays after all comes back from where it stands, or goes on waiting for its room. Its
+  // leaving goes first in either case: it holds its end, unseen, for good.
+  function comeBack(tick) {
+    const fades = fadesOf(tick), stands = +getComputedStyle(tick).opacity;
+    fades.filter((a) => !waiting.includes(a)).forEach((a) => a.cancel());
+    if (stands === 1 || waiting.some((a) => a.effect.target === tick)) return;
+    tick.animate([{ opacity: stands }, { opacity: 1 }], { duration: timeFor(ms('--rk-duration-short'), 1 - stands), easing: css('--rk-ease-landing') });
+  }
+  // As in any one-line bar (motion.md, "Arriving, leaving"): a check that goes fades first, then the words close the gap;
+  // for one that comes they make room first, then it fades in.
+  async function move() {
+    const mine = ++run, going = items().slice(at).map(tickOf).filter(Boolean);
+    drawShort();
+    items().slice(0, at).map(tickOf).filter(Boolean).forEach(comeBack);
+    if (going.length && ms('--rk-duration-quick')) await Promise.all(going.map(leave));
+    if (mine !== run) return;
+    const settled = reflow(row, () => {
+      for (const tick of draw()) { const a = arrival(tick); if (a) { a.pause(); waiting.push(a); } }
+    }, { items: parts, size: false });
+    fit();
+    await settled;
+    if (mine !== run) return;
+    waiting.forEach((a) => a.play());
+    waiting = [];
+  }
+  draw(); drawShort(); fit();
+  return {
+    get at() { return at; },
+    go(to) {
+      const n = Math.max(0, Math.min(items().length, to));
+      if (n === at) return;
+      at = n;
+      move();
+    },
+    destroy() {
+      run += 1; ro.disconnect(); short.remove(); el.removeAttribute('data-rk-short');
+      items().forEach((li) => { const word = li.querySelector(':scope > .rk-steps-word'); if (word) li.replaceChildren(...word.childNodes); });
+    },
+  };
+}
+
 // Copyable -----------------------------------------------------------------------------------------------------------
 // copyable(el, { toaster, text }): a statement block of values meant to be copied, such as versions, ids or
-// diagnostics (docs/typography.md). It takes focus as one stop and is named by its own text, so it is read as it
-// stands; a hint at its end says the key. Ctrl/Cmd+C copies it whole as plain lines (text, else one per line it shows),
-// and the toaster says "copied". A refusal is said at the block, which is still on screen (states.md): the hint turns
-// into "not copied" in a field error's tone (forms.md) for as long as a toast would stand (timing.toast), said once in
-// a live region after the block. A selection in it is the platform's to copy. Each line stays one line, cut with an
-// ellipsis, and shows the overflow tip while it is cut.
+// diagnostics, or a block of code (.rk-code) (docs/typography.md). It takes focus as one stop and is named by its own
+// text, so it is read as it stands; a hint at its end says the key. Ctrl/Cmd+C copies it whole as plain lines (text,
+// else one per line it shows), and the toaster says "copied". A refusal is said at the block, which is still on screen
+// (states.md): the hint turns into "not copied" in a field error's tone (forms.md) for as long as a toast would stand
+// (timing.toast), said once in a live region after the block. A selection in it is the platform's to copy. Each line
+// stays one line, cut with an ellipsis, and shows the overflow tip while it is cut.
+// Code keeps its lines and scrolls sideways instead: the pre is the focus stop, named by the kicker, and a quiet button
+// "copy" stands beside the kicker. Pressed, its word says "copied" for timing.level; no hint tells the key.
 export function copyable(el, { toaster = null, text = null } = {}) {
+  const pre = el.matches('.rk-code') ? el.querySelector(':scope > pre') : null, stop = pre || el;
   const hint = document.createElement('p');
   hint.className = 'rk-hint';
   const live = document.createElement('span');
   live.className = 'rk-sr'; live.setAttribute('role', 'status');
-  const tipped = [...el.children].filter((c) => !c.hasAttribute('data-rk-tip'));
+  const tipped = pre ? [] : [...el.children].filter((c) => !c.hasAttribute('data-rk-tip'));
   tipped.forEach((c) => c.setAttribute('data-rk-tip', 'overflow'));
   el.append(hint);
   el.after(live);
   el.setAttribute('data-rk-copyable', '');
-  if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
-  if (!el.hasAttribute('role')) el.setAttribute('role', 'group');
-  if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
-    if (!el.id) el.id = uid('rk-copy');
-    el.setAttribute('aria-labelledby', el.id);
+  if (!stop.hasAttribute('tabindex')) stop.tabIndex = 0;
+  if (!stop.hasAttribute('role')) stop.setAttribute('role', 'group');
+  const kicker = pre && el.querySelector(':scope > .rk-kicker'), name = kicker || stop;
+  if (!stop.hasAttribute('aria-label') && !stop.hasAttribute('aria-labelledby')) {
+    if (!name.id) name.id = uid('rk-copy');
+    stop.setAttribute('aria-labelledby', name.id);
   }
+  const button = pre ? copyButton(kicker) : null;
+  if (button) { pre.before(button); button.addEventListener('click', () => copy(true)); }
   let back = 0;
   function rest() {
     clearTimeout(back);
-    hint.textContent = tx('copyHint', keysText('Control+C Meta+C'));
+    hint.textContent = pre ? '' : tx('copyHint', keysText('Control+C Meta+C'));
     delete hint.dataset.status;
     live.textContent = '';
+    if (button) button.removeAttribute('data-rk-copied');
   }
   function refused() {
     clearTimeout(back);
+    if (button) button.removeAttribute('data-rk-copied');
     hint.textContent = tx('notCopied');
     hint.dataset.status = 'error';
     speak(live, tx('notCopied'));
     back = setTimeout(rest, ms('--rk-duration-toast'));
   }
+  function said() {
+    button.setAttribute('data-rk-copied', '');
+    speak(live, tx('copied'));
+    back = setTimeout(rest, ms('--rk-duration-level'));
+  }
   rest();
-  const lines = () => [...el.children].filter((c) => c !== hint && !c.hidden).map((c) => c.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
-  async function copy() {
+  // A line end after the last line would run a command as it is pasted into a terminal.
+  const lines = () => (pre ? pre.textContent.replace(/\r?\n$/, '') : [...el.children].filter((c) => c !== hint && !c.hidden).map((c) => c.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n'));
+  async function copy(pressed) {
     try { await navigator.clipboard.writeText(typeof text === 'function' ? text() : text || lines()); }
     catch { refused(); return; }                                    // no clipboard here: not a secure page, or refused
     rest();
-    if (toaster) toaster.show(tx('copied'), { key: 'rk-copy', from: el });
+    if (button && (pressed || !toaster)) said();
+    else if (toaster) toaster.show(tx('copied'), { key: 'rk-copy', from: el });
   }
   const key = (e) => {
     if (e.defaultPrevented || e.altKey || e.shiftKey || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'c') return;
     const sel = getSelection();
     if (sel && !sel.isCollapsed && sel.containsNode(el, true)) return;
     e.preventDefault();
-    copy();
+    copy(false);
   };
   el.addEventListener('keydown', key);
   return {
     destroy() {
       clearTimeout(back);
       el.removeEventListener('keydown', key); hint.remove(); live.remove(); el.removeAttribute('data-rk-copyable');
+      if (button) button.remove();
       tipped.forEach((c) => c.removeAttribute('data-rk-tip'));
     },
   };
+}
+// The button of a block of code. Both its words lie in one place, one of them hidden, so it never changes its width; it is
+// named with the block ("copy, set up"), since a page may hold several.
+function copyButton(kicker) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'rk-btn rk-btn--quiet rk-code-copy'; b.id = uid('rk-copy');
+  for (const word of ['copy', 'copied']) { const w = document.createElement('span'); w.textContent = tx(word); b.append(w); }
+  if (kicker) b.setAttribute('aria-labelledby', `${b.id} ${kicker.id}`);
+  return b;
 }
 
 // Removable ----------------------------------------------------------------------------------------------------------
@@ -4810,25 +5031,51 @@ const INLINE = '.rk-appbar > *, .rk-actions > *, [data-rk-motion="inline"]';
 // reflow(scope, change, { items, size }): FLIP. Whatever change() moves or resizes among the items (scope's children
 // by default) glides from where it was to where it is, over duration-moderate. A box that changes size scales from
 // its old size and fades its content back in near the end, so text is never seen stretched: a tile resized, a grid
-// re-flowed around it. A bar control only glides: it takes its new size at once and its content stands. Resolves
-// with change()'s result once everything has settled.
+// re-flowed around it. A bar control only glides: it takes its new size at once and its content stands. What still
+// glides from an earlier call goes on from where it is seen, and undisturbed where its place stays the same
+// (docs/motion.md#turning-round), in the share of the time that is left of its way. Under reduced motion it stands at
+// once. Resolves with change()'s result once everything has settled.
+const box = (el) => el.getBoundingClientRect();
+const way = (a, b) => Math.max(...['left', 'top', 'width', 'height'].map((k) => Math.abs(a[k] - b[k])));
+const sameBox = (a, b) => way(a, b) < 0.5;
+const animationsOf = (el, id) => el.getAnimations().filter((a) => a.id === id);
+const glidesOf = (el) => animationsOf(el, 'rk-reflow');
+const contentFadesOf = (el) => [...el.children].flatMap((c) => animationsOf(c, 'rk-reflow-fade'));
+const stopGlide = (el) => [...glidesOf(el), ...contentFadesOf(el)].forEach((a) => a.cancel());
+// A run that a shorter one replaces would show again once that one is over, so it loses its frames. It runs on to its
+// own end all the same: whoever waits for it is answered then.
+function empty(a) { a.id = ''; a.effect.setKeyframes([]); }
+// The boxes of els as they are once the glides (a Map of element to its running ones) are over: a new glide replaces
+// the running one, so a place measured with that one's shift in it would be off by the shift.
+function restingBoxes(els, glides) {
+  const aim = (at) => glides.forEach((list, el) => list.forEach((a) => { a.effect.target = at(el); }));
+  aim(() => null);
+  const boxes = new Map(els.map((el) => [el, box(el)]));
+  aim((el) => el);
+  return boxes;
+}
 export function reflow(scope, change, { items = null, size = true } = {}) {
   const list = () => (items ? [...(typeof items === 'function' ? items() : items)] : [...scope.children]);
-  const before = new Map(list().filter(shown).map((el) => [el, el.getBoundingClientRect()]));
+  const els = list().filter(shown), before = new Map(els.map((el) => [el, box(el)]));
+  const glides = new Map(els.map((el) => [el, glidesOf(el)]).filter(([, running]) => running.length));
+  const bound = restingBoxes([...glides.keys()], glides);
   const out = change();
   const d = ms('--rk-duration-moderate');
-  if (!d) return Promise.resolve(out);
+  if (!d) { els.forEach(stopGlide); return Promise.resolve(out); }
   const anims = [], ease = css('--rk-ease-base');
-  for (const el of list()) {
-    const a = before.get(el);
-    if (!a || !shown(el)) continue;
-    const b = el.getBoundingClientRect();
+  for (const [el, b] of restingBoxes(list().filter((el) => before.has(el) && shown(el)), glides)) {
+    const a = before.get(el), gliding = glides.has(el);
+    if (gliding && sameBox(bound.get(el), b)) { anims.push(...glides.get(el)); continue; }
     const scale = size && !el.matches(INLINE);
     const dx = a.left - b.left, dy = a.top - b.top, sx = scale && b.width ? a.width / b.width : 1, sy = scale && b.height ? a.height / b.height : 1;
     const resized = Math.abs(sx - 1) > 0.01 || Math.abs(sy - 1) > 0.01;
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && !resized) continue;
-    anims.push(el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: d, easing: ease }));
-    if (resized) for (const c of el.children) anims.push(c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: d, easing: 'linear' }));
+    if (!gliding && Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && !resized) continue;
+    // Of the whole way, from the old resting place to the new one, not of the run broken off: a third turn is no
+    // more hurried than the first.
+    const time = gliding ? timeFor(d, way(a, b) / way(bound.get(el), b)) : d;
+    if (gliding) [...glides.get(el), ...contentFadesOf(el)].forEach(empty);
+    anims.push(el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: time, easing: ease, id: 'rk-reflow' }));
+    if (resized) for (const c of el.children) anims.push(c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: time, easing: 'linear', id: 'rk-reflow-fade' }));
   }
   return finished(anims).then(() => out);
 }
@@ -4872,7 +5119,7 @@ export async function presence(scope, { items = () => [...scope.children], show 
   const run = { finish() { waiting.forEach((a) => a.finish()); waiting = []; if (done) return; done = true; leaving.forEach((a) => a && a.cancel()); apply(); } };
   presenceRuns.set(scope, run);
   if (!going.length && !coming.length) { done = true; return; }
-  if (!ms('--rk-duration-short') || going.length + coming.length > 60) { run.finish(); return; }
+  if (!ms('--rk-duration-short') || going.length + coming.length > 60) { all.forEach(stopGlide); run.finish(); return; }
   leaving = await Promise.all(going.map(leave));
   if (done) return;
   done = true;
@@ -5264,10 +5511,11 @@ function noPicture(img) { if (img.matches && img.matches('img.rk-row-pic') && im
 const onPictureError = (e) => noPicture(e.target);
 
 // Scrolling (docs/motion.md#scrolling) --------------------------------------------------------------------------------
-// elastic(root): while someone scrolls a box fast, the gaps between its items stretch, more the farther they are from
-// the middle of the view; wheeled on at its end, its content gives and comes back. Only a scroll by wheel or touch
-// answers, not one by script. The scroll itself stays the browser's: the answer is a `translate` over it, taken away
-// at rest, when nothing runs. Where the platform answers a finger at the end itself (a bounce, a stretch), that stands.
+// elastic(root): while someone scrolls a box fast, what the hand pushes ahead of it stays as close as at rest, and the
+// gaps behind the hand stretch; the item under it stays under it. Wheeled on at its end, the content gives and comes
+// back. Only a scroll by wheel or touch answers, not one by script. The scroll itself stays the browser's: the answer is
+// a `translate` over it, taken away at rest, when nothing runs. Where the platform answers a finger at the end itself (a
+// bounce, a stretch), that stands.
 const ITEMS = '.rk-rows > *, .rk-tiles > *, tbody > tr, .rk-virtual-row';
 // What moves apart: sideways the box's own parts (a panorama's sections), down it every item and whatever stands between
 // the items (a heading), or an item would slide over it. What sticks stays.
@@ -5278,81 +5526,149 @@ function itemsOf(box, axis) {
 }
 function elasticBox(box) {
   const way = (axis) => (axis === 'x' ? box.scrollLeft : box.scrollTop), room = (axis) => (axis === 'x' ? box.scrollWidth - box.clientWidth : box.scrollHeight - box.clientHeight);
-  let axis = 'y', items = null, pitch = 1, raf = 0, last = 0, at = 0, asked = 0, gap = 0, over = 0, give = 0;
+  const length = () => (axis === 'x' ? box.clientWidth : box.clientHeight), within = (v, low, high) => Math.max(low, Math.min(high, v));
+  let axis = 'y', items = null, pitch = 1, raf = 0, last = 0, at = 0, asked = 0, over = 0, give = 0;
+  // The gap has a sign: scrolled on, what follows comes from the end and stretches there; scrolled back, from the start.
+  // A turn passes through nought, so the side changes without a jump.
+  let gap = 0;
+  // Where the hand is: a finger holds a point of the content; a pointer, and a finger once lifted, a point of the view.
+  let hand = 0, held = false;
+  // What was stretched when the hand came down elsewhere goes back on its own, by this share of each item's `was`.
+  let left = 0;
+  // Where the box can be at rest. The items moved out at its end lengthen what the browser lets it scroll.
+  let first = 0, end = 0;
+  const place = () => within(way(axis), first, end), anchor = () => within(hand + (held ? 0 : way(axis)), way(axis), way(axis) + length());
   const settle = () => { if (items) items.forEach(({ el }) => { el.style.translate = ''; }); };
   // Where each item's middle lies in the content, measured as a scroll begins and when the items are new. The pitch is
-  // the farthest two neighbours' middles can lie apart: all items share it, so no gap grows by more than the token and
+  // the farthest two neighbours' edges can lie apart: all items share it, so no gap grows by more than the token and
   // none closes, however unequal they are.
   const measure = () => {
     settle();
-    const b = box.getBoundingClientRect();
+    const b = box.getBoundingClientRect(), before = left > 0.001 ? items : null, back = axis === 'x' && getComputedStyle(box).direction === 'rtl';
+    first = back ? -room(axis) : 0; end = back ? 0 : room(axis);
     items = itemsOf(box, axis).map((el) => {
       const r = el.getBoundingClientRect(), half = (axis === 'x' ? r.width : r.height) / 2;
-      return { el, half, mid: half + (axis === 'x' ? r.left - b.left + box.scrollLeft : r.top - b.top + box.scrollTop) };
+      return { el, half, mid: half + (axis === 'x' ? r.left - b.left + box.scrollLeft : r.top - b.top + box.scrollTop), was: 0 };
     });
+    // An item made anew goes on from where the nearest one before it stood: both are walked once, in the order they lie.
+    if (before && before.length) {
+      const along = (list) => [...list].sort((a, b) => a.mid - b.mid), old = along(before);
+      let i = 0;
+      for (const it of along(items)) {
+        while (i + 1 < old.length && Math.abs(old[i + 1].mid - it.mid) <= Math.abs(old[i].mid - it.mid)) i += 1;
+        it.was = old[i].was;
+      }
+    }
     const apart = items.slice(1).map((it, i) => Math.abs(it.mid - items[i].mid) - it.half - items[i].half);
     pitch = apart.length ? Math.max(1, 2 * Math.max(...items.map((it) => it.half)) + Math.max(0, ...apart)) : Infinity;
   };
+  // What shows now goes back on its own from here, and the gaps open anew.
+  const keep = () => { const from = anchor(), now = way(axis); for (const it of items) it.was = moved(it, from, now); left = 1; gap = 0; };
+  // Content that grew during the scroll (a picture that loaded, an item that opened) has moved the end on: seen there. The
+  // items stood close at the old end, and it is from there that they stretch towards the new one.
+  const grown = () => { if (Math.abs(way(axis)) >= end - first - 1 && room(axis) > end - first + 1) { keep(); measure(); } };
   // A list that makes its rows anew as it scrolls (virtual()) puts them in after this frame's answer: they get theirs
   // before they are painted.
   const news = new MutationObserver((list) => {
     if (!list.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && n.matches(ITEMS)))) return;
     measure(); lay();
   });
-  const rest = () => { cancelAnimationFrame(raf); raf = 0; news.disconnect(); settle(); items = null; gap = 0; over = 0; give = 0; };
+  const rest = () => { cancelAnimationFrame(raf); raf = 0; news.disconnect(); settle(); items = null; gap = 0; left = 0; over = 0; give = 0; };
+  // How far an item stands from its place: nought up to the hand, then farther with every item that follows. Never by
+  // more than there is still to scroll, so the last item arrives where it rests. The place of the box is read once for all
+  // items: read between two of them, it would lay the page out anew for each.
+  const moved = ({ mid, half, was }, from, now) => {
+    const behind = gap > 0 ? Math.max(0, mid - half - from) : Math.max(0, from - mid - half);
+    return within((behind / pitch) * gap + was * left, Math.min(0, first - now), Math.max(0, end - now));
+  };
   const lay = () => {
-    const view = axis === 'x' ? box.clientWidth : box.clientHeight, middle = way(axis) + view / 2;
-    for (const { el, mid, half } of items) {
-      const off = mid - middle;
-      if (Math.abs(off) - half > view) { if (el.style.translate) el.style.translate = ''; continue; }
-      const by = (off / pitch) * gap - give;
+    const view = length(), now = way(axis), middle = now + view / 2, from = anchor();
+    for (const it of items) {
+      const { el, mid, half } = it;
+      if (Math.abs(mid - middle) - half > view) { if (el.style.translate) el.style.translate = ''; continue; }
+      const by = moved(it, from, now) - give;
       el.style.translate = axis === 'x' ? `${by.toFixed(2)}px` : `0 ${by.toFixed(2)}px`;
     }
   };
   const frame = (now) => {
-    const dt = Math.max(1, now - last), speed = Math.abs(way(axis) - at) / dt, near = 1 - Math.exp(-dt / num('--rk-scroll-settle'));
-    last = now; at = way(axis);
-    gap += (Math.min(1, speed / num('--rk-scroll-speed')) * px('--rk-scroll-gap') - gap) * near;
+    grown();
+    const dt = Math.max(1, now - last), speed = (place() - at) / dt, near = 1 - Math.exp(-dt / num('--rk-scroll-settle'));
+    last = now; at = place();
+    left *= 1 - near;
+    gap += (within(speed / num('--rk-scroll-speed'), -1, 1) * px('--rk-scroll-gap') - gap) * near;
     give += (Math.sign(over) * px('--rk-scroll-give') * (1 - Math.exp(-Math.abs(over) / num('--rk-scroll-settle'))) - give) * near;
     over *= 1 - near;
     // The browser scrolls a frame or more after it was asked to: only then does standing still mean rest.
-    if (now - asked > num('--rk-scroll-settle') && speed < 0.01 && gap < 0.05 && Math.abs(give) < 0.05) { rest(); return; }
+    if (now - asked > num('--rk-scroll-settle') && Math.abs(speed) < 0.01 && Math.abs(gap) < 0.05 && left < 0.001 && Math.abs(give) < 0.05) { rest(); return; }
     lay();
     raf = requestAnimationFrame(frame);
   };
+  // The hand is at another point of the view: what is stretched goes back, and the gaps open anew from there. A finger
+  // takes hold of the item it finds where it shows, so that item's place becomes the one it rests in.
+  const grip = (point, finger) => {
+    const b = box.getBoundingClientRect(), to = axis === 'x' ? point.clientX - b.left : point.clientY - b.top;
+    if (!finger && !held && Math.abs(to - hand) < 1) return;
+    if (items && items.length) {
+      keep();
+      if (finger) {
+        const old = way(axis), off = items.map((it) => Math.abs(it.mid + it.was - give - old - to) - it.half);
+        box.scrollTo({ [axis === 'x' ? 'left' : 'top']: old - items[off.indexOf(Math.min(...off))].was, behavior: 'instant' });
+        const by = old - way(axis); at = place();
+        for (const it of items) it.was -= by;
+      }
+    }
+    held = finger; hand = finger ? to + way(axis) : to;
+    if (items && finger) lay();
+  };
   return {
     rest,
-    // By how much someone scrolls on; past the end of the box it gives.
-    scrolled(along, delta) {
+    // A finger comes down on what is still moving, and is lifted.
+    caught(point) { held = false; if (raf) grip(point, true); },
+    lifted() { if (held) { hand = anchor() - way(axis); held = false; } },
+    // By how much someone scrolls on, and where the hand is; past the end of the box it gives.
+    scrolled(along, delta, point, finger) {
       if (!ms('--rk-duration-short')) return;
-      if (along !== axis) { rest(); axis = along; }
-      if (!raf) { measure(); news.observe(box, { childList: true, subtree: true }); at = way(axis); last = performance.now(); raf = requestAnimationFrame(frame); }
+      if (along !== axis) { rest(); axis = along; held = false; }
+      if (!finger || !held) grip(point, finger);
+      if (!raf) { measure(); news.observe(box, { childList: true, subtree: true }); at = place(); last = performance.now(); raf = requestAnimationFrame(frame); }
       asked = performance.now();
-      const pos = Math.abs(way(axis));
-      if (delta > 0 ? pos >= room(axis) - 1 : pos <= 1) over += delta;
+      if (delta > 0 ? way(axis) >= end - 1 : way(axis) <= first + 1) over += delta;
     },
   };
 }
 export function elastic(root = document) {
   const boxes = new Map();
   const scrolls = (el, axis) => { const s = getComputedStyle(el); return axis === 'x' ? el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(s.overflowX) : el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(s.overflowY); };
-  const boxAt = (target, axis) => { for (let n = target; n && n !== document.body && n.nodeType === 1; n = n.parentElement) if (scrolls(n, axis)) return n; return null; };
-  const answer = (target, dx, dy) => {
-    let axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y', el = boxAt(target, axis);
-    if (!el && axis === 'y') { axis = 'x'; el = boxAt(target, axis); }                      // the wheel over a panorama
+  const above = (target) => { const path = []; for (let n = target; n && n !== document.body && n.nodeType === 1; n = n.parentElement) path.push(n); return path; };
+  const answer = (path, dx, dy, point, finger) => {
+    const boxAt = (axis) => path.find((n) => scrolls(n, axis));
+    let axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y', el = boxAt(axis);
+    if (!el && axis === 'y') { axis = 'x'; el = boxAt(axis); }                              // the wheel over a panorama
     if (!el) return;
     if (!boxes.has(el)) boxes.set(el, elasticBox(el));
-    boxes.get(el).scrolled(axis, dx || dy);
+    boxes.get(el).scrolled(axis, dx || dy, point, finger);
   };
   const unit = (e) => (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-  const wheel = (e) => { if (!e.ctrlKey) answer(e.target, (e.shiftKey ? e.deltaY : e.deltaX) * unit(e), e.shiftKey ? 0 : e.deltaY * unit(e)); };
+  const wheel = (e) => { if (!e.ctrlKey) answer(above(e.target), (e.shiftKey ? e.deltaY : e.deltaX) * unit(e), e.shiftKey ? 0 : e.deltaY * unit(e), e, false); };
+  // A finger's events go to what it came down on, also once a list that makes its rows anew has taken that row away: so
+  // they are heard there, and the boxes around it are those of the moment it came down.
   let touch = null;
-  const down = (e) => { touch = e.touches.length === 1 ? e.touches[0] : null; };
-  const move = (e) => { const t = e.touches[0]; if (touch && !e.defaultPrevented) answer(e.target, touch.clientX - t.clientX, touch.clientY - t.clientY); touch = t; };
-  root.addEventListener('wheel', wheel, { passive: true }); root.addEventListener('touchstart', down, { passive: true }); root.addEventListener('touchmove', move, { passive: true });
+  const pressed = new Map(), finger = { touchmove: (e) => { if (!root.contains(e.target)) move(e); }, touchend: (e) => up(e), touchcancel: (e) => up(e) };
+  const down = (e) => {
+    pressed.set(e.target, above(e.target)); for (const [type, hear] of Object.entries(finger)) e.target.addEventListener(type, hear, { passive: true });
+    touch = e.touches.length === 1 ? e.touches[0] : null;
+    if (touch) boxes.forEach((b, el) => { if (pressed.get(e.target).includes(el)) b.caught(touch); });
+  };
+  const move = (e) => { const t = e.touches[0]; if (touch && touch.identifier === t.identifier) answer(pressed.get(t.target) || [], touch.clientX - t.clientX, touch.clientY - t.clientY, touch, true); touch = t; };
+  // What draws a surface along with the finger (sheet()) says so further up, by preventing the scroll: a finger is told of
+  // once all have heard it. One whose row is gone reaches nobody further up.
+  const passed = (e) => { if (e.defaultPrevented) touch = e.touches[0]; else move(e); };
+  const off = () => { pressed.forEach((_, el) => { for (const [type, hear] of Object.entries(finger)) el.removeEventListener(type, hear); }); pressed.clear(); };
+  const up = (e) => { if (!e.touches.length) { off(); boxes.forEach((b) => b.lifted()); } };
+  root.addEventListener('wheel', wheel, { passive: true }); root.addEventListener('touchstart', down, { passive: true }); root.addEventListener('touchmove', passed, { passive: true });
   return {
     destroy() {
-      root.removeEventListener('wheel', wheel); root.removeEventListener('touchstart', down); root.removeEventListener('touchmove', move);
+      root.removeEventListener('wheel', wheel); root.removeEventListener('touchstart', down); root.removeEventListener('touchmove', passed); off();
       boxes.forEach((b) => b.rest()); boxes.clear();
     },
   };
@@ -5363,7 +5679,7 @@ export function elastic(root = document) {
 // eye follows it; between groups, while a key is held, and where no key led there, it is simply there. The control has
 // focus from the first frame, so Enter acts on it at once: only the ring's picture is on its way. Where Tab brings a
 // control in from outside the view, the scroller glides there over duration-short instead, and the ring comes with it.
-const RING_GROUPS = '[role=menu], [role=tablist], [role=radiogroup], [role=toolbar], [role=listbox], [role=tree], [role=grid], .rk-tiles, .rk-rows, .rk-pivot, .rk-appbar, .rk-actions, tbody';
+const RING_GROUPS = '[role=menu], [role=tablist], [role=radiogroup], [role=toolbar], [role=listbox], [role=tree], [role=grid], .rk-tiles, .rk-rows, .rk-folds, .rk-pivot, .rk-appbar, .rk-actions, tbody';
 export function ringTravels(root = document) {
   let pressed = false, tab = false, last = null, ring = null, byKey = false, gone = false, left = null;
   // The ring is the keyboard's: a press of the pointer takes it away (data-rk-pointer, read by the stylesheet) until a key
@@ -5440,7 +5756,7 @@ export function start({ root = document, restore = true, locale: tag = '', strin
   if (focusFallback) fallbackFocus = focusFallback;
   if (words) setStrings(words);
   if (restore) prefs.restore();
-  const parts = [press(root)];
+  const parts = [press(root), folds(root)];
   root.querySelectorAll('dialog.rk-sheet').forEach((d) => parts.push(sheet(d)));
   root.querySelectorAll('.rk-stepper').forEach((s) => parts.push(stepper(s)));
   root.querySelectorAll('.rk-tiles').forEach((g) => { if (!g.hasAttribute('data-rk-select') && g.querySelector(OPENS)) parts.push(grid(g)); });

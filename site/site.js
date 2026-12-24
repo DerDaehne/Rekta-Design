@@ -27,7 +27,24 @@
   /* ---------- start: the version and the browser, a block to copy into a bug report ---------- */
   $('#about-version').textContent = `Rekta Design ${Rekta.version}`;
   $('#about-browser').textContent = navigator.userAgent;
-  Rekta.copyable($('#about-block'), { toaster: toasts });
+  for (const block of [$('#about-block'), $('#start-code'), $('#fold-code')]) Rekta.copyable(block, { toaster: toasts });
+
+  /* ---------- the steps of a flow: the row, and each step stepping in as the next item ---------- */
+  const FLOW = [['source', 'Where the runs come from.'], ['check', 'What the import found, before anything is written.'], ['release', 'Who may see the runs.'], ['finish', 'Everything is ready to go in.'], ['done', 'The runs are in.']];
+  const flow = Rekta.steps($('#flow-steps')), token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name);
+  function paintFlow() {
+    [$('#flow-title').textContent, $('#flow-text').textContent] = FLOW[flow.at];
+    $('#flow-back').hidden = !flow.at; $('#flow-next').hidden = !FLOW[flow.at + 1];
+  }
+  function goFlow(dir) {
+    if (!FLOW[flow.at + dir]) return;
+    flow.go(flow.at + dir); paintFlow();
+    $('#flow-title').focus({ preventScroll: true });
+    const time = parseFloat(token('--rk-duration-moderate')) * (/\dms$/.test(token('--rk-duration-moderate').trim()) ? 1 : 1000) * 0.75;
+    $('#flow-body').animate([{ transform: `translateX(${dir * parseFloat(token('--rk-slide-distance'))}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: time, easing: token('--rk-ease-out') });
+  }
+  $('#flow-next').addEventListener('click', () => goFlow(1)); $('#flow-back').addEventListener('click', () => goFlow(-1));
+  paintFlow();
 
   /* ---------- colour: contrast measured live, in the theme on screen ---------- */
   const probe = document.createElement('i');

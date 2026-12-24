@@ -7,6 +7,8 @@ it; each entry says how.
 
 ## Unreleased
 
+This becomes 0.8.0.
+
 ### Added
 
 - **What Rekta leaves out** (own-elements.md): five elements that
@@ -20,7 +22,6 @@ it; each entry says how.
   by itself under reduced motion, and opens the place that shows them
   all. Until now a tile peeked only for news. `rekta.js` has
   `tileUpdate()` for the peek and no timer of its own for the turns.
-
 - **A conversation** (live.md): posts as rows at one edge, no bubbles;
   an answer grows word by word and holds still for whoever reads
   further up; "send" becomes "stop" in the same place. New in
@@ -33,9 +34,52 @@ it; each entry says how.
   the quiet `user` icon in the same box where there is none; no
   initials, no colour per person. `.rk-row-pic` in a row, `.rk-person` in a line of
   text, `.rk-post` for a comment.
+- **Show the facts of one thing** (data.md): a word and its value per row
+  in two columns. Where three tile units don't fit, the value stands under
+  its word. On the web, use `dl.rk-pairs`.
+- **Open something in place** (collections.md): press a row or a section
+  and what it holds opens right below. The whole row is the button, its
+  chevron stands in front, and several may stand open. Until now only
+  trees and a program's steps had this rule. On the web, use
+  `button.rk-fold`, `.rk-fold-body` and `.rk-folds`; `start()` attaches
+  `folds()`.
+- **See where you are in a flow** (navigation.md): the words of its steps
+  stand in one row, with a check at those behind, the one at hand in
+  semibold ink and those to come in grey. Where they don't fit on one
+  line, it says "step 2 of 4" and names the next one. On the web, use
+  `.rk-steps` and `steps()`.
+- **Read and copy a block of code** (typography.md): lines as they were
+  written, in `font-mono`, scrolling sideways in their own box. A quiet
+  button "copy" answers in its own word. On the web, use `.rk-code` with
+  `copyable()`.
+- **Five new words** for a catalogue of your own: `stepOf`, `stepNext`,
+  `stepLast`, `stepDone` and `copy`. Until it has them, the English ones
+  show.
 
 ### Changed
 
+- **A place called up is there at once** (motion.md, "A place called
+  up"). Nothing waits any more: the title comes with the first section in
+  the first frame, then section by section, 75ms apart, while the windows
+  behind step back. Each part comes 32px up over the whole
+  `duration-long`. A search field and a strip of the sections
+  come with the third wave; in a stacked place, a search field above the
+  content comes with the title.
+  - It leaves all at once over `duration-quick`, 16px down with a fade, a
+    pressed part last, while the windows come forward. Between two of its
+    pages the same motion goes sideways.
+  - Sent away while it comes, or called back while it leaves, it goes on
+    from what shows.
+  - The place it is called from in an app fades where it stands, there and
+    back. Neither side turns, and no title is carried between them.
+  - You mark nothing new. Look once at each place with `data-rk-called`:
+    its parts now come in the order of its sections (`<section>`,
+    `.rk-group`, `h2`).
+  - If you call `turn.leave()` or `turn.enter()` yourself: pass `page` for
+    a change between two such places. The option `rise` is gone, and
+    `called` no longer means half the pace. `data-rk-turn` has the new
+    value `leave`.
+  - rekta-core does the same (`rk_controller_set_called`).
 - **Sheets: in a compact window they come from the bottom edge**
   (states.md, motion.md, forms.md), near the thumb, square, above the
   on-screen keyboard, and a finger can draw them away; with unsaved
@@ -44,6 +88,36 @@ it; each entry says how.
   `rekta.css` and `rekta.js` do it for every `.rk-sheet` with no change
   to a page. A page that placed a compact `.rk-sheet` itself takes its
   rules out.
+- **Scroll fast, and what you push stays together** (motion.md,
+  `elastic()`). The item under your finger or the pointer stays there,
+  what lies ahead of it keeps its gaps, and only the gaps behind it open,
+  by up to 10px as before. Until now they opened both ways from the middle
+  of the view and moved items away from the finger. A list scrolled fast
+  to its end no longer runs past it while its gaps are open.
+- **A block of code has a copy button** (typography.md). The rule "there
+  is no copy button" now holds for a block of values only. Code and output
+  in a program's steps stand in a block of code (live.md), so long lines
+  are no longer cut.
+
+### Fixed
+
+- **Change a list again while its items still glide, and none jumps**, for
+  example when you clear a filter while the rows are closing up. Each item
+  goes on from where it is seen, in the share of the time that is left of
+  its way (`reflow()`, `presence()`; motion.md, "Turning round").
+  - An item whose place the second change leaves alone keeps its glide,
+    and the returned promise waits for it. So a tag that comes meanwhile
+    no longer fades in over its neighbour.
+  - Reduced motion turned on amid a glide puts everything at its place
+    with the next change.
+
+## 0.7.1 — 2026-12-24
+
+Three corrections, and five rules that 0.7.0 left open. No token, class,
+attribute or call changes: an app on 0.7.0 updates without work.
+
+### Changed
+
 - **Sound: work with progress begins silent** (sound.md). The
   notification of a copy, a transfer or an export plays nothing as it
   starts and nothing as it ends well; if it fails, it sounds as a

@@ -144,8 +144,53 @@ indented `space-m` per level, a chevron that turns as an item opens.
   closes an open item or goes up to its parent, Home End, Enter or Space
   shows, `*` opens all siblings, letters jump to the next item that
   starts with them ([navigation.md](navigation.md#typing-filter-or-jump)).
-- Opening and closing move as a tree branch does
-  ([motion.md](motion.md#arrive-and-leave)).
+- Opening and closing are [opening in place](#opening-in-place): the
+  same chevron, the same motion.
+
+## Opening in place
+
+A row or a section that has more to show may open it right below
+itself: a program's step its output ([live.md](live.md#a-programs-steps)),
+a settings page its advanced part. What is opened belongs to its row and
+takes a few lines; what needs a page of its own is a place, and what
+fills a panel's level is one ([states.md](states.md#choosing-in-place)).
+
+- **The chevron stands in front,** in the icon's 20px box, `space-s`
+  before the words, as in a tree. It points on while closed and down
+  while open, and turns with it (a state change). It is what says that
+  there is more; without it nothing opens.
+- **The whole row is the control,** at the density's height, with the
+  hover tint and the hand of every control. It answers a press by
+  opening, so it does not sink as well.
+- **What it opens starts under the words,** `space-xs` below the row and
+  `space-m` before the next one, without a line, a fill or a frame.
+- **Several may stand open.** Opening one closes no other: nothing the
+  person opened goes away by itself.
+- **A section** does the same with its heading: the words are the
+  heading (`lead`), the control is inside it.
+- **Keys:** each is a stop of Tab. Enter or Space opens and closes, →
+  opens, ← closes. Focus stays on the row; the next Tab goes into what
+  it opened. Escape does not close it: it is part of the page, not a
+  layer over it.
+- **Assistive technology** hears a button that says whether it is open;
+  what is closed is not read and takes no focus.
+- **Motion:** [opening in place](motion.md#arrive-and-leave).
+
+On the web: a `button.rk-fold` with `aria-expanded` and `aria-controls`
+around a `.rk-tree-row`, and right after it the part it opens
+(`.rk-fold-body`, `hidden` while closed). `start()` does the rest
+([behaviour.md](behaviour.md#foldsscope)).
+
+```html
+<ol class="rk-folds">
+  <li>
+    <button class="rk-fold" type="button" aria-expanded="false" aria-controls="s1"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span class="rk-meta">14:02</span><span>read three files</span></span></button>
+    <div class="rk-fold-body" id="s1" hidden>…</div>
+  </li>
+</ol>
+<h3 class="rk-group"><button class="rk-fold" type="button" aria-expanded="false" aria-controls="adv"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span>advanced</span></span></button></h3>
+<div class="rk-fold-body" id="adv" hidden>…</div>
+```
 
 ## Long lists
 

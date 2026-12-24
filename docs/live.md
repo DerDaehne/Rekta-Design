@@ -137,12 +137,9 @@ following the newest and holding still while the person reads.
   only where someone else stepped in.
 - **Detail in place.** A step with more to show (a tool's input and
   output, a command and what it printed) opens its detail under its row
-  as a tree item opens its children ([collections.md](collections.md#tree)):
-  the chevron turns, the detail opens and closes as a tree branch does
-  ([motion.md](motion.md#arrive-and-leave)). The row is a button that says whether it is open
-  (on the web `aria-expanded`); Enter or Space opens and closes it. Code
-  and output stand in a block to copy
-  ([typography.md](typography.md#a-block-to-copy)).
+  ([collections.md](collections.md#opening-in-place)). Code and output
+  stand in a block of code
+  ([typography.md](typography.md#a-block-of-code)).
 - **Phases and interventions are step rows** (above): a phase starting
   ("planning · 14:02"), waiting for the person ("waiting for you ·
   14:05", with the waiting square), the person stepping in ("paused by
