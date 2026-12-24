@@ -7,73 +7,78 @@ it; each entry says how.
 
 ## Unreleased
 
+This becomes 0.8.0.
+
 ### Added
 
-- **The facts of one thing** (data.md): a word and its value per row in
-  two columns, the value under its word where three tile units do not
-  fit. On the web `dl.rk-pairs`.
-- **Opening in place** (collections.md): the rule trees and a program's
-  steps had now holds for every row and section. The chevron stands in
-  front, the whole row is the button, what it holds opens right below,
-  and several may stand open. On the web `button.rk-fold`,
-  `.rk-fold-body`, `.rk-folds` and `folds()`, which `start()` attaches.
-- **The steps of a flow** (navigation.md): their words in one row, a
-  check at those behind, the one at hand in semibold ink, those to come
-  grey; "step 2 of 4" and the next one's name where the words do not fit
-  on one line. On the web `.rk-steps` and `steps()`, with the words
-  `stepOf`, `stepNext`, `stepLast` and `stepDone`.
-- **A block of code** (typography.md): lines as they were written, in
-  `font-mono`, scrolling sideways in their own box, with a quiet button
-  "copy" that answers in its own word. On the web `.rk-code` with
-  `copyable()`, and the word `copy`. A catalogue of your own needs the
-  five new words; until it has them the English ones show.
+- **Show the facts of one thing** (data.md): a word and its value per row
+  in two columns. Where three tile units don't fit, the value stands under
+  its word. On the web, use `dl.rk-pairs`.
+- **Open something in place** (collections.md): press a row or a section
+  and what it holds opens right below. The whole row is the button, its
+  chevron stands in front, and several may stand open. Until now only
+  trees and a program's steps had this rule. On the web, use
+  `button.rk-fold`, `.rk-fold-body` and `.rk-folds`; `start()` attaches
+  `folds()`.
+- **See where you are in a flow** (navigation.md): the words of its steps
+  stand in one row, with a check at those behind, the one at hand in
+  semibold ink and those to come in grey. Where they don't fit on one
+  line, it says "step 2 of 4" and names the next one. On the web, use
+  `.rk-steps` and `steps()`.
+- **Read and copy a block of code** (typography.md): lines as they were
+  written, in `font-mono`, scrolling sideways in their own box. A quiet
+  button "copy" answers in its own word. On the web, use `.rk-code` with
+  `copyable()`.
+- **Five new words** for a catalogue of your own: `stepOf`, `stepNext`,
+  `stepLast`, `stepDone` and `copy`. Until it has them, the English ones
+  show.
 
 ### Changed
 
+- **A place called up is there at once** (motion.md, "A place called
+  up"). Nothing waits any more: the title comes with the first section in
+  the first frame, then section by section, 75ms apart, while the windows
+  behind step back. Each part comes 32px up over the whole
+  `duration-long`. A search field and a strip of the sections
+  come with the third wave; in a stacked place, a search field above the
+  content comes with the title.
+  - It leaves all at once over `duration-quick`, 16px down with a fade, a
+    pressed part last, while the windows come forward. Between two of its
+    pages the same motion goes sideways.
+  - Sent away while it comes, or called back while it leaves, it goes on
+    from what shows.
+  - The place it is called from in an app fades where it stands, there and
+    back. Neither side turns, and no title is carried between them.
+  - You mark nothing new. Look once at each place with `data-rk-called`:
+    its parts now come in the order of its sections (`<section>`,
+    `.rk-group`, `h2`).
+  - If you call `turn.leave()` or `turn.enter()` yourself: pass `page` for
+    a change between two such places. The option `rise` is gone, and
+    `called` no longer means half the pace. `data-rk-turn` has the new
+    value `leave`.
+  - rekta-core does the same (`rk_controller_set_called`).
+- **Scroll fast, and what you push stays together** (motion.md,
+  `elastic()`). The item under your finger or the pointer stays there,
+  what lies ahead of it keeps its gaps, and only the gaps behind it open,
+  by up to 10px as before. Until now they opened both ways from the middle
+  of the view and moved items away from the finger. A list scrolled fast
+  to its end no longer runs past it while its gaps are open.
 - **A block of code has a copy button** (typography.md). The rule "there
-  is no copy button" now holds for a block of values only. Code and
-  output in a program's steps stand in a block of code (live.md), no
-  longer in a block to copy whose lines are cut.
-- **Scrolling: only what follows the hand stretches** (motion.md,
-  `elastic()`). What a finger or the wheel pushes ahead of it keeps its
-  gaps as at rest, the item under the hand stays under it, and only the
-  gaps behind it open, by up to 10px as before. Until now they opened
-  both ways from the middle of the view, which moved items away from the
-  finger. A list scrolled fast to its end no longer runs past it while
-  its gaps are open.
-- **Motion: a place called up comes at once and does not turn**
-  (motion.md, "A place called up"). Its title comes with its first
-  section in the first frame (and a search field that stands above the
-  content of a stacked place), then section by section, 75ms apart, each
-  part 32px up over the whole `duration-long`; the windows behind it step
-  back meanwhile. It leaves all at once over `duration-quick`, 16px down
-  with a fade, a pressed part last, while the windows come forward.
-  Between two of its pages the same motion goes sideways. Until now its
-  parts waited for the windows and for the title, all at half the pace,
-  and it left by a turn. The place it is called from in an app fades where
-  it stands, there and back, and no title is carried into it or out of it.
-  An app marks nothing new; look once at a place with `data-rk-called`:
-  its waves follow its sections (`<section>`, `.rk-group`, `h2`).
-  `turn.leave()` and `turn.enter()` take `page` for a change between two
-  such places; the option `rise` is gone, `called` no longer means half
-  the pace. `data-rk-turn` has the new value `leave`. rekta-core does the
-  same (`rk_controller_set_called`).
-- **Motion: a place called up turns round where it stands.** Sent away
-  while it comes, or called back while it leaves, its parts go on from
-  what shows.
+  is no copy button" now holds for a block of values only. Code and output
+  in a program's steps stand in a block of code (live.md), so long lines
+  are no longer cut.
 
 ### Fixed
 
-- A list, a grid or a row that re-flows again while it still glides
-  (`reflow()`, `presence()`, `steps()`) goes on from where each item is
-  seen, as motion.md says ("Turning round"). Until now the items jumped
-  by the way they still had to go, for example when a filter was cleared
-  while the rows were closing up. Turning round takes only the share of
-  the time that is left of the way. An item whose place the second change
-  leaves alone keeps its glide, and the returned promise (and so
-  `presence()`) waits for it: a tag that comes meanwhile no longer fades
-  in over its neighbour. Reduced motion switched on amid a glide puts
-  everything at its place with the next change.
+- **Change a list again while its items still glide, and none jumps**, for
+  example when you clear a filter while the rows are closing up. Each item
+  goes on from where it is seen, in the share of the time that is left of
+  its way (`reflow()`, `presence()`; motion.md, "Turning round").
+  - An item whose place the second change leaves alone keeps its glide,
+    and the returned promise waits for it. So a tag that comes meanwhile
+    no longer fades in over its neighbour.
+  - Reduced motion turned on amid a glide puts everything at its place
+    with the next change.
 
 ## 0.7.1 — 2026-12-24
 
