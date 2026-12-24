@@ -3384,8 +3384,8 @@ ok(undone.note === 'Meeting with the teamchanged 13:58 · you' && /^rk-kicker\|u
 // No engine here can be told that it is installed, so the test drops that one condition from the rules in the page's own
 // sheets; the pointer stays the device's. The safe area is the engine's own, set through its protocol.
 const install = (p) => p.evaluate(() => {
-  const mode = '(display-mode: standalone) and ', rules = [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => r.media && r.media.mediaText.startsWith(mode));
-  rules.forEach((r) => { r.media.mediaText = r.media.mediaText.replace(mode, ''); });
+  const mode = '(display-mode: standalone)', rules = [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => r.media && r.media.mediaText.startsWith(mode));
+  rules.forEach((r) => { r.media.mediaText = r.media.mediaText.replace(mode, '').replace(' and ', '') || 'all'; });
   return rules.map((r) => r.media.mediaText).join();
 });
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, TABLET = { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true };
@@ -3400,12 +3400,38 @@ const topEdge = (p) => p.evaluate(() => {
   return { shown: css.display !== 'none', on: at === edge, height: edge.getBoundingClientRect().height, width: edge.getBoundingClientRect().width === document.documentElement.clientWidth, fill: css.backgroundColor, ground: getComputedStyle(document.body).backgroundColor, padding: parseFloat(getComputedStyle(edge.parentElement).paddingTop), scroll: parseFloat(root.scrollPaddingTop), strip: parseFloat(root.getPropertyValue('--rk-pivot-h')) || 0, told: root.getPropertyValue('--rk-topedge-h') };
 });
 
+// Where a table's head stands: on the page from the window's top, in a box from the box's.
+const TABLE_HEADS = async (keep) => {
+  const table = `<table class="rk-table"><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(60)}</tbody></table>`, out = {};
+  const place = document.querySelector('.rk-place:not([hidden])'), app = document.querySelector('.rk');
+  const put = (html, parent = place) => { const d = document.createElement('div'); d.innerHTML = html; parent.prepend(d.firstElementChild); return parent.firstElementChild; };
+  const head = (d) => Math.round(d.querySelector('thead th').getBoundingClientRect().top);
+  const within = (d) => head(d) - Math.round(d.getBoundingClientRect().top);
+  const at = async (d, by) => { scrollTo({ top: scrollY + d.getBoundingClientRect().top + by, behavior: 'instant' }); await window.outlast(200); };
+  const onPage = async (html, parent) => { const d = put(html, parent); await at(d, 600); const top = head(d); d.remove(); return top; };
+  const own = put(`<div style="height:300px;overflow-y:auto">${table}</div>`); await at(own, -200); out.still = within(own);
+  own.scrollTop = 200; await window.outlast(100); out.own = within(own);
+  if (keep) return out;
+  own.remove();
+  out.page = await onPage(table);
+  out.section = await onPage(`<section class="rk-sec">${table}</section>`);
+  out.panorama = await onPage(`<div class="rk-panorama"><section class="rk-sec">${table}</section></div>`);
+  out.panel = await onPage(`<div role="tabpanel">${table}</div>`);
+  const wrap = put(`<div class="rk-table-wrap">${table}</div>`);
+  const scrolls = getComputedStyle(wrap).overflowX === 'auto';
+  await at(wrap, scrolls ? -200 : 600); out.wrap = scrolls ? within(wrap) : head(wrap); wrap.remove();
+  const loose = put(`<div class="rk-table-wrap">${table}</div>`, app); await at(loose, -200); out.loose = within(loose); loose.remove();
+  const sheet = put(`<dialog class="rk-sheet rk-sheet--side">${table}</dialog>`, app); sheet.showModal(); await window.outlast(800); sheet.style.padding = 0; sheet.scrollTop = 300; out.sheet = head(sheet); sheet.close(); sheet.remove();
+  scrollTo({ top: 0, behavior: 'instant' });
+  return out;
+};
+
 block('top-edge', 12, async () => {
   for (const [what, opts] of [['upright light', PHONE], ['upright dark', { ...PHONE, colorScheme: 'dark' }], ['landscape', { ...PHONE, viewport: { width: 844, height: 390 } }]]) {
     const p = await open(opts);
     const tab = await topEdge(p);
     ok(!tab.shown && tab.padding === 0 && tab.told === '0px', `${what}: in a browser tab there is no top edge`, JSON.stringify(tab));
-    ok(await install(p) === '(pointer: coarse)', `${what}: one rule is for the app installed on a phone or tablet`);
+    ok(await install(p) === 'all,(pointer: coarse)', `${what}: the strip is for an installed app, its least height for a phone or tablet`);
     await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(200);
     const app = await topEdge(p);
     ok(app.on && app.width && app.height === 12 && app.padding === 12, `${what}: installed, an element of 12px holds the top edge over scrolled content`, JSON.stringify(app));
@@ -3416,8 +3442,13 @@ block('top-edge', 12, async () => {
   }
   const desk = await installed({});
   const none = await topEdge(desk);
-  ok(!none.shown && none.padding === 0 && none.told === '0px', 'installed on a desktop there is no top edge', JSON.stringify(none));
+  ok(none.height === 0 && !none.on && none.padding === 0 && none.told === '0px', 'installed on a desktop there is no top edge', JSON.stringify(none));
   await desk.close();
+  const mouse = await installed({ viewport: TABLET.viewport }, 24);
+  await mouse.evaluate(() => scrollTo(0, 600)); await mouse.waitForTimeout(200);
+  const held = await topEdge(mouse);
+  ok(await mouse.evaluate(() => matchMedia('(pointer: fine)').matches) && held.on && held.height === 24 && held.padding === 24 && held.told === '24px', 'installed with a mouse, a reserved area is held as tall as the system says', JSON.stringify(held));
+  await mouse.close();
 });
 
 block('top-edge-safe-area', 12, async () => {
@@ -3466,12 +3497,22 @@ block('top-edge-safe-area', 12, async () => {
   await b.screenshot({ path: join(shots, 'top-edge-banner.png') });
   await b.close();
 
-  const framed = await open(PHONE);
+  const framed = await installed(PHONE, 59);
   await framed.evaluate((src) => new Promise((r) => { const f = document.createElement('iframe'); f.src = src; f.style.cssText = 'position:fixed;inset:0;width:390px;height:844px;z-index:999'; f.onload = r; document.body.append(f); }), base);
   const inner = framed.frames().find((f) => f.parentFrame());
   await inner.waitForSelector('.rk > .rk-topedge', { state: 'attached' }); await install(inner);
   const embedded = await topEdge(inner);
   ok(!embedded.shown && embedded.padding === 0 && embedded.told === '0px', 'a page embedded in another keeps no top edge', JSON.stringify(embedded));
+  const own = await inner.evaluate(() => {
+    document.querySelectorAll('.rk-topedge').forEach((e) => e.remove());
+    const edge = Object.assign(document.createElement('div'), { className: 'rk-topedge' });
+    document.querySelector('.rk').prepend(edge);
+    const started = Rekta.start({ restore: false });
+    const hidden = edge.hidden;
+    started.destroy();
+    return hidden;
+  });
+  ok(own, "an embedded page's own element is hidden too");
   await framed.close();
 });
 
@@ -3481,6 +3522,8 @@ block('top-edge-surfaces', 12, async () => {
   await p.evaluate(() => { document.querySelector('#banner').style.anchorName = 'none'; });      // a page without a banner: nothing to hang from
   const raised = await p.evaluate(() => ({ top: document.querySelector('.rk-toasts').getBoundingClientRect().top, first: document.querySelector('.rk-toasts > *').getBoundingClientRect().top, space: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-space-m')) }));
   ok(raised.top === 59 + raised.space && raised.first >= 59, 'a toast from the top stands below the top edge', JSON.stringify(raised));
+  const way = await p.evaluate(() => getComputedStyle(document.querySelector('.rk-toasts')).getPropertyValue('--_rk-edge'));
+  ok(way.includes('59px'), "a toast's way in from the window's edge counts the top edge", way);
   await p.screenshot({ path: join(shots, 'top-edge-toast.png') });
   for (const [what, className] of [['a sheet at the top', 'rk-sheet'], ['a side panel', 'rk-sheet rk-sheet--side'], ["the session's actions", 'rk-sheet rk-session']]) {
     const seen = await p.evaluate(async (name) => {
@@ -3502,24 +3545,21 @@ block('top-edge-surfaces', 12, async () => {
     await p.screenshot({ path: join(shots, `top-edge-${className.split(/-+/).at(-1)}.png`) });
     await p.evaluate(() => { const d = document.querySelector('#t-edge-sheet'); d.close(); d.remove(); });
   }
-  const heads = await p.evaluate(async () => {
-    const table = `<table class="rk-table"><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(60)}</tbody></table>`, out = {};
-    const put = (html) => { const d = document.createElement('div'); d.innerHTML = html; document.querySelector('.rk').append(d); return d; };
-    const head = (d) => Math.round(d.querySelector('thead th').getBoundingClientRect().top);
-    const at = async (d, by) => { scrollTo({ top: scrollY + d.getBoundingClientRect().top + by, behavior: 'instant' }); await window.outlast(200); };
-    const page = put(table); await at(page, 600); out.page = head(page);
-    const wrap = put(`<div class="rk-table-wrap">${table}</div>`); await at(wrap, -200); out.wrap = head(wrap) - Math.round(wrap.getBoundingClientRect().top);
-    const own = put(`<div style="height:300px;overflow-y:auto;--rk-table-top:0px">${table}</div>`); own.firstChild.scrollTop = 200; await at(own, -200); out.own = head(own) - Math.round(own.getBoundingClientRect().top);
-    const sheet = put(`<dialog class="rk-sheet rk-sheet--side">${table}</dialog>`); sheet.firstChild.showModal(); await window.outlast(800); sheet.firstChild.style.padding = 0; sheet.firstChild.scrollTop = 300; out.sheet = head(sheet); sheet.firstChild.close();
-    [page, wrap, own, sheet].forEach((d) => d.remove()); scrollTo({ top: 0, behavior: 'instant' });
-    return out;
-  });
-  ok(heads.page === 59, "a table's head on the page sticks below the top edge", JSON.stringify(heads));
-  ok(heads.wrap === 0 && heads.own === 0 && heads.sheet === 59, 'in a box that scrolls by itself the head sticks to the box', JSON.stringify(heads));
+  const heads = await p.evaluate(TABLE_HEADS);
+  ok(heads.page === 59 && heads.wrap === 59, "on a wide screen a table's head on the page sticks below the top edge, in a wrap too", JSON.stringify(heads));
+  ok(heads.still === 0 && heads.own === 0, 'in a scroller of the application the head stays at its place and then sticks to the box', JSON.stringify(heads));
+  ok(heads.loose === 0 && heads.sheet === 59, "outside a place a wrap holds its head, and a sheet's head sticks below its edge", JSON.stringify(heads));
+  const short = await installed({ ...PHONE, viewport: { width: 844, height: 390 } }, 59);
+  await go(short, 'feedback');
+  const nested = await short.evaluate(TABLE_HEADS);
+  ok(nested.section === 59 && nested.panorama === 59 && nested.panel === 59, 'a table in a section or a facet of the page sticks below the top edge', JSON.stringify(nested));
+  ok(nested.wrap === 0 && nested.still === 0, 'on a low screen a wrap scrolls by itself and holds its head', JSON.stringify(nested));
+  await short.close();
+  await p.evaluate(TABLE_HEADS, true); await p.screenshot({ path: join(shots, 'top-edge-table-own.png') });
   const stage = await p.evaluate(async () => {
     const rec = document.createElement('section'), ids = [0, 1, 2];
     rec.innerHTML = `<div style="height:700px">title block</div><div class="rk-pivot" role="tablist" aria-label="s" style="--rk-pivot-wide: 900px">${ids.map((i) => `<button role="tab" id="te${i}" aria-controls="tf${i}" aria-selected="${i === 0}">facet ${i}</button>`).join('')}</div>`
-      + `<div id="tfs" style="width:1100px">${ids.map((i) => `<div role="tabpanel" id="tf${i}" ${i ? 'hidden' : ''}><p>${'text '.repeat(900)}</p></div>`).join('')}</div><div style="height:900px"></div>`;
+      + `<div id="tfs" style="width:1100px">${ids.map((i) => `<div role="tabpanel" id="tf${i}" ${i ? 'hidden' : ''}><p style="min-height:2000px">${'text '.repeat(900)}</p></div>`).join('')}</div><div style="height:900px"></div>`;
     document.querySelector('.rk').append(rec);
     const pv = Rekta.pivot(rec.querySelector('.rk-pivot')); await window.outlast(300);
     const row = rec.querySelector('#tfs');
@@ -3527,20 +3567,32 @@ block('top-edge-surfaces', 12, async () => {
     for (let i = 0; i < 20; i += 1) row.querySelector('#tf0').dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }));
     await window.outlast(100);
     const out = { wide: pv.wide, stopped: Math.round(row.getBoundingClientRect().top) };
-    pv.destroy(); rec.remove();
+    const root = document.documentElement, foot = () => innerHeight - parseFloat(getComputedStyle(root).getPropertyValue('--rk-appbar-height')) * parseFloat(getComputedStyle(root).fontSize) - 34;
+    out.under = Math.round(row.getBoundingClientRect().bottom - foot());
+    const room = foot() - 59;
+    pv.destroy(); rec.innerHTML = `<div class="rk-facets" style="--rk-sec-w:300px;width:1400px"><div id="server"><div role="tabpanel"><p style="height:2000px">facet</p></div></div></div>`;
+    document.querySelector('.rk').append(rec);
+    const server = rec.querySelector('#server'); await window.outlast(100);
+    out.server = Math.round(server.getBoundingClientRect().height - room);
+    rec.remove();
     return out;
   });
   ok(stage.wide && Math.abs(stage.stopped - 59) <= 2, 'the wheel stops a wide facet row below the top edge', JSON.stringify(stage));
-  const starts = await p.evaluate(() => {
+  ok(Math.abs(stage.under) <= 2 && Math.abs(stage.server) <= 2, 'a wide facet row, before and after the script, ends above the app bar', JSON.stringify(stage));
+  const starts = await p.evaluate(async () => {
+    // A second copy of the script, so that the showcase's own start() does not hold the top edge.
+    const { start } = await import(new URL('../rekta.js?alone', location.href).href);
     const all = () => document.querySelectorAll('.rk-topedge'), out = {};
     all().forEach((e) => e.remove());
     const second = document.querySelector('.rk').appendChild(document.createElement('div')); second.className = 'rk';
-    const one = Rekta.start({ restore: false }), two = Rekta.start({ restore: false, root: second });
-    out.both = all().length; out.first = all()[0]?.parentElement === document.querySelector('.rk');
+    const one = start({ restore: false }), two = start({ restore: false, root: second });
+    out.both = all().length; out.hidden = all()[0]?.getAttribute('aria-hidden'); out.first = all()[0]?.parentElement === document.querySelector('.rk');
     one.destroy(); one.destroy(); out.afterOne = all().length;
-    return { ...out, two: !!two };
+    two.destroy(); out.afterBoth = all().length;
+    return out;
   });
-  ok(starts.both === 1 && starts.first && starts.afterOne === 1, 'started twice the page has one top edge, in its first .rk, and one that is destroyed leaves it to the other', JSON.stringify(starts));
+  ok(starts.both === 1 && starts.first && starts.hidden === 'true' && starts.afterOne === 1, 'started twice the page has one top edge, silent and in its first .rk, and one that is destroyed leaves it to the other', JSON.stringify(starts));
+  ok(starts.afterBoth === 0, 'the last one destroyed takes the top edge with it', JSON.stringify(starts));
   await p.close();
 
   const bottom = await installed(PHONE, 59);

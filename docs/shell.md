@@ -135,8 +135,9 @@ drag area.
   under it, never half shows through; whatever sticks to the top (a
   banner, a table's head, the page's own header) and every message begins
   below it, and a sheet at the top edge keeps its own ground there while
-  its content scrolls. In a browser tab, installed on a desktop and in a
-  page embedded in another nothing changes. On the web:
+  its content scrolls. Installed with a mouse, the area is kept as far as
+  the system reserves one. A desktop window and a page embedded in another
+  keep none. On the web:
   `<div class="rk-topedge" aria-hidden="true"></div>` first in `.rk`
   (`start()` adds it where it is missing), `viewport-fit=cover`, and
   `--rk-topedge-fill` for a stage of another colour. `--rk-topedge-h` is
