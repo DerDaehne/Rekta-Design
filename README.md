@@ -144,8 +144,8 @@ on every push to `main` (and by hand).
 
 ## Status
 
-**0.7: one set of rules for what stands, moves and sounds, from a desktop
-shell to the apps in it.** 0.2 laid the foundation: one token source for every
+**0.8: places glide instead of turning over, and work with an assistant, with
+people and in steps has its own parts.** 0.2 laid the foundation: one token source for every
 platform, the component stylesheet and a framework-free behaviour
 script, with routes and back, window-size classes, density and a
 keyboard model. 0.3 adds rekta-core, native views in C with a declared
@@ -175,6 +175,9 @@ only where they structure data, square corners, three heights, buttons
 that are their words, a focus ring for the keyboard, nine type sizes in
 Figtree, warm neutrals, and sound as a recipe. A person can choose dusk,
 a black ground, a picture behind a workspace and see-through windows.
+0.8 lets every place come from the side in waves, brings sheets on a phone
+up from the bottom edge, and adds a conversation, a person, facts in
+pairs, rows that open in place, the steps of a flow and blocks of code.
 Next: date ranges, rich text, and rekta-core level with the web again
 (#160). See
 [CHANGELOG.md](CHANGELOG.md).

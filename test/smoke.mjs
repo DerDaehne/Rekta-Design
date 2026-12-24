@@ -360,6 +360,22 @@ async function noSidewaysScroll(p) {
   });
   for (const [name, x] of Object.entries(r)) ok(x.seen > 0 && !x.offered.length && x.kept, `a ${name} that scrolls downwards offers no sideways scrolling in any frame of a change, and is as before after it`, JSON.stringify(x));
 }
+// A box in it that really scrolls sideways (a wide table) goes on doing so through the change.
+async function widePartScrolls(p) {
+  const r = await p.evaluate(async () => {
+    const m = document.createElement('main'); m.className = 'rk-place'; m.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--rk-bg)';
+    m.innerHTML = '<h1 class="rk-title">T</h1><div style="width:300px;overflow-x:auto"><ul class="rk-rows" style="width:900px"><li class="rk-row">row</li><li class="rk-row">row</li></ul></div>'; m.hidden = true; document.body.append(m);
+    const box = m.querySelector('div'), said = new Set();
+    for (const way of ['enter', 'leave']) {
+      let going = true, frames = 0;
+      const done = Rekta.turn[way](m).then(() => { going = false; });
+      while (going) { said.add(getComputedStyle(box).overflowX); frames += 1; await new Promise((next) => requestAnimationFrame(next)); }
+      await done; if (frames < 3) said.add(`${way} without motion`);
+    }
+    m.remove(); return [...said].join();
+  });
+  ok(r === 'auto', 'a box that scrolls sideways in a place still does while the place changes', r);
+}
 // A title stands where it is seen for itself alone, and a place called up carries none.
 async function titlesOfTheirOwn(p) {
   const r = await p.evaluate(async () => {
@@ -1519,6 +1535,17 @@ const stretched = async (q) => {
 const elastic = await stretched(p);
 ok(elastic.most > 0.5 && elastic.most <= 10.05 && elastic.order, 'scrolled fast, the gaps between items stretch by up to 10px and never close', JSON.stringify(elastic));
 ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end gives by up to 16px and comes back; at rest nothing is moved', JSON.stringify(elastic));
+// Given back, it hears nothing any more.
+{
+  const left = await p.evaluate(() => {
+    const heard = [], { addEventListener: add, removeEventListener: remove } = document;
+    document.addEventListener = function (type, listener, how) { heard.push([type, listener]); return add.call(this, type, listener, how); };
+    document.removeEventListener = function (type, listener, how) { const i = heard.findIndex(([t, l]) => t === type && l === listener); if (i >= 0) heard.splice(i, 1); return remove.call(this, type, listener, how); };
+    const own = Rekta.elastic(document), listens = heard.length; own.destroy(); delete document.addEventListener; delete document.removeEventListener;
+    return { listens, left: heard.map(([type]) => type).join() };
+  });
+  ok(left.listens > 0 && !left.left, 'after destroy() the stretching gaps hear nothing on the document any more', JSON.stringify(left));
+}
 // The gaps stretch behind the hand alone, down a list, across a panorama and where the rows are made anew. The page gets a
 // clock of the test's own, 16ms a frame unless it says otherwise, so the speed is what the test says however busy the
 // machine is; nothing waits for a real frame until the clock is given back.
@@ -3037,6 +3064,7 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   await calledRound(p);
   await goingPlaces(p);
   await noSidewaysScroll(p);
+  await widePartScrolls(p);
   await titlesOfTheirOwn(p);
   ok(Math.abs(display.size - display.nav) < 1 && display.weight === '300' && display.nums === 'tabular-nums', '.rk-display: twice nav, light, tabular figures', JSON.stringify(display));
   // A month to look at (#127): day-cell squares, seven wide, today framed 2px inside its cell.
@@ -6844,6 +6872,14 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const slow = await see(p); await p.evaluate((line) => window.ch.add({ by: 'Ana', text: line }), LINE); a = await see(p);
   ok(slow.gap >= 3 && slow.gap <= 5 && a.top === slow.top && a.more, 'a scroll up of a pixel at a time stops following too', JSON.stringify([slow.gap, slow.top, a.top]));
   await gapTo(0);
+  // The wheel against an answer that writes faster than the screen draws: WebKit drops a scroll while a script sets the place.
+  await until(p, () => p.evaluate(() => window.ch.following));
+  await p.evaluate(() => { window.fast = window.ch.begin({ by: 'Assistant' }); window.writer = setInterval(() => window.fast.write('w '), 8); });
+  for (let i = 0; i < 20; i++) { await p.mouse.wheel(0, -4); await p.waitForTimeout(30); }
+  await p.waitForTimeout(200); const pushed = await see(p); await p.waitForTimeout(200); const stands = await see(p), follows = await p.evaluate(() => window.ch.following);
+  await p.evaluate(() => { clearInterval(window.writer); window.fast.end(); });
+  ok(!follows && pushed.gap > 10 && stands.top === pushed.top, 'the wheel reaches further up while an answer is written every 8 ms, and the list stands there', JSON.stringify([pushed.gap, pushed.top, stands.top, follows]));
+  await gapTo(0);
   // A platform that bounces at the end tells of places past it, and comes back: that is no scroll up.
   await until(p, () => p.evaluate(() => window.ch.following));
   const bounce = await p.evaluate(() => { const l = document.querySelector('#ch .rk-chat-log'), end = l.scrollHeight - l.clientHeight, out = []; let at = end; Object.defineProperty(l, 'scrollTop', { configurable: true, get: () => at, set: () => {} }); for (const past of [30, 12, 0]) { at = end + past; l.dispatchEvent(new Event('scroll')); out.push(window.ch.following); } delete l.scrollTop; return out; });
@@ -6926,14 +6962,33 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   // On a phone the finger that reads further up is let be, and the showcase's conversation answers and stops.
   const m = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); await make(m); await m.waitForTimeout(400);
   await m.evaluate((line) => { window.ans = window.ch.begin({ by: 'Assistant' }); window.ans.write(line.repeat(6)); }, LINE);
-  const cdp = await m.context().newCDPSession(m), touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120, y }] });
-  await touch('touchStart', 150); for (let i = 1; i <= 6; i++) { await m.waitForTimeout(30); await touch('touchMove', 150 + i * 20); }
-  await m.waitForTimeout(150); const finger = await see(m); await m.evaluate((line) => { window.ans.write(line.repeat(4)); }, LINE); const after = await see(m); await touch('touchEnd');
-  ok(finger.gap > 40 && after.top === finger.top && after.more, 'under a finger that reads further up nothing moves', JSON.stringify([finger.gap, finger.top, after.top]));
-  await m.evaluate(() => { const l = document.querySelector('#ch .rk-chat-log'); l.scrollTop = l.scrollHeight; }); await until(m, () => m.evaluate(() => window.ch.following));
-  await touch('touchStart', 150); await touch('touchMove', 166); for (let y = 167; y <= 196; y++) { await m.waitForTimeout(20); await touch('touchMove', y); }
-  await m.waitForTimeout(100); const crept = await see(m); await touch('touchEnd');
-  ok(crept.gap > 20, 'a finger that creeps up a pixel at a time moves the list', crept.gap);
+  // Only a DevTools session can send touches that scroll.
+  if (browser.browserType().name() === 'chromium') {
+    const cdp = await m.context().newCDPSession(m), touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 120, y }] });
+    await touch('touchStart', 150); for (let i = 1; i <= 6; i++) { await m.waitForTimeout(30); await touch('touchMove', 150 + i * 20); }
+    await m.waitForTimeout(150); const finger = await see(m); await m.evaluate((line) => { window.ans.write(line.repeat(4)); }, LINE); const after = await see(m); await touch('touchEnd');
+    ok(finger.gap > 40 && after.top === finger.top && after.more, 'under a finger that reads further up nothing moves', JSON.stringify([finger.gap, finger.top, after.top]));
+    await m.evaluate(() => { const l = document.querySelector('#ch .rk-chat-log'); l.scrollTop = l.scrollHeight; }); await until(m, () => m.evaluate(() => window.ch.following));
+    await touch('touchStart', 150); await touch('touchMove', 166); for (let y = 167; y <= 196; y++) { await m.waitForTimeout(20); await touch('touchMove', y); }
+    await m.waitForTimeout(100); const crept = await see(m); await touch('touchEnd');
+    ok(crept.gap > 20, 'a finger that creeps up a pixel at a time moves the list', crept.gap);
+  }
+  // The same rule in every engine: a made-up finger that is down, and the scrolling it would do set by hand, frame by frame.
+  // This proves that the conversation stops following; it does not prove that the engine scrolls under a real finger.
+  for (const step of [20, 1]) {
+    await make(m); await m.waitForTimeout(100);
+    const [from, up, last, still] = await m.evaluate(async ([px, line]) => {
+      const log = document.querySelector('#ch .rk-chat-log'), row = log.lastElementChild, frame = () => new Promise((next) => requestAnimationFrame(() => requestAnimationFrame(next)));
+      const made = (type, y) => { const e = new Event(type, { bubbles: true, cancelable: true }), at = [{ identifier: 1, target: row, clientX: 120, clientY: y }]; return Object.assign(e, { touches: type === 'touchend' ? [] : at, targetTouches: type === 'touchend' ? [] : at, changedTouches: at }); };
+      const answer = window.ch.begin({ by: 'Assistant' }), start = log.scrollTop;
+      row.dispatchEvent(made('touchstart', 150));
+      for (let n = 1; n <= (px === 1 ? 30 : 6); n++) { row.dispatchEvent(made('touchmove', 150 + n * px)); log.scrollTop -= px; await frame(); answer.write('word '); }
+      const held = log.scrollTop; answer.write(line.repeat(4)); await frame(); const end = log.scrollTop;
+      row.dispatchEvent(made('touchend', 270)); answer.end();
+      return [start, held, end, !window.ch.following && !document.querySelector('#ch .rk-live-more').hidden];
+    }, [step, LINE]);
+    ok(Math.abs(from - up - (step === 1 ? 30 : 120)) < 1 && last === up && still, `scrolled up ${step} px a frame under a finger while the answer grows, the list stands`, JSON.stringify([from, up, last, still]));
+  }
   await m.close();
   const site = await open(); await site.evaluate(() => { document.querySelector('#talk textarea').focus({ preventScroll: true }); document.querySelector('#talk textarea').value = 'hello'; document.querySelector('#talk form').requestSubmit(); });
   const word = () => site.evaluate(() => { const b = document.querySelector('#talk form button'); return [...b.children].filter((s) => s.style.visibility !== 'hidden').map((s) => s.textContent).join(); });

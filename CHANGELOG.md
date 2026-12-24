@@ -7,22 +7,37 @@ it; each entry says how.
 
 ## Unreleased
 
-This becomes 0.8.0.
+## 0.8.0 — 2026-12-24
+
+Nothing turns over any more: you go to a place sideways, and it comes in
+waves. On a phone, sheets come up from the bottom edge. There are new
+parts for a conversation, for people, for facts, for rows that open in
+place, for the steps of a flow and for code.
+
+Coming from 0.7: update, and look at your app once. Look closer if you
+
+- call `turn.leave()` or `turn.enter()` yourself: the option `rise` is
+  gone, and `called` means something else;
+- read `data-rk-turn` or the keyframes `rk-turn-*` in your own styles or
+  tests ("Changed", below);
+- place a compact `.rk-sheet` with rules of your own: take them out;
+- have a catalogue of words of your own: it needs twelve new ones ("Added");
+- use rekta-core: link it again, the soname is `librekta.so.0.8`.
 
 ### Added
 
-- **What Rekta leaves out** (own-elements.md): five elements that
+- **Look up what Rekta leaves out** (own-elements.md): five elements that
   contradict its rules (split button, floating button, star rating,
   navigation drawer, carousel) and twelve it does not need, each with
   what stands in its place. There is no tour at the first start: empty
   places and the list of keys are enough.
-- **A tile with several items** (tiles.md, motion.md): a live tile may
+- **Show several things on one tile** (tiles.md, motion.md): a live tile may
   show a few things one after another, each for `timing.toast`, for one
   round. It holds still under the pointer and with focus, never changes
   by itself under reduced motion, and opens the place that shows them
   all. Until now a tile peeked only for news. `rekta.js` has
   `tileUpdate()` for the peek and no timer of its own for the turns.
-- **A conversation** (live.md): posts as rows at one edge, no bubbles;
+- **Talk with someone, or with an assistant** (live.md): posts as rows at one edge, no bubbles;
   an answer grows word by word and holds still for whoever reads
   further up; "send" becomes "stop" in the same place. New in
   `rekta.js`: `chat()`, with the strings `you`, `send`, `stop`,
@@ -30,7 +45,7 @@ This becomes 0.8.0.
   own needs them too); new classes `.rk-chat`, `.rk-chat-log`,
   `.rk-chat-line`; new token `timing.second-press`: for that long after
   the word has turned, a press on the button does nothing.
-- **A person** (collections.md): a square picture beside the name, or
+- **Show a person** (collections.md): a square picture beside the name, or
   the quiet `user` icon in the same box where there is none; no
   initials, no colour per person. `.rk-row-pic` in a row, `.rk-person` in a line of
   text, `.rk-post` for a comment.
@@ -52,7 +67,10 @@ This becomes 0.8.0.
   written, in `font-mono`, scrolling sideways in their own box. A quiet
   button "copy" answers in its own word. On the web, use `.rk-code` with
   `copyable()`.
-- **Five new words** for a catalogue of your own: `stepOf`, `stepNext`,
+- **Read the reference page by page**, in English or in German: every topic
+  has a page of its own, with its examples there to try. Old addresses lead
+  to the new pages.
+- **Five more words** for a catalogue of your own: `stepOf`, `stepNext`,
   `stepLast`, `stepDone` and `copy`. Until it has them, the English ones
   show.
 
@@ -142,7 +160,8 @@ This becomes 0.8.0.
 
 These still work in 0.8 but nothing in Rekta reads them any more.
 `rekta.tokens.json` lists them under `deprecated` with what to read
-instead.
+instead. What 0.7.0 announced to go with 0.8.0 still works too: it goes
+with 0.9.0, so you have one more version to change over.
 
 - **The turn of a place:** `motion.transform.turnstile-out-angle`,
   `turnstile-in-angle`, `turnstile-reach`, `turnstile-row` and

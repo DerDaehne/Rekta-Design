@@ -54,7 +54,7 @@
      start      the defaults for a page: prefs, press, sheets, steppers, sliders, switches, arrival build-in, words
      tokens     token values as they apply right now (theme, density, reduced motion) */
 
-export const version = '0.7.1';
+export const version = '0.8.0';
 
 // Tokens -------------------------------------------------------------------------------------------------------------
 // The document's root, looked up when used: importing the module touches no DOM, so it loads during server rendering.
@@ -4546,7 +4546,13 @@ export function chat(el, opts = {}) {
   const top = () => Math.min(log.scrollTop, end());
   function noted() { lastTop = top(); lastEnd = end(); }
   function toEnd() { following = true; more.hidden = true; log.scrollTop = log.scrollHeight; noted(); }
-  function grew() { if (following) toEnd(); else if (gap() > 1) more.hidden = false; }
+  // A scroll up whose event is still to come counts already, and a list that stands at its end is not set there again:
+  // WebKit drops the scroll that has just begun when the script sets a place, so a fast answer would swallow the wheel.
+  function grew() {
+    scrolled();
+    if (!following) { if (gap() > 1) more.hidden = false; return; }
+    if (gap() > 0) toEnd(); else noted();
+  }
   // Any scroll up stops following at once, so a growing answer never pulls against the hand. A list that got shorter or
   // taller moves up by itself, to its end: that is no scroll. Nor is the late word of a place the script itself set.
   const scrolled = () => {
