@@ -25,8 +25,12 @@ jobs:
         run: node scripts/build.mjs --check
       - name: Build dist and the demo site
         run: node scripts/build-site.mjs
+      - name: The cut of the site into pages, its links and its old addresses
+        run: node test/site.mjs
       - name: Install Playwright (test only, not a dependency)
         run: npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium
+      - name: Every page of the site, at three widths in both themes
+        run: node test/site.mjs --browser
       - name: Click through the demo
         run: node test/smoke.mjs
       - name: The reference gallery (rekta-core and rekta.css draw the same specimens alike)
