@@ -31,14 +31,14 @@ Coming from 0.7: update, and look at your app once. Look closer if you
   navigation drawer, carousel) and twelve it does not need, each with
   what stands in its place. There is no tour at the first start: empty
   places and the list of keys are enough.
-- **Show several things on one tile** (tiles.md, motion.md): a live tile may
-  show a few things one after another, each for `timing.toast`, for one
+- **Show several things on one tile** (tiles.md, motion.md): a live tile
+  may show a few things one after another, each for `timing.toast`, for one
   round. It holds still under the pointer and with focus, never changes
   by itself under reduced motion, and opens the place that shows them
   all. Until now a tile peeked only for news. `rekta.js` has
   `tileUpdate()` for the peek and no timer of its own for the turns.
-- **Talk with someone, or with an assistant** (live.md): posts as rows at one edge, no bubbles;
-  an answer grows word by word and holds still for whoever reads
+- **Talk with someone, or with an assistant** (live.md): posts as rows at
+  one edge, no bubbles; an answer grows word by word and holds still for whoever reads
   further up; "send" becomes "stop" in the same place. New in
   `rekta.js`: `chat()`, with the strings `you`, `send`, `stop`,
   `writing`, `isWriting`, `stopped` and `newBelow` (a catalogue of your
@@ -47,8 +47,8 @@ Coming from 0.7: update, and look at your app once. Look closer if you
   the word has turned, a press on the button does nothing.
 - **Show a person** (collections.md): a square picture beside the name, or
   the quiet `user` icon in the same box where there is none; no
-  initials, no colour per person. `.rk-row-pic` in a row, `.rk-person` in a line of
-  text, `.rk-post` for a comment.
+  initials, no colour per person. `.rk-row-pic` in a row, `.rk-person` in a
+  line of text, `.rk-post` for a comment.
 - **Show the facts of one thing** (data.md): a word and its value per row
   in two columns. Where three tile units don't fit, the value stands under
   its word. On the web, use `dl.rk-pairs`.

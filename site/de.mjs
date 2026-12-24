@@ -11,7 +11,7 @@ export const same = [
   /^[\w.-]+\.(json|css|js|mjs|md|svg|sql|log|html)$/,
   /^#[0-9a-f]{6}$/, /^(#[0-9a-f]{6}|text-primary) · (#[0-9a-f]{6}|text-primary)$/, /^(clamp\(.*\)|[\d.]+rem)$/,
   /^[\d.×\s]*\{\{[\w-]+(\|px)?\}\}$/,
-  /^[\d ]+(s|min|kB)( \d+ s)?$/, /^\/backups\//, /^z\d · \d+ min$/,
+  /^[\d ]+(s|min|kB)( \d+ s)?$/, /^z\d · \d+ min$/,
 ];
 
 export const de = {
@@ -898,6 +898,7 @@ export const de = {
   duration: 'dauer',
   '3.4 GB': '3,4 GB',
   'goes to': 'geht nach',
+  '/backups/2026/december/office-documents-and-shared-pictures.tar': '/backups/2026/dezember/unterlagen-aus-dem-buero-und-gemeinsame-bilder.tar',
   'a conversation': 'ein gespräch',
   'conversation with the assistant': 'gespräch mit dem assistenten',
   'What do we need for two days by the sea?': 'Was brauchen wir für zwei Tage am Meer?',

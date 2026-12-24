@@ -135,10 +135,11 @@ const GERMAN_FILES = /(^|\/)(site-rest\.js|site-moved\.js|manifest\.webmanifest)
 const germanAddress = (to) => (/^(#|[a-z]+:)/.test(to) || !/\.\w+$/.test(to) || GERMAN_FILES.test(to) ? to : `../${to.replace(/-en\./, '-de.')}`);
 
 export function germanPage(html, say) {
+  const words = /<script src="[^"]*\bpages\.js">/.test(html) ? 'pages-words.js' : 'site-words.js';
   return germanHtml(html, say)
     .replace('<html lang="en"', '<html lang="de"')
     .replace(/<[a-z][^>]*>/g, (tag) => tag.replace(/\b(href|src|poster)="([^"]*)"/g, (_, name, to) => `${name}="${germanAddress(to)}"`))
-    .replace(/<script src="([^"]*)site-head\.js">/, (all, up) => `<script src="${up}rekta.strings.de.global.js"></script>\n<script src="${up}de/site-words.js"></script>\n${all}`);
+    .replace(/<script src="([^"]*)site-head\.js">/, (all, up) => `<script src="${up}rekta.strings.de.global.js"></script>\n<script src="${up}de/${words}"></script>\n${all}`);
 }
 
 // What a finished page says about its other language: the link people press, and what search engines read.
