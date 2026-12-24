@@ -183,7 +183,7 @@ measures, and `--check` holds them to each other.
 
 | Measure | px | Rule |
 |---|---|---|
-| `hairline` | 1 | Parts a table's rows and a menu's groups, never the rows of a list, and, where glass is the ground, the app bar from the page, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too. ([principles](principles.md#glossary)) |
+| `hairline` | 1 | Parts a table's rows and a menu's groups, never the rows of a list, and, where glass is the ground, the app bar from the page, in line; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too. ([principles](principles.md#glossary)) |
 | `stroke` | 2 | The heavier line that is a control's own shape: a button's frame under more contrast, a check box, a toggle's track, a segment, an error's frame, a tick, a handle in use, a status tile's frame under more contrast, a legend's line. ([principles](principles.md#words-shapes-and-motion-are-the-controls)) |
 | `focus-ring` | 2 | The keyboard focus ring's width, in focus (the accent, ink by default), on every control. ([accessibility](accessibility.md#focus-on-fills)) |
 | `focus-ring-offset` | 2 | The ring stands this far off the control; inside a row, a list or anything clipped at its edge it stands as far inside instead. ([accessibility](accessibility.md#focus-on-fills)) |
@@ -378,7 +378,7 @@ element. Taken through the twelve decisions:
 3. **Content**, above the log, in the place that shows the run.
 4. **Colour by status only.** A step that failed is `status-error-full`,
    the step still running `status-info-full`; every finished step is
-   the neutral mark, `text-contrast-medium`, as a tag without status:
+   the neutral mark, `text-faint`, as a tag without status:
    the failure and the step at work are what matter. The step's word
    stands under the strip for the step shown ("step 4 · failed ·
    12 s"), as a tag with its square.
@@ -398,7 +398,7 @@ element. Taken through the twelve decisions:
    run as progress does, and the strip goes stale and offline with the
    log ([live.md](live.md#the-live-contract)).
 9. **Motion.** The running segment grows as progress does, over
-   `duration-moderate` ([motion.md](motion.md), state changes); a new
+   `duration-part` ([motion.md](motion.md), state changes); a new
    step arrives as a control in a one-line bar does, by the fade alone
    (arriving, leaving). Nothing else moves, and nothing loops.
 10. **Keyboard.** The strip is one Tab stop; ← and → move between

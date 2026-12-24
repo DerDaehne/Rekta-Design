@@ -175,14 +175,14 @@ export function number(v, { compact = true } = {}) {
 function clock(date) { try { return new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit' }).format(date); } catch { return date.toTimeString().slice(0, 5); } }
 function bezier(name) {
   const m = /cubic-bezier\(([^)]+)\)/.exec(css(name));
-  const [x1, y1, x2, y2] = m ? m[1].split(',').map(Number) : [0.25, 0.1, 0.25, 1];
+  const [x1, y1, x2, y2] = m ? m[1].split(',').map(Number) : [0.24, 0.21, 0.15, 1];
   // Solve x(t) = x for t by Newton-Raphson, then return y(t), like a browser's own timing function.
   const a = (u, v) => 1 - 3 * v + 3 * u, b = (u, v) => 3 * v - 6 * u, c = (u) => 3 * u;
   const sx = (t) => ((a(x1, x2) * t + b(x1, x2)) * t + c(x1)) * t, sy = (t) => ((a(y1, y2) * t + b(y1, y2)) * t + c(y1)) * t;
   const dx = (t) => 3 * a(x1, x2) * t * t + 2 * b(x1, x2) * t + c(x1);
   return (x) => { let t = x; for (let i = 0; i < 8; i += 1) { const e = sx(t) - x; if (Math.abs(e) < 1e-4) break; const d = dx(t); if (Math.abs(d) < 1e-6) break; t -= e / d; } return sy(Math.min(1, Math.max(0, t))); };
 }
-// Read a token where it applies: tokens.value('--rk-accent'), tokens.ms('--rk-duration-short') (0 under reduced
+// Read a token where it applies: tokens.value('--rk-accent'), tokens.ms('--rk-duration-small') (0 under reduced
 // motion), tokens.number('--rk-space-m').
 export const tokens = { value: css, ms, number: num, px };
 const openLayer = (sel) => { try { return !!document.querySelector(sel); } catch { return false; } };
@@ -257,18 +257,22 @@ function focusHeading(scope) {
 // says); ground: normal | black (black: a dark theme on a black ground, for OLED screens; a light one keeps its own);
 // density: auto | comfortable | compact; motion: system | on | off; contrast: system |
 // more | normal (more: every text pair at 7:1, a frame on status tiles); transparency: system | reduce | normal
-// (reduce: glass is the ground, nothing blurs); accent: product | a named accent (ink, teal, steel, violet, mauve,
-// pink, magenta: tokens/rekta.accents.json, which rekta.tokens.css carries as [data-accent]). The default removes the
+// (reduce: glass is the ground, nothing blurs); accent: product | a named accent (ink, teal, steel, violet, plum,
+// rose: tokens/rekta.accents.json, which rekta.tokens.css carries as [data-accent]). The default removes the
 // attribute, so the system setting (or the pointer, for density; the product's own --rk-accent, for the accent)
 // decides. Set them before first paint.
 const PREF_DEFAULT = { theme: 'system', ground: 'normal', density: 'auto', motion: 'system', contrast: 'system', transparency: 'system', accent: 'product' };
+// Accent names that left: a stored or written one becomes the accent in its place, for one release.
+const ACCENT_SUCCESSORS = { mauve: 'violet', pink: 'rose', magenta: 'rose' };
+const standing = (name, value) => (name === 'accent' && ACCENT_SUCCESSORS[value]) || value;
 export const prefs = {
   key: 'rekta-prefs',
   read() { try { return JSON.parse(localStorage.getItem(this.key) || '{}'); } catch { return {}; } },
   write(all) { try { localStorage.setItem(this.key, JSON.stringify(all)); } catch { /* private mode: this visit only */ } },
-  get(name) { return docEl().dataset[name] || PREF_DEFAULT[name]; },
-  set(name, value, { remember = true } = {}) {
+  get(name) { return standing(name, docEl().dataset[name]) || PREF_DEFAULT[name]; },
+  set(name, wanted, { remember = true } = {}) {
     if (!(name in PREF_DEFAULT)) throw new Error(`unknown pref ${name}`);
+    const value = standing(name, wanted);
     const commit = () => {
       if (!value || value === PREF_DEFAULT[name]) delete docEl().dataset[name]; else docEl().dataset[name] = value;
       if (remember) { const all = this.read(); all[name] = this.get(name); this.write(all); }
@@ -461,17 +465,17 @@ const calledUp = (p) => !!(p && p.hasAttribute && p.hasAttribute('data-rk-called
 // What a change from one place to another is: called, when either is called up; page, when both are (two pages of it).
 const changeOf = (from, to) => ({ called: calledUp(from) || calledUp(to), page: calledUp(from) && calledUp(to) });
 // arrive(el): a place (or the root) builds in: tiles rise and sparklines draw while data-rk-arriving is on, for the arrival
-// window: the last tile (three duration-greet steps, then its duration-long rise), a sparkline's duration-long after
+// window: the last tile (three duration-greet steps, then its duration-whole rise), a sparkline's duration-whole after
 // it, and a frame to spare. A framework router calls it for a place it opened by client navigation.
 export function arrive(el) {
   el.setAttribute('data-rk-arriving', '');
-  const wait = 3 * ms('--rk-duration-greet') + 2 * ms('--rk-duration-long') + 50;
+  const wait = 3 * ms('--rk-duration-greet') + 2 * ms('--rk-duration-whole') + 50;
   clearTimeout(el._rkArrive);
   el._rkArrive = setTimeout(() => el.removeAttribute('data-rk-arriving'), wait);
 }
 // The title a part carries into the place it opens (motion.md): it does not go with its part. Leaving, a copy stands
 // where it was (the title itself turns transparent, keeping its room, and can still take focus) while the rest of the
-// place goes. Arriving, it travels over duration-moderate on ease-pivot-glide to where the new place rests its title: a
+// place goes. Arriving, it travels over duration-part on ease-pivot-glide to where the new place rests its title: a
 // copy of that title travels from the old one's place and size to its own, under the old copy, which fades over the
 // first half, so the same words never change and other words cross over. The new place's waves start from the middle of
 // the travel on. Sent back on its way, it stands where it is seen and travels on from there.
@@ -535,7 +539,7 @@ function letGo(el) {
   el.removeAttribute('data-rk-turn');
 }
 // A leaving part takes no pointer, so its hover would end: it keeps its tint.
-function keepTint(el) { if (el.matches(':hover')) el.style.setProperty('--_rk-tint', 'var(--rk-hover)'); }
+function keepTint(el) { if (el.matches(':hover')) el.style.setProperty('--_rk-tint', 'var(--_rk-veil)'); }
 // Where the parts of a place, and a title on its way, stood when a change was broken off, for the next one to go on
 // from (motion.md, "Turning round"): only what the change itself did, as `translate` is what elastic() gives a scrolled
 // row. It holds until the frame is drawn: the change that broke it off follows at once.
@@ -599,13 +603,13 @@ function wavesOf(place, list) {
   const order = [...new Set(after)].filter((n) => n).sort((a, b) => a - b);
   return list.map((el, i) => (tool[i] ? (stacked && field[i] ? 0 : 2) : after[i] ? Math.min(order.indexOf(after[i]) + (early ? 1 : 0), 3) : 0));
 }
-// A place comes (motion.md): each part travels arrive-distance over duration-long on ease-landing, from the other side,
-// a place called up from below, and is whole after duration-short, in waves duration-greet apart; with a title on its
+// A place comes (motion.md): each part travels arrive-distance over duration-whole on ease-landing, from the other side,
+// a place called up from below, and is whole after duration-small, in waves duration-greet apart; with a title on its
 // way, from the middle of that travel on, but the part that holds the title at once. The place a called one was called
 // from comes back where it stood, by the fade alone. Broken off on its way out, all turn round at once, each from where
 // it stands.
 function enterPlan(place, list, { back, sideways, from, flight }) {
-  const d = ms('--rk-duration-long'), fade = ms('--rk-duration-short'), reach = num('--rk-arrive-distance');
+  const d = ms('--rk-duration-whole'), fade = ms('--rk-duration-small'), reach = num('--rk-arrive-distance');
   if (from) {
     const still = { x: 0, y: 0, opacity: 0 };
     return list.map((el) => { const s = from.at.get(el) || still, left = 1 - s.opacity; return { at: 0, d: timeFor(d, left), fade: timeFor(fade, left), way: `${s.x}px, ${s.y}px`, opacity: s.opacity }; });
@@ -640,7 +644,7 @@ export const turn = {
       }
       releasePress(true);
       if (held) held.setAttribute('data-rk-pressed', '');
-      const list = partsIn(place), unclip = clipSides(place, list), title = !called && carry && ms('--rk-duration-moderate') && carry.getClientRects().length ? carry : null;
+      const list = partsIn(place), unclip = clipSides(place, list), title = !called && carry && ms('--rk-duration-part') && carry.getClientRects().length ? carry : null;
       const end = leaveParts(place, list, { held, hold, back, sideways: page || !called, from, title, timers });
       const done = () => {
         timers.forEach(clearTimeout);
@@ -664,7 +668,7 @@ export const turn = {
       // the way it left, from which its title would be measured.
       if (arriving) arrive(place);
       else place.getAnimations({ subtree: true }).forEach((a) => { if (a.transitionProperty === 'transform' || ['rk-build-in', 'rk-build-in-fade', 'rk-draw', 'rk-wipe'].includes(a.animationName)) a.finish(); });
-      const d0 = ms('--rk-duration-moderate'), list = partsIn(place), unclip = clipSides(place, list);
+      const d0 = ms('--rk-duration-part'), list = partsIn(place), unclip = clipSides(place, list);
       // The carried title travels in; the part that holds it comes with it, the others from the middle of its way on.
       const flight = !called && lifted && carry && d0 && carry.getClientRects().length ? flyTitle(carry, d0) : null;
       if (!flight) dropTitle();
@@ -1054,8 +1058,8 @@ export function panorama(el, { pivot = null } = {}) {
     if (!sec) return;
     clicked = true;
     mark(sec);
-    if (sideways()) animateScroll(el, startOf(sec), instant ? 0 : ms('--rk-duration-moderate'), glideEase);
-    else sec.scrollIntoView({ behavior: instant || !ms('--rk-duration-short') ? 'instant' : 'smooth', block: 'start' });
+    if (sideways()) animateScroll(el, startOf(sec), instant ? 0 : ms('--rk-duration-part'), glideEase);
+    else sec.scrollIntoView({ behavior: instant || !ms('--rk-duration-small') ? 'instant' : 'smooth', block: 'start' });
     if (focus) focusHeading(sec);
   }
   function follow() {
@@ -1306,7 +1310,7 @@ function pivotGlide(strip, item) {
   const room = strip.clientWidth - padL - padR, max = Math.max(0, x - gap - room);
   const by = max * (titles.length > 1 ? i / (titles.length - 1) : 0);
   const to = Math.min(max, Math.max(0, left + width - room, Math.min(by, i ? prev : left)));
-  animateScroll(strip, to, ms('--rk-duration-moderate'), bezier('--rk-ease-pivot-glide'));
+  animateScroll(strip, to, ms('--rk-duration-part'), bezier('--rk-ease-pivot-glide'));
 }
 // A pivot that picks the place (rk-pivot--nav) goes there: the panel in sight leaves, then the next comes, the way back
 // when its title is earlier in the order. Any other pivot picks a facet: the panel slides in from its side. Down the
@@ -1372,7 +1376,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     if (!list[i]) return;
     last = i;
     if (wide) {
-      const p = panel(list[i]), d = ms('--rk-duration-moderate');
+      const p = panel(list[i]), d = ms('--rk-duration-part');
       following = Date.now() + d + 50;                  /* the glide is not a scroll to follow */
       mark(i);
       if (p) animateScroll(host, startOf(p), d, bezier('--rk-ease-pivot-glide'));
@@ -1394,7 +1398,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     }
     list.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; const p = panel(t); if (p) p.hidden = k !== i; });
     pivotGlide(el, list[i]);
-    const d = ms('--rk-duration-moderate') * 0.75, p = panel(list[i]);
+    const d = ms('--rk-duration-part') * 0.75, p = panel(list[i]);
     if (d && p) p.animate([{ transform: `translateX(${(i > prev ? 1 : -1) * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-out') });
     if (focus) list[i].focus();
     told(i);
@@ -1893,7 +1897,7 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
     const s = states[name];
     clearTimeout(clearing);
     const standing = el.getAttribute('data-rk-phase') !== 'clear', h0 = el.getBoundingClientRect().height;
-    if (el.getAttribute('data-rk-phase') === 'leaving') standsAt(el, ms('--rk-duration-moderate'), 1 - getComputedStyle(el).opacity); else standsAnew(el);
+    if (el.getAttribute('data-rk-phase') === 'leaving') standsAt(el, ms('--rk-duration-part'), 1 - getComputedStyle(el).opacity); else standsAnew(el);
     el.removeAttribute('data-rk-phase');
     if (s.status) el.dataset.status = s.status; else delete el.dataset.status;
     el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
@@ -1907,7 +1911,7 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
     }
     offer();
     // A change of kind, or a state that returns while the banner leaves, glides to its new height.
-    const h1 = el.getBoundingClientRect().height, d = ms('--rk-duration-moderate');
+    const h1 = el.getBoundingClientRect().height, d = ms('--rk-duration-part');
     if (standing && d && Math.abs(h1 - h0) >= 1) el.animate([{ height: `${h0}px` }, { height: `${h1}px` }], { duration: d, easing: css('--rk-ease-base') });
   }
   function clear(then) {
@@ -1920,7 +1924,7 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
       delete el.dataset.status;
       alertRegion.replaceChildren(); statusRegion.replaceChildren();
       if (then) then();
-    }, ms('--rk-duration-moderate'));
+    }, ms('--rk-duration-part'));
   }
   // The × only on the state whose word the app bar says: hidden, it stays said there.
   function offer() {
@@ -1998,14 +2002,14 @@ export function banner(el, { states, order = Object.keys(states), appbar = null,
 // Sheet --------------------------------------------------------------------------------------------------------------
 // <dialog class="rk-sheet"> opened with showModal(). A tap on the shading cancels where closedby is not supported.
 // It leaves the way it came: back up to the top edge over duration-quick, compact down over the bottom edge over
-// duration-short, where a finger can draw it away too. Its answer counts once it has gone.
+// duration-small, where a finger can draw it away too. Its answer counts once it has gone.
 // sheet(dialog, { dirty }): while dirty() is true, a close request (Escape, the shading, a cancel button) asks first,
 // in the sheet itself (one modal at a time): "keep editing" is the answer that is chosen and focused. Calling it again
 // for a dialog start() already attached updates its options.
 const sheets = new WeakMap();
 // The next thing in the same place steps in from its side (docs/motion.md, "Step sideways"): 1 on, -1 back.
 function stepIn(el, dir) {
-  const d = ms('--rk-duration-moderate') * 0.75;
+  const d = ms('--rk-duration-part') * 0.75;
   if (d) el.animate([{ transform: `translateX(${dir * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-out') });
 }
 // The parts of a side panel in reading order: its children, those of its one form in the form's place, and those of the
@@ -2017,14 +2021,14 @@ function partsOf(panel) {
 // Parts rise as the parts of a place called up do, one by one in four waves at most, the title first (with the kicker above it and
 // the way out beside it).
 function rise(parts) {
-  const d = ms('--rk-duration-long'), easing = css('--rk-ease-landing');
+  const d = ms('--rk-duration-whole'), easing = css('--rk-ease-landing');
   if (!d) return;
   const rest = parts.filter((el) => !el.matches('.rk-sheet-close'));
   const head = Math.max(0, rest.findIndex((el) => el.matches('.rk-title, .rk-group, .rk-pivot')));
   parts.forEach((el) => {
     const wave = Math.min(Math.max(0, rest.indexOf(el) - head), 3), delay = wave * ms('--rk-duration-greet');
     el.animate([{ transform: `translateY(${px('--rk-arrive-distance')}px)` }, { transform: 'none' }], { duration: d, delay, easing, fill: 'backwards', id: 'rk-rise' });
-    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms('--rk-duration-short'), delay, easing, fill: 'backwards' });
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms('--rk-duration-small'), delay, easing, fill: 'backwards' });
   });
 }
 export function sheet(dialog, opts = {}) {
@@ -2037,9 +2041,9 @@ export function sheet(dialog, opts = {}) {
   // a sheet in a compact window whole from the bottom edge (the stylesheet says so), any other a little from above.
   function way(now) {
     const side = dialog.classList.contains('rk-sheet--side'), foot = !side && now.getPropertyValue('--_rk-foot').trim() === '1', at = new DOMMatrix(now.transform);
-    if (side) return { foot, whole: true, arrive: '--rk-duration-long', leave: '--rk-duration-short', gone: Math.abs(at.m41) / (dialog.offsetWidth || 1), away: { transform: `translateX(${now.direction === 'rtl' ? '-100%' : '100%'})` } };
-    if (foot) return { foot, whole: true, arrive: '--rk-duration-moderate', leave: '--rk-duration-short', gone: Math.max(0, at.m42) / (dialog.offsetHeight || 1), away: { transform: 'translateY(100%)' } };
-    return { foot, whole: false, arrive: '--rk-duration-moderate', leave: '--rk-duration-quick', gone: 1 - now.opacity, away: { opacity: 0, transform: 'translateY(-16px)' } };
+    if (side) return { foot, whole: true, arrive: '--rk-duration-whole', leave: '--rk-duration-small', gone: Math.abs(at.m41) / (dialog.offsetWidth || 1), away: { transform: `translateX(${now.direction === 'rtl' ? '-100%' : '100%'})` } };
+    if (foot) return { foot, whole: true, arrive: '--rk-duration-part', leave: '--rk-duration-small', gone: Math.max(0, at.m42) / (dialog.offsetHeight || 1), away: { transform: 'translateY(100%)' } };
+    return { foot, whole: false, arrive: '--rk-duration-part', leave: '--rk-duration-quick', gone: 1 - now.opacity, away: { opacity: 0, transform: 'translateY(-16px)' } };
   }
   // The answer is given as the sheet starts to leave. A further close request while it leaves (a tap on the shading,
   // Escape, another button) changes no answer and asks nothing: it only ends the leaving at once.
@@ -2052,7 +2056,7 @@ export function sheet(dialog, opts = {}) {
     if (!d) { close.call(dialog, value); return; }
     const time = timeFor(d, 1 - w.gone);
     dialog.setAttribute('data-rk-phase', 'leaving');
-    // The sheet and its shading leave together, as they came, easing out: duration-quick, and duration-short for the long
+    // The sheet and its shading leave together, as they came, easing out: duration-quick, and duration-small for the long
     // way of what leaves whole.
     const ease = css('--rk-ease-out'), at = w.whole ? { transform: now.transform } : { opacity: now.opacity, transform: now.transform };
     const anims = [dialog.animate([at, w.away], { duration: time, easing: ease, fill: 'forwards' })];
@@ -2248,7 +2252,7 @@ export function inPlace(scope) {
   const grow = (control, el, from, fill) => {
     const last = growths.get(control), left = last ? wayLeft(last) : 1;
     if (last) last.runs.forEach((a) => a.cancel());
-    const d = timeFor(ms('--rk-duration-moderate'), left), b = el.getBoundingClientRect();
+    const d = timeFor(ms('--rk-duration-part'), left), b = el.getBoundingClientRect();
     if (!d || !b.width || !b.height || !from.width) return;
     const own = getComputedStyle(el).backgroundColor, ease = css('--rk-ease-base');
     const run = el.animate([
@@ -2381,9 +2385,9 @@ function lineShows(el, part) {
   const line = getComputedStyle(el, part);
   return el.getClientRects().length > 0 && line.content !== 'none' && line.visibility === 'visible';
 }
-// The busy line fades out as it faded in: it stays drawn for duration-short after the work.
+// The busy line fades out as it faded in: it stays drawn for duration-small after the work.
 function lineGoes(el) {
-  const d = ms('--rk-duration-short');
+  const d = ms('--rk-duration-small');
   if (!d) return;
   el.setAttribute('data-rk-phase', 'done');
   setTimeout(() => { if (el.getAttribute('data-rk-phase') === 'done') el.removeAttribute('data-rk-phase'); }, d);
@@ -2591,7 +2595,7 @@ function selectionMode(appbar, owner, mode, n) {
   if (mode) modes.add(owner); else modes.delete(owner);
   const was = appbar.hasAttribute('data-rk-selecting');
   appbar.toggleAttribute('data-rk-selecting', modes.size > 0);
-  if (was && !modes.size) { appbar.setAttribute('data-rk-unselecting', ''); setTimeout(() => appbar.removeAttribute('data-rk-unselecting'), ms('--rk-duration-moderate') + 20); }
+  if (was && !modes.size) { appbar.setAttribute('data-rk-unselecting', ''); setTimeout(() => appbar.removeAttribute('data-rk-unselecting'), ms('--rk-duration-part') + 20); }
   const c = appbar.querySelector('.rk-ab-count');
   if (c && (mode || !modes.size)) c.textContent = tx('selected', n);
   return modes.size > 0;
@@ -2736,7 +2740,7 @@ export function table(el, { onSort, select: selectable = null, onShow = null, on
       const x = value(a.cells[column]), y = value(b.cells[column]), nx = Number(x), ny = Number(y);
       return sign * (x !== '' && y !== '' && Number.isFinite(nx) && Number.isFinite(ny) ? nx - ny : collator.compare(x, y));
     }).forEach((r) => body.appendChild(r));
-    const d = ms('--rk-duration-moderate');
+    const d = ms('--rk-duration-part');
     if (before && d) for (const r of list) {
       const dy = before.get(r) - r.getBoundingClientRect().top;
       if (dy) r.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: d, easing: css('--rk-ease-base') });
@@ -2779,7 +2783,7 @@ export function table(el, { onSort, select: selectable = null, onShow = null, on
     const before = head().map((th) => th.offsetWidth);
     delete saved.w[i]; store.set();
     if (!Object.keys(saved.w).length) { el.style.tableLayout = ''; head().forEach((th) => { th.style.width = ''; }); } else head()[i].style.width = '';
-    const d = ms('--rk-duration-short');
+    const d = ms('--rk-duration-small');
     if (d) head().forEach((th, k) => { const w = th.offsetWidth; if (Math.abs(w - before[k]) > 1) th.animate([{ width: `${before[k]}px` }, { width: `${w}px` }], { duration: d, easing: css('--rk-ease-base') }); });
   }
   function hideCol(i, hidden = true) {
@@ -2946,7 +2950,7 @@ export function split(el, { key = null } = {}) {
   }
   // reveal(dir): sideways, the detail's new item slides in from its side, as a facet does.
   function reveal(dir = 1) {
-    const d = ms('--rk-duration-moderate') * 0.75;
+    const d = ms('--rk-duration-part') * 0.75;
     if (d && isSideways()) detail.animate([{ transform: `translateX(${dir * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-out') });
   }
   let drag = null;
@@ -3243,7 +3247,7 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
     const shift = parseFloat(el.style.getPropertyValue('--_rk-shift')) || 0;
     const parts = c ? [...el.querySelectorAll(':scope > .rk-ab-run'), c].filter(shown) : [];
     const now = new Map(parts.map((k) => [k, k.offsetLeft + shift]));
-    const d = ms('--rk-duration-moderate');
+    const d = ms('--rk-duration-part');
     if (glide && d && el.clientWidth === placedWidth) {
       for (const [k, x] of now) {
         const dx = (seen.has(k) ? seen.get(k) : x) - x;
@@ -3377,7 +3381,7 @@ export function confirm({ title, text = '', kicker = '', ok = tx('ok'), cancel =
     d.addEventListener('close', () => {
       sh.destroy();
       resolve(d.returnValue === 'ok');
-      setTimeout(() => d.remove(), ms('--rk-duration-short'));
+      setTimeout(() => d.remove(), ms('--rk-duration-small'));
       if (opener && opener.isConnected && !opener.closest('[hidden]')) opener.focus({ preventScroll: true });
     }, { once: true });
     d.showModal();
@@ -3466,12 +3470,12 @@ export function form(el, { validators = {}, onSubmit = null, submit = el.querySe
 
 // A sentence that comes under its field: 8px from above with a fade.
 function messageIn(el) {
-  const d = ms('--rk-duration-moderate');
+  const d = ms('--rk-duration-part');
   if (d && el.getClientRects().length) el.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: d, easing: css('--rk-ease-landing') });
 }
-// A refused field goes nudge-distance towards its trailing edge over duration-press and back over duration-short, once.
+// A refused field goes nudge-distance towards its trailing edge over duration-press and back over duration-small, once.
 function refuse(el) {
-  const out = ms('--rk-duration-press'), back = ms('--rk-duration-short');
+  const out = ms('--rk-duration-press'), back = ms('--rk-duration-small');
   if (!out || !el.getClientRects().length) return;
   const way = px('--rk-nudge-distance') * (getComputedStyle(el).direction === 'rtl' ? -1 : 1);
   el.animate([{ transform: 'none', easing: css('--rk-ease-base') }, { transform: `translateX(${way}px)`, offset: out / (out + back), easing: css('--rk-ease-landing') }, { transform: 'none' }], { duration: out + back, composite: 'add', id: 'rk-refuse' });
@@ -3807,7 +3811,7 @@ export function grid(el) {
 // (docs/motion.md, "Opening in place"); turned round halfway, it goes on from where it stands.
 function unfold(head, part, open) {
   head.setAttribute('aria-expanded', String(open));
-  const d = ms('--rk-duration-moderate'), from = part.hidden ? { h: 0, o: 0 } : { h: part.getBoundingClientRect().height, o: +getComputedStyle(part).opacity };
+  const d = ms('--rk-duration-part'), from = part.hidden ? { h: 0, o: 0 } : { h: part.getBoundingClientRect().height, o: +getComputedStyle(part).opacity };
   part.getAnimations().forEach((a) => a.cancel());
   if (!d) { part.hidden = !open; return; }
   part.hidden = false;
@@ -3938,7 +3942,7 @@ export function sortable(list, { items = ':scope > li', handle = '.rk-grip', onM
   function flip(change) {
     const els = all(), before = new Map(els.map((x) => [x, x.getBoundingClientRect().top]));
     change();
-    const d = ms('--rk-duration-moderate');
+    const d = ms('--rk-duration-part');
     if (!d) return;
     for (const x of els) { const dy = before.get(x) - x.getBoundingClientRect().top; if (dy) x.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: d, easing: css('--rk-ease-base') }); }
   }
@@ -3982,7 +3986,7 @@ export function sortable(list, { items = ':scope > li', handle = '.rk-grip', onM
     els.forEach((x) => { x.style.transform = ''; });
     item.removeAttribute('data-rk-dragging'); list.removeAttribute('data-rk-sorting');
     if (!cancel && to !== from) { const rest = els.filter((x) => x !== item); if (to >= rest.length) rest[rest.length - 1].after(item); else rest[to].before(item); }
-    const d = ms('--rk-duration-moderate');
+    const d = ms('--rk-duration-part');
     if (d) for (const x of els) { const dy = before.get(x) - x.getBoundingClientRect().top; if (dy) x.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: d, easing: css('--rk-ease-base') }); }
     if (!cancel && to !== from) { if (onMove) onMove(from, to, item); say(tx('position', name(item), to + 1, els.length)); }
   };
@@ -4069,7 +4073,7 @@ export function steps(el, { at = 0 } = {}) {
     const fades = fadesOf(tick), stands = +getComputedStyle(tick).opacity;
     fades.filter((a) => !waiting.includes(a)).forEach((a) => a.cancel());
     if (stands === 1 || waiting.some((a) => a.effect.target === tick)) return;
-    tick.animate([{ opacity: stands }, { opacity: 1 }], { duration: timeFor(ms('--rk-duration-short'), 1 - stands), easing: css('--rk-ease-landing') });
+    tick.animate([{ opacity: stands }, { opacity: 1 }], { duration: timeFor(ms('--rk-duration-small'), 1 - stands), easing: css('--rk-ease-landing') });
   }
   // As in any one-line bar (motion.md, "Arriving, leaving"): a check that goes fades first, then the words close the gap;
   // for one that comes they make room first, then it fades in.
@@ -4267,7 +4271,7 @@ export function removable(list, { items = ':scope > li, :scope > tr', onRemove =
       if (d) item.animate([{ transform: from, opacity: 1 }, { transform: `translateX(${away() * w}px)`, opacity: 0 }], { duration: d, easing: css('--rk-ease-out'), fill: 'forwards' }).finished.then(() => remove(item, true), () => {});
       else { item.style.opacity = '0'; remove(item, true); }
     } else {
-      const d = timeFor(ms('--rk-duration-short'), way);
+      const d = timeFor(ms('--rk-duration-small'), way);
       if (d) item.animate([{ transform: from }, { transform: 'none' }], { duration: d, easing: css('--rk-ease-base') });
     }
   };
@@ -4593,7 +4597,7 @@ export function chat(el, opts = {}) {
 
   // New words fade in where they stand; the busy line above them says the rest is still coming.
   function put(line, text) {
-    const d = ms('--rk-duration-short');
+    const d = ms('--rk-duration-small');
     if (!d) { line.append(text); return; }
     const words = line.appendChild(document.createElement('span'));
     words.textContent = text;
@@ -4689,7 +4693,7 @@ export function chat(el, opts = {}) {
 // Charts -----------------------------------------------------------------------------------------------------------
 // chart(el, { type, labels, series, unit, min, max, height, summary, table }): a line or bar chart in ink and grey,
 // drawn as SVG at the element's width and redrawn when it changes. series is [{ label, values }]: the first is ink
-// (text-primary), a second grey (text-contrast-medium); the accent marks only the point under the pointer. One axis,
+// (text-primary), a second grey (text-faint); the accent marks only the point under the pointer. One axis,
 // hairline gridlines at round ticks, 2px lines, bars at most 24px wide with 2px between them, square ends. Two series
 // get a legend; lines get labels at their ends when they do not collide. Hover or ←→ on the focused chart shows every
 // value at that point in a tooltip (and to screen readers); a table of the same numbers follows it. Lines draw in and
@@ -4741,7 +4745,7 @@ export function chart(el, opts = {}) {
     if (n > 1 && shown[shown.length - 1] !== n - 1) { if (n - 1 - shown[shown.length - 1] < every) shown.pop(); shown.push(n - 1); }
     o.labels.forEach((l, i) => { if (shown.includes(i)) svgEl('text', { x: x(i), y: H - 6, 'text-anchor': bars ? 'middle' : i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', class: 'rk-chart-x' }, grid).textContent = l; });
     const marks = svgEl('g', { class: 'rk-chart-marks' }, svg);
-    const motion = !drawn && ms('--rk-duration-long') > 0;
+    const motion = !drawn && ms('--rk-duration-whole') > 0;
     if (bars) {
       const k = o.series.length, w = Math.max(2, Math.min(24, (band - 4) / k - 2)), y0 = y(Math.max(lo, 0));
       let peak = { v: -Infinity };
@@ -4819,10 +4823,10 @@ export function chart(el, opts = {}) {
   draw();
   let tween = 0;
   return {
-    // New numbers glide to their place over duration-long (bars grow or shrink, lines bend); new labels redraw, and
+    // New numbers glide to their place over duration-whole (bars grow or shrink, lines bend); new labels redraw, and
     // lines draw in and bars grow from the baseline again.
     update(next) {
-      const was = o, d = ms('--rk-duration-long');
+      const was = o, d = ms('--rk-duration-whole');
       o = { ...o, ...next };
       cancelAnimationFrame(tween);
       const same = was.labels.length === o.labels.length && was.series.length === o.series.length && o.labels.every((l, i) => l === was.labels[i]);
@@ -4961,7 +4965,7 @@ const standsAnew = (el) => ['opacity', 'transform', 'time'].forEach((x) => el.st
 // by a fade only, and grows or shrinks without scaling, its content standing.
 const INLINE = '.rk-appbar > *, .rk-actions > *, [data-rk-motion="inline"]';
 // reflow(scope, change, { items, size }): FLIP. Whatever change() moves or resizes among the items (scope's children
-// by default) glides from where it was to where it is, over duration-moderate. A box that changes size scales from
+// by default) glides from where it was to where it is, over duration-part. A box that changes size scales from
 // its old size and fades its content back in near the end, so text is never seen stretched: a tile resized, a grid
 // re-flowed around it. A bar control only glides: it takes its new size at once and its content stands. What still
 // glides from an earlier call goes on from where it is seen, and undisturbed where its place stays the same
@@ -4992,7 +4996,7 @@ export function reflow(scope, change, { items = null, size = true } = {}) {
   const glides = new Map(els.map((el) => [el, glidesOf(el)]).filter(([, running]) => running.length));
   const bound = restingBoxes([...glides.keys()], glides);
   const out = change();
-  const d = ms('--rk-duration-moderate');
+  const d = ms('--rk-duration-part');
   if (!d) { els.forEach(stopGlide); return Promise.resolve(out); }
   const anims = [], ease = css('--rk-ease-base');
   for (const [el, b] of restingBoxes(list().filter((el) => before.has(el) && shown(el)), glides)) {
@@ -5015,7 +5019,7 @@ export function reflow(scope, change, { items = null, size = true } = {}) {
 // control fades in.
 export function enter(el) { const a = arrival(el); return a ? a.finished.catch(() => {}) : Promise.resolve(); }
 function arrival(el) {
-  const tile = el.classList.contains('rk-tile'), d = ms(tile ? '--rk-duration-long' : el.matches(INLINE) ? '--rk-duration-short' : '--rk-duration-moderate');
+  const tile = el.classList.contains('rk-tile'), d = ms(tile ? '--rk-duration-whole' : el.matches(INLINE) ? '--rk-duration-small' : '--rk-duration-part');
   if (!d || !shown(el)) return null;
   const frames = tile ? [{ opacity: 0, transform: 'translateY(6px) scale(0.96)' }, { opacity: 1, transform: 'none' }]
     : el.matches(INLINE) ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }];
@@ -5051,7 +5055,7 @@ export async function presence(scope, { items = () => [...scope.children], show 
   const run = { finish() { waiting.forEach((a) => a.finish()); waiting = []; if (done) return; done = true; leaving.forEach((a) => a && a.cancel()); apply(); } };
   presenceRuns.set(scope, run);
   if (!going.length && !coming.length) { done = true; return; }
-  if (!ms('--rk-duration-short') || going.length + coming.length > 60) { all.forEach(stopGlide); run.finish(); return; }
+  if (!ms('--rk-duration-small') || going.length + coming.length > 60) { all.forEach(stopGlide); run.finish(); return; }
   leaving = await Promise.all(going.map(leave));
   if (done) return;
   done = true;
@@ -5065,7 +5069,7 @@ export async function presence(scope, { items = () => [...scope.children], show 
   waiting = [];
   if (presenceRuns.get(scope) === run) presenceRuns.delete(scope);
 }
-// Several tiles with news within duration-moderate show it one after another in reading order (the document's),
+// Several tiles with news within duration-part show it one after another in reading order (the document's),
 // duration-greet apart, four steps at most: the rest go with the fourth. Each tileUpdate() starts its animations at
 // once; the calls made together are sorted in a microtask, before the frame that would show them, and each one's
 // animations wait for its step.
@@ -5077,7 +5081,7 @@ function greet(tile, anims) {
   queueMicrotask(() => {
     const now = performance.now(), batch = news.batch.sort((a, b) => (a.tile.compareDocumentPosition(b.tile) & 4 ? -1 : 1));
     news.batch = [];
-    if (now - news.t0 > ms('--rk-duration-moderate')) { news.t0 = now; news.n = 0; }
+    if (now - news.t0 > ms('--rk-duration-part')) { news.t0 = now; news.n = 0; }
     const step = ms('--rk-duration-greet');
     for (const { anims } of batch) {
       const wait = Math.max(0, news.t0 + Math.min(news.n, 3) * step - now);
@@ -5116,13 +5120,13 @@ export function indicate(control, content) {
   s.timer = setTimeout(back, ms('--rk-duration-level'));
 }
 // tileUpdate(tile, change, { kind }): a live tile has news. 'peek' (a new number or line): the new content rises
-// from peek-travel of its height below while the old one leaves upwards by as much, over duration-moderate. What peeks
+// from peek-travel of its height below while the old one leaves upwards by as much, over duration-part. What peeks
 // is the tile's .rk-stat, or the part a page marks data-rk-peek (a count in an app-bar control). 'flip' (a new status):
 // everything the tile says peeks together, while its fill changes as a state does. A continuous reading (frames a
 // second) is no news: it updates in place. Inside a live region (live()) the change already waits while the region is
 // held. News on several tiles at once comes one after another (greet).
 export function tileUpdate(tile, change, { kind = 'peek' } = {}) {
-  const d = ms('--rk-duration-moderate');
+  const d = ms('--rk-duration-part');
   if (!d || !shown(tile)) { change(); return Promise.resolve(); }
   const whole = kind === 'flip', target = (!whole && tile.querySelector('.rk-stat, [data-rk-peek]')) || tile, was = target.textContent;
   const old = (el) => el.matches('[aria-hidden][inert]');
@@ -5140,14 +5144,14 @@ export function tileUpdate(tile, change, { kind = 'peek' } = {}) {
   tile.style.overflow = 'hidden';                                                    // the old number leaves through the edge
   const travel = num('--rk-peek-travel') * 100, below = whole ? `${travel / 100 * r.height}px` : `${travel}%`;
   const out = ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${-travel}%)` }], { duration: d * 0.6, easing: css('--rk-ease-out'), fill: 'forwards' });
-  const inn = rising.map((el) => el.animate([{ opacity: 0, transform: `translateY(${below})` }, { opacity: 1, transform: 'none' }], { duration: d * 0.8, delay: d * 0.2, easing: css('--rk-ease-in'), fill: 'backwards' }));
+  const inn = rising.map((el) => el.animate([{ opacity: 0, transform: `translateY(${below})` }, { opacity: 1, transform: 'none' }], { duration: d * 0.8, delay: d * 0.2, easing: css('--rk-ease-base'), fill: 'backwards' }));
   greet(tile, [out, ...inn]);
   return finished([out, ...inn]).then(() => { ghost.remove(); if (![...tile.children].some(old)) tile.style.overflow = ''; });
 }
 // roll(el, text): a clock's or a countdown's figures change: only the characters that changed roll, as news peeks. The
 // element's text is the new one from the first frame, whole, for whoever reads it.
 export function roll(el, text) {
-  const was = el.textContent, d = ms('--rk-duration-moderate'), travel = num('--rk-peek-travel') * 100;
+  const was = el.textContent, d = ms('--rk-duration-part'), travel = num('--rk-peek-travel') * 100;
   if (was === text) return Promise.resolve();
   el.textContent = text;
   if (!d || !was || !shown(el)) return Promise.resolve();
@@ -5159,19 +5163,19 @@ export function roll(el, text) {
     cell.className = 'rk-digit'; now.textContent = c; ghost.dataset.rkOld = old; ghost.setAttribute('aria-hidden', 'true');
     cell.append(now, ghost);
     anims.push([ghost, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${-travel}%)` }], { duration: d * 0.6, easing: css('--rk-ease-out'), fill: 'forwards' }],
-      [now, [{ opacity: 0, transform: `translateY(${travel}%)` }, { opacity: 1, transform: 'none' }], { duration: d * 0.8, delay: d * 0.2, easing: css('--rk-ease-in'), fill: 'backwards' }]);
+      [now, [{ opacity: 0, transform: `translateY(${travel}%)` }, { opacity: 1, transform: 'none' }], { duration: d * 0.8, delay: d * 0.2, easing: css('--rk-ease-base'), fill: 'backwards' }]);
     return cell;
   }));
   const cells = [...el.childNodes];
   return finished(anims.map(([part, frames, timing]) => part.animate(frames, timing))).then(() => { if (el.contains(cells[0])) el.textContent = text; });
 }
 // nudge(el, direction): a part that answers a gesture nobody can see (a swipe) hints at it when it is only tapped: it
-// moves nudge-distance the gesture's way ('left', 'right', 'up', 'down') and back, duration-short each way on
+// moves nudge-distance the gesture's way ('left', 'right', 'up', 'down') and back, duration-small each way on
 // ease-landing, and rests where it was. The movement adds to the part's own transform, so a press still shows under
 // it; a tap while it moves starts it again. Under reduced motion it stays still: the words that name the gesture say it.
 const nudges = new WeakMap();
 export function nudge(el, direction) {
-  const d = ms('--rk-duration-short'), n = num('--rk-nudge-distance');
+  const d = ms('--rk-duration-small'), n = num('--rk-nudge-distance');
   const to = { left: [-n, 0], right: [n, 0], up: [0, -n], down: [0, n] }[direction];
   if (!to) throw new Error(`unknown nudge direction ${direction}`);
   if (nudges.has(el)) nudges.get(el).cancel();
@@ -5181,12 +5185,12 @@ export function nudge(el, direction) {
   nudges.set(el, a);
   return a.finished.catch(() => {}).then(() => { if (nudges.get(el) === a) nudges.delete(el); });
 }
-// sparkTo(line, points): a live line moves to its new points over duration-long instead of jumping. Points are an
+// sparkTo(line, points): a live line moves to its new points over duration-whole instead of jumping. Points are an
 // SVG points list; with the same number of points each one travels, otherwise the line is redrawn at once.
 const sparkRuns = new WeakMap();
 export function sparkTo(line, points) {
   const parse = (s) => (s || '').trim().split(/\s+/).filter(Boolean).map((p) => p.split(',').map(Number));
-  const from = parse(line.getAttribute('points')), to = parse(points), d = ms('--rk-duration-long');
+  const from = parse(line.getAttribute('points')), to = parse(points), d = ms('--rk-duration-whole');
   cancelAnimationFrame(sparkRuns.get(line) || 0);
   if (!d || from.length !== to.length) { line.setAttribute('points', points); return; }
   const t0 = performance.now(), ease = bezier('--rk-ease-base');
@@ -5197,11 +5201,11 @@ export function sparkTo(line, points) {
   };
   sparkRuns.set(line, requestAnimationFrame(step));
 }
-// crossfade(change): a change of the whole look (theme, accent) fades over duration-short instead of flipping, where
+// crossfade(change): a change of the whole look (theme, accent) fades over duration-small instead of flipping, where
 // the browser has view transitions. Rekta's timing applies to its own transitions only (data-rk-crossfade on the
 // root while one runs): an app's own root view transitions keep theirs.
 export function crossfade(change) {
-  if (!ms('--rk-duration-short') || !document.startViewTransition) { change(); return Promise.resolve(); }
+  if (!ms('--rk-duration-small') || !document.startViewTransition) { change(); return Promise.resolve(); }
   docEl().setAttribute('data-rk-crossfade', '');
   return document.startViewTransition(change).finished.catch(() => {}).finally(() => docEl().removeAttribute('data-rk-crossfade'));
 }
@@ -5365,7 +5369,7 @@ export function stepper(el) {
   return { destroy() { stop(); el.removeEventListener('pointerdown', down); el.removeEventListener('click', click); input.removeEventListener('input', paint); } };
 }
 
-// Segments: the ink block slides from the old choice to the new one over duration-short; the new segment takes
+// Segments: the ink block slides from the old choice to the new one over duration-small; the new segment takes
 // its fill when the block arrives.
 const segChosen = new WeakMap();
 const segOf = (g) => { const i = g.querySelector('input:checked'); return i ? i.closest('label') : null; };
@@ -5374,7 +5378,7 @@ function onSegment(e) {
   if (!input.matches || !input.matches('.rk-segments input[type=radio]')) return;
   const g = input.closest('.rk-segments'), to = input.closest('label'), from = segChosen.get(g);
   segChosen.set(g, to);
-  const d = ms('--rk-duration-short');
+  const d = ms('--rk-duration-small');
   if (!from || from === to || !d || !shown(from)) return;
   const gr = g.getBoundingClientRect(), a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
   const block = document.createElement('span');
@@ -5553,7 +5557,7 @@ function elasticBox(box) {
     lifted() { if (held) { hand = anchor() - way(axis); held = false; } },
     // By how much someone scrolls on, and where the hand is; past the end of the box it gives.
     scrolled(along, delta, point, finger) {
-      if (!ms('--rk-duration-short')) return;
+      if (!ms('--rk-duration-small')) return;
       if (along !== axis) { rest(); axis = along; held = false; }
       if (!finger || !held) grip(point, finger);
       if (!raf) { measure(); news.observe(box, { childList: true, subtree: true }); at = place(); last = performance.now(); raf = requestAnimationFrame(frame); }
@@ -5604,7 +5608,7 @@ export function elastic(root = document) {
 // ringTravels(root): the keyboard's focus ring goes from one control of a group to the next over duration-press, so the
 // eye follows it; between groups, while a key is held, and where no key led there, it is simply there. The control has
 // focus from the first frame, so Enter acts on it at once: only the ring's picture is on its way. Where Tab brings a
-// control in from outside the view, the scroller glides there over duration-short instead, and the ring comes with it.
+// control in from outside the view, the scroller glides there over duration-small instead, and the ring comes with it.
 const RING_GROUPS = '[role=menu], [role=tablist], [role=radiogroup], [role=toolbar], [role=listbox], [role=tree], [role=grid], .rk-tiles, .rk-rows, .rk-folds, .rk-pivot, .rk-appbar, .rk-actions, tbody';
 export function ringTravels(root = document) {
   let pressed = false, tab = false, last = null, ring = null, byKey = false, gone = false, left = null;
@@ -5649,7 +5653,7 @@ export function ringTravels(root = document) {
     haltScroll(n); gliding.delete(n); land();
     if (!smooth) return true;
     n.scrollTo({ top: before, behavior: 'instant' }); gliding.add(n);
-    animateScroll(n, to, ms('--rk-duration-short'), bezier('--rk-ease-base'), 'top');
+    animateScroll(n, to, ms('--rk-duration-small'), bezier('--rk-ease-base'), 'top');
     return true;
   };
   const glideIn = (el, smooth) => {
@@ -5665,7 +5669,7 @@ export function ringTravels(root = document) {
     const el = e.target, was = last, box = el.matches(':focus-visible') ? ringed(el) : null, group = el.closest(RING_GROUPS);
     last = box ? { el, box } : null;
     if (box && was && pressed && group && group.contains(was.el) && was.el !== el) travel(was.box, box); else land();
-    if (tab || gliding.size) glideIn(el, tab && ms('--rk-duration-short') > 0);
+    if (tab || gliding.size) glideIn(el, tab && ms('--rk-duration-small') > 0);
     tab = false;
   };
   window.addEventListener('blur', away); document.addEventListener('pointerdown', hides, true); document.addEventListener('keydown', keyed, true); document.addEventListener('focusin', led, true);

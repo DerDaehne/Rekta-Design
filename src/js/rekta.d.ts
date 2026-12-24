@@ -38,7 +38,9 @@ export declare const tokens: {
 
 type PrefName = 'theme' | 'ground' | 'density' | 'motion' | 'contrast' | 'transparency' | 'accent';
 /** A named accent of tokens/rekta.accents.json, or `product`: the product's own `--rk-accent` (ink when it sets none). */
-type AccentName = 'product' | 'ink' | 'teal' | 'steel' | 'violet' | 'mauve' | 'pink' | 'magenta';
+type AccentName = 'product' | 'ink' | 'teal' | 'steel' | 'violet' | 'plum' | 'rose';
+/** @deprecated Names that left, for one release: mauve becomes violet, pink and magenta become rose. */
+type AccentNameLeft = 'mauve' | 'pink' | 'magenta';
 export declare const prefs: {
   key: string;
   read(): Partial<Record<PrefName, string>>;
@@ -62,7 +64,7 @@ export declare const prefs: {
   set(name: 'transparency', value: 'system' | 'reduce' | 'normal', options?: { remember?: boolean }): void;
   /** A named accent wins over the product's own; `product` goes back to it. A product's own names work as well when it
       styles `:root[data-accent="NAME"]` itself. */
-  set(name: 'accent', value: AccentName | (string & {}), options?: { remember?: boolean }): void;
+  set(name: 'accent', value: AccentName | AccentNameLeft | (string & {}), options?: { remember?: boolean }): void;
   restore(): void;
 };
 

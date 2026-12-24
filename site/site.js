@@ -45,7 +45,7 @@
     if (!FLOW[flow.at + dir]) return;
     flow.go(flow.at + dir); paintFlow();
     $('#flow-title').focus({ preventScroll: true });
-    const time = parseFloat(token('--rk-duration-moderate')) * (/\dms$/.test(token('--rk-duration-moderate').trim()) ? 1 : 1000) * 0.75;
+    const time = parseFloat(token('--rk-duration-part')) * (/\dms$/.test(token('--rk-duration-part').trim()) ? 1 : 1000) * 0.75;
     $('#flow-body').animate([{ transform: `translateX(${dir * parseFloat(token('--rk-slide-distance'))}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: time, easing: token('--rk-ease-out') });
   }
   $('#flow-next').addEventListener('click', () => goFlow(1)); $('#flow-back').addEventListener('click', () => goFlow(-1));
@@ -227,7 +227,7 @@
   function flipMove(list, change) {
     const items = $$(':scope > li', list), before = new Map(items.map((li) => [li, li.getBoundingClientRect()]));
     change();
-    const d = tok.ms('--rk-duration-moderate');
+    const d = tok.ms('--rk-duration-part');
     if (!d) return;
     for (const li of items) {
       const a = before.get(li), b = li.getBoundingClientRect();
@@ -286,7 +286,7 @@
     const place = $('[data-rk-place=home]');
     place.removeAttribute('data-rk-arriving'); void place.offsetWidth;
     place.setAttribute('data-rk-arriving', '');
-    setTimeout(() => place.removeAttribute('data-rk-arriving'), 3 * tok.ms('--rk-duration-greet') + 2 * tok.ms('--rk-duration-long') + 50);
+    setTimeout(() => place.removeAttribute('data-rk-arriving'), 3 * tok.ms('--rk-duration-greet') + 2 * tok.ms('--rk-duration-whole') + 50);
   });
 
   /* ---------- feedback ---------- */
@@ -1022,8 +1022,8 @@
     const c = (n) => tok.value(`--rk-${n}`);
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480"><rect width="640" height="480" fill="${c('content-steel')}"/>`
       + `<rect x="140" y="100" width="360" height="280" fill="${c('bg')}"/><rect x="140" y="100" width="360" height="44" fill="${c('surface')}"/>`
-      + `<rect x="172" y="176" width="200" height="18" fill="${c('text-primary')}"/><rect x="172" y="216" width="290" height="14" fill="${c('text-contrast-medium')}"/>`
-      + `<rect x="172" y="246" width="250" height="14" fill="${c('text-contrast-medium')}"/><rect x="172" y="300" width="96" height="40" fill="${c('text-primary')}"/></svg>`;
+      + `<rect x="172" y="176" width="200" height="18" fill="${c('text-primary')}"/><rect x="172" y="216" width="290" height="14" fill="${c('text-faint')}"/>`
+      + `<rect x="172" y="246" width="250" height="14" fill="${c('text-faint')}"/><rect x="172" y="300" width="96" height="40" fill="${c('text-primary')}"/></svg>`;
     return `data:image/svg+xml,${encodeURIComponent(svg)}`;
   }
   $$('img[data-capture]').forEach((img) => { img.src = captureOf(); });
@@ -1196,7 +1196,7 @@
     $('#sky-accent').hidden = kind !== 'sky';
     if (kind === 'sky') desk.dataset.accent = $('input[name=sky-accent]:checked').value; else desk.removeAttribute('data-accent');
     if (!url) return;
-    const theme = Object.fromEntries(['bg', 'glass', 'text-primary', 'text-contrast-high'].map((n) => [n, onScreen(n)]));
+    const theme = Object.fromEntries(['bg', 'glass', 'text-primary', 'text-quiet'].map((n) => [n, onScreen(n)]));
     let r = null;
     try { const s = await asSeen(url, theme.bg); r = C.groundCheck(s.bands, s.cells, theme); } catch { /* not a picture: said below */ }
     if (mine !== choice) return;
@@ -1328,12 +1328,12 @@
   const behind = () => [$('#desk'), bar];
   const steppedBack = () => ({ transform: `scale(${tok.number('--rk-step-back-scale')})`, filter: `brightness(${tok.number('--rk-step-back-brightness')})` });
   async function lockScreen() {
-    const d = tok.ms('--rk-duration-moderate'), to = steppedBack();
+    const d = tok.ms('--rk-duration-part'), to = steppedBack();
     const back = behind().map((el) => el.animate([{ transform: 'none', filter: 'none' }, to], { duration: d, easing: tok.value('--rk-ease-out'), fill: 'forwards' }));
     await Promise.all(back.map((a) => a.finished.catch(() => {})));
     behind().forEach((el) => { el.inert = true; });
     $('#lock').hidden = false;
-    $('#lock').animate([{ opacity: 0, transform: `translateY(-16px)` }, { opacity: 1, transform: 'none' }], { duration: tok.ms('--rk-duration-moderate'), easing: tok.value('--rk-ease-landing') });
+    $('#lock').animate([{ opacity: 0, transform: `translateY(-16px)` }, { opacity: 1, transform: 'none' }], { duration: tok.ms('--rk-duration-part'), easing: tok.value('--rk-ease-landing') });
     back.forEach((a) => a.cancel());
     lockForm.clear(); $('#lock-pw').value = ''; $('#lock-pw').focus({ preventScroll: true });
   }
@@ -1346,7 +1346,7 @@
       // Signed in: the lock screen leaves as a sheet does, and the windows come forward when it is turn-overlap out.
       const d = tok.ms('--rk-duration-quick'), easing = tok.value('--rk-ease-out');
       const leaving = $('#lock').animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px)' }], { duration: d, easing, fill: 'forwards' });
-      behind().forEach((el) => el.animate([steppedBack(), { transform: 'none', filter: 'none' }], { duration: tok.ms('--rk-duration-moderate'), delay: d * tok.number('--rk-turn-overlap'), easing, fill: 'backwards' }));
+      behind().forEach((el) => el.animate([steppedBack(), { transform: 'none', filter: 'none' }], { duration: tok.ms('--rk-duration-part'), delay: d * tok.number('--rk-turn-overlap'), easing, fill: 'backwards' }));
       await leaving.finished.catch(() => {});
       $('#lock').hidden = true; leaving.cancel();
       behind().forEach((el) => { el.inert = false; });

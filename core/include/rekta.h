@@ -87,15 +87,19 @@ RK_API void rk_release(void *object);              /* NULL is allowed */
 typedef enum rk_role {
   RK_ROLE_NONE = 0,                                /* no fill */
   RK_ROLE_BG, RK_ROLE_SURFACE, RK_ROLE_SURFACE_2,
-  RK_ROLE_TEXT, RK_ROLE_TEXT_LOW, RK_ROLE_TEXT_MEDIUM, RK_ROLE_TEXT_HIGH,
+  RK_ROLE_TEXT, RK_ROLE_LINE, RK_ROLE_TEXT_FAINT, RK_ROLE_TEXT_QUIET,
   RK_ROLE_ACCENT, RK_ROLE_ON_ACCENT,
   RK_ROLE_INFO_FULL, RK_ROLE_INFO_SOFT, RK_ROLE_INFO_TILE,
   RK_ROLE_SUCCESS_FULL, RK_ROLE_SUCCESS_SOFT, RK_ROLE_SUCCESS_TILE,
   RK_ROLE_WARNING_FULL, RK_ROLE_WARNING_SOFT, RK_ROLE_WARNING_TILE,
   RK_ROLE_ERROR_FULL, RK_ROLE_ERROR_SOFT, RK_ROLE_ERROR_TILE,
-  RK_ROLE_FOCUS, RK_ROLE_HOVER, RK_ROLE_DISABLED, RK_ROLE_SHADING, RK_ROLE_GLASS,
+  RK_ROLE_FOCUS, RK_ROLE_HOVER, RK_ROLE_DISABLED, RK_ROLE_BEHIND, RK_ROLE_GLASS,
   /* added later, at its end: the content fills, a tile's fill in a set without a status (rk_tile_set_content) */
   RK_ROLE_CONTENT_TEAL, RK_ROLE_CONTENT_STEEL, RK_ROLE_CONTENT_VIOLET, RK_ROLE_CONTENT_PLUM, RK_ROLE_CONTENT_ROSE,
+  RK_ROLE_HOVER_FILL,                              /* the veil on a filled part; RK_ROLE_HOVER is the one on a ground */
+  /* deprecated names, for one release: the same roles under their new names */
+  RK_ROLE_TEXT_LOW = RK_ROLE_LINE, RK_ROLE_TEXT_MEDIUM = RK_ROLE_TEXT_FAINT, RK_ROLE_TEXT_HIGH = RK_ROLE_TEXT_QUIET,
+  RK_ROLE_SHADING = RK_ROLE_BEHIND,
   RK_ROLE_FORCE32 = 0x7fffffff
 } rk_role;
 
@@ -109,11 +113,13 @@ typedef enum rk_metric {
 } rk_metric;
 
 typedef enum rk_duration {
-  RK_DURATION_PRESS, RK_DURATION_SHORT, RK_DURATION_MODERATE, RK_DURATION_LONG, RK_DURATION_STAGGER,
+  RK_DURATION_PRESS, RK_DURATION_SMALL, RK_DURATION_PART, RK_DURATION_WHOLE, RK_DURATION_STAGGER,
   RK_DURATION_FLOAT, RK_DURATION_PIVOT_GLIDE, RK_DURATION_PIVOT_SIZE,
   RK_TIMING_TOAST, RK_TIMING_TAP_DELAY, RK_TIMING_LONG_PRESS, RK_TIMING_TIP_DELAY,
   RK_TIMING_STALE,                                 /* live data without an update this long is stale (the app's to show) */
   RK_TIMING_TYPE_AHEAD,                            /* letters typed less than this apart form one prefix to jump to */
+  /* deprecated names, for one release: the same durations under their new names */
+  RK_DURATION_SHORT = RK_DURATION_SMALL, RK_DURATION_MODERATE = RK_DURATION_PART, RK_DURATION_LONG = RK_DURATION_WHOLE,
   RK_DURATION_FORCE32 = 0x7fffffff
 } rk_duration;
 
@@ -170,8 +176,8 @@ RK_API void rk_app_set_black(bool black);
    Each value should hold 3:1 on bg and surface and stand 0.09 apart (OKLab) under protanopia and deuteranopia from
    every other code set; one that does not is still set, and said through rk_app_set_log. */
 RK_API void rk_app_set_series(int code, rk_color light, rk_color dark);   /* code 1 to 8 */
-/* A named accent (tokens/rekta.accents.json): "ink", "teal", "steel", "violet", "mauve", "pink" or "magenta", a checked
-   pair for each theme and for more contrast. False, and said, for a name that is not one; the accent stays. */
+/* A named accent (tokens/rekta.accents.json): "ink", "teal", "steel", "violet", "plum" or "rose", a checked pair for
+   each theme and for more contrast. For one release "mauve" gives violet, "pink" and "magenta" give rose. False, and said, for a name that is not one; the accent stays. */
 RK_API bool rk_app_set_accent_named(const char *name);
 RK_API rk_color rk_series_of(int code);            /* in the current theme; ink while it has no value */
 /* What a product may change (docs/platforms.md, Product overrides); motion, colours and the type scale stay the
@@ -431,7 +437,7 @@ typedef struct rk_view_class {
 RK_API rk_view *rk_view_create_custom(const rk_view_class *cls, void *state);
 RK_API void *rk_view_state(rk_view *view);
 /* For a custom view: a number that moves with the design's motion - set inside rk_animate_begin(RK_MOTION_MORPH) it
-   takes duration-long, outside a block duration-short - and the value to draw with while it does. */
+   takes duration-whole, outside a block duration-small - and the value to draw with while it does. */
 RK_API void rk_view_animate_value(rk_view *view, float target);
 RK_API float rk_view_value(rk_view *view);
 typedef enum rk_cursor { RK_CURSOR_DEFAULT, RK_CURSOR_TEXT, RK_CURSOR_RESIZE_COLUMN, RK_CURSOR_FORCE32 = 0x7fffffff } rk_cursor;
@@ -530,7 +536,7 @@ RK_API void rk_menu_set_icon(rk_view *menu, int item, const char *icon);   /* fr
 
 /* A view that scrolls its content up and down: the wheel, the keys a focused view inside leaves, and focus landing
    inside move it, on the panorama's spring; a thin bar, the grip alone, stands in a gutter of its own (the content is narrower
-   by it) while the content overflows; text-contrast-low, medium under the pointer and while dragged. Takes content. */
+   by it) while the content overflows; line, medium under the pointer and while dragged. Takes content. */
 RK_API rk_view *rk_scroll(rk_view *content);
 RK_API void rk_view_reveal(rk_view *view);                 /* every scroll it is in brings it in sight */
 
@@ -764,11 +770,11 @@ RK_API rk_controller *rk_confirm(rk_controller *presenter, const rk_confirm_desc
 /* Motion ---------------------------------------------------------------------------------------------------------- */
 
 typedef enum rk_motion {
-  RK_MOTION_STATE,                                 /* duration-short, ease-base: colour, opacity, transform */
-  RK_MOTION_REFLOW,                                /* duration-moderate: what the layout moves or resizes glides */
+  RK_MOTION_STATE,                                 /* duration-small, ease-base: colour, opacity, transform */
+  RK_MOTION_REFLOW,                                /* duration-part: what the layout moves or resizes glides */
   RK_MOTION_ENTER,                                 /* views added build in */
   RK_MOTION_LEAVE,                                 /* views removed leave first; the rest close up */
-  RK_MOTION_MORPH,                                 /* duration-long: values */
+  RK_MOTION_MORPH,                                 /* duration-whole: values */
   RK_MOTION_FORCE32 = 0x7fffffff
 } rk_motion;
 
@@ -779,7 +785,7 @@ RK_API void rk_animate_on_done(void (*fn)(void *user), void *user);
 RK_API void rk_animate_commit(void);
 RK_API void rk_view_transition(rk_view *view, rk_transition transition);   /* call before changing the view */
 /* A view that answers a gesture nobody can see (a swipe) hints at it when it is only tapped: it moves nudge-distance
-   the gesture's way (dx, dy: (1, 0) right, (0, -1) up) and back, duration-short each way. Call it from the tap. */
+   the gesture's way (dx, dy: (1, 0) right, (0, -1) up) and back, duration-small each way. Call it from the tap. */
 RK_API void rk_view_nudge(rk_view *view, float dx, float dy);
 
 /* Declared UI -----------------------------------------------------------------------------------------------------

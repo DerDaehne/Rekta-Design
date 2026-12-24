@@ -191,7 +191,7 @@ them:
 | Rule | Why |
 |---|---|
 | `:root { scroll-padding-block: … }` | Anchors and focus scroll clear of the banner and section strip above (`--rk-banner-h`, `--rk-pivot-h`) and the app bar below. |
-| `:root { scrollbar-width: thin; scrollbar-color: … }` | The page's own scrollbar is the thin one in `text-contrast-low`, and the colour reaches every scroller below by inheritance ([layout.md](layout.md)). |
+| `:root { scrollbar-width: thin; scrollbar-color: … }` | The page's own scrollbar is the thin one in `line`, and the colour reaches every scroller below by inheritance ([layout.md](layout.md)). |
 | `:root:has(dialog.rk-sheet[open])` | The page under an open sheet stops scrolling; the root keeps its scrollbar's room as right padding (`--rk-scrollbar`, measured by `sheet()` as it opens), so nothing shifts and the sheet spans the viewport. |
 | `[data-status='…']` | Sets only the internal `--_rk-fill` and `--_rk-mark`, which nothing outside Rekta's components reads. |
 | `:root[data-theme]`, `[data-ground]`, `[data-density]`, `[data-motion]`, `[data-contrast]`, `[data-transparency]`, `[data-rk-titlebar]` | The switches `prefs` and the installed app's title bar write on the root. |
@@ -205,7 +205,7 @@ them:
 |---|---|---|
 | `data-rk-pressed` | a tile, a `[data-rk-press]` item | Being pressed, or held for the rest of `duration-press` after a quick tap. |
 | `data-rk-turn` | parts of a place | `leave` while the place leaves, `rise` while it comes. |
-| `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place change, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
+| `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place change, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-whole` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
 | `data-rk-phase` | a toast, the banner, a busy region or button | `leaving` while it goes; `clear` on the banner when no state stands; `done` while the busy line fades out after the work (`busy()`, `pending()`). |
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
 | `data-rk-ringless` | a control, or the part of it that shows its ring | The focus ring is on its way here (`ringTravels()`): the control's own is transparent until it arrives. |
@@ -636,7 +636,7 @@ every facet shows, side by side as panorama sections sized in tile
 units, and both the pivot and that parent get `data-rk-wide`. While a
 facet reaches out of the row the strip stays visible as a jump list: a title (a click, or ← → Home End with
 focus staying on the strip) glides its facet to the leading edge over
-`duration-moderate`, Tab moves focus into the facet chosen, and the
+`duration-part`, Tab moves focus into the facet chosen, and the
 title follows the facet at the leading edge as the user scrolls. When
 every facet shows whole the strip steps aside (`data-rk-whole` on it)
 and the row takes focus in its place: ← → Home End there go from facet
@@ -898,10 +898,10 @@ Returns `{ set(name, on, { from, since, text }), update(name, text), toggle(name
 
 For `<dialog class="rk-sheet">` opened with `showModal()`, and for a
 side panel, `<dialog class="rk-sheet rk-sheet--side">`, which leaves
-whole towards its trailing edge over `duration-short` (a sheet takes
+whole towards its trailing edge over `duration-small` (a sheet takes
 `duration-quick`). In a compact window (narrower than 760px or no higher
 than 480px) the stylesheet puts a sheet at the bottom edge: it leaves
-whole over it, over `duration-short`, and a finger can draw it down
+whole over it, over `duration-small`, and a finger can draw it down
 ([states.md](states.md#layers)), which counts as a close request with
 the answer `cancel`. The script keeps it above the on-screen keyboard
 where the browser says how much of the page that covers
@@ -950,7 +950,7 @@ group stays where it is, `inert`, under the level (both in one
 `.rk-levels`), and the level, placed at the height all the panel's tile levels share (the
 tallest one's, at most the place) with its top edge at the tile's (moved up
 only as far as the place's foot needs), scales from the tile's box to its own over
-`duration-moderate` on `ease-base`, its fill from the tile's to its own,
+`duration-part` on `ease-base`, its fill from the tile's to its own,
 its content fading in over the last 45%; back, the tile does the same
 from the level's box. A press in the place outside the level goes back and
 nothing else, and nothing in the level acts on the second press of a double
@@ -1133,7 +1133,7 @@ Moves the app bar's controls that do not fit into the menu of `more` (a
   cuts before the unit and goes once something has given way. The
   running things give way before the leading side's commands, and when
   the unit leaves the trailing side less room than "more". The unit
-  moves with the [glide of a re-flow](motion.md#glide) (`motion.duration.moderate`
+  moves with the [glide of a re-flow](motion.md#glide) (`motion.duration.part`
   · `motion.easing.base`, a Web Animation on `translate` with the id
   `rk-unit`) when its place changes by an arrival, a departure or a move
   into "more" that `appbar()`'s own observers see; at once under reduced
@@ -1476,7 +1476,7 @@ live region. With `table` (default), a `details.rk-chart-table` holds the
 numbers. `summary` is the accessible name. See [data.md](data.md).
 Returns `{ update(options), active, destroy }`: `update` with new values
 on the same labels moves the line or the bars to them, and the axis with
-them, over `duration-long`; new labels redraw.
+them, over `duration-whole`; new labels redraw.
 
 ### Motion: `reflow`, `enter`, `leave`, `presence`, `tileUpdate`, `roll`, `nudge`, `sparkTo`, `crossfade`
 
@@ -1516,20 +1516,20 @@ Surfaces and parts that come and go keep it.
   below; `'flip'` (a new status) does so with everything the tile says
   (its child elements), the tile itself standing. A continuous reading
   needs neither: change it in place. Calls on several tiles within
-  `duration-moderate` move one after another in document order,
+  `duration-part` move one after another in document order,
   `duration-greet` apart, four steps at most; `change()` still runs at
   once.
 - `roll(el, text)`: a clock's or a countdown's figures change: only the
-  characters that changed roll over `duration-moderate`, compared from the
+  characters that changed roll over `duration-part`, compared from the
   end; the element's text is the new one at once. Give it tabular figures.
 - `nudge(el, direction)`: a part that answers a gesture nobody can see (a
   swipe) hints at it when someone only taps it: it moves
   `nudge-distance` the gesture's way (`'left'`, `'right'`, `'up'`,
-  `'down'`) and back, `duration-short` each way. Call it from the tap;
+  `'down'`) and back, `duration-small` each way. Call it from the tap;
   the words that name the gesture stay. Under reduced motion it does
   nothing. Resolves when it rests.
 - `sparkTo(polyline, points)`: a line moves its points to new ones over
-  `duration-long`; a different number of points redraws at once.
+  `duration-whole`; a different number of points redraws at once.
 - `crossfade(change)`: a change of the whole look cross-fades, where view
   transitions exist. `prefs.set('theme', …)` uses it.
 
@@ -1567,7 +1567,7 @@ groups, while a key is held and where no key led. Focus itself is there
 at once: only a picture of the ring (`.rk-ring`) travels, and the
 control's own is hidden until it arrives (`data-rk-ringless`). A control
 that Tab brings in from outside the view glides in over
-`duration-short`. `start()` turns it on. Returns `{ destroy }`.
+`duration-small`. `start()` turns it on. Returns `{ destroy }`.
 
 It also tells the hands apart. A browser's `:focus-visible` shows no ring
 after most clicks, but it keeps one on a control that is pressed again,
@@ -1601,7 +1601,7 @@ installed PWA's window-controls overlay, or when the root has
 the app bar's; its `.rk-titlebar-place` names the current place (none
 at home). The root gets `data-rk-wco` while the overlay is visible. The
 bar gets `data-rk-inactive` while another window is the active one, and
-its name steps back to `text-contrast-high`. Window buttons a page draws
+its name steps back to `text-quiet`. Window buttons a page draws
 itself go in `.rk-titlebar-win` at its end ([shell.md](shell.md#window-buttons)).
 Returns `{ destroy }`.
 

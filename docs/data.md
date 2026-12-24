@@ -91,7 +91,7 @@ three facts that support a title are its fact line
   in the other, `space-m` beside it, so every value starts at the same
   edge and the eye runs straight down. The room right of short values
   stays free.
-- **The word is quiet:** `small`, `text-contrast-high`, lowercase. **The
+- **The word is quiet:** `small`, `text-quiet`, lowercase. **The
   value is what is read:** body size in `text-primary`, tabular figures;
   a status is a tag, and a value there is none of says so in words ("none
   yet"), it is never left empty.
@@ -115,7 +115,7 @@ three facts that support a title are its fact line
 ## Charts
 
 - **Colours:** the first series in `text-primary`, a second in
-  `text-contrast-medium`; the accent marks only the point or bar under
+  `text-faint`; the accent marks only the point or bar under
   the pointer. A status colour appears only where a value means that
   status (a threshold crossed), never to tell series apart. Three or
   more series become small multiples, not a third grey. Ink and grey
@@ -127,8 +127,8 @@ three facts that support a title are its fact line
   2px between bars of one category, square ends (Rekta's marks are
   square), growing from one baseline; markers 8px with a 2px ring in the
   ground colour.
-- **Grid:** hairlines (1px `text-contrast-low`, solid) at round ticks;
-  tick labels compact from 1,000 (1K, 2.5K) in `text-contrast-high`.
+- **Grid:** hairlines (1px `line`, solid) at round ticks;
+  tick labels compact from 1,000 (1K, 2.5K) in `text-quiet`.
   Bars always start at zero; lines may start where the data does.
 - **Labels:** a legend for two series and more, never for one (the
   title says what is plotted). Lines carry their name at their end
@@ -141,10 +141,10 @@ three facts that support a title are its fact line
   screen readers. Every chart has a table of its numbers ("show the
   numbers"), and a summary as its accessible name.
 - **Motion:** lines draw in and bars grow from the baseline once, when
-  first drawn (`duration-long`, `duration-moderate`). After that, as the
+  first drawn (`duration-whole`, `duration-part`). After that, as the
   data morph in [motion.md](motion.md) says: a redraw on resize is
   instant; new values on the same labels move to their place over
-  `duration-long` (lines bend, bars grow or shrink, the axis travels with
+  `duration-whole` (lines bend, bars grow or shrink, the axis travels with
   them); new labels redraw and draw in again. A sparkline moves its points
   the same way (`sparkTo()`).
 
@@ -154,7 +154,7 @@ A sparkline is a trend at a glance: one series, no axis, no labels.
 
 - **On a tile**, in the tile's text colour ([tiles.md](tiles.md)).
 - **In a row** (one trend per item of a live list), in the row's
-  secondary text colour (`text-contrast-high`), like the meta it stands
+  secondary text colour (`text-quiet`), like the meta it stands
   beside; a row that carries a `data-status` draws it in the status
   mark. `rekta.css` sets both and gives it a tile unit's width; drawn in
   the tile sparkline's 200 × 28 box, that is about the row's text height.
@@ -184,7 +184,7 @@ quantity belongs to one (time in zone 2). When the value means a status
 `full` colour, the label carries the status tag, and the accessible
 value says it in words ("81%, nearly full"). The label and the value
 sit above the meter. The app sets the value (0 to 1); the fill follows
-in `duration-moderate`. On the web: `rk-meter` with `role="meter"`,
+in `duration-part`. On the web: `rk-meter` with `role="meter"`,
 `--rk-v` as the value and `data-rk-code="N"` as the code.
 
 ## Progress
@@ -217,7 +217,7 @@ movement. It runs from the left to the right in every language,
 including one that reads from right to left: a wait is no text, and
 its direction does not mirror. With several screens each shows its own line
 and word. Under reduced motion the line stands at full width in
-`text-contrast-medium`, with its word above it.
+`text-faint`, with its word above it.
 
 **At the start of a device** (the first wait after switching it on, when
 an earlier stage left a mark: a maker's logo, say) the large busy line
@@ -284,5 +284,5 @@ track's width; a dot's or bead's place is its leading edge):
 |---|---|
 | busy line | A segment `busy-segment` (0.3) of the track's width; its leading edge passes from `busy-from` (−0.35) to `busy-to` (1.05) of the width, linear, every `duration-busy`. Under reduced motion it stands at full width. |
 | dots | Five 4px squares, each `dots-stagger` (0.07) × `duration-dots` after the one before. Over its flight (`duration-dots`) a dot goes from `dots-from` (−0.02) to `dots-middle-start` (0.44) by `dots-middle-start-at` (35%) of its time, on `dots-ease-arrive`; on to `dots-middle-end` (0.56) by `dots-middle-end-at` (62%), linear; and on to `dots-to` (1.02) on `dots-ease-leave`. It fades in on `dots-ease-arrive`, with its flight, until `dots-whole-at` (6%), and out from `dots-fade-at` (90%) on `ease-base`. Under reduced motion they stand in the middle, 10px apart. |
-| large busy line | The busy line's movement, along a line `busy-large-track` (0.8) of the width, centred, `space-s` thick: a segment `busy-segment` (0.3) of the track's width whose leading edge passes from `busy-from` (−0.35) to `busy-to` (1.05), linear, every `duration-busy`, always from the left to the right. Under reduced motion it stands at full width in `text-contrast-medium`. At the start of a device it runs centred between the mark's lower edge and the word's upper edge. |
+| large busy line | The busy line's movement, along a line `busy-large-track` (0.8) of the width, centred, `space-s` thick: a segment `busy-segment` (0.3) of the track's width whose leading edge passes from `busy-from` (−0.35) to `busy-to` (1.05), linear, every `duration-busy`, always from the left to the right. Under reduced motion it stands at full width in `text-faint`. At the start of a device it runs centred between the mark's lower edge and the word's upper edge. |
 | beads (deprecated) | Three 6px squares on the middle `beads-track` (0.8) of the width, each `beads-spacing` (0.16) × `duration-beads` after the one before. A bead crosses the track over `duration-beads` (3s) on `ease-in-out`, fading in over the first `beads-fade` (12%) and out over the last. Under reduced motion they stand in the middle, 12px apart. |

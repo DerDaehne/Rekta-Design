@@ -9,7 +9,7 @@ of four states, and says which.
 |---|---|---|
 | **Loading** | After `timing.busy-delay` (300ms), a 2px line runs along the region's top edge. What was there stays; on a first load, still placeholders (`rk-ghost`) hold the layout. Once shown, the line stays at least `timing.busy-min` (500ms), so it never flashes. | The kicker may say "loading". |
 | **Ready** | The data. | — |
-| **Empty** | A sentence in `rk-text-contrast-high` where the content would start (`rk-empty`), and the way on if there is one. | Say what is empty and why, without blame: "Nothing open. Well done." "No jobs match 'deploy'." |
+| **Empty** | A sentence in `rk-text-quiet` where the content would start (`rk-empty`), and the way on if there is one. | Say what is empty and why, without blame: "Nothing open. Well done." "No jobs match 'deploy'." |
 | **Failed** | The same, in `rk-text-primary` with the error square (`rk-empty` with `data-status="error"`), and a retry. Data that was there stays, marked as from before. | Cause and remedy: "Could not load the jobs: the job server is offline. What you see is from before." |
 
 - **Nothing shimmers.** Movement in Rekta means live data or a
@@ -20,7 +20,7 @@ of four states, and says which.
 - Tell assistive technology the region is busy, so it waits for it. On
   the web: `aria-busy="true"`, which `Rekta.busy()` sets.
 - Under reduced motion the line stands still at full width, in
-  `rk-text-contrast-medium`.
+  `rk-text-faint`.
 
 ## Pending actions
 
@@ -34,7 +34,7 @@ said at the control that caused it.
 
 The line goes with the label: once shown, it stays until the label comes
 back and starts to go in the same moment, never before, fading out as a
-state change (`duration-short`). No `timing.busy-min`
+state change (`duration-small`). No `timing.busy-min`
 holds it, as one holds a region's line: the label coming back says the
 action has ended, so the line ending with it is that answer, not a flash.
 
@@ -201,7 +201,7 @@ The words, in the languages Rekta ships its own words in
 Menus, the command palette, the places list and a combobox's list float
 next to the control that opened them.
 
-- **Look:** `rk-bg`, a 1px `rk-text-contrast-medium` edge, square
+- **Look:** `rk-bg`, a 1px `rk-text-faint` edge, square
   corners, no shadow. The edge parts them from what is below in both themes and in
   forced colours; a shadow would be the only one in the system.
 - **Place:** `space-xs` from the control, at least `space-m` from the
@@ -219,7 +219,7 @@ next to the control that opened them.
 - **Motion:** it opens from its control: the edge at the control stands
   still, and it gives free its last eighth
   (`motion.transform.float-reveal`), the side away from the control,
-  with a fade, over `motion.duration.short` (250ms) ·
+  with a fade, over `motion.duration.small` (250ms) ·
   `motion.easing.landing`; it leaves at once.
 - **Rows:** one item per row at the density's control height, a lowercase
   verb or option. In a menu, a chosen option (a checkbox or radio item,
@@ -280,10 +280,10 @@ and run by `sheet()` like any sheet.
   never wider than the window (a phone: the whole width). The width is
   the same on every facet, so the panel never jumps; a longer text is cut
   with an ellipsis (`data-rk-tip="overflow"` shows it whole).
-- **Motion:** whole from the trailing edge over `duration-long`, its
+- **Motion:** whole from the trailing edge over `duration-whole`, its
   parts rising in it in waves, the title first, and back the same way
-  over `duration-short` ([motion.md](motion.md#from-the-edge)).
-- **Behaves as a sheet:** it shades the rest (`shading` and the blur), a
+  over `duration-small` ([motion.md](motion.md#from-the-edge)).
+- **Behaves as a sheet:** it shades the rest (`behind` and the blur), a
   tap on the shading closes it, it holds focus, Escape closes it, it sits
   in the platform's modal layer and has a visible way out (its close
   button).

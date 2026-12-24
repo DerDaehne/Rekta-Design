@@ -13,7 +13,7 @@ A control is known by four things, never by a box drawn around it:
 - **the hover tint** (`hover`) over its whole target, where a pointer
   can rest;
 - **the sink** when it is pressed: it scales to `row-press-scale` over
-  `duration-press`, and back over `duration-short` when let go
+  `duration-press`, and back over `duration-small` when let go
   ([motion.md](motion.md#press)); a word in the app bar and a menu's
   item do the same. A control that answers the press by changing (a
   toggle button, segments, a toggle, a slider) does not sink as well,
@@ -36,7 +36,7 @@ A button is its word. Size never ranks buttons; the kind does
 | Kind | How it looks | For |
 |---|---|---|
 | button (`.rk-btn`) | its word in `text-primary`, no frame | an action |
-| quiet (`.rk-btn--quiet`) | its word in `text-contrast-high`, no frame | a secondary action beside others, a row's action, a sheet's close |
+| quiet (`.rk-btn--quiet`) | its word in `text-quiet`, no frame | a secondary action beside others, a row's action, a sheet's close |
 | primary (`.rk-btn--primary`) | the one filled block: `accent` with its word in `on-accent`, square corners | the action a group leads with; at most one in a group |
 | destructive (`.rk-btn[data-status="error"]`) | the error square (`status-error-full`, a tag's 8px square) before its word in `text-primary`; never filled, never primary | an action that cannot be undone ([dialog levels](#dialog-levels)) |
 | toggle button (`.rk-btn[aria-pressed]`) | pressed, an ink block with its word in `bg`; not pressed, a quiet button | a frequent state in a compact row ([inputs](#inputs)) |
@@ -56,7 +56,7 @@ focus ring around its target. Two states change it:
 
 **More contrast and forced colours** bring the frame back. Under more
 contrast every button without a fill gets a 2px frame in its word's
-colour: ink on a button and a destructive one, `text-contrast-high` on a
+colour: ink on a button and a destructive one, `text-quiet` on a
 quiet one, `disabled` on a disabled one. The primary block and a
 pressed toggle button are filled already and keep their fill. Under
 forced colours every button gets the 2px frame in the system's colours

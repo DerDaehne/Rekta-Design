@@ -1,8 +1,8 @@
 /* sort.c: rows the user puts in order, as the web's sortable() on .rk-rows. Each row gets a grip at its leading edge
    (six dots, 24 px, text-medium); only the grip moves a row, so a click anywhere else stays a click. A row follows the
    pointer once it has moved 4 px up or down, lifted (the background and a 1 px text-medium edge, no shadow); the
-   others glide aside over duration-short to show where it would land. Let go, every row that moved glides to its new
-   place over duration-moderate, the lifted one too. On the grip, Space or Enter picks the row up, Up and Down move it,
+   others glide aside over duration-small to show where it would land. Let go, every row that moved glides to its new
+   place over duration-part, the lifted one too. On the grip, Space or Enter picks the row up, Up and Down move it,
    Space or Enter puts it down and Escape puts it back; Alt with Up or Down moves it at once. The app hears every move
    (from, to) to keep its own order and its undo. Included after widgets.c, whose rows it extends. */
 #include "rk_internal.h"
@@ -99,7 +99,7 @@ static void sorter_move(rk_view *v, int from, int to, bool tell) {
   }
   rk__view_relayout_up(v);
   rk__layout_pending();
-  double d = rk_duration_of(RK_DURATION_MODERATE);
+  double d = rk_duration_of(RK_DURATION_PART);
   for (int i = 0; i < n; i++) {
     rk_view *k = old[i];
     float dy = was[i] - k->frame.y;
@@ -117,7 +117,7 @@ static void grip_draw(rk_view *v, rk_canvas *c, void *st) {
   rk_view *rowv = st;
   rk__row *r = rowv->state;
   bool held = r->lifted;
-  rk_color ink = rk_color_of(held ? RK_ROLE_TEXT : RK_ROLE_TEXT_MEDIUM);
+  rk_color ink = rk_color_of(held ? RK_ROLE_TEXT : RK_ROLE_TEXT_FAINT);
   float oy = (v->pframe.h - 20) / 2, ox = (v->pframe.w - 20) / 2;
   for (int col = 0; col < 2; col++)
     for (int line = 0; line < 3; line++)
@@ -148,7 +148,7 @@ static void drag_to(rk_view *v, float dy) {
     float want = s->from < i && i <= to ? -s->h : to <= i && i < s->from ? s->h : 0;
     if (s->shift[i] == want) continue;
     s->shift[i] = want;
-    glide_y(list[i], list[i]->ptransform.translate_y, want, rk_duration_of(RK_DURATION_SHORT));
+    glide_y(list[i], list[i]->ptransform.translate_y, want, rk_duration_of(RK_DURATION_SMALL));
   }
   free(list);
 }

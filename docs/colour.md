@@ -4,7 +4,7 @@
 
 The ground (`color.*.bg`) and the surface (`color.*.surface`) are
 neutral, and so are the text steps on them (`text-primary`,
-`text-contrast-high`, `-medium`, `-low`): paper and a close warm grey
+`text-quiet`, `-medium`, `-low`): paper and a close warm grey
 in light, a warm near-black and a close step above it in dark. Hover is
 a veil (`hover`) over whatever lies under the pointer, never a second
 surface step. The neutrals carry a **warm cast**, one
@@ -24,7 +24,7 @@ stand in ink. It is never a tile or a status, and
 must hold 3:1 on the ground and stay apart from status
 ([The accent](#the-accent)). Hierarchy between
 content comes from typography and spacing, not from a tint; a hairline
-(`color.*.text.contrast-low`) parts only the rows of data: a table's, a
+(`color.*.line`) parts only the rows of data: a table's, a
 list's, a menu's groups ([layout.md](layout.md#lines-only-where-they-structure-data)).
 
 ## Status fills, not an accent
@@ -55,7 +55,7 @@ the `full` form and its word, on the ground, with no tint behind it.
 That makes 26 colour roles in each theme: `bg`, `surface`, the four
 text steps, `accent` and `on-accent`, `full` and `tile` of each of the
 four statuses, the five content fills, `focus`, `hover`, `disabled`,
-`shading` and `glass`. `surface-2` and the four `status.<name>.soft`
+`behind` and `glass`. `surface-2` and the four `status.<name>.soft`
 left them; they stay for one release as deprecated aliases (of `surface`
 and of `bg`), and `node scripts/build.mjs --check` holds the 26 in all
 nine sets.
@@ -72,11 +72,11 @@ sets, and under dusk's ink on the same fills.
 every theme), together with every other text, mark and focus
 pair, and fails the build if a future token edit breaks one.
 
-Secondary text (`color.*.text.contrast-high`) is used on neutral
+Secondary text (`color.*.text.quiet`) is used on neutral
 surfaces, never on a status tile — its contrast was only checked against
 `bg`/`surface`, not against the dampened status hues (on the light error
 tile it falls to 1.9:1). `rekta.css` enforces this: inside a status tile
-or banner, `--rk-text-contrast-high` takes the primary text colour, so a
+or banner, `--rk-text-quiet` takes the primary text colour, so a
 meta, a facts line, an age or a stale value placed there the documented
 way stays at AA. A product that draws its own secondary text on a fill
 has to do the same: `--check` measures token pairs, not the selectors
@@ -90,8 +90,8 @@ limits are all white and all black behind it (a light document under
 dark glass). They are the limits over the ground of a workspace too,
 a picture, a pattern or a gradient
 ([shell.md](shell.md#the-ground-of-a-workspace)): its colours lie
-between them. Only `text-primary` and `text-contrast-high` stand on
-glass; `text-contrast-medium` there falls to about 3.3:1. `--check`
+between them. Only `text-primary` and `text-quiet` stand on
+glass; `text-faint` there falls to about 3.3:1. `--check`
 measures both over white and over black (4.5:1, 7:1 under more
 contrast) and fails when `rekta.css` colours a part of the app bar in
 anything lower. Disabled controls stay in `disabled`: they are not text
@@ -107,12 +107,12 @@ be any colour. Rekta's own text pairs, blended as stored sRGB values
 (as a browser blends) over any colour behind:
 
 - At the slight step (`window-translucent-slight`, 90%) `text-primary`
-  and `text-contrast-high` keep 4.5:1 on `bg` and `surface`;
-  `text-contrast-medium` falls to about 4.0:1.
+  and `text-quiet` keep 4.5:1 on `bg` and `surface`;
+  `text-faint` falls to about 4.0:1.
 - At the strong step (`window-translucent-strong`, 82%, glass's) only
-  `text-primary` keeps it; `text-contrast-high` falls to about 4.3:1.
+  `text-primary` keeps it; `text-quiet` falls to about 4.3:1.
 - A platform that blends in linear light loses more: at the slight step
-  `text-contrast-high` falls to about 3.2:1, at the strong one
+  `text-quiet` falls to about 3.2:1, at the strong one
   `text-primary` to about 3.8:1.
 
 A program's own colours are not measured at all: its text at exactly
@@ -121,7 +121,7 @@ are the person's choice, with a hint, and opaque wherever glass is:
 under more contrast, under less transparency, under forced colours and on
 the black ground.
 `--check` fails when the slight step no longer keeps `text-primary` and
-`text-contrast-high` at 4.5:1 on `bg` and `surface` in a theme where
+`text-quiet` at 4.5:1 on `bg` and `surface` in a theme where
 windows may show through, or when the strong step no longer lets
 through as much as glass.
 
@@ -144,8 +144,8 @@ the normal case no value changes.
 - **More contrast** (`prefers-contrast: more`, or `contrast: more` in
   the prefs): each theme takes its contrast set, `color.light-contrast`
   or `color.dark-contrast`, which holds only the values that change.
-  Every text pair holds **7:1** (WCAG AAA): `text-contrast-high` and
-  `text-contrast-medium` are raised (in the same warm cast), ink on
+  Every text pair holds **7:1** (WCAG AAA): `text-quiet` and
+  `text-faint` are raised (in the same warm cast), ink on
   every tile holds 7:1, and the tiles where it did not
   (light info and error, dark success and warning) are shifted until it
   does, with their neighbours moved just enough to stay 0.09 apart under
@@ -187,10 +187,10 @@ so on black each part stands off the ground by more than in dark:
 
 - **Surfaces** keep their step: `surface` is the dark one, 1.41:1 on
   black against 1.18:1 on the dark ground, and the hairline
-  (`text-contrast-low`, 1px) measures 2.24:1 against 1.87:1. `--check` holds both at least to the dark
+  (`line`, 1px) measures 2.24:1 against 1.87:1. `--check` holds both at least to the dark
   ground's.
 - **Text, status and the accent** are the dark theme's and gain on
-  black: `text-contrast-medium` 6.82:1, every status mark above 6:1,
+  black: `text-faint` 6.82:1, every status mark above 6:1,
   ink (the default accent and focus ring) 18.65:1. Status tiles are mixed toward the
   surface and keep their ink at the dark theme's ratios. Named accents
   take their dark pair; ink takes black words.
@@ -223,10 +223,10 @@ glass and shading:
 | Cast | the sky's cool blue-grey, OKLCH hue about 240° | a petrol ground from the picture's foot (about 232°), text with the warmth of its rose (17° to 22°), a cool hairline |
 | `bg`, `surface` | `#f5f9fc`, `#e4ecf2` | `#0e1a21`, `#1d292f` |
 | `text-primary` | `#10181c` | `#faefef` |
-| `text-contrast-high`, `-medium`, `-low` | `#475157`, `#5a666c`, `#c7d3dc` | `#bdadac`, `#a08e8e`, `#3f484e` |
+| `text-quiet`, `-medium`, `-low` | `#475157`, `#5a666c`, `#c7d3dc` | `#bdadac`, `#a08e8e`, `#3f484e` |
 | `glass` | the ground at 82% | the ground at 82% |
-| `shading` | the ink at 67% | a cool grey at 67% (`#20272b`) |
-| More contrast (`-contrast`) | `text-contrast-high` `#3a444a`, `-medium` `#444f56` | `text-contrast-high` `#d2c1c1`, `-medium` `#c0aead` |
+| `behind` | the ink at 67% | a cool grey at 67% (`#20272b`) |
+| More contrast (`-contrast`) | `text-quiet` `#3a444a`, `-medium` `#444f56` | `text-quiet` `#d2c1c1`, `-medium` `#c0aead` |
 
 - **The rest is the theme below.** Status colours, tiles, content
   fills, `hover` and `disabled` are light's in the
@@ -237,7 +237,7 @@ glass and shading:
   1.89:1 (1.44:1 and 1.87:1).
 - **Every pair holds as in its theme.** Ink on the ground measures
   16.96:1 in the light variant and 15.70:1 in the dark,
-  `text-contrast-high` 7.68:1 and 8.19:1, ink on every tile 4.5:1 or
+  `text-quiet` 7.68:1 and 8.19:1, ink on every tile 4.5:1 or
   more, text on glass over white and over black 5.04:1
   and 4.70:1.
 - **More contrast** lays the theme's contrast set over the variant and
@@ -525,6 +525,6 @@ Everything else is the design's ([platforms.md](platforms.md#product-overrides))
   failed job still reads as failed.
   Selection is never a status colour.
 - **Floating surfaces** (menus, the command palette, the places list, a
-  combobox's list) are `bg` with a 1px `text-contrast-medium` edge and
+  combobox's list) are `bg` with a 1px `text-faint` edge and
   square corners. No shadow: the edge parts them from what is below in both
   themes, and in forced colours.

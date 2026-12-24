@@ -1,6 +1,6 @@
 /* image.c: a picture from a PNG or JPEG file or from memory, through stb_image. Its size is known at once (from the
    file's header); the pixels are decoded by the background worker, away from the UI thread, and fade in over
-   duration-short where a quiet placeholder stood. It fits its view whole (contain) or fills it (cover), keeping its
+   duration-small where a quiet placeholder stood. It fits its view whole (contain) or fills it (cover), keeping its
    shape. Drawn at a size, it is scaled once with a tent filter that averages every source pixel when it shrinks,
    and that copy is reused until the size changes. A big picture (over a million pixels) is scaled by the worker
    too: until the copy comes, the last one stands in, stretched, and only the newest size is kept - a frame never
@@ -146,7 +146,7 @@ static void image_show(image *img) {                       /* the first copy is 
   img->shown = true;
   float a = 0, b = 1;
   img->view->value = 1;
-  rk__animate(img->view, RK_PROP_VALUE, &a, &b, 1, rk__reduced() ? 0 : rk_duration_of(RK_DURATION_SHORT), 0, rk__ease_base);
+  rk__animate(img->view, RK_PROP_VALUE, &a, &b, 1, rk__reduced() ? 0 : rk_duration_of(RK_DURATION_SMALL), 0, rk__ease_base);
 }
 
 static void fitted_take(image *img, uint32_t *px, int w, int h) {
@@ -234,7 +234,7 @@ static void image_draw(rk_view *v, rk_canvas *c, void *st) {
   bool sized = img->ready && dw > 0 && dh > 0 && dw <= 16384 && dh <= 16384;
   bool exact = sized && image_fit_to(img, dw, dh);
   float fade = img->shown ? RK_CLAMP(v->pvalue, 0.0f, 1.0f) : 0;
-  if (fade < 1) rk_canvas_fill_rect(c, cover ? box : at, rk_color_of(RK_ROLE_TEXT_LOW));   /* the placeholder, until it is in */
+  if (fade < 1) rk_canvas_fill_rect(c, cover ? box : at, rk_color_of(RK_ROLE_LINE));   /* the placeholder, until it is in */
   if (sized && img->shown) {
     if (exact) rk__composite_at(c->target, rk__canvas_clip(c), &img->fitted, x0, y0, c->alpha * fade);
     else stretch_at(c->target, rk__canvas_clip(c), &img->fitted, x0, y0, dw, dh, c->alpha * fade);   /* the right copy is coming */

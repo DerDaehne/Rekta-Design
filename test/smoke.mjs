@@ -174,7 +174,7 @@ async function calledPlace(p) {
       anims.forEach((a) => { a.currentTime = 0; a.play(); });
       return { el: el.className.split(' ')[0] || el.localName, kind: el.dataset.rkTurn, at: num(el, '--_rk-turn-delay'), d: num(el, '--_rk-turn-duration'), fade: num(el, '--_rk-turn-fade'), ease: [...new Set(anims.map((a) => (a.effect.getKeyframes()[0].easing)))].join('|'), names: anims.map((a) => a.animationName).sort().join(), from, to };
     });
-    const rec = { rtl: dir === 'rtl', want: { long: ms('--rk-duration-long'), short: ms('--rk-duration-short'), quick: ms('--rk-duration-quick'), press: ms('--rk-duration-press'), greet: ms('--rk-duration-greet'), far: tok.px('--rk-arrive-distance'), nudge: tok.px('--rk-nudge-distance'), landing: tok.value('--rk-ease-landing'), out: tok.value('--rk-ease-out') } };
+    const rec = { rtl: dir === 'rtl', want: { long: ms('--rk-duration-whole'), short: ms('--rk-duration-small'), quick: ms('--rk-duration-quick'), press: ms('--rk-duration-press'), greet: ms('--rk-duration-greet'), far: tok.px('--rk-arrive-distance'), nudge: tok.px('--rk-nudge-distance'), landing: tok.value('--rk-ease-landing'), out: tok.value('--rk-ease-out') } };
     // called: the place before it gives way, its pressed tile last; then the place called up comes
     let home = plain(), m = start(); m.hidden = true;
     let going = heldTurn.leave(home, { called: true, pressed: home.querySelector('.rk-tile') });
@@ -223,7 +223,7 @@ async function calledPlace(p) {
     const rises = (u) => u.kind === 'rise' && u.names === 'rk-rise,rk-rise-fade' && u.d === w.long && u.fade === w.short && u.ease === w.landing && u.from[2] === 0 && u.from[3] === 0 && !u.to[0] && Math.abs(u.to[1]) < 0.1;
     const leaves = (u) => u.kind === 'leave' && u.names === 'rk-leave,rk-leave-fade' && u.d === w.quick && u.ease === w.out && u.from[2] === 1 && u.to[2] === 0 && u.to[3] === 0;
     const waves = (list) => { const k = list.map((u) => u.at / w.greet), of = (name) => list.map((u, i) => (u.el === name ? k[i] : null)).filter((x) => x !== null).join(); return [of('rk-title'), of('rk-tile'), of('rk-group'), of('p'), of(list.find((u) => /rk-search|rk-input/.test(u.el))?.el)].join(' '); };
-    ok(all(r.rise, (u) => rises(u) && u.from[0] === 0 && u.from[1] === w.far) && r.arriving === 'turned', `${where}: each part of a place called up rises arrive-distance from below over duration-long, whole after duration-short, on ease-landing`, brief(r.rise));
+    ok(all(r.rise, (u) => rises(u) && u.from[0] === 0 && u.from[1] === w.far) && r.arriving === 'turned', `${where}: each part of a place called up rises arrive-distance from below over duration-whole, whole after duration-small, on ease-landing`, brief(r.rise));
     ok(waves(r.rise) === '0 0,0 1,2,3,3 1,2,3,3 2', `${where}: the title with the first section at once, then section by section a duration-greet apart, the fifth with the fourth, the search field with the third`, waves(r.rise));
     ok(r.carried.copies === 0 && r.carried.title === 'rise', `${where}: no title is carried into it`, JSON.stringify(r.carried));
     ok(r.rest.left === 0 && r.rest.props === 0, `${where}: nothing of the motion stays on a part`, JSON.stringify(r.rest));
@@ -275,7 +275,7 @@ async function calledRound(p) {
   await heldTurns(p);
   const round = await p.evaluate(async () => {
     const html = '<h1 class="rk-title">A place</h1><h2 class="rk-group">one</h2><p>a</p>', m = window.calledUp(html), other = window.calledUp(html), title = m.querySelector('h1');
-    const quick = Rekta.tokens.ms('--rk-duration-quick'), short = Rekta.tokens.ms('--rk-duration-short'), at = (time) => title.getAnimations().forEach((a) => { a.pause(); a.currentTime = time; });
+    const quick = Rekta.tokens.ms('--rk-duration-quick'), short = Rekta.tokens.ms('--rk-duration-small'), at = (time) => title.getAnimations().forEach((a) => { a.pause(); a.currentTime = time; });
     const seen = (el = title) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return { x: x.m41, y: x.m42, o: +s.opacity }; }, time = (el, n) => parseFloat(el.style.getPropertyValue(n));
     const midway = (o) => { m.hidden = true; const coming = heldTurn.enter(m, o); at(90); return coming; };
     const side = { page: true }, r = { quick, short };
@@ -520,7 +520,7 @@ block('more-contrast', 38, async () => {
     const over = (top, under) => { const t = rgba(top), u = rgba(under), a = t[3] ?? 1; return `rgb(${[0, 1, 2].map((i) => t[i] * a + u[i] * (1 - a)).join(',')})`; };
     const host = document.createElement('div');
     host.className = 'rk';
-    host.innerHTML = ['bg', 'surface'].map((g) => `<div style="background:var(--rk-${g})"><span class="rk-meta">m</span><span class="rk-facts">f</span><span class="rk-hint">h</span><span style="color:var(--rk-text-contrast-medium)">p</span><span class="rk-tag">t</span></div>`).join('')
+    host.innerHTML = ['bg', 'surface'].map((g) => `<div style="background:var(--rk-${g})"><span class="rk-meta">m</span><span class="rk-facts">f</span><span class="rk-hint">h</span><span style="color:var(--rk-text-faint)">p</span><span class="rk-tag">t</span></div>`).join('')
       + ['info', 'success', 'warning', 'error'].map((st) => `<div class="rk-tile" data-status="${st}"><span class="rk-tile-word">w</span><span class="rk-meta">m</span></div>`).join('')
       + '<p>the import <span class="rk-tag" data-status="error">failed</span></p><button class="rk-btn rk-btn--primary">ok</button><button class="rk-btn" data-status="error">delete</button>';
     document.body.append(host);
@@ -969,7 +969,7 @@ await p.click('[data-rk-place=notes] .rk-crumb'); await p.waitForTimeout(TURN);
 ok(await visible(p, 'home') && (await p.evaluate(() => location.hash)) === '', 'the crumb goes back home');
 ok((await focused(p)) === 'tile-notes', 'focus back on the opening tile', await focused(p));
 // The tapped part carries its title into the place it opens (#145): the title stands while the rest leaves, then
-// travels on ease-pivot-glide over duration-moderate to the new place's title and lands on its pixels; the new place's
+// travels on ease-pivot-glide over duration-part to the new place's title and lands on its pixels; the new place's
 // parts arrive from the middle of the travel on. Back runs it the other way. Nothing is left behind, and focus lands.
 {
   const copies = () => p.evaluate(() => [...document.body.children].filter((c) => c.getAttribute('aria-hidden') === 'true' && c.style.position === 'fixed').map((c) => c.textContent.trim()));
@@ -1388,17 +1388,17 @@ const chosen = await p.evaluate(async () => {
 ok(chosen.copied === 2 && chosen.nested === 0 && chosen.during === 'true,false,true,true' && chosen.after === chosen.during, 'a new status leaves a tile\'s choice, ids and focus as they were, while it moves and after', JSON.stringify(chosen));
 // News on several tiles at once comes one after another in reading order, duration-greet apart, four steps at most.
 // The showcase's live feed has news every 1.5s too, which would join the batch: it is off while this is measured, and
-// the check waits until any news it had is past duration-moderate.
+// the check waits until any news it had is past duration-part.
 const greeted = await p.evaluate(async () => {
   const feed = document.querySelector('#lv-feed'), was = feed && feed.checked;
   if (feed) feed.checked = false;
-  await new Promise((r) => setTimeout(r, 2 * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-moderate'))));
+  await new Promise((r) => setTimeout(r, 2 * parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-part'))));
   const grid = document.createElement('div'); grid.className = 'rk-tiles'; grid.style.cssText = 'position:fixed;left:0;top:0;width:900px;z-index:-1';
   grid.innerHTML = '<div class="rk-tile"><span class="rk-stat">1</span></div>'.repeat(6);
   document.body.append(grid);
   const tiles = [...grid.children], runs = [...tiles].reverse().map((t) => Rekta.tileUpdate(t, () => { t.firstChild.textContent = '2'; }));
   await null;
-  const d = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-moderate'));
+  const d = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-part'));
   const waits = tiles.map((t) => Math.round(t.querySelector('.rk-stat:not([aria-hidden])').getAnimations()[0].effect.getTiming().delay - 0.2 * d));
   await Promise.all(runs); grid.remove();
   if (feed) feed.checked = was;
@@ -1448,8 +1448,8 @@ const midPath = (m) => m.path !== 'none' && m.first === m.path;
 ok(Object.values(leaveMid).every((m) => m.start > 0.05 && m.start < 0.95 && m.max <= m.start + 0.01 && m.last < m.start), 'a part that leaves while it still arrives fades out from where it stands, never up first', JSON.stringify(leaveMid));
 ok(midPath(leaveMid.row) && midPath(leaveMid.tile), 'a row or tile that leaves while it still arrives starts its path where the arrival has brought it', JSON.stringify(leaveMid));
 ok(leaveMid.inline.end === 'none', 'a bar control that leaves while it still arrives only fades, with no path', JSON.stringify(leaveMid.inline));
-// Tiles building in (#144): each rises arrive-distance over duration-long on ease-landing and is whole after
-// duration-short on the same curve; they follow one another duration-greet apart, four steps at most.
+// Tiles building in (#144): each rises arrive-distance over duration-whole on ease-landing and is whole after
+// duration-small on the same curve; they follow one another duration-greet apart, four steps at most.
 const built = await p.evaluate(() => {
   const place = document.createElement('div'); place.style.cssText = 'position:fixed;left:0;top:0;width:1000px;z-index:-1';
   place.innerHTML = `<div class="rk-tiles">${[0, 1, 2, 3, 4, 5].map((i) => `<div class="rk-tile" style="--rk-i:${i}"><span class="rk-stat">${i}</span></div>`).join('')}</div>`;
@@ -1465,7 +1465,7 @@ const built = await p.evaluate(() => {
   place.remove();
   return out;
 });
-ok(built.rise === 600 && built.fade === 250 && built.ease === 'cubic-bezier(0.1, 0.9, 0.2, 1) cubic-bezier(0.1, 0.9, 0.2, 1)' && built.delays === '0,75,150,225,225,225', 'tiles build in over duration-long on ease-landing, whole after duration-short, duration-greet apart, four steps', JSON.stringify(built));
+ok(built.rise === 600 && built.fade === 250 && built.ease === 'cubic-bezier(0.1, 0.9, 0.2, 1) cubic-bezier(0.1, 0.9, 0.2, 1)' && built.delays === '0,75,150,225,225,225', 'tiles build in over duration-whole on ease-landing, whole after duration-small, duration-greet apart, four steps', JSON.stringify(built));
 ok(built.from === 'matrix(1, 0, 0, 1, 0, 32)' && built.hidden === '0' && built.wholeAt === '1' && built.still > 0 && built.still < 3, 'a tile rises arrive-distance; it is whole while it still settles', JSON.stringify(built));
 });
 
@@ -1513,7 +1513,7 @@ const follows = await p.evaluate(async () => {
   pan.focus();
   const seen = new Set();
   pan.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-  const end = performance.now() + Rekta.tokens.ms('--rk-duration-moderate') + 300;
+  const end = performance.now() + Rekta.tokens.ms('--rk-duration-part') + 300;
   while (performance.now() < end) { await new Promise((r) => requestAnimationFrame(r)); seen.add(marked()); }
   out.during = [...seen].join();
   api.destroy(); place.remove();
@@ -1570,7 +1570,7 @@ ok(!across.ring && across.focus === 'rg-c' && across.own && !landed.ring && land
 await p.evaluate(() => {
   const box = document.createElement('div'); box.id = 'tg'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:200px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
   box.innerHTML = '<button class="rk-btn" type="button" id="tg-a">one</button><div style="height:600px"></div><button class="rk-btn" type="button" id="tg-b">two</button>';
-  document.body.append(box); window.tgSeen = []; document.documentElement.style.setProperty('--rk-duration-short', '4000ms');   /* so slow that a busy machine still draws frames on the way */
+  document.body.append(box); window.tgSeen = []; document.documentElement.style.setProperty('--rk-duration-small', '4000ms');   /* so slow that a busy machine still draws frames on the way */
   const look = () => { if (document.activeElement.id === 'tg-b') window.tgSeen.push(Math.round(box.scrollTop)); window.tgRaf = requestAnimationFrame(() => setTimeout(look)); }; look();   /* after each frame, so as painted */
   document.getElementById('tg-a').focus();
 });
@@ -1591,20 +1591,20 @@ const heldOn = await glideAgain(() => { document.dispatchEvent(new KeyboardEvent
 const wheeled = await glideAgain(() => { document.getElementById('tg').dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: 0 })); });
 await p.evaluate(() => { document.getElementById('tg-b').focus({ focusVisible: true }); document.getElementById('tg').scrollTop = 1e4; });
 ok(heldOn.at > 5 && heldOn.at < 460 && heldOn.end < 5 && wheeled.at > 5 && wheeled.stopped < 460 && Math.abs(wheeled.end - wheeled.stopped) < 1, 'a glide on its way gives way to a held key and to the wheel', JSON.stringify({ heldOn, wheeled }));
-const glided = await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); cancelAnimationFrame(window.tgRaf); const box = document.getElementById('tg'), b = document.getElementById('tg-b').getBoundingClientRect(), r = box.getBoundingClientRect(); const out = { seen: window.tgFirst, end: box.scrollTop, inside: b.bottom <= r.bottom + 1 }; box.remove(); return out; });
+const glided = await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-small'); cancelAnimationFrame(window.tgRaf); const box = document.getElementById('tg'), b = document.getElementById('tg-b').getBoundingClientRect(), r = box.getBoundingClientRect(); const out = { seen: window.tgFirst, end: box.scrollTop, inside: b.bottom <= r.bottom + 1 }; box.remove(); return out; });
 ok(glided.inside && glided.end > 300 && glided.seen.filter((y) => y > 5 && y < glided.end - 5).length > 3 && glided.seen.every((y, i) => !i || y >= glided.seen[i - 1]), 'a control that Tab brings in from outside the view glides in', JSON.stringify(glided));
 // A browser that scrolls only after it has told of the focus (WebKit), with a glide to the last control still under way: the box ends at the new one.
 const lateScroll = await p.evaluate(async () => {
   const box = document.createElement('div'); box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:200px;overflow-y:auto;z-index:99';
   box.innerHTML = '<button type="button">one</button><div style="height:600px"></div><button type="button">two</button><div style="height:900px"></div><button type="button">three</button>';
-  document.body.append(box); document.documentElement.style.setProperty('--rk-duration-short', '4000ms');
+  document.body.append(box); document.documentElement.style.setProperty('--rk-duration-small', '4000ms');
   const [one, two, three] = box.querySelectorAll('button'), arrives = async (there) => { for (const end = performance.now() + 15000; !there() && performance.now() < end;) await new Promise((r) => requestAnimationFrame(r)); };
   const tab = (el, y) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true })); el.focus({ preventScroll: true }); box.scrollTop = y; document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Tab' })); };
   one.focus({ preventScroll: true }); tab(two, 450); await arrives(() => box.scrollTop > 5 && box.scrollTop < 445); const mid = box.scrollTop;
   tab(three, 1e4); for (let i = 0; i < 2; i += 1) await new Promise((r) => requestAnimationFrame(r));      // the glide has taken that scroll back
   await arrives(() => Math.abs(box.scrollTop - (box.scrollHeight - box.clientHeight)) < 2);
   const out = { mid, end: box.scrollTop, most: box.scrollHeight - box.clientHeight };
-  box.remove(); document.documentElement.style.removeProperty('--rk-duration-short'); return out;
+  box.remove(); document.documentElement.style.removeProperty('--rk-duration-small'); return out;
 });
 ok(lateScroll.mid > 5 && lateScroll.mid < 445 && Math.abs(lateScroll.end - lateScroll.most) < 2, 'a second Tab on the way takes the glide to the new control, also where the browser scrolls after the focus', JSON.stringify(lateScroll));
 });
@@ -2267,7 +2267,7 @@ const twice = await p.evaluate(async () => {
 ok(twice.sheet === 'true,0,true' && twice.panel === 'true,0,true', 'called back after it was sent away on its way in, a sheet ends its first arrival and comes on by one movement', JSON.stringify(twice));
 });
 
-// The gesture hint (#149): nudge-distance the gesture's way and back, duration-short each way on ease-landing, added
+// The gesture hint (#149): nudge-distance the gesture's way and back, duration-small each way on ease-landing, added
 // to the part's own transform; it rests where it was.
 block('gesture-hint', 2, async () => {
 const p = await open();
@@ -2340,7 +2340,7 @@ const p = await open();
   ok(!wide.cut && !narrow.cut && !tiny.cut && wide.line === '0px', 'a long value wraps in every width, and no line parts the pairs', JSON.stringify([wide.cut, narrow.cut, tiny.cut, wide.line]));
   const set = await p.evaluate(() => {
     const [dt, dd] = document.querySelector('#backup-facts > div').children, at = (e) => getComputedStyle(e), hint = document.createElement('p');
-    hint.style.cssText = 'font-size:var(--rk-font-size-small);color:var(--rk-text-contrast-high)'; document.querySelector('.rk').append(hint);
+    hint.style.cssText = 'font-size:var(--rk-font-size-small);color:var(--rk-text-quiet)'; document.querySelector('.rk').append(hint);
     const small = at(hint).fontSize, grey = at(hint).color; hint.remove();
     return { word: at(dt).fontSize === small && at(dt).color === grey, value: at(dd).fontSize !== small && at(dd).color !== grey, figures: at(dd).fontVariantNumeric };
   });
@@ -2479,7 +2479,7 @@ const p = await open();
     const row = await p.evaluate(() => {
       const probe = document.createElement('i'); document.querySelector('.rk').append(probe);
       const tone = (n) => { probe.style.color = `var(--rk-${n})`; return getComputedStyle(probe).color; };
-      const li = [...document.querySelectorAll('#flow-steps li')], ink = tone('text-primary'), grey = tone('text-contrast-high'); probe.remove();
+      const li = [...document.querySelectorAll('#flow-steps li')], ink = tone('text-primary'), grey = tone('text-quiet'); probe.remove();
       return { tones: li.map((l) => (getComputedStyle(l).color === ink ? 'ink' : getComputedStyle(l).color === grey ? 'grey' : '?')).join(), bold: li.map((l) => getComputedStyle(l).fontWeight).join(), ticks: li.map((l) => l.querySelectorAll('.rk-steps-tick').length).join(''), focus: document.activeElement.id, one: new Set(li.map((l) => l.offsetTop)).size };
     });
     ok(row.tones === 'grey,ink,grey,grey' && row.bold === '400,600,400,400' && row.ticks === '1000' && row.one === 1, `${colorScheme}: a check behind, the step at hand in semibold ink, the rest grey, in one row`, JSON.stringify(row));
@@ -2809,7 +2809,7 @@ ok((await p.evaluate(() => document.querySelector('#flip li:last-child span').te
 await p.click('#m-toast');
 ok(await until(p, async () => (await toast(p)).startsWith('Something happened'), 15000), 'a toast');
 await p.check('#m-off'); await p.waitForTimeout(200);
-ok((await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-short').trim())) === '0s', 'reduce motion zeroes durations');
+ok((await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-small').trim())) === '0s', 'reduce motion zeroes durations');
 await p.uncheck('#m-off'); await p.waitForTimeout(200);
 
 // Sound: silent until a press, then the figure of the recipe (tokens/rekta.sound.json): each note's three sines.
@@ -2866,7 +2866,7 @@ const checkRun = await p.evaluate((s) => {
   const a = document.getAnimations().find((x) => x.animationName === 'rk-check' && x.effect.target === document.querySelector(`${s} .rk-check`));
   if (!a) return null;
   const t = a.effect.getTiming(), probe = document.createElement('i');
-  probe.style.cssText = 'transition-duration: var(--rk-duration-short); transition-timing-function: var(--rk-ease-base)';
+  probe.style.cssText = 'transition-duration: var(--rk-duration-small); transition-timing-function: var(--rk-ease-base)';
   document.body.appendChild(probe); const c = getComputedStyle(probe);
   const want = { duration: parseFloat(c.transitionDuration) * 1000, easing: c.transitionTimingFunction }; probe.remove();
   const kf = a.effect.getKeyframes(), op = kf.map((f) => +f.opacity);
@@ -3079,7 +3079,7 @@ const p = await open();
     document.querySelector('.rk').append(bar);
     const probe = (v) => { const i = document.createElement('i'); i.style.color = `var(${v})`; bar.append(i); const c = getComputedStyle(i).color; i.remove(); return c; };
     const [cur, off, on, now] = [...bar.querySelectorAll('.rk-ab')].map((a) => getComputedStyle(a).color);
-    const r = { cur, off, on, now, disabled: probe('--rk-disabled'), high: probe('--rk-text-contrast-high'), ink: probe('--rk-text-primary') };
+    const r = { cur, off, on, now, disabled: probe('--rk-disabled'), high: probe('--rk-text-quiet'), ink: probe('--rk-text-primary') };
     bar.remove();
     return r;
   });
@@ -3740,7 +3740,7 @@ const btns = await p.evaluate(async () => {
 ok(btns.pendingKeeps, 'a running button keeps its colours (it is not disabled)', JSON.stringify(btns));
 ok(btns.danger, 'a destructive button: its word in ink behind the error square, no frame, not filled', JSON.stringify(btns));
 ok(btns.quiet, 'a quiet button keeps its look while it runs (no frame appears)', JSON.stringify(btns));
-// A running button's line comes after busy-delay and starts to go with the label, no busy-min holding it: it fades out over duration-short.
+// A running button's line comes after busy-delay and starts to go with the label, no busy-min holding it: it fades out over duration-small.
 const lineGoes = await p.evaluate(async () => {
   const b = document.createElement('button'); b.className = 'rk-btn'; b.type = 'button'; b.textContent = 'save';
   document.querySelector('#forms').append(b);
@@ -3924,7 +3924,7 @@ const quick = () => p.evaluate(() => {
   return {
     pressed: on.getAttribute('aria-pressed'), state: getComputedStyle(state, '::before').content,
     on: getComputedStyle(on).backgroundColor === rgb('var(--rk-text-primary)') && getComputedStyle(on).color === rgb('var(--rk-bg)') && getComputedStyle(on).borderTopColor === rgb('var(--rk-text-primary)'),
-    off: getComputedStyle(off).borderTopColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(off).color === rgb('var(--rk-text-contrast-high)') && getComputedStyle(off).backgroundColor === 'rgba(0, 0, 0, 0)',
+    off: getComputedStyle(off).borderTopColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(off).color === rgb('var(--rk-text-quiet)') && getComputedStyle(off).backgroundColor === 'rgba(0, 0, 0, 0)',
     beside: icon.right <= w.left, below: st.top >= w.top + 8 && st.left === w.left,
   };
 });
@@ -4440,13 +4440,13 @@ block('sheet-classic-scrollbars', 5, async () => {
   await sb.close();
 });
 
-// The thin scrollbar: its two sizes are tokens, every scroller asks for the native thin bar in text-contrast-low (the
+// The thin scrollbar: its two sizes are tokens, every scroller asks for the native thin bar in line (the
 // strip and the recent stack hide theirs), and the name --rk-scrollbar stays the sheet's hook.
 block('thin-scrollbar', 2, async () => {
   const n = await open();
   const r = await n.evaluate(() => {
     const px = (v) => Rekta.tokens.px(v), root = getComputedStyle(document.documentElement);
-    const probe = document.createElement('i'); probe.style.color = 'var(--rk-text-contrast-low)'; document.body.append(probe);
+    const probe = document.createElement('i'); probe.style.color = 'var(--rk-line)'; document.body.append(probe);
     const low = getComputedStyle(probe).color;
     const fixtures = {   // a selector's element, made where the showcase has none yet
       root: null, panorama: '#pan', section: '.rk-panorama .rk-sec', virtual: '.rk-virtual', tableWrap: '.rk-table-wrap', float: '.rk-float', sheet: '.rk-sheet',
@@ -4471,7 +4471,7 @@ block('thin-scrollbar', 2, async () => {
   });
   const hidden = ['pivot', 'recent'], thin = Object.keys(r.seen).filter((k) => !hidden.includes(k));
   ok(r.thickness === 6 && r.grip === 11 && r.hook === '', 'the thin scrollbar: 6px across, a grip of at least 11px, --rk-scrollbar left to the sheet', JSON.stringify(r));
-  ok(thin.every((k) => r.seen[k] && r.seen[k][0] === 'thin' && r.seen[k][1]), 'the thin scrollbar: every scroller asks for thin in text-contrast-low', JSON.stringify(r.seen));
+  ok(thin.every((k) => r.seen[k] && r.seen[k][0] === 'thin' && r.seen[k][1]), 'the thin scrollbar: every scroller asks for thin in line', JSON.stringify(r.seen));
   ok(hidden.every((k) => r.seen[k] && r.seen[k][0] === 'none'), 'the thin scrollbar: the section strip and the recent stack hide theirs', JSON.stringify(r.seen));
   await n.close();
 });
@@ -4518,11 +4518,11 @@ await q.evaluate(() => document.querySelector('#press-sheet').showModal()); awai
 ok(await q.evaluate(() => { const d = document.querySelector('#press-sheet'); d.close(); return d.open && d.dataset.rkPhase === 'leaving'; }), 'a closing sheet leaves before it closes');
 ok(await until(q, async () => !(await q.evaluate(() => document.querySelector('#press-sheet').open))), 'then it is closed');
 await q.evaluate(() => {      // every shape the line takes on its way, so slow that a busy machine draws some of them
-  document.documentElement.style.setProperty('--rk-duration-long', '4000ms');
+  document.documentElement.style.setProperty('--rk-duration-whole', '4000ms');
   const line = document.querySelector('#chart-line path.rk-line'); window.bends = [line.getAttribute('d')];
   new MutationObserver(() => window.bends.push(document.querySelector('#chart-line path.rk-line').getAttribute('d'))).observe(document.querySelector('#chart-line'), { subtree: true, childList: true, attributes: true, attributeFilter: ['d'] });
   const r = document.querySelector('input[name=line-what][value=reviews]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); });
-await until(q, () => q.evaluate(() => new Set(window.bends).size > 2), 15000); const bends = await q.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-long'); return new Set(window.bends).size; });
+await until(q, () => q.evaluate(() => new Set(window.bends).size > 2), 15000); const bends = await q.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-whole'); return new Set(window.bends).size; });
 ok(bends > 2 && (await q.evaluate(() => document.querySelectorAll('#chart-line path.rk-line:not([data-rk-draw])').length)) === 2, 'new figures on the same days: the lines bend to them, not drawn again', bends);
 await q.evaluate(() => window.site.files.expandAll(false)); await q.waitForTimeout(600);
 ok(await q.evaluate(() => { window.site.files.expandAll(true); return [...document.querySelectorAll('#tree [role=group]')].some((u) => u.getAnimations().length); }), 'a tree branch opens to its height');
@@ -4871,7 +4871,7 @@ const run = await sp.evaluate(async () => {
   const col = (s) => getComputedStyle(el.querySelector(s)).color, root = getComputedStyle(document.documentElement);
   const toRgb = (v) => { const p = document.createElement('i'); p.style.color = v; document.body.append(p); const c = getComputedStyle(p).color; p.remove(); return c; };
   const r = {
-    front: col('#t-w2') === toRgb(root.getPropertyValue('--rk-text-primary')), back: col('#t-w1') === toRgb(root.getPropertyValue('--rk-text-contrast-high')),
+    front: col('#t-w2') === toRgb(root.getPropertyValue('--rk-text-primary')), back: col('#t-w1') === toRgb(root.getPropertyValue('--rk-text-quiet')),
     end: Math.round(el.getBoundingClientRect().right - el.querySelector('#t-cmd').getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight)),
   };
   el.style.width = '330px'; a.layout(); await wait(100);
@@ -4978,7 +4978,7 @@ const unitScenario = (page, dir) => page.evaluate(async (dir) => {
   };
   const norm = (v) => { const p = document.createElement('i'); p.style.transitionTimingFunction = v; return p.style.transitionTimingFunction; };
   const root = getComputedStyle(document.documentElement);
-  const r = { gap, order: [], centred: [], towards: [], flush: [], expectDuration: parseFloat(root.getPropertyValue('--rk-duration-moderate')), expectEasing: norm(root.getPropertyValue('--rk-ease-base').trim()) };
+  const r = { gap, order: [], centred: [], towards: [], flush: [], expectDuration: parseFloat(root.getPropertyValue('--rk-duration-part')), expectEasing: norm(root.getPropertyValue('--rk-ease-base').trim()) };
   await settled();
   r.centred.push(Math.round(offCentre() * 10) / 10);
   const centreOfClock = () => { const c = clock.getBoundingClientRect(), b = el.getBoundingClientRect(); return (c.left + c.width / 2 - (b.left + b.width / 2)) * toEnd; };
@@ -5114,9 +5114,9 @@ const unitProbe = await sp.evaluate(async () => {
   {
     const { el, a } = bar('<span class="rk-ab-status"><span>offline</span></span>' + clockHtml + ab('p-cmd', 'notifications') + ab('p-more', 'more', ' rk-ab-more'));
     const clock = el.querySelector('#p-clock'); await wait(300);
-    const root = document.documentElement.style; root.setProperty('--rk-duration-moderate', '20000ms');   /* so slow that the re-flow still runs however long a busy machine takes to draw nine frames */
+    const root = document.documentElement.style; root.setProperty('--rk-duration-part', '20000ms');   /* so slow that the re-flow still runs however long a busy machine takes to draw nine frames */
     const done = Rekta.reflow(el, () => { clock.insertAdjacentHTML('beforebegin', ab('p-r1', 'Run 1', ' rk-ab-run')); el.querySelector('#p-r1').style.opacity = '0'; a.layout(); }, { size: false });
-    root.removeProperty('--rk-duration-moderate');
+    root.removeProperty('--rk-duration-part');
     await frames(6);
     el.querySelector('#p-cmd').style.minWidth = '170px'; await frames(3);
     res.reflowStillRuns = clock.getAnimations().some((x) => x.id !== 'rk-unit');
@@ -5282,10 +5282,10 @@ const sy = await open();
   ok(await sy.evaluate(() => { const l = [...document.querySelectorAll('#busy-start .rk-busy-large--start')]; return l.length === 2 && l.every((b) => b.getAttribute('role') === 'progressbar' && b.getAnimations({ subtree: true }).some((a) => a.animationName === 'rk-busy')) && l[0].querySelector('.busy-mark') && !l[1].querySelector('.busy-mark') && l[0].firstElementChild.getBoundingClientRect().height === l[1].firstElementChild.getBoundingClientRect().height; }), 'data: "start up" also shows the large busy line at the start of a device, with a placeholder mark and without one, the mark\'s area the same height');
   // Lists: the statuses a filter shows stand as tags that fade in place, without a path.
   await sy.evaluate(() => window.site.home.goTo('lists')); await sy.waitForTimeout(500);
-  await sy.evaluate(() => document.documentElement.style.setProperty('--rk-duration-short', '20000ms'));      /* so slow that it still fades when it is looked at */
+  await sy.evaluate(() => document.documentElement.style.setProperty('--rk-duration-small', '20000ms'));      /* so slow that it still fades when it is looked at */
   await sy.click('#comp-status'); await sy.click('#comp-status-menu [data-v="success"]');
   const tagIn = await sy.evaluate(() => { const t = document.querySelector('#comp-tags [data-v="success"]'); const k = t.getAnimations().flatMap((a) => a.effect.getKeyframes()); return { shown: !t.hidden, moves: k.some((f) => f.transform && f.transform !== 'none'), fades: k.some((f) => 'opacity' in f), others: [...document.querySelectorAll('#comp-tags .rk-tag:not([data-v="success"])')].every((x) => x.hidden) }; });
-  await sy.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); document.getAnimations().forEach((a) => a.effect.getComputedTiming().endTime === 20000 && a.finish()); }); await sy.keyboard.press('Escape');
+  await sy.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-small'); document.getAnimations().forEach((a) => a.effect.getComputedTiming().endTime === 20000 && a.finish()); }); await sy.keyboard.press('Escape');
   ok(tagIn.shown && tagIn.others && tagIn.fades && !tagIn.moves, 'lists: the chosen status stands as a tag and fades in place (data-rk-motion="inline")', JSON.stringify(tagIn));
   await sy.evaluate(() => document.querySelector('#comp-clear').click()); await sy.waitForTimeout(500);
   ok(await sy.evaluate(() => [...document.querySelectorAll('#comp-tags .rk-tag')].every((t) => t.hidden)), 'cleared, the tag goes');
@@ -5411,7 +5411,7 @@ const sy = await open();
     const box = (el) => el.getBoundingClientRect(), cs = (el) => getComputedStyle(el), p = box(shown), words = box(shown.nextElementSibling);
     const out = {
       rowH, w: p.width, h: p.height, fit: cs(shown).objectFit, pos: cs(shown).objectPosition, radius: cs(shown).borderRadius,
-      line: `${cs(shown).outlineWidth} ${cs(shown).outlineStyle} ${cs(shown).outlineOffset}`, lineOk: cs(shown).outlineColor === col('--rk-text-contrast-low'),
+      line: `${cs(shown).outlineWidth} ${cs(shown).outlineStyle} ${cs(shown).outlineOffset}`, lineOk: cs(shown).outlineColor === col('--rk-line'),
       gap: Math.round(words.left - p.right), centred: Math.abs((words.top + words.bottom) / 2 - (p.top + p.bottom) / 2) <= 1,
       ground: cs(shown).backgroundColor === col('--rk-surface'),
       gone: { blank: gone.naturalWidth === 1 && gone.naturalHeight === 1 && !/^data:image\/png/.test(gone.getAttribute('src')), w: box(gone).width, h: box(gone).height, ground: cs(gone).backgroundColor === col('--rk-surface') },
@@ -5495,13 +5495,13 @@ const sy = await open();
   ok(grew.shown && grew.fromTile && grew.covers && grew.stays && grew.inert && grew.focus === 'qs-bt' && !grew.on && grew.back === 'back · bluetooth', 'a press grows the level out of the tile over the content, which stays put; focus in it; nothing switched', JSON.stringify(grew));
   await sy.keyboard.press('Space');
   // the growth over, the way back slowed: it is still there however late the look comes
-  await sy.evaluate(() => { document.querySelector('#qs-bt-level').getAnimations({ subtree: true }).forEach((a) => a.finish()); document.documentElement.style.setProperty('--rk-duration-moderate', '20000ms'); });
+  await sy.evaluate(() => { document.querySelector('#qs-bt-level').getAnimations({ subtree: true }).forEach((a) => a.finish()); document.documentElement.style.setProperty('--rk-duration-part', '20000ms'); });
   await sy.keyboard.press('Escape');
   const shrank = await sy.evaluate(() => {
     const t = document.querySelector('#qs-bt-tile'), a = t.getAnimations().find((x) => !(x instanceof CSSTransition));
     return { hidden: document.querySelector('#qs-bt-level').hidden, grows: !!a && /scale/.test(a.effect.getKeyframes()[0].transform), focus: document.activeElement.id, inert: document.querySelector('#quick-panel .rk-levels > [data-rk-group]').inert, label: t.getAttribute('aria-label'), word: t.querySelector('.rk-opener-state').textContent };
   });
-  await sy.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-moderate'); document.querySelector('#qs-bt-tile').getAnimations({ subtree: true }).forEach((a) => a.finish()); });
+  await sy.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-part'); document.querySelector('#qs-bt-tile').getAnimations({ subtree: true }).forEach((a) => a.finish()); });
   ok(shrank.hidden && shrank.grows && shrank.focus === 'qs-bt-tile' && !shrank.inert && shrank.label === 'bluetooth, on' && shrank.word === 'on', 'switched in the level; Escape shrinks it back into the tile, focus on it, its word says "on"', JSON.stringify(shrank));
   const still = await sy.evaluate(() => {
     document.documentElement.dataset.motion = 'off'; document.querySelector('#qs-mic-tile').click();
@@ -6115,11 +6115,11 @@ ok(await r.evaluate(() => {
   return still && lefts.join() === '235,247,259';
 }), 'reduced motion: the deprecated beads stand still in the middle');
 // The lines that stand full without motion (a region's, a pending button's, the large busy line): the colour they paint, and
-// that no animation runs. Reduced motion and data-motion="off" paint text-contrast-medium; forced colours win over both.
+// that no animation runs. Reduced motion and data-motion="off" paint text-faint; forced colours win over both.
 const standing = (pg, off) => pg.evaluate((off) => {
   if (off) document.documentElement.dataset.motion = 'off';
   const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:500px';
-  box.innerHTML = '<section class="rk-region" aria-busy="true">x</section><button class="rk-btn" data-rk-pending>x</button><div class="rk-busy-large"><span class="rk-busy-large-word">starting up</span></div><span style="color:var(--rk-text-contrast-medium)"></span><span style="color:CanvasText"></span><div class="rk-busy-large rk-busy-large--start"><span class="rk-busy-large-mark"></span><span class="rk-busy-large-word">starting up</span></div>';
+  box.innerHTML = '<section class="rk-region" aria-busy="true">x</section><button class="rk-btn" data-rk-pending>x</button><div class="rk-busy-large"><span class="rk-busy-large-word">starting up</span></div><span style="color:var(--rk-text-faint)"></span><span style="color:CanvasText"></span><div class="rk-busy-large rk-busy-large--start"><span class="rk-busy-large-mark"></span><span class="rk-busy-large-word">starting up</span></div>';
   document.body.append(box);
   const [region, button, line, medium, canvas, start] = box.children, big = getComputedStyle(line, '::before'), at = getComputedStyle(start, '::before');
   const out = { large: big.backgroundColor, size: big.backgroundSize, image: big.backgroundImage, name: big.animationName, width: big.width, start: at.backgroundColor, startSize: at.backgroundSize, startImage: at.backgroundImage, startName: at.animationName, startWidth: at.width, region: getComputedStyle(region, '::before').backgroundColor, button: getComputedStyle(button, '::after').backgroundColor, medium: getComputedStyle(medium).color, canvas: getComputedStyle(canvas).color };
@@ -6131,11 +6131,11 @@ const calm = (x) => x.large === x.medium && x.region === x.medium && x.button ==
 const forced = (x) => x.large === x.canvas && x.region === x.canvas && x.button === x.canvas && x.start === x.canvas;
 {
   const reduced = await standing(r, false);
-  ok(calm(reduced), 'reduced motion: the large busy line stands at full width in text-contrast-medium, as the region\'s and the button\'s lines do', JSON.stringify(reduced));
+  ok(calm(reduced), 'reduced motion: the large busy line stands at full width in text-faint, as the region\'s and the button\'s lines do', JSON.stringify(reduced));
   const p0 = await open(), off = await standing(p0, true); await p0.close();
-  ok(calm(off), 'data-motion off: the large busy line stands at full width in text-contrast-medium, as the region\'s and the button\'s lines do', JSON.stringify(off));
+  ok(calm(off), 'data-motion off: the large busy line stands at full width in text-faint, as the region\'s and the button\'s lines do', JSON.stringify(off));
   const fr = await open({ forcedColors: 'active', reducedMotion: 'reduce' }), fro = await standing(fr, false), fof = await standing(fr, true); await fr.close();
-  ok(forced(fro) && forced(fof), 'forced colours with reduced motion or data-motion off: the lines that stand full are CanvasText, not text-contrast-medium', JSON.stringify([fro, fof]));
+  ok(forced(fro) && forced(fof), 'forced colours with reduced motion or data-motion off: the lines that stand full are CanvasText, not text-faint', JSON.stringify([fro, fof]));
 }
 ok(await r.evaluate(async () => {
   const t = document.createElement('div'); t.className = 'rk-tile'; t.style.cssText = 'position:fixed;left:0;top:0;width:150px;height:150px';
@@ -6270,11 +6270,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const r = await t.evaluate(async () => {
     const probe = document.body.appendChild(document.createElement('i'));
     const col = (v) => { probe.style.color = `var(${v})`; return getComputedStyle(probe).color; };
-    const low = col('--rk-text-contrast-low'), surface = col('--rk-surface'), xl = Rekta.tokens.px('--rk-space-xl');
+    const low = col('--rk-line'), surface = col('--rk-surface'), xl = Rekta.tokens.px('--rk-space-xl');
     probe.remove();
     const label = (el) => `${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : ''}${el.id ? '#' + el.id : ''}`;
     const sides = ['Top', 'Right', 'Bottom', 'Left'];
-    // A line in text-contrast-low may be a border, an outline, a shadow or a thin fill, on the element or its ::before or
+    // A line in line may be a border, an outline, a shadow or a thin fill, on the element or its ::before or
     // ::after; in a place not shown a side set by inset reads auto, so the side that has a length decides.
     const lowLine = (cs) => sides.some((s) => cs[`border${s}Style`] !== 'none' && parseFloat(cs[`border${s}Width`]) > 0 && cs[`border${s}Color`] === low)
       || (cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0 && cs.outlineColor === low) || cs.boxShadow.includes(low)
@@ -6341,7 +6341,7 @@ block('buttons', 26, async () => {
     const rgb = (c) => { const e = document.createElement('i'); e.style.color = c; document.body.append(e); const v = getComputedStyle(e).color; e.remove(); return v; };
     const host = document.createElement('div'); host.className = 'rk'; host.innerHTML = fix; document.querySelector('#forms').append(host);
     host.querySelectorAll('[data-bk=off]').forEach((b) => Rekta.disable(b, 'Nothing to act on yet.'));
-    const out = { t: { ink: rgb('var(--rk-text-primary)'), high: rgb('var(--rk-text-contrast-high)'), grey: rgb('var(--rk-disabled)'), accent: rgb('var(--rk-accent)'), on: rgb('var(--rk-on-accent)'), bg: rgb('var(--rk-bg)'), error: rgb('var(--rk-status-error-full)'), text: rgb('CanvasText'), canvas: rgb('Canvas'), greyText: rgb('GrayText') } };
+    const out = { t: { ink: rgb('var(--rk-text-primary)'), high: rgb('var(--rk-text-quiet)'), grey: rgb('var(--rk-disabled)'), accent: rgb('var(--rk-accent)'), on: rgb('var(--rk-on-accent)'), bg: rgb('var(--rk-bg)'), error: rgb('var(--rk-status-error-full)'), text: rgb('CanvasText'), canvas: rgb('Canvas'), greyText: rgb('GrayText') } };
     for (const b of host.querySelectorAll('.rk-btn')) {
       const s = getComputedStyle(b), q = getComputedStyle(b, '::before');
       out[b.textContent] = { w: s.borderTopWidth, frame: s.borderTopColor, color: s.color, fill: s.backgroundColor, cursor: s.cursor, why: !!b.getAttribute('aria-describedby'), square: q.content === 'none' ? null : `${q.width} ${q.height} ${q.backgroundColor}` };
@@ -6356,12 +6356,12 @@ block('buttons', 26, async () => {
     const p = await open({ colorScheme: scheme });
     const r = await look(p), t = r.t, tag = `${scheme}, buttons`;
     ok(['plain', 'quiet', 'danger', 'disabled', 'gone'].every((n) => r[n].w === '2px' && r[n].frame === NONE && r[n].fill === NONE), `${tag}: a button, a quiet and a destructive one are their words, with no frame and no fill`, JSON.stringify(r));
-    ok(r.plain.color === t.ink && r.quiet.color === t.high && r.plain.cursor === 'pointer' && r.quiet.cursor === 'pointer', `${tag}: a button's word in ink, a quiet one's in contrast-high, the hand pointer`, JSON.stringify([r.plain, r.quiet]));
+    ok(r.plain.color === t.ink && r.quiet.color === t.high && r.plain.cursor === 'pointer' && r.quiet.cursor === 'pointer', `${tag}: a button's word in ink, a quiet one's in text-quiet, the hand pointer`, JSON.stringify([r.plain, r.quiet]));
     ok(r.primary.fill === t.accent && r.primary.color === t.on && r.primary.cursor === 'pointer', `${tag}: primary is the one filled block, its word in on-accent`, JSON.stringify(r.primary));
     ok(r.danger.square === `8px 8px ${t.error}` && r.danger.color === t.ink && r.danger.fill === NONE, `${tag}: a destructive button is its word in ink behind the 8px error square, never filled`, JSON.stringify(r.danger));
     ok(r.pressed.fill === t.ink && r.pressed.color === t.bg, `${tag}: a pressed toggle button is an ink block with ground-coloured words`, JSON.stringify(r.pressed));
     ok(r.disabled.color === t.grey && r.disabled.cursor === 'not-allowed' && r.disabled.why && r.gone.square === `8px 8px ${t.grey}` && r.gone.color === t.grey, `${tag}: disabled with a reason, its word and a destructive one's square turn grey, the pointer says not allowed`, JSON.stringify([r.disabled, r.gone]));
-    ok(r.key.frame === '0px' && r.key.fill === NONE && r.key.color === t.high && r.key.size === '12px' && r.key.weight === '600', `${scheme}: a key's name is written in meta, semibold, contrast-high, with no frame or fill`, JSON.stringify(r.key));
+    ok(r.key.frame === '0px' && r.key.fill === NONE && r.key.color === t.high && r.key.size === '12px' && r.key.weight === '600', `${scheme}: a key's name is written in meta, semibold, text-quiet, with no frame or fill`, JSON.stringify(r.key));
     ok(r.nope.w === '2px' && r.nope.frame === NONE && r.nope.fill === NONE && r.nope.color === t.grey, `${scheme}: a disabled primary button has neither fill nor frame`, JSON.stringify(r.nope));
     await p.evaluate(() => Rekta.prefs.set('contrast', 'more', { remember: false })); await p.waitForTimeout(300);
     const m = await look(p), mt = m.t;
@@ -6407,7 +6407,7 @@ block('buttons', 26, async () => {
   ok(off.hovered.fill === NONE && scaleOf(off.down.transform) === 1, 'a disabled button takes no tint and does not sink', JSON.stringify(off));
 
   // The same sink on a word in the app bar and a menu's item; a toggle button answers by changing alone. The way in
-  // takes duration-press, the way back duration-short. A tint that lies over a fill fades as every state change does.
+  // takes duration-press, the way back duration-small. A tint that lies over a fill fades as every state change does.
   await p.evaluate(() => {
     const host = document.createElement('div'); host.className = 'rk'; host.id = 'pk'; host.style.cssText = 'position:fixed;left:40px;top:320px;width:300px;z-index:9999;background:var(--rk-bg)';
     host.innerHTML = '<button class="rk-ab" type="button">mail</button><button class="rk-menu-item" type="button">rename</button><button class="rk-btn" type="button" aria-pressed="false">bold</button><a class="rk-tile" href="#" style="height:80px">tile</a><button class="rk-btn rk-btn--primary" type="button">save</button>';
@@ -6427,7 +6427,7 @@ block('buttons', 26, async () => {
   ok([word, entry].every((h) => Math.abs(scaleOf(h.down.transform) - sink) < 1e-6 && h.down.time === '0.1s' && h.rest.time === '0.25s'), 'a word in the app bar and a menu item sink over 100ms and come back over 250ms', JSON.stringify([word, entry]));
   ok(scaleOf(toggled.down.transform) === 1, 'a toggle button does not sink: its change is the answer', JSON.stringify(toggled));
   const tint = async (n) => {
-    await p.evaluate(() => document.documentElement.style.setProperty('--rk-duration-short', '3000ms'));
+    await p.evaluate(() => document.documentElement.style.setProperty('--rk-duration-small', '3000ms'));
     const box = await (await p.$(`#pk > :nth-child(${n})`)).boundingBox();
     const alpha = () => p.evaluate((i) => { const c = getComputedStyle(document.querySelector(`#pk > :nth-child(${i})`)).getPropertyValue('--_rk-tint'); return +(c.match(/[\d.]+/g) || []).at(-1); }, n);
     const before = await alpha();
@@ -6437,7 +6437,7 @@ block('buttons', 26, async () => {
     await p.evaluate(() => document.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish()));
     const full = await alpha();
     await p.mouse.move(5, 5);
-    await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-short'); document.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish()); });
+    await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-small'); document.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish()); });
     return { before, between, full };
   };
   for (const [n, what] of [[4, 'a tile'], [5, 'the primary button']]) {
@@ -6624,7 +6624,7 @@ block('wide-pivot-scroll', 1, async () => {
   await s.goto(base + 'none');
   await s.setContent(`<link rel="stylesheet" href="${site}rekta.tokens.css"><link rel="stylesheet" href="${site}rekta.css"><style>#row { height: 400px; overflow-y: auto } #row > [role=tabpanel] { overflow: visible; height: auto }</style><body class="rk"><div style="width:1800px"><div class="rk-pivot" role="tablist" aria-label="facets">${five.map((i) => `<button role="tab" id="t${i}" aria-controls="p${i}" aria-selected="${!i}">t${i}</button>`).join('')}</div><div id="row">${five.map((i) => `<div role="tabpanel" id="p${i}" aria-labelledby="t${i}"><button class="rk-btn" type="button" id="a${i}">a</button><div style="height:900px;width:560px"></div><button class="rk-btn" type="button">b</button></div>`).join('')}</div></div>`);
   await s.addScriptTag({ url: `${site}rekta.global.js` });
-  await s.evaluate(() => { document.documentElement.style.setProperty('--rk-duration-short', '20000ms'); Rekta.start({ restore: false }); window.told = []; window.pv = Rekta.pivot(document.querySelector('.rk-pivot'), { onSelect: (i) => window.told.push(i) }); });      /* so slow that the glide is still on its way when the wheel comes */
+  await s.evaluate(() => { document.documentElement.style.setProperty('--rk-duration-small', '20000ms'); Rekta.start({ restore: false }); window.told = []; window.pv = Rekta.pivot(document.querySelector('.rk-pivot'), { onSelect: (i) => window.told.push(i) }); });      /* so slow that the glide is still on its way when the wheel comes */
   const top = () => s.evaluate(() => document.querySelector('#row').scrollTop), row = await (await s.$('#row')).boundingBox();
   await s.mouse.move(row.x + 300, row.y + 200); await s.focus('#a0'); await s.keyboard.press('Tab');
   const glides = await until(s, async () => (await top()) > 2, 15000);
@@ -6700,7 +6700,7 @@ block('turning-round-times', 1, async () => {
     document.querySelector('.rk').append(d); window.trIn = Rekta.inPlace(d); d.showModal();
   });
   const turns = await p.evaluate(() => {
-    const el = (id) => document.querySelector(`#${id}`), wide = (id) => el(id).getBoundingClientRect().width, whole = Rekta.tokens.ms('--rk-duration-moderate');
+    const el = (id) => document.querySelector(`#${id}`), wide = (id) => el(id).getBoundingClientRect().width, whole = Rekta.tokens.ms('--rk-duration-part');
     const grown = (id) => el(id).getAnimations().filter((a) => !(a instanceof CSSTransition) && /scale/.test(a.effect.getKeyframes()[0].transform || ''));
     const fades = (id) => Math.max(...[...el(id).children].map((c) => c.getAnimations().filter((a) => !(a instanceof CSSTransition) && a.effect.getKeyframes().some((k) => 'opacity' in k)).length));
     const small = wide('tr-a'), out = []; let big = 0;
@@ -6797,12 +6797,12 @@ block('sheet-phone', 55, async () => {
   // Where it stands, and how it comes and goes, in both windows.
   for (const [name, opts, low] of [['compact', phone, true], ['a short window', { viewport: { width: 844, height: 390 } }, true], ['a wide window', {}, false]]) {
     const p = await open(opts); await make(p);
-    const come = await p.evaluate(() => { const d = document.querySelector('#bs'), a = d.getAnimations().find((x) => x.animationName === 'rk-from-top'); a.pause(); a.currentTime = 0; const s = getComputedStyle(d), out = { y: new DOMMatrix(s.transform).m42, h: d.offsetHeight, opacity: +s.opacity, dur: a.effect.getTiming().duration, want: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-moderate')) }; a.play(); return out; });
+    const come = await p.evaluate(() => { const d = document.querySelector('#bs'), a = d.getAnimations().find((x) => x.animationName === 'rk-from-top'); a.pause(); a.currentTime = 0; const s = getComputedStyle(d), out = { y: new DOMMatrix(s.transform).m42, h: d.offsetHeight, opacity: +s.opacity, dur: a.effect.getTiming().duration, want: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-part')) }; a.play(); return out; });
     await stand(p); const b = await box(p), win = opts.viewport || { width: 1440, height: 900 };
     ok(low ? Math.abs(b.bottom - win.height) < 1 && b.top >= 47 : b.top === 0, `${name}: a sheet stands at the ${low ? 'bottom' : 'top'} edge`, JSON.stringify(b));
     ok(low ? Math.abs(come.y - come.h) < 1 && come.opacity === 1 : come.y === -16 && come.opacity === 0, `${name}: it comes ${low ? 'whole from below, without a fade' : 'from 16px above with a fade'}`, JSON.stringify(come));
-    ok(come.dur === come.want || come.dur === come.want * 1000, `${name}: it comes over duration-moderate`, JSON.stringify(come));
-    const go = await p.evaluate(() => { const d = document.querySelector('#bs'); d.close('cancel'); const a = d.getAnimations().find((x) => !x.animationName && !x.effect.pseudoElement), k = a.effect.getKeyframes(), t = (n) => getComputedStyle(document.documentElement).getPropertyValue(n); return { dur: a.effect.getTiming().duration, to: k[k.length - 1].transform, short: parseFloat(t('--rk-duration-short')), quick: parseFloat(t('--rk-duration-quick')) }; });
+    ok(come.dur === come.want || come.dur === come.want * 1000, `${name}: it comes over duration-part`, JSON.stringify(come));
+    const go = await p.evaluate(() => { const d = document.querySelector('#bs'); d.close('cancel'); const a = d.getAnimations().find((x) => !x.animationName && !x.effect.pseudoElement), k = a.effect.getKeyframes(), t = (n) => getComputedStyle(document.documentElement).getPropertyValue(n); return { dur: a.effect.getTiming().duration, to: k[k.length - 1].transform, short: parseFloat(t('--rk-duration-small')), quick: parseFloat(t('--rk-duration-quick')) }; });
     ok(low ? go.dur === go.short && go.to === 'translateY(100%)' : go.dur === go.quick && go.to === 'translateY(-16px)', `${name}: it leaves the way it came`, JSON.stringify(go));
     ok(await until(p, () => p.evaluate(() => window.bsClosed === 1 && document.activeElement.id === 'bs-open'), 3000), `${name}: gone, focus is back on what opened it`);
     await p.close();
@@ -6831,7 +6831,7 @@ block('sheet-phone', 55, async () => {
   ok(b0.bottom > 850 && Math.abs(b.top - b0.top - 40) < 1.5, 'a finger that catches it while it comes draws it from where it stands', JSON.stringify([b0.top, b.top]));
   await make(p); await stand(p); b0 = await box(p);
   await p.evaluate(() => { const d = document.querySelector('#bs'), animate = d.animate; window.bsTimes = []; d.animate = function (k, t) { window.bsTimes.push(t.duration); return animate.call(this, k, t); }; });
-  await finger(p, await at(p, '#bs-text'), Math.round(b0.height * 0.7)); const rest = await p.evaluate(() => [window.bsTimes.at(-1), Rekta.tokens.ms('--rk-duration-short')]);
+  await finger(p, await at(p, '#bs-text'), Math.round(b0.height * 0.7)); const rest = await p.evaluate(() => [window.bsTimes.at(-1), Rekta.tokens.ms('--rk-duration-small')]);
   ok(rest[0] > 0 && rest[0] < rest[1] * 0.9, 'let go past half the way, the rest takes less than the whole way', JSON.stringify(rest));
   await until(p, () => p.evaluate(() => window.bsClosed === 1), 3000);
   // Thrown: the direction decides, whatever the half says.
@@ -6945,7 +6945,7 @@ block('person', 6, async () => {
         + `<div class="rk-post"><img class="rk-row-pic" alt="" src="${tall}"><p id="by"><b>Mara</b></p><div class="rk-post-text"><p>${'A longer remark that takes several lines. '.repeat(12)}</p></div></div>`;
       document.querySelector('#system').append(host);
       await Promise.all([...host.querySelectorAll('img')].map((i) => i.decode()));
-      const probe = document.createElement('i'); probe.style.cssText = 'position: absolute; height: var(--rk-control-height); outline: 1px solid var(--rk-text-contrast-low); color: var(--rk-text-contrast-high)'; host.append(probe);
+      const probe = document.createElement('i'); probe.style.cssText = 'position: absolute; height: var(--rk-control-height); outline: 1px solid var(--rk-line); color: var(--rk-text-quiet)'; host.append(probe);
       const b = (el) => el.getBoundingClientRect(), [row, line, post] = host.querySelectorAll('img'), s = (el) => getComputedStyle(el), name = (el) => el.closest('li, .rk-person').querySelector('b') || el.parentElement;
       const out = {
         control: b(probe).height, row: [b(row).width, b(row).height], line: [b(line).width, b(line).height], post: [b(post).width, b(post).height],
@@ -7171,8 +7171,8 @@ block('conversation', 49, async () => {
   ok(await p.evaluate(() => !document.querySelector('#ch .rk-post img') && !window.pwned && document.querySelector('#ch .rk-post:last-child .rk-post-text').textContent.startsWith('<img')), 'text is text, never markup');
 
   // Words fade in; the field grows and the list still shows its end.
-  const fade = await p.evaluate(() => { window.ans = window.ch.begin({ by: 'Assistant' }); window.ans.write('Fading '); const s = document.querySelector('#ch .rk-post:last-child .rk-post-text span'), an = s && s.getAnimations()[0]; return an ? { dur: an.effect.getTiming().duration, from: an.effect.getKeyframes()[0].opacity, want: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-short')) } : null; });
-  ok(fade && fade.from === '0' && fade.dur === fade.want, 'new words fade in over duration-short', JSON.stringify(fade));
+  const fade = await p.evaluate(() => { window.ans = window.ch.begin({ by: 'Assistant' }); window.ans.write('Fading '); const s = document.querySelector('#ch .rk-post:last-child .rk-post-text span'), an = s && s.getAnimations()[0]; return an ? { dur: an.effect.getTiming().duration, from: an.effect.getKeyframes()[0].opacity, want: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-duration-small')) } : null; });
+  ok(fade && fade.from === '0' && fade.dur === fade.want, 'new words fade in over duration-small', JSON.stringify(fade));
   ok(await until(p, () => p.evaluate(() => !document.querySelector('#ch .rk-post:last-child .rk-post-text span'))), 'and leave plain text behind');
   await field.fill('one\ntwo\nthree\nfour'); await p.waitForTimeout(200); const tall = await p.evaluate(() => document.querySelector('#ch textarea').offsetHeight); a = await see(p);
   await field.fill(Array(30).fill('row').join('\n')); await p.waitForTimeout(200); const cap = await p.evaluate(() => [document.querySelector('#ch textarea').offsetHeight, document.querySelector('#ch textarea').scrollHeight, parseFloat(getComputedStyle(document.querySelector('#ch form button')).minHeight)]);

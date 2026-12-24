@@ -39,6 +39,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { accentCheck, apartFromStatus, contrast, deriveAccent, distance, GROUND, groundCheck, groundSamples, oklch, over, parse, TEXT, toHex8 } from './lib/color.mjs';
 import { coreFonts, coreIcons, coreTokens } from './lib/core.mjs';
+import { borrowedProblems, ruleProblems } from './lib/rules.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
@@ -268,12 +269,17 @@ ${accentsCss(tokens)}`;
 // The named accents (tokens/rekta.accents.json): each a pair per theme and per contrast set, picked with
 // data-accent="NAME" on the root (prefs: accent). The selectors are the themes' and the contrast sets' with the name
 // added, so a named accent wins over a product's own --rk-accent on :root and in the selectors of docs/platforms.md.
-export function loadAccents() { return JSON.parse(readFileSync(join(root, 'tokens', 'rekta.accents.json'), 'utf8')).accents; }
+const accentFile = () => JSON.parse(readFileSync(join(root, 'tokens', 'rekta.accents.json'), 'utf8'));
+export function loadAccents() { return accentFile().accents; }
+// Accent names that left, each with the accent that takes its place for one release.
+export function loadSuccessors() { return accentFile().successors; }
 function accentsCss(tokens) {
   const value = (v) => (v.startsWith('{') ? `var(--${PREFIX}-${tokenName(v.slice(1, -1).split('.'))})` : v);
   const pair = (p, indent) => ['accent', 'on-accent'].map((k) => `${indent}--${PREFIX}-${k}: ${value(p[k])};`).join('\n');
+  const left = Object.entries(loadSuccessors());
   return Object.entries(loadAccents()).map(([name, a]) => {
-    const r = `:root[data-accent="${name}"]`, light = pair(a.light, '  '), dark = pair(a.dark, '  '), lc = pair(a[CONTRAST.light], '  '), dc = pair(a[CONTRAST.dark], '  ');
+    const names = [name, ...left.filter(([, to]) => to === name).map(([old]) => old)].map((n) => `[data-accent="${n}"]`);
+    const r = names.length > 1 ? `:root:is(${names.join(', ')})` : `:root${names[0]}`, light = pair(a.light, '  '), dark = pair(a.dark, '  '), lc = pair(a[CONTRAST.light], '  '), dc = pair(a[CONTRAST.dark], '  ');
     const deep = (x) => x.replace(/^/gm, '  ');
     return `
 /* Accent "${name}". */
@@ -325,9 +331,10 @@ export const CONTRAST = { light: 'light-contrast', dark: 'dark-contrast' };
 // The black ground: a set over the dark theme (docs/colour.md), never a theme of its own.
 export const BLACK = 'black';
 // Dusk, a theme the person picks (docs/colour.md): a set over light and one over dark, the system's setting picking the
-// variant, each with its own set for more contrast. It changes only the neutrals, glass and shading.
+// variant, each with its own set for more contrast. It changes only the neutrals and what is mixed from them (MIXED).
 export const DUSK = { light: 'dusk-light', dark: 'dusk-dark', 'light-contrast': 'dusk-light-contrast', 'dark-contrast': 'dusk-dark-contrast' };
-const NEUTRALS = ['bg', 'surface', 'text-primary', 'text-contrast-low', 'text-contrast-medium', 'text-contrast-high'];
+const NEUTRALS = ['bg', 'surface', 'text-primary', 'line', 'text-faint', 'text-quiet'];
+const MIXED = ['hover', 'hover-fill', 'disabled', 'behind', 'glass'];
 // Every resolved theme of rekta.tokens.json: the theme it starts from and the sets laid over it, in order; the pair each
 // named accent takes there (its text contrast is that pair's, TEXT); under a black ground, the theme it lies over.
 const THEMES = {
@@ -438,6 +445,8 @@ export function buildTokensJson(tokens, version) {
     sound: loadSound(),
     // The named accents (tokens/rekta.accents.json), resolved: per theme the accent and the text on it; under the black
     // ground and in dusk the pair of the theme below, its aliases resolved there.
+    // accentSuccessors: a name that left and the accent to take for it (a stored choice).
+    accentSuccessors: loadSuccessors(),
     accents: Object.fromEntries(Object.entries(loadAccents()).map(([name, a]) => [name, {
       description: a.$description,
       ...Object.fromEntries(Object.entries(THEMES).map(([theme, v]) => [theme, Object.fromEntries(Object.entries(a[v.pair] || {}).map(([k, c]) => [k, resolveColor(overlay(tokens, v.base, v.sets), c)]))])),
@@ -533,11 +542,11 @@ export function stylesheetType(css) {
     .map(([, prop, v]) => `rekta.css sets ${prop}: ${v}: ${rules.get(prop).why}`);
 }
 
-// The colour roles (docs/colour.md): these 26 in light and dark, and no other. A role that left stays for one release
+// The colour roles (docs/colour.md): these 27 in light and dark, and no other. A role that left stays for one release
 // there as a deprecated alias of a role of its own theme; no set laid over a theme gives it a value.
-const ROLES = ['bg', 'surface', 'text-primary', 'text-contrast-low', 'text-contrast-medium', 'text-contrast-high', 'accent', 'on-accent',
+const ROLES = ['bg', 'surface', 'text-primary', 'line', 'text-faint', 'text-quiet', 'accent', 'on-accent',
   ...['info', 'success', 'warning', 'error'].flatMap((s) => [`status-${s}-full`, `status-${s}-tile`]),
-  'content-teal', 'content-steel', 'content-violet', 'content-plum', 'content-rose', 'focus', 'hover', 'disabled', 'shading', 'glass'];
+  'content-teal', 'content-steel', 'content-violet', 'content-plum', 'content-rose', 'focus', 'hover', 'hover-fill', 'disabled', 'behind', 'glass'];
 function rolesOf(tokens, set) {
   const live = [], gone = [];
   walk(tokens.color[set], ['color', set], (p, t) => (t.$deprecated ? gone : live).push({ name: tokenName(p), value: t.$value }));
@@ -582,7 +591,7 @@ export function densities(tokens) {
   }
   return problems;
 }
-// Lines only where they structure data (docs/layout.md): a hairline (1px text-contrast-low on an edge) parts a table's
+// Lines only where they structure data (docs/layout.md): a hairline (1px line on an edge) parts a table's
 // rows and head and a menu's groups, and nothing else, the rows of a list least of all; space and type part the rest. Corners are square
 // but a tile's (radius.tile) and a round mark's (50%).
 const HAIRLINES = ['.rk-table thead th { border-bottom }', '.rk-table tbody tr { border-top }', '.rk-table tbody tr:last-child { border-bottom }', '@container rk (max-width: 759.98px) { .rk-table thead tr { border-bottom }',
@@ -598,17 +607,17 @@ const NOT_LINES = [':root { scrollbar-color }', '[data-rk-wide]:not(.rk-pivot) {
 const APPBAR_EDGE = ["@media (prefers-contrast: more) { :root:not([data-contrast='normal']) .rk-appbar { box-shadow }", ":root[data-contrast='more'] .rk-appbar { box-shadow }",
   "@media (prefers-reduced-transparency: reduce) { :root:not([data-transparency='normal']) .rk-appbar { box-shadow }", ":root[data-transparency='reduce'] .rk-appbar { box-shadow }",
   "@media (prefers-color-scheme: dark) { :root[data-ground='black']:not([data-theme='light']) .rk-appbar { box-shadow }", ":root[data-ground='black'][data-theme='dark'] .rk-appbar { box-shadow }"];
-function contrastLowReads(css) {
-  return [...declarations(css)].filter(([, , v]) => v.includes('var(--rk-text-contrast-low)')).map(([, prop, , blocks]) => `${blocks.join(' { ')} { ${prop} }`);
+function lineReads(css) {
+  return [...declarations(css.replace(DEPRECATED_BLOCK, ''))].filter(([, , v]) => v.includes('var(--rk-line)')).map(([, prop, , blocks]) => `${blocks.join(' { ')} { ${prop} }`);
 }
 function roundings(css) {
   return [...declarations(css)].filter(([, prop, v]) => /^border(?:-[a-z]+)*-radius$/.test(prop) && !['0', '50%', 'var(--rk-radius-tile)'].includes(v))
     .map(([sel, prop, v]) => `rekta.css rounds ${sel} by ${prop}: ${v}: corners are square, a tile's radius.tile, a round mark's 50%`);
 }
 export function stylesheetSurfaces(css) {
-  const reads = contrastLowReads(css);
+  const reads = lineReads(css);
   return [...roundings(css),
-    ...reads.filter((r) => ![...HAIRLINES, ...APPBAR_EDGE, ...NOT_LINES].includes(r)).map((r) => `rekta.css reads text-contrast-low at ${r}: lines only where they structure data (docs/layout.md), the ${HAIRLINES.length} HAIRLINES and the app bar's edge where glass is the ground (APPBAR_EDGE) in scripts/build.mjs; a read that draws no edge belongs in NOT_LINES`),
+    ...reads.filter((r) => ![...HAIRLINES, ...APPBAR_EDGE, ...NOT_LINES].includes(r)).map((r) => `rekta.css reads line at ${r}: lines only where they structure data (docs/layout.md), the ${HAIRLINES.length} HAIRLINES and the app bar's edge where glass is the ground (APPBAR_EDGE) in scripts/build.mjs; a read that draws no edge belongs in NOT_LINES`),
     ...HAIRLINES.filter((h) => !reads.includes(h)).map((h) => `rekta.css draws no hairline at ${h}: a table's rows and a menu's groups keep theirs`),
     ...APPBAR_EDGE.filter((h) => !reads.includes(h)).map((h) => `rekta.css draws no hairline at ${h}: where glass is the ground, the app bar keeps its edge`)];
 }
@@ -686,7 +695,7 @@ export function toGlobal(esm, global = 'Rekta', what = 'Rekta Design behaviour',
 const notes = [];
 // The text colours allowed on glass, and the parts of rekta.css that stand on it: the app bar and everything in it
 // (.rk-appbar, .rk-ab, .rk-ab-*), but not its "more" menu, which floats on bg.
-const GLASS_TEXT = ['text-primary', 'text-contrast-high'];
+const GLASS_TEXT = ['text-primary', 'text-quiet'];
 const GLASS_PARTS = { '.rk-appbar': /\.rk-(?:appbar|ab(?:-(?!menu\b)[\w-]+)?)(?![\w-])/ };
 
 // A see-through window (docs/shell.md) is blended whole, its text too, over a blur of what lies behind, as stored sRGB
@@ -696,13 +705,13 @@ function blend(css, behind, opacity) {
   const top = parse(css), under = parse(behind), mix = (k) => top[k] * opacity + under[k] * (1 - opacity);
   return toHex8({ r: mix('r'), g: mix('g'), b: mix('b'), a: 1 });
 }
-// The strong step lets as much through as glass; at the slight one text-primary and text-contrast-high keep the text
+// The strong step lets as much through as glass; at the slight one text-primary and text-quiet keep the text
 // contrast on bg and surface over every colour behind (docs/colour.md).
 function seeThroughProblems(theme, c, windows, text) {
   const problems = [], strong = windows['window-translucent-strong'], slight = windows['window-translucent-slight'];
   const glass = +parse(c.glass).a.toFixed(2);
   if (strong !== glass) problems.push(`${theme}: window-translucent-strong is ${strong}, glass lets ${glass} through`);
-  for (const bg of ['bg', 'surface']) for (const fg of ['text-primary', 'text-contrast-high']) {
+  for (const bg of ['bg', 'surface']) for (const fg of ['text-primary', 'text-quiet']) {
     const r = Math.min(...BEHIND.map((x) => contrast(blend(c[fg], x, slight), blend(c[bg], x, slight))));
     if (r < text) problems.push(`${theme}: ${fg} on ${bg} in a see-through window at window-translucent-slight is ${r.toFixed(2)}:1 at worst, needs ${text}:1`);
   }
@@ -890,11 +899,11 @@ function check(tokens) {
     if (!(n in t.themes.dark)) problems.push(`color.${BLACK} sets ${n}, which color.dark does not have`);
     if (n === 'accent' || n === 'on-accent') problems.push(`color.${BLACK} sets ${n}: the accent is the product's (docs/platforms.md)`);
   });
-  // Dusk carries its picture's cast in the neutrals, glass and shading alone: status, content fills, hover, disabled and
-  // the accent stay those of the theme below.
+  // Dusk carries its picture's cast in the neutrals and what is mixed from them (the veils, disabled, behind, glass):
+  // status, content fills and the accent stay those of the theme below.
   for (const set of Object.values(DUSK)) walk(tokens.color[set], ['color', set], (p) => {
     const n = tokenName(p);
-    if (![...NEUTRALS, 'glass', 'shading'].includes(n)) problems.push(`color.${set} sets ${n}: dusk changes only the neutrals, glass and shading (docs/colour.md)`);
+    if (![...NEUTRALS, ...MIXED].includes(n)) problems.push(`color.${set} sets ${n}: dusk changes only the neutrals and ${MIXED.join(', ')} (docs/colour.md)`);
   });
   // The neutrals carry a cast, never a hue: a chroma of at most 0.022, measured to three decimal places. The rounding
   // carries weight (dusk-dark's ground measures 0.02202), so colour.md says it, in the words checked here.
@@ -911,8 +920,8 @@ function check(tokens) {
     const need = (fg, bg, min, what) => { const r = contrast(c[fg], c[bg]); if (r < min) problems.push(`${theme}: ${what} ${fg} on ${bg} is ${r.toFixed(2)}:1, needs ${min}:1`); };
     for (const bg of ['bg', 'surface']) {
       need('text-primary', bg, text, 'text');
-      need('text-contrast-high', bg, text, 'secondary text');
-      need('text-contrast-medium', bg, text, 'placeholder');
+      need('text-quiet', bg, text, 'secondary text');
+      need('text-faint', bg, text, 'placeholder');
       need('focus', bg, 3, 'focus ring');
       need('accent', bg, 3, 'accent');
       for (const s of STATUS) need(`status-${s}-full`, bg, 3, 'status mark');
@@ -924,10 +933,10 @@ function check(tokens) {
     // On black, a surface and a hairline stand off the ground at least as far as on the dark ground (docs/colour.md).
     if (THEMES[theme].over) {
       const d = t.themes[THEMES[theme].over];
-      for (const fg of ['surface', 'text-contrast-low']) need(fg, 'bg', +contrast(d[fg], d.bg).toFixed(2), `as on the ground of ${THEMES[theme].over}, ${fg === 'surface' ? 'a surface' : 'a hairline'}`);
+      for (const fg of ['surface', 'line']) need(fg, 'bg', +contrast(d[fg], d.bg).toFixed(2), `as on the ground of ${THEMES[theme].over}, ${fg === 'surface' ? 'a surface' : 'a hairline'}`);
     }
     // Text on glass: the blur averages what is behind, so all white and all black are the limits. Only text-primary
-    // and text-contrast-high may stand on it (docs/colour.md); rekta.css is held to that below.
+    // and text-quiet may stand on it (docs/colour.md); rekta.css is held to that below.
     for (const behind of ['#ffffff', '#000000']) for (const fg of GLASS_TEXT) {
       const r = contrast(c[fg], over(c.glass, behind));
       if (r < text) problems.push(`${theme}: ${fg} on glass over ${behind} is ${r.toFixed(2)}:1, needs ${text}:1`);
@@ -988,6 +997,8 @@ function check(tokens) {
       for (const p of accentCheck(a[theme].accent, a[theme]['on-accent'], t.themes[theme], text).problems) problems.push(`${theme}: accent ${name} ${a[theme].accent}: ${p}`);
     }
   }
+  for (const [old, to] of Object.entries(loadSuccessors())) if (!(to in t.accents) || old in t.accents) problems.push(`tokens/rekta.accents.json: the successor of ${old} is ${to}: a name that left leads to an accent that stands`);
+  problems.push(...ruleProblems(t, THEMES), ...borrowedProblems(valueSources()), ...ownValuesSelfTest(t));
   // Every --rk- property the stylesheet reads is a token or a documented hook.
   const css = readFileSync(join(root, 'src', 'css', 'rekta.css'), 'utf8');
   // On glass only the text colours measured above: a rule that colours a part of a glass surface in a lower one
@@ -1083,11 +1094,14 @@ function check(tokens) {
     want('rk-beads', 'opacity: 1', 'beads-fade', m['beads-fade']);
     want('rk-beads', 'opacity: 1', '1 - beads-fade', 1 - m['beads-fade']);
     // The build-in's travel and its fade are two animations on the same curve: the travel reads its distance, the
-    // tile rule runs both on ease-landing, travel over duration-long and opacity over duration-short.
+    // tile rule runs both on ease-landing, travel over duration-whole and opacity over duration-small.
     if (!/@keyframes rk-build-in \{ from \{ transform: translateY\(var\(--rk-arrive-distance\)\); \} \}/.test(css)) problems.push('rekta.css @keyframes rk-build-in does not rise by --rk-arrive-distance');
-    if (!/rk-build-in var\(--rk-duration-long\) var\(--rk-ease-landing\)/.test(css) || !/rk-build-in-fade var\(--rk-duration-short\) var\(--rk-ease-landing\)/.test(css)) problems.push('rekta.css: a tile builds in over duration-long and is whole after duration-short, both on ease-landing');
+    if (!/rk-build-in var\(--rk-duration-whole\) var\(--rk-ease-landing\)/.test(css) || !/rk-build-in-fade var\(--rk-duration-small\) var\(--rk-ease-landing\)/.test(css)) problems.push('rekta.css: a tile builds in over duration-whole and is whole after duration-small, both on ease-landing');
   }
   const js = readFileSync(join(root, 'src', 'js', 'rekta.js'), 'utf8');
+  // Where no stylesheet stands, the script runs on ease-base written out.
+  const written = (/m\[1\]\.split\(','\)\.map\(Number\) : (\[[^\]]*\])/.exec(js) || [])[1];
+  if (written !== `[${t.motion['ease-base'].join(', ')}]`) problems.push(`src/js/rekta.js: bezier() falls back to ${written}, ease-base is [${t.motion['ease-base'].join(', ')}]`);
   // Every length rekta.css writes is a fixed measure with its rule, or a token written out (docs/own-elements.md).
   {
     const pages = (file) => (/^docs\/[\w-]+\.md$/.test(file) && existsSync(join(root, file)) ? headingAnchors(readFileSync(join(root, file), 'utf8')) : null);
@@ -1216,6 +1230,8 @@ function check(tokens) {
     // The accent pref's names are the named accents (tokens/rekta.accents.json) and product.
     const names = new Set((((/type AccentName = ([^;]*);/.exec(dts) || [])[1]) || '').match(/'[\w-]+'/g)?.map((x) => x.slice(1, -1)) || []);
     for (const n of ['product', ...Object.keys(t.accents)]) if (!names.has(n)) problems.push(`src/js/rekta.d.ts: AccentName lacks '${n}'`);
+    const left = /const ACCENT_SUCCESSORS = \{([^}]*)\};/.exec(js), said = Object.fromEntries([...(left ? left[1] : '').matchAll(/(\w+): '(\w+)'/g)].map((m) => [m[1], m[2]]));
+    if (JSON.stringify(said) !== JSON.stringify(loadSuccessors())) problems.push(`src/js/rekta.js: ACCENT_SUCCESSORS is ${JSON.stringify(said)}, tokens/rekta.accents.json has ${JSON.stringify(loadSuccessors())}`);
     for (const n of names) if (n !== 'product' && !(n in t.accents)) problems.push(`src/js/rekta.d.ts: AccentName has '${n}', which tokens/rekta.accents.json does not`);
     for (const f of readdirSync(join(root, 'src', 'js')).filter((x) => /^strings\.[\w-]+\.js$/.test(x))) {
       if (!existsSync(join(root, 'src', 'js', f.replace(/\.js$/, '.d.ts')))) problems.push(`src/js/${f} has no declaration (${f.replace(/\.js$/, '.d.ts')})`);
@@ -1472,6 +1488,34 @@ function foreignReasonsSelfTest() {
 }
 
 // The role check, checked: a base theme without a role gets the sentence naming it, not a failure to resolve the theme.
+// The sources that hold values: tokens, stylesheets, scripts and the C library's own code.
+function valueSources() {
+  const at = (dir, ext) => readdirSync(join(root, dir)).filter((f) => ext.test(f)).map((f) => `${dir}/${f}`);
+  const files = [...at('tokens', /\.json$/), ...at('src/css', /\.css$/), ...at('src/js', /\.js$/), ...at('site', /\.(css|js|html)$/), ...at('site/pages', /\.html$/), ...at('core/src', /\.[ch]$/).filter((f) => !/rk_(icons|fonts)\.h$/.test(f))];
+  return Object.fromEntries(files.map((f) => [f, readFileSync(join(root, f), 'utf8')]));
+}
+// The checks of Rekta's own values, tried: each broken value is named, once per theme that shows it.
+function ownValuesSelfTest(json) {
+  const problems = [], only = { light: THEMES.light };
+  const broken = [
+    ['ease-landing', (j) => { j.motion['ease-landing'] = [0.2, 0.9, 0.2, 1]; }], ['ease-base', (j) => { j.motion['ease-base'] = [0.3, 0.1, 0.2, 1]; }],
+    ['ease-out', (j) => { j.motion['ease-out'] = [0.4, 0, 0.6, 0.4]; }], ['hover is', (j) => { j.themes.light.hover = '#1f1a142e'; }],
+    ['hover-fill is', (j) => { j.themes.light['hover-fill'] = '#1f1a141a'; }], ['disabled', (j) => { j.themes.light.disabled = '#807d78'; }],
+    ['behind', (j) => { j.themes.light.behind = '#1f1a1499'; }], ['status-error-full', (j) => { j.themes.light['status-error-full'] = '#a00030'; }],
+    ['the durations', (j) => { j.motion['duration-part'] = 450; }], ['duration-greet', (j) => { j.motion['duration-greet'] = 80; }],
+    ['arrive-distance', (j) => { j.motion['arrive-distance'] = 28; }], ['spacing', (j) => { j.spacing['space-m'] = 15; }], ['sideways-scroll-min', (j) => { j.breakpoint['bp-sideways-scroll-min'] = 800; }],
+  ];
+  for (const [name, change] of broken) {
+    const j = structuredClone(json);
+    change(j);
+    if (!ruleProblems(j, only).some((p) => p.includes(name))) problems.push(`--check does not hold ${name} to its rule`);
+  }
+  for (const text of ['a: #2762EC;', 'a: rgba(148, 149, 152, 0.4);', 'cubic-bezier(.1, .9, .2, 1)', '[0, 0, 0.2, 1]', '{ 0.4f, 0.0f, 0.5f, 1.0f }']) {
+    if (borrowedProblems({ 'planted.css': text }).length !== 1) problems.push(`--check does not catch the borrowed value in ${text}`);
+  }
+  if (borrowedProblems({ 'clean.css': 'a: #2762ed; b: cubic-bezier(0.1, 0.9, 0.2, 0.9); c: [0, 0, 0.2]' }).length) problems.push('--check calls a clean value borrowed');
+  return problems;
+}
 function rolesSelfTest(tokens) {
   const without = structuredClone(tokens);
   delete without.color.dark.glass;
@@ -1483,9 +1527,9 @@ function rolesSelfTest(tokens) {
 // The surface check, checked: a line drawn by a shadow, an outline or a fill, and a corner rounded by a longhand, each
 // planted in a copy of the stylesheet, is reported once.
 function surfacesSelfTest(css) {
-  const planted = ['.rk-rows > li { border-top: 1px solid var(--rk-text-contrast-low) }', '.rk-sheet { box-shadow: 0 1px 0 var(--rk-text-contrast-low) }', '@media (min-width: 1px) { .rk-sec + .rk-sec { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) } }',
-    '.rk-appbar { outline: 1px solid var(--rk-text-contrast-low) }', '.rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) }',
-    "@media (prefers-contrast: more) { .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-text-contrast-low) } }", '.rk-split-handle::before { background: var(--rk-text-contrast-low) }', '.rk-sheet { border-bottom-left-radius: 8px }'];
+  const planted = ['.rk-rows > li { border-top: 1px solid var(--rk-line) }', '.rk-sheet { box-shadow: 0 1px 0 var(--rk-line) }', '@media (min-width: 1px) { .rk-sec + .rk-sec { box-shadow: inset 0 1px 0 var(--rk-line) } }',
+    '.rk-appbar { outline: 1px solid var(--rk-line) }', '.rk-appbar { box-shadow: inset 0 1px 0 var(--rk-line) }',
+    "@media (prefers-contrast: more) { .rk-appbar { box-shadow: inset 0 1px 0 var(--rk-line) } }", '.rk-split-handle::before { background: var(--rk-line) }', '.rk-sheet { border-bottom-left-radius: 8px }'];
   const before = stylesheetSurfaces(css).length;
   return planted.filter((p) => stylesheetSurfaces(`${css}\n${p}`).length !== before + 1).map((p) => `stylesheetSurfaces does not report ${p} planted in rekta.css`);
 }

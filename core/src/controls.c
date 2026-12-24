@@ -6,7 +6,7 @@
    Checkbox: a 20px square with a 2px ink border, filled with ink and checked when on; Space toggles.
    Options: a 20px circle each, the chosen one ringed and dotted in ink; the group is one stop for Tab, the
    arrows choose. Toggle: a 46 x 22 square-cornered frame, ink growing from the leading edge, an ink bar as the
-   thumb, the state word beside it; the thumb moves over duration-short. Segments: two to five options side by side
+   thumb, the state word beside it; the thumb moves over duration-small. Segments: two to five options side by side
    in joined 2px frames, the chosen one in ink; the ink block slides to a new choice, and the text turns
    light halfway.
 
@@ -39,7 +39,7 @@ typedef struct control {
 static float box_size(void) { return 20; }
 static rk_textfmt strong_fmt(void) { rk_textfmt f = rk__textfmt(RK_TEXT_STRONG, 0); f.line = 1; return f; }
 static rk_textfmt word_fmt(void) { rk_textfmt f = rk__textfmt(RK_TEXT_BODY, 0); f.line = 1; return f; }
-static double short_motion(void) { return rk__reduced() ? 0 : rk_duration_of(RK_DURATION_SHORT); }
+static double short_motion(void) { return rk__reduced() ? 0 : rk_duration_of(RK_DURATION_SMALL); }
 
 /* A value the user chose: drawn (with its motion) and told. */
 static void user_set(rk_view *v, control *c, double value) {
@@ -230,7 +230,7 @@ static void toggle_draw(rk_view *v, rk_canvas *c, void *st) {
   rk_canvas_stroke_rect(c, track, 2, ink);
   if (p > 0 && !off) rk_canvas_fill_rect(c, (rk_rect){ x + 4, y + 4, p * (TRACK_W - 8 - 14), TRACK_H - 8 }, ink);
   rk_canvas_fill_rect(c, (rk_rect){ x + p * (TRACK_W - 12), y, 12, TRACK_H }, ink);
-  rk__text_draw(c, t->c.value ? rk__words()->on : rk__words()->off, -1, x + TRACK_W + rk_metric_of(RK_SPACE_S), (h - wf.size) / 2, &wf, rk_color_of(off ? RK_ROLE_DISABLED : RK_ROLE_TEXT_HIGH));
+  rk__text_draw(c, t->c.value ? rk__words()->on : rk__words()->off, -1, x + TRACK_W + rk_metric_of(RK_SPACE_S), (h - wf.size) / 2, &wf, rk_color_of(off ? RK_ROLE_DISABLED : RK_ROLE_TEXT_QUIET));
   if (rk__shows_focus(v)) rk__focus_ring(c, (rk_rect){ x, y, TRACK_W, TRACK_H }, 4);
 }
 
@@ -446,7 +446,7 @@ static void slider_draw(rk_view *v, rk_canvas *c, void *st) {
   slider_track(v, s, &x0, &x1);
   bool off = rk__view_disabled(v);
   rk_color ink = rk_color_of(off ? RK_ROLE_DISABLED : RK_ROLE_TEXT);
-  rk_canvas_fill_rect(c, (rk_rect){ x0 - 5, cy - 3, x1 - x0 + 10, 6 }, rk_color_of(RK_ROLE_TEXT_LOW));
+  rk_canvas_fill_rect(c, (rk_rect){ x0 - 5, cy - 3, x1 - x0 + 10, 6 }, rk_color_of(RK_ROLE_LINE));
   rk_canvas_fill_rect(c, (rk_rect){ x0 - 5, cy - 3, vx - x0 + 5, 6 }, ink);
   rk_rect thumb = { vx - 5, cy - 12, 10, 24 };
   rk_canvas_fill_rect(c, thumb, ink);
@@ -503,7 +503,7 @@ static void stepper_draw(rk_view *v, rk_canvas *c, void *st) {
   stepper *s = st;
   float bw = stepper_bw(), fw = stepper_fw(), h = v->pframe.h, rad = rk_metric_of(RK_RADIUS_S);
   bool off = rk__view_disabled(v);
-  rk_color line = rk_color_of(off ? RK_ROLE_DISABLED : RK_ROLE_TEXT_MEDIUM), ink = rk_color_of(off ? RK_ROLE_DISABLED : RK_ROLE_TEXT);
+  rk_color line = rk_color_of(off ? RK_ROLE_DISABLED : RK_ROLE_TEXT_FAINT), ink = rk_color_of(off ? RK_ROLE_DISABLED : RK_ROLE_TEXT);
   rk_rect all = { 0, 0, 2 * bw + fw, h };
   rk_canvas_fill_round_rect(c, all, rad, line);
   rk_canvas_fill_round_rect(c, (rk_rect){ 1, 1, all.w - 2, h - 2 }, RK_MAX(0.0f, rad - 1), rk_color_of(RK_ROLE_BG));
@@ -629,7 +629,7 @@ static void select_draw(rk_view *v, rk_canvas *c, void *st) {
   rk_window *w = rk__view_window(v);
   bool focused = w && w->focus == v, off = rk__view_disabled(v), open = rk__menu_open(s->menu);
   float W = v->pframe.w, h = v->pframe.h, r = rk_metric_of(RK_RADIUS_S);
-  rk_color edge = rk_color_of(off ? RK_ROLE_DISABLED : focused || open ? RK_ROLE_TEXT : RK_ROLE_TEXT_MEDIUM);
+  rk_color edge = rk_color_of(off ? RK_ROLE_DISABLED : focused || open ? RK_ROLE_TEXT : RK_ROLE_TEXT_FAINT);
   rk_canvas_fill_round_rect(c, (rk_rect){ 0, 0, W, h }, r, edge);
   rk_canvas_fill_round_rect(c, (rk_rect){ 1, 1, W - 2, h - 2 }, r - 1, rk_color_of(RK_ROLE_BG));
   if (s->down || open) rk_canvas_fill_round_rect(c, (rk_rect){ 1, 1, W - 2, h - 2 }, r - 1, rk_color_of(RK_ROLE_HOVER));
@@ -638,7 +638,7 @@ static void select_draw(rk_view *v, rk_canvas *c, void *st) {
   int at = (int)s->c.value;
   const char *text = at >= 0 && at < s->n ? s->labels[at] : rk__words()->choose;
   rk_canvas_push_clip(c, (rk_rect){ 1, 0, W - SELECT_CHEVRON, h });
-  rk__text_draw(c, text, -1, SELECT_PAD, (h - f.size) / 2, &f, rk_color_of(off ? RK_ROLE_DISABLED : at >= 0 ? RK_ROLE_TEXT : RK_ROLE_TEXT_MEDIUM));
+  rk__text_draw(c, text, -1, SELECT_PAD, (h - f.size) / 2, &f, rk_color_of(off ? RK_ROLE_DISABLED : at >= 0 ? RK_ROLE_TEXT : RK_ROLE_TEXT_FAINT));
   rk_canvas_pop_clip(c);
   float cx = W - SELECT_CHEVRON / 2, cy = h / 2 + (open ? 2 : -2), d = open ? -4 : 4;   /* the chevron: down, up while open */
   rk_point chev[3] = { { cx - 4, cy - d / 2 }, { cx, cy + d / 2 }, { cx + 4, cy - d / 2 } };
@@ -769,7 +769,7 @@ static void date_draw(rk_view *v, rk_canvas *c, void *st) {
   rk_window *w = rk__view_window(v);
   bool focused = w && w->focus == v, off = rk__view_disabled(v), open = b->sheet && b->sheet->parent;
   float W = v->pframe.w, h = v->pframe.h, r = rk_metric_of(RK_RADIUS_S);
-  rk_canvas_fill_round_rect(c, (rk_rect){ 0, 0, W, h }, r, rk_color_of(off ? RK_ROLE_DISABLED : focused || open ? RK_ROLE_TEXT : RK_ROLE_TEXT_MEDIUM));
+  rk_canvas_fill_round_rect(c, (rk_rect){ 0, 0, W, h }, r, rk_color_of(off ? RK_ROLE_DISABLED : focused || open ? RK_ROLE_TEXT : RK_ROLE_TEXT_FAINT));
   rk_canvas_fill_round_rect(c, (rk_rect){ 1, 1, W - 2, h - 2 }, r - 1, rk_color_of(RK_ROLE_BG));
   int value = (int)b->c.value, part[3] = { value / 10000, value / 100 % 100, value % 100 };
   static const char *const empty[3] = { "yyyy", "mm", "dd" };
@@ -784,10 +784,10 @@ static void date_draw(rk_view *v, rk_canvas *c, void *st) {
     else if (value) snprintf(text, sizeof text, i ? "%02d" : "%04d", part[i]);
     else snprintf(text, sizeof text, "%s", empty[i]);
     float tw = rk__text_width(text, -1, &f), x = x0[i] + (x1[i] - x0[i] - tw) / 2;
-    rk_color ink = rk_color_of(off ? RK_ROLE_DISABLED : value || (here && b->ntyped) ? RK_ROLE_TEXT : RK_ROLE_TEXT_MEDIUM);
+    rk_color ink = rk_color_of(off ? RK_ROLE_DISABLED : value || (here && b->ntyped) ? RK_ROLE_TEXT : RK_ROLE_TEXT_FAINT);
     if (here) { rk_canvas_fill_rect(c, (rk_rect){ x0[i] - 2, ty - 3, x1[i] - x0[i] + 4, f.size + 6 }, rk_color_of(RK_ROLE_ACCENT)); ink = rk_color_of(RK_ROLE_ON_ACCENT); }
     rk__text_draw(c, text, -1, x, ty, &f, ink);
-    if (i < 2) rk__text_draw(c, "-", -1, x1[i], ty, &f, rk_color_of(off ? RK_ROLE_DISABLED : value ? RK_ROLE_TEXT : RK_ROLE_TEXT_MEDIUM));
+    if (i < 2) rk__text_draw(c, "-", -1, x1[i], ty, &f, rk_color_of(off ? RK_ROLE_DISABLED : value ? RK_ROLE_TEXT : RK_ROLE_TEXT_FAINT));
   }
   rk_canvas_icon(c, "calendar", (rk_rect){ W - DATE_ICON + 10, (h - 20) / 2, 20, 20 }, rk_color_of(off ? RK_ROLE_DISABLED : RK_ROLE_TEXT));
   if (rk__shows_focus(v)) rk__focus_ring(c, (rk_rect){ 0, 0, W, h }, 4);
@@ -912,7 +912,7 @@ static void month_body(rk_canvas *c, float W, int cur, int chosen, bool ring, bo
     rk_canvas_polyline(c, chev, 3, 2, ink);
   }
   rk_textfmt l = rk__textfmt(RK_TEXT_LABEL, 0);
-  for (int i = 0; i < 7; i++) rk__text_draw(c, days[i], -1, pad + i * CELL + (CELL - rk__text_width(days[i], -1, &l)) / 2, pad + head, &l, rk_color_of(RK_ROLE_TEXT_HIGH));
+  for (int i = 0; i < 7; i++) rk__text_draw(c, days[i], -1, pad + i * CELL + (CELL - rk__text_width(days[i], -1, &l)) / 2, pad + head, &l, rk_color_of(RK_ROLE_TEXT_QUIET));
   rk_textfmt f = date_fmt();
   int now = today();
   for (int d = 1; d <= days_in(y, m); d++) {
@@ -933,7 +933,7 @@ static void month_body(rk_canvas *c, float W, int cur, int chosen, bool ring, bo
 static void sheet_draw(rk_view *v, rk_canvas *c, void *st) {
   date_sheet *s = st;
   float W = v->pframe.w, H = v->pframe.h, r = rk_metric_of(RK_RADIUS_S);
-  rk_canvas_fill_round_rect(c, (rk_rect){ 0, 0, W, H }, r, rk_color_of(RK_ROLE_TEXT_MEDIUM));
+  rk_canvas_fill_round_rect(c, (rk_rect){ 0, 0, W, H }, r, rk_color_of(RK_ROLE_TEXT_FAINT));
   rk_canvas_fill_round_rect(c, (rk_rect){ 1, 1, W - 2, H - 2 }, r - 1, rk_color_of(RK_ROLE_BG));
   rk_window *w = rk__view_window(v);
   month_body(c, W, s->cur, s->box ? (int)s->box->c.value : 0, w && w->focus == v && w->focus_visible, true);
@@ -1038,7 +1038,7 @@ static void date_open(date_box *b) {
   rk__layout_pending();
   rk_window_focus(w, b->sheet);
   float o0 = 0, o1 = 1;
-  rk__animate(b->sheet, RK_PROP_OPACITY, &o0, &o1, 1, rk__reduced() ? 0 : rk_duration_of(RK_DURATION_FLOAT), 0, rk__ease_in);
+  rk__animate(b->sheet, RK_PROP_OPACITY, &o0, &o1, 1, rk__reduced() ? 0 : rk_duration_of(RK_DURATION_FLOAT), 0, rk__ease_landing);
   rk__view_dirty(b->view);
 }
 

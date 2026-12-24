@@ -348,7 +348,7 @@ static void draw_content(rk_canvas *c, rk_view *v, float x, float y, bool fill) 
   rk_rect b = { 0, 0, v->pframe.w, v->pframe.h };
   rk_color fc = v->fill_anim ? v->pfill : (v->window ? 0 : rk__resolve_fill(v));   /* roles follow the theme */
   if (fill && (fc & 255)) rk_canvas_fill_round_rect(c, b, v->radius, fc);
-  rk_color rule = rk_color_of(RK_ROLE_TEXT_LOW);
+  rk_color rule = rk_color_of(RK_ROLE_LINE);
   if (v->rule_top) rk_canvas_fill_rect(c, (rk_rect){ 0, 0, b.w, 1 }, rule);
   if (v->rule_bottom) rk_canvas_fill_rect(c, (rk_rect){ 0, b.h - 1, b.w, 1 }, rule);
   /* a new value peeks in its place, where the class says so; a new status is all that the view says */
@@ -359,7 +359,7 @@ static void draw_content(rk_canvas *c, rk_view *v, float x, float y, bool fill) 
   float dy = 0;
   if (peek) {
     /* the old content leaves upwards by peek-travel of its height as the new one rises from as far below */
-    float tt = v->transition_t, e0 = rk__ease(rk__ease_out, RK_MIN(1.0f, tt / 0.6f)), e1 = rk__ease(rk__ease_in, RK_CLAMP((tt - 0.2f) / 0.8f, 0.0f, 1.0f));
+    float tt = v->transition_t, e0 = rk__ease(rk__ease_out, RK_MIN(1.0f, tt / 0.6f)), e1 = rk__ease(rk__ease_base, RK_CLAMP((tt - 0.2f) / 0.8f, 0.0f, 1.0f));
     float lift = -RK_TOK_PEEK_TRAVEL * b.h * e0;
     rk__composite_at(c->target, rk__canvas_clip(c), v->snapshot, (int)floorf(x), (int)floorf(y + lift * k), (1 - e0) * c->alpha);
     dy = RK_TOK_PEEK_TRAVEL * b.h * (1 - e1);
@@ -560,7 +560,7 @@ static void press_end(rk_window *w, rk_view *v) {
   rk_transform from = v->ptransform, to = v->transform;
   /* a quick tap still shows the whole sink before it comes back */
   double left = rk_duration_of(RK_DURATION_PRESS) - (rk_app_now() - v->press_since);
-  rk__animate_transform(v, &from, &to, rk_duration_of(RK_DURATION_SHORT), RK_MAX(0.0, left), rk__ease_base);
+  rk__animate_transform(v, &from, &to, rk_duration_of(RK_DURATION_SMALL), RK_MAX(0.0, left), rk__ease_base);
 }
 
 static void activate(rk_view *v) {

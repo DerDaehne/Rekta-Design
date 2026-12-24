@@ -1,6 +1,6 @@
 /* drop.c: a place to drop files, as the web's .rk-drop. A 2 px dashed text-medium edge with radius-s around a title
    in the text colour and a hint in text-high, 120 px tall at least; files dragged over it make the edge solid and
-   the text colour, over the hover fill, both glide over duration-short. Files dropped anywhere else are refused (no
+   the text colour, over the hover fill, both glide over duration-small. Files dropped anywhere else are refused (no
    other view takes them). What it accepts is a list such as ".png,.jpg" or "image/" with a star: an extension, or a family of
    them by its media type; empty takes every file. The app hears the files it took and those it refused, only when it
    took one; a click or Enter opens the system's file chooser with the same filter (rk_window_choose_files). */
@@ -142,7 +142,7 @@ static void drop_draw(rk_view *v, rk_canvas *c, void *st) {
     fill = (fill & 0xffffff00u) | (rk_color)lroundf((fill & 0xff) * k);
     rk_canvas_fill_round_rect(c, b, rad, fill);
   }
-  rk_color edge = rk__mix(rk_color_of(RK_ROLE_TEXT_MEDIUM), rk_color_of(RK_ROLE_TEXT), k);
+  rk_color edge = rk__mix(rk_color_of(RK_ROLE_TEXT_FAINT), rk_color_of(RK_ROLE_TEXT), k);
   edge_rect(c, b, rad, 2, edge, d->over);                  /* solid while files are over it, as the web's border-style */
   rk_textfmt tf = rk__textfmt(RK_TEXT_STRONG, 0), hf = rk__textfmt(RK_TEXT_BODY, 0);
   float pad = rk_metric_of(RK_SPACE_M), iw = RK_MAX(0.0f, W - 2 * pad), gap = rk_metric_of(RK_SPACE_XS);
@@ -153,7 +153,7 @@ static void drop_draw(rk_view *v, rk_canvas *c, void *st) {
     rk__text_draw(c, d->title, -1, (W - tw) / 2, y, &tf, rk_color_of(RK_ROLE_TEXT));
     y += th + gap;
   }
-  if (d->hint) hint_draw(c, d->hint, pad, iw, y, &hf, rk__mix(rk_color_of(RK_ROLE_TEXT_HIGH), rk_color_of(RK_ROLE_TEXT), k));
+  if (d->hint) hint_draw(c, d->hint, pad, iw, y, &hf, rk__mix(rk_color_of(RK_ROLE_TEXT_QUIET), rk_color_of(RK_ROLE_TEXT), k));
   if (rk__tween_moving(&d->k, now)) { rk__view_dirty(v); rk__app_request_frame(); }
 }
 
@@ -169,7 +169,7 @@ static rk_size drop_measure(rk_view *v, rk_size avail, void *st) {
 static void drop_set_over(rk_view *v, drop_zone *d, bool over) {
   if (d->over == over) return;
   d->over = over;
-  rk__tween_to(&d->k, rk_app_now(), over ? 1 : 0, rk_duration_of(RK_DURATION_SHORT), rk__ease_base);
+  rk__tween_to(&d->k, rk_app_now(), over ? 1 : 0, rk_duration_of(RK_DURATION_SMALL), rk__ease_base);
   rk__view_dirty(v);
   rk__app_request_frame();
 }

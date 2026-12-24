@@ -27,16 +27,16 @@ uint32_t rk__anim_count(void) { return (uint32_t)nanims; }
 
 double rk__motion_duration(rk_motion m, bool tile) {
   switch (m) {
-    case RK_MOTION_REFLOW: return rk_duration_of(RK_DURATION_MODERATE);
-    case RK_MOTION_ENTER: return rk_duration_of(tile ? RK_DURATION_MODERATE : RK_DURATION_SHORT);
-    case RK_MOTION_LEAVE: return 0.6 * rk_duration_of(RK_DURATION_SHORT);
-    case RK_MOTION_MORPH: return rk_duration_of(RK_DURATION_LONG);
-    default: return rk_duration_of(RK_DURATION_SHORT);
+    case RK_MOTION_REFLOW: return rk_duration_of(RK_DURATION_PART);
+    case RK_MOTION_ENTER: return rk_duration_of(tile ? RK_DURATION_PART : RK_DURATION_SMALL);
+    case RK_MOTION_LEAVE: return 0.6 * rk_duration_of(RK_DURATION_SMALL);
+    case RK_MOTION_MORPH: return rk_duration_of(RK_DURATION_WHOLE);
+    default: return rk_duration_of(RK_DURATION_SMALL);
   }
 }
 
 const float *rk__motion_ease(rk_motion m) {
-  return m == RK_MOTION_ENTER ? rk__ease_in : m == RK_MOTION_LEAVE ? rk__ease_out : rk__ease_base;
+  return m == RK_MOTION_ENTER ? rk__ease_landing : m == RK_MOTION_LEAVE ? rk__ease_out : rk__ease_base;
 }
 
 /* A transform as the ten numbers the animator moves, by name: the public struct's layout is not the animator's. */
@@ -283,15 +283,15 @@ void rk__set_frame(rk_view *v, rk_rect f) {
     double d = rk__motion_duration(RK_MOTION_ENTER, tile);
     float o0 = 0, o1 = v->opacity;
     if (rk__in_bar(v)) {
-      rk__animate_cb(v, RK_PROP_OPACITY, &o0, &o1, 1, d, 0, rk__ease_in, entered, NULL);
+      rk__animate_cb(v, RK_PROP_OPACITY, &o0, &o1, 1, d, 0, rk__ease_landing, entered, NULL);
       bar_in = rk__grow(bar_in, &bar_in_cap, nbar_in + 1, sizeof *bar_in);
       bar_in[nbar_in++] = rk_retain(v);
       return;
     }
-    rk__animate(v, RK_PROP_OPACITY, &o0, &o1, 1, d, 0, rk__ease_in);
+    rk__animate(v, RK_PROP_OPACITY, &o0, &o1, 1, d, 0, rk__ease_landing);
     rk_transform t0 = v->transform, t1 = v->transform;
     if (tile) { t0.translate_y += 6; t0.scale_x *= 0.96f; t0.scale_y *= 0.96f; } else t0.translate_y -= 6;
-    rk__animate_transform_cb(v, &t0, &t1, d, 0, rk__ease_in, entered, NULL);
+    rk__animate_transform_cb(v, &t0, &t1, d, 0, rk__ease_landing, entered, NULL);
     return;
   }
   rk_rect p = v->pframe;
@@ -325,7 +325,7 @@ static void transition_done(rk_view *v, void *user) {
   rk__bitmap_free(v->snapshot); v->snapshot = NULL;
 }
 
-/* Live tile news (motion.md): tiles of one window that get news within duration-moderate show it one after another
+/* Live tile news (motion.md): tiles of one window that get news within duration-part show it one after another
    in reading order, duration-greet apart, four steps at most; the rest go with the fourth. The tiles that got news
    since the last frame are sorted at the next one, and each one's peek waits for its step. */
 static rk_view **news; static int nnews, news_cap;
@@ -342,7 +342,7 @@ static int news_order(const void *x, const void *y) {
 static void news_settle(void) {
   if (!nnews) return;
   qsort(news, (size_t)nnews, sizeof *news, news_order);
-  double within = rk_duration_of(RK_DURATION_MODERATE), greet = rk__reduced() ? 0 : RK_TOK_DURATION_GREET;
+  double within = rk_duration_of(RK_DURATION_PART), greet = rk__reduced() ? 0 : RK_TOK_DURATION_GREET;
   for (int i = 0; i < nnews; i++) {
     rk_view *v = news[i];
     rk_window *w = rk__view_window(v);
@@ -364,7 +364,7 @@ void rk_view_transition(rk_view *v, rk_transition kind) {
   v->snapshot = rk__snapshot(v, false);
   if (!v->snapshot) return;
   v->transition = (int)kind + 1;
-  double d = kind == RK_TRANSITION_CROSSFADE ? rk_duration_of(RK_DURATION_SHORT) : rk_duration_of(RK_DURATION_MODERATE);
+  double d = kind == RK_TRANSITION_CROSSFADE ? rk_duration_of(RK_DURATION_SMALL) : rk_duration_of(RK_DURATION_PART);
   float a = 0, b = 1;
   rk__animate_cb(v, RK_PROP_TRANSITION, &a, &b, 1, d, 0, NULL, transition_done, NULL);
   if (kind == RK_TRANSITION_CROSSFADE || !rk__is_tile(v)) return;
@@ -373,10 +373,9 @@ void rk_view_transition(rk_view *v, rk_transition kind) {
   news[nnews++] = rk_retain(v);
 }
 
-/* A gesture hint (motion.md): nudge-distance the gesture's way and back, duration-short each way on ease-landing,
+/* A gesture hint (motion.md): nudge-distance the gesture's way and back, duration-small each way on ease-landing,
    quick away and settling long, so it rests where it was without a bounce. Under reduced motion it stays still: the
    words that name the gesture say it. */
-static const float ease_landing[4] = RK_TOK_EASE_LANDING;
 
 static void nudge_back(rk_view *v, void *user) {
   (void)user;
@@ -384,16 +383,16 @@ static void nudge_back(rk_view *v, void *user) {
   float x = v->ptransform.translate_x - v->transform.translate_x, y = v->ptransform.translate_y - v->transform.translate_y;
   if (hypotf(x, y) < RK_TOK_NUDGE_DISTANCE - 0.01f) return;
   rk_transform from = v->ptransform, to = v->transform;
-  rk__animate_transform(v, &from, &to, rk_duration_of(RK_DURATION_SHORT), 0, ease_landing);
+  rk__animate_transform(v, &from, &to, rk_duration_of(RK_DURATION_SMALL), 0, rk__ease_landing);
 }
 
 void rk_view_nudge(rk_view *v, float dx, float dy) {
   float len = hypotf(dx, dy);
-  double d = rk_duration_of(RK_DURATION_SHORT);
+  double d = rk_duration_of(RK_DURATION_SMALL);
   if (!v || len <= 0 || d <= 0 || !rk__view_visible(v)) return;
   rk_transform from = v->ptransform, to = v->transform;
   to.translate_x += RK_TOK_NUDGE_DISTANCE * dx / len; to.translate_y += RK_TOK_NUDGE_DISTANCE * dy / len;
-  rk__animate_transform_cb(v, &from, &to, d, 0, ease_landing, nudge_back, NULL);
+  rk__animate_transform_cb(v, &from, &to, d, 0, rk__ease_landing, nudge_back, NULL);
 }
 
 /* A plain tween: from one value to another over a time, on a curve; it carries on from where it is when retargeted. */

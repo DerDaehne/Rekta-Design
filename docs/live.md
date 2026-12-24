@@ -11,7 +11,7 @@ what looks current is current, and what is not says so.
 - **Stale says so.** With no update and no heartbeat for
   `timing.stale` (30 s, a product may choose its own), the region is
   stale: the age line takes the waiting square and says "stale · no
-  update for 2 min", values turn `text-contrast-high`, sparklines fade.
+  update for 2 min", values turn `text-quiet`, sparklines fade.
   Nothing pretends to be live.
 - **Offline says so.** When the connection drops, the region says
   "offline · last update 5 min ago" and keeps its last values; the
@@ -50,14 +50,14 @@ chat-like timeline) reads in time order and keeps the live contract.
   scrolling back to the end, shows them and follows again. Nothing ever
   scrolls the list while the user reads it.
 - **Arrival.** A row that comes in view while following enters like any
-  new row in a list (`enter(el)`: it slides in over `duration-moderate`).
+  new row in a list (`enter(el)`: it slides in over `duration-part`).
   More than a few rows a second arrive at once, without motion; under
   reduced motion they simply appear. A row that arrives out of sight has
   no motion.
 - **Step rows.** A row that marks something other than an entry (a
   manual intervention, a phase starting, a resume after a pause) is a
   full-width row whose words are in the kicker style (lowercase,
-  `text-contrast-high`, the time and who: "paused by ana · 14:02"), and
+  `text-quiet`, the time and who: "paused by ana · 14:02"), and
   no line; a status square (on the web `.rk-tag[data-status]`)
   only where it is a status. It never takes a fill and never moves the
   rows around it.
@@ -81,7 +81,7 @@ or for the program ([collections.md](collections.md#a-person)).
   posts say "you", or their name where several people write.
 - **An answer that grows** says "writing …" where its time will stand,
   under the busy line ([states.md](states.md#data-states)). New words
-  fade in where they stand (`duration-short` · `ease-base`,
+  fade in where they stand (`duration-small` · `ease-base`,
   [state](motion.md#state)): no typing cursor, no word that slides.
   Under reduced motion they are simply there and the line stands still.
 - **It holds still for whoever reads further up.** The end is followed

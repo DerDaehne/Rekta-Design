@@ -289,7 +289,7 @@ static void turn_reset(turn *t) {
 
 /* The carried title (motion.md): a view marked rk_view_set_carry in the part that opens a place is its title. It does
    not go with its part: when the part starts to go, a picture of it stands where it was (the view itself goes
-   transparent) while the rest of the place goes. Then it travels over duration-moderate on ease-pivot-glide to the new
+   transparent) while the rest of the place goes. Then it travels over duration-part on ease-pivot-glide to the new
    place's title (its first RK_TEXT_TITLE label) and lands on it: the new title's picture grows from the old one's place
    and size to its own, under the old picture, which fades over the first half, so the same words never change. The new
    place's waves start from the middle of the travel on; the part that holds a title carried back comes with it. Back
@@ -476,8 +476,8 @@ static int *waves_of(turn *t, rk_view *place) {
   return of;
 }
 
-/* A place comes: each part travels arrive-distance over duration-long on ease-landing, from the other side, a place
-   called up (own) from below, and is whole after duration-short, in waves duration-greet apart (waves_of). A carried
+/* A place comes: each part travels arrive-distance over duration-whole on ease-landing, from the other side, a place
+   called up (own) from below, and is whole after duration-small, in waves duration-greet apart (waves_of). A carried
    title travels in, the waves from the middle of its travel on, the part that holds the title at once. The place a
    called one was called from comes back where it stood, by the fade alone. */
 static void rise_in(rk_view *place, bool back, bool sideways, bool own, carry *cr) {
@@ -486,7 +486,7 @@ static void rise_in(rk_view *place, bool back, bool sideways, bool own, carry *c
   collect_units(place, &t);
   bool comes = own || sideways;
   int *wave = waves_of(&t, place);
-  double fade = rk_duration_of(RK_DURATION_SHORT), d = comes ? rk_duration_of(RK_DURATION_LONG) : fade, flight = rk_duration_of(RK_DURATION_MODERATE);
+  double fade = rk_duration_of(RK_DURATION_SMALL), d = comes ? rk_duration_of(RK_DURATION_WHOLE) : fade, flight = rk_duration_of(RK_DURATION_PART);
   float dx = sideways ? (back ? -1 : 1) * RK_TOK_ARRIVE_DISTANCE : 0, dy = own && !sideways ? RK_TOK_ARRIVE_DISTANCE : 0;
   rk_view *host = NULL;
   if (cr) {
@@ -551,7 +551,7 @@ static void swap_now(void *user) {
   if (cr) {                                                /* where the standing title lands */
     rk__layout_pending();
     rk_view *to = s->back ? find_view(opener, false) : find_view(turning_view(s->to), true);
-    if (to && rk__view_visible(to) && rk_duration_of(RK_DURATION_MODERATE) > 0) cr->to = rk_retain(to); else { carry_end(cr); cr = NULL; }
+    if (to && rk__view_visible(to) && rk_duration_of(RK_DURATION_PART) > 0) cr->to = rk_retain(to); else { carry_end(cr); cr = NULL; }
   }
   rise_in(turning_view(s->to), s->back, s->change.sideways, s->to->called, cr);
   if (c->appeared) rk__controller_appear(s->to, true);
@@ -578,7 +578,7 @@ static void start_turn(rk_controller *c, rk_controller *old, bool owned, rk_cont
   /* a title to carry: forward the opened part's into the new place's title, back the place's into the part that
      opened it; only when both are there, and never with a place called up */
   rk_view *lift = NULL;
-  if (old && old->view && !s->change.called && rk_duration_of(RK_DURATION_MODERATE) > 0) {
+  if (old && old->view && !s->change.called && rk_duration_of(RK_DURATION_PART) > 0) {
     int at = pl->n - 1;
     rk_view *opener = back && at >= 0 && at < pl->fcap ? pl->focus_return[at] : NULL;
     lift = back ? find_view(turning_view(old), true) : find_view(pressed, false);
@@ -684,7 +684,7 @@ static void side_draw(rk_view *v, rk_canvas *c, strip *s, double now) {
   float y = 0, step = rk_metric_of(RK_SPACE_M);
   for (int i = 0; i < s->n; i++) {
     float in = rk__glide_at(&s->in[i], now, NULL, NULL);
-    rk__text_draw(c, s->titles[i], -1, strip_pad(s) + in * step, y, &f, rk__mix(rk_color_of(RK_ROLE_TEXT_MEDIUM), rk_color_of(RK_ROLE_TEXT), in));
+    rk__text_draw(c, s->titles[i], -1, strip_pad(s) + in * step, y, &f, rk__mix(rk_color_of(RK_ROLE_TEXT_FAINT), rk_color_of(RK_ROLE_TEXT), in));
     y += side_line(&f, 1);
   }
 }
@@ -719,7 +719,7 @@ static void strip_draw(rk_view *v, rk_canvas *c, void *st) {
   for (int i = 0; i < s->n; i++) {
     float k = strip_scale(s, i, now);
     rk_textfmt g = f; g.size = f.size * k;
-    rk__text_draw(c, s->titles[i], -1, x, base - rk__text_ascent(&g), &g, rk_color_of(i == s->active ? RK_ROLE_TEXT : RK_ROLE_TEXT_MEDIUM));
+    rk__text_draw(c, s->titles[i], -1, x, base - rk__text_ascent(&g), &g, rk_color_of(i == s->active ? RK_ROLE_TEXT : RK_ROLE_TEXT_FAINT));
     x += rk__text_width(s->titles[i], -1, &f) * k + gap;
   }
   rk_canvas_pop_clip(c);
@@ -1038,7 +1038,7 @@ static void rail_draw(rk_view *v, rk_canvas *c, void *st) {
   thumb_of(s, v->pframe.h, &y, &h);
   rk_window *w = rk__view_window(v);
   bool lit = s->dragging || (w && w->hover == v);
-  rk_canvas_fill_rect(c, (rk_rect){ (v->pframe.w - BAR_W) / 2, y, BAR_W, h }, rk_color_of(lit ? RK_ROLE_TEXT_MEDIUM : RK_ROLE_TEXT_LOW));
+  rk_canvas_fill_rect(c, (rk_rect){ (v->pframe.w - BAR_W) / 2, y, BAR_W, h }, rk_color_of(lit ? RK_ROLE_TEXT_FAINT : RK_ROLE_LINE));
   if (s->view->pvalue != s->view->value) rk__view_dirty(v);   /* it follows the glide */
 }
 static bool rail_event(rk_view *v, const rk_event *e, void *st) {
@@ -1591,7 +1591,7 @@ static void pivot_arrive(void *user) {
   if (c->window && c->window->titlebar) rk__titlebar_update(c->window->titlebar);
 }
 
-/* A facet change slides the new facet in from its side, slide-distance, with a fade, over 0.75 × duration-moderate. */
+/* A facet change slides the new facet in from its side, slide-distance, with a fade, over 0.75 × duration-part. */
 void rk_pivot_select(rk_controller *c, int index) {
   if (c->kind != K_PIVOT) return;
   pivot *p = c->impl;
@@ -1624,7 +1624,7 @@ void rk_pivot_select(rk_controller *c, int index) {
   rk_transform t0 = nv->transform, t1 = nv->transform;
   if (((strip *)p->strip->state)->side) t0.translate_y += dir * RK_TOK_SLIDE_DISTANCE;   /* from below or above, where its title is */
   else t0.translate_x += dir * RK_TOK_SLIDE_DISTANCE;
-  double d = 0.75 * rk_duration_of(RK_DURATION_MODERATE);
+  double d = 0.75 * rk_duration_of(RK_DURATION_PART);
   float a0 = 0, a1 = nv->opacity;
   rk__animate_transform(nv, &t0, &t1, d, 0, rk__ease_out);
   rk__animate(nv, RK_PROP_OPACITY, &a0, &a1, 1, d, 0, rk__ease_out);
@@ -1672,7 +1672,7 @@ void rk_controller_present(rk_controller *presenter, rk_controller *sheet) {
   sheet->presenter = presenter;
   sheet->window = w;
   rk_view *shade = rk_view_create();
-  rk_view_set_fill(shade, RK_ROLE_SHADING);
+  rk_view_set_fill(shade, RK_ROLE_BEHIND);
   rk_view_on_activate(shade, shade_tap, sheet);
   shade->press = RK_PRESS_FLAT; shade->focusable = false;
   rk_view *box = rk_view_create();
@@ -1691,13 +1691,13 @@ void rk_controller_present(rk_controller *presenter, rk_controller *sheet) {
   rk__view_add(w->sheets, shade); rk_release(shade);
   rk__view_add(w->sheets, box); rk_release(box);
   rk__layout_pending();
-  double d = rk_duration_of(RK_DURATION_SHORT);
+  double d = rk_duration_of(RK_DURATION_SMALL);
   float a0 = 0, a1 = 1;
-  rk__animate(shade, RK_PROP_OPACITY, &a0, &a1, 1, d, 0, rk__ease_in);
-  rk__animate(box, RK_PROP_OPACITY, &a0, &a1, 1, d, 0, rk__ease_in);
+  rk__animate(shade, RK_PROP_OPACITY, &a0, &a1, 1, d, 0, rk__ease_landing);
+  rk__animate(box, RK_PROP_OPACITY, &a0, &a1, 1, d, 0, rk__ease_landing);
   rk_transform t0 = box->transform, t1 = box->transform;
   t0.translate_y -= 16;
-  rk__animate_transform(box, &t0, &t1, d, 0, rk__ease_in);
+  rk__animate_transform(box, &t0, &t1, d, 0, rk__ease_landing);
   sheet->focus_before = w->focus ? rk_retain(w->focus) : NULL;
   rk_view *f = rk__first_focusable(box);
   w->focus = NULL;
@@ -1735,7 +1735,7 @@ void rk_controller_dismiss(rk_controller *sheet) {
   sheet->focus_before = NULL;
   if (w) w->focus = NULL;                                   /* nothing in the leaving sheet takes a key */
   if (!box) { focus_back(w, f); rk_release(sheet); return; }
-  double d = 0.8 * rk_duration_of(RK_DURATION_SHORT);
+  double d = 0.8 * rk_duration_of(RK_DURATION_SMALL);
   float a0 = box->popacity, a1 = 0, s0 = shade ? shade->popacity : 0;
   rk_transform t0 = box->ptransform, t1 = box->transform;
   t1.translate_y -= 16;

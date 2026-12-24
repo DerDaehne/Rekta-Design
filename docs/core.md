@@ -191,11 +191,11 @@ caller never picks numbers:
 
 | motion | tokens | what animates |
 |---|---|---|
-| `RK_MOTION_STATE` | duration-short, ease-base | colours, opacity, transforms |
-| `RK_MOTION_REFLOW` | duration-moderate, ease-base | frames: every view the layout moves or resizes glides (FLIP) |
-| `RK_MOTION_ENTER` | duration-short (tiles moderate), ease-in | views added in the block build in |
-| `RK_MOTION_LEAVE` | 0.6 × duration-short, ease-out | views removed in the block leave first, then the rest close up |
-| `RK_MOTION_MORPH` | duration-long, ease-base | values of a chart or sparkline |
+| `RK_MOTION_STATE` | duration-small, ease-base | colours, opacity, transforms |
+| `RK_MOTION_REFLOW` | duration-part, ease-base | frames: every view the layout moves or resizes glides (FLIP) |
+| `RK_MOTION_ENTER` | duration-small (tiles moderate), ease-in | views added in the block build in |
+| `RK_MOTION_LEAVE` | 0.6 × duration-small, ease-out | views removed in the block leave first, then the rest close up |
+| `RK_MOTION_MORPH` | duration-whole, ease-base | values of a chart or sparkline |
 
 A control in a one-line row (an `rk_hstack`) has no path: it enters and
 leaves by the fade alone, and entering, it waits until the rest of its row
@@ -205,7 +205,7 @@ grows.
 `rk_view_transition(view, RK_TRANSITION_PEEK | FLIP | CROSSFADE)`, called before
 a change, animates from the old look to the new: a tile's new number peeks in,
 with a new status (`FLIP`) all the tile says. Tiles of one window with news
-within duration-moderate go one after another in reading order, duration-greet
+within duration-part go one after another in reading order, duration-greet
 apart, four steps at most. `rk_view_nudge(view, dx, dy)` is the gesture hint: a
 view that answers a gesture nobody can see moves `nudge-distance` its way and
 back when it is only tapped. Reduced motion zeroes every duration; the end state

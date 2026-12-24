@@ -5,7 +5,7 @@
 rk_prefs rk__prefs = { .theme = RK_THEME_SYSTEM, .motion = RK_MOTION_PREF_SYSTEM, .density = RK_DENSITY_SYSTEM };
 
 const float rk__ease_base[4] = RK_TOK_EASE_BASE;
-const float rk__ease_in[4] = RK_TOK_EASE_IN;
+const float rk__ease_landing[4] = RK_TOK_EASE_LANDING;
 const float rk__ease_out[4] = RK_TOK_EASE_OUT;
 const float rk__ease_glide[4] = RK_TOK_EASE_PIVOT_GLIDE;
 

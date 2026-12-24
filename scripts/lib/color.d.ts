@@ -67,6 +67,6 @@ export declare function groundCheck(bands: string[], cells: string[][], theme: T
   busy: number;
   /** The highest OKLCH chroma of the glass over a band. */
   chroma: number;
-  /** The lowest contrast of text-primary and text-contrast-high on the glass over a band, for information. */
+  /** The lowest contrast of text-primary and text-quiet on the glass over a band, for information. */
   text: number;
 };
