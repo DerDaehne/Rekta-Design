@@ -4,9 +4,11 @@
 // in px at the default text size), and
 // <!--@block--> becomes generated markup (status tiles, swatches, contrast pairs, the type scale, the token data).
 //
-//   node scripts/build-site.mjs                  runs the build, then writes _site/: site/*.html|css|js beside
-//                                                dist/rekta.* and dist/fonts/
-//   node scripts/build-site.mjs --single FILE    also writes one self-contained page (styles, fonts and scripts
+//   node scripts/build-site.mjs                  runs the build, then writes _site/: the home page, shell/ and
+//                                                reference/ (a page per section of site/index.html, cut by
+//                                                lib/site-pages.mjs), example/ (site/index.html whole, a panorama to
+//                                                use), beside dist/rekta.* and dist/fonts/
+//   node scripts/build-site.mjs --single FILE    also writes the example as one self-contained page (styles, fonts and scripts
 //                                                inline, no <html>/<head>/<body> wrapper) for hosts that take a single
 //                                                file, such as an artifact
 //   node scripts/build-site.mjs --serve          then serves _site/ on http://127.0.0.1:4199 (Ctrl+C to stop)
@@ -16,6 +18,7 @@ import { copyFileSync, cpSync, createReadStream, mkdirSync, readFileSync, readdi
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { cut, only, toRoot } from './lib/site-pages.mjs';
 import { buildDist, buildTokensJson, cssValue, deprecatedTokens, loadIcons, loadSound, loadTokens, tokenName, walk } from './build.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,6 +52,7 @@ const byName = new Map(data.map((t) => [t.name, t]));
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const WORD = { info: 'active', success: 'done', warning: 'waiting', error: 'failed' };
 const blocks = {
+  version: () => version,
   status: () => ['info', 'success', 'warning', 'error'].map((st, i) => `<div class="rk-tile" data-status="${st}" style="--rk-i:${i}"><span class="rk-tile-word">${WORD[st]}</span>`
     + `<span class="rk-stat"><b data-ratio="text-primary status-${st}-tile">–</b><span>primary text on ${st}</span></span>`
     + `<span class="rk-meta">${byName.get(`status-${st}-tile`).value} · ${byName.get(`status-${st}-tile`).alt}</span></div>`).join('\n'),
@@ -81,25 +85,31 @@ function render(text) {
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
+const read = (f) => render(readFileSync(join(site, f), 'utf8')), showcase = read('index.html');
+const write = (f, content) => { mkdirSync(dirname(join(out, f)), { recursive: true }); writeFileSync(join(out, f), content); };
+// Where Rekta comes from is said once, in the README; the foot of every page repeats it.
+const origin = /## Origin\n\n([\s\S]*?);\s+\[NOTICE\]/.exec(readFileSync(join(root, 'README.md'), 'utf8'))[1].replace(/\s+/g, ' ') + '.';
+for (const [f, content] of Object.entries(cut(showcase, { home: read('pages/home.html'), shell: read('pages/shell.html'), icons: blocks.icons(), origin }))) write(f, content);
+write('example/index.html', toRoot(only(showcase, 'place'), '../'));
+for (const f of ['img', 'film']) cpSync(join(site, f), join(out, f), { recursive: true });
 for (const f of readdirSync(site)) {
-  if (/\.html$/.test(f)) writeFileSync(join(out, f), render(readFileSync(join(site, f), 'utf8')));
-  else if (/\.(css|js|png|svg|webp|webmanifest)$/.test(f) && f !== 'sw.js') copyFileSync(join(site, f), join(out, f));
+  if (/\.(css|js|png|svg|webp|webmanifest)$/.test(f) && f !== 'sw.js') copyFileSync(join(site, f), join(out, f));
 }
 for (const f of readdirSync(dist)) if (f.startsWith('rekta.')) copyFileSync(join(dist, f), join(out, f));
 cpSync(join(dist, 'fonts'), join(out, 'fonts'), { recursive: true });
-// The service worker caches every file of the site; its version is a hash of them, so each change makes a new one.
+// The service worker caches every file of the site but the film, a page under the address people open; its version is a hash of them, so each change makes a new one.
 const files = [];
 (function list(dir, rel) { for (const f of readdirSync(dir).sort()) { const p = join(dir, f); if (statSync(p).isDirectory()) list(p, `${rel}${f}/`); else files.push(`${rel}${f}`); } }(out, ''));
 const hash = createHash('sha256');
 for (const f of files) hash.update(f).update(readFileSync(join(out, f)));
-writeFileSync(join(out, 'sw.js'), readFileSync(join(site, 'sw.js'), 'utf8').replace('__RK_VERSION__', `${version}-${hash.digest('hex').slice(0, 10)}`).replace('__RK_FILES__', JSON.stringify(['./', ...files])));
+writeFileSync(join(out, 'sw.js'), readFileSync(join(site, 'sw.js'), 'utf8').replace('__RK_VERSION__', `${version}-${hash.digest('hex').slice(0, 10)}`).replace('__RK_FILES__', JSON.stringify(['./', ...files.filter((f) => !f.startsWith('film/')).map((f) => f.replace(/\/index\.html$/, '/'))])));
 console.log(`✓ _site/ written (Rekta Design ${version} showcase)`);
 
 const single = process.argv.indexOf('--single');
 if (single > 0) {
   const target = process.argv[single + 1];
   if (!target) throw new Error('--single needs a file name');
-  const html = readFileSync(join(out, 'index.html'), 'utf8');
+  const html = only(showcase, 'single');
   const read = (f) => readFileSync(join(out, f), 'utf8');
   const fonts = read('rekta.fonts.css').replace(/url\(fonts\/([\w.-]+)\)/g, (_, f) => `url(data:font/woff2;base64,${readFileSync(join(out, 'fonts', f)).toString('base64')})`);
   const style = (f) => {
@@ -127,12 +137,16 @@ if (process.argv.includes('--serve')) {
   const types = {
     '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
     '.json': 'application/json', '.woff2': 'font/woff2', '.webp': 'image/webp', '.txt': 'text/plain; charset=utf-8',
+    '.svg': 'image/svg+xml', '.png': 'image/png', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json',
   };
   createServer((req, res) => {
     try {
       let file = join(out, normalize(decodeURIComponent(new URL(req.url, 'http://localhost').pathname)));
       if (file !== out && !file.startsWith(out + sep)) throw new Error('outside _site');
-      if (statSync(file).isDirectory()) file = join(file, 'index.html');
+      if (statSync(file).isDirectory()) {
+        if (!req.url.split('?')[0].endsWith('/')) { res.writeHead(301, { location: `${req.url}/` }).end(); return; }
+        file = join(file, 'index.html');
+      }
       statSync(file);
       res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream' });
       createReadStream(file).pipe(res);

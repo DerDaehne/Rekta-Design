@@ -1,0 +1,91 @@
+/* Rekta Design, the pages to read: the home page, the shell's page and the reference. Every colour, size, duration and
+   curve is a Rekta token; the components are rekta.css. The place example/ is dressed by site.css alone; a topic of the
+   reference takes both, as its section is the same one. */
+html, body { margin: 0; height: auto; background: var(--rk-bg); color: var(--rk-text-primary); }
+.site { min-height: 100dvh; box-sizing: border-box; overflow-x: clip; --m: max(var(--rk-space-m), 12.8cqi); }
+.site .rk-place:not([hidden]) { display: block; }          /* the window scrolls here, not the place */
+:where(.site) :where(h1, h2, h3, p, figure, pre, ul, ol) { margin: 0; }
+.site p { text-wrap: pretty; }
+.site :is(h1, h2) { text-wrap: balance; }
+:where(.site) :where(img, video) { display: block; max-width: 100%; height: auto; }
+.site a:not([class]) { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+
+/* A link that stands alone. */
+.go { display: inline-flex; align-items: center; min-height: var(--rk-touch-target); font-weight: var(--rk-font-weight-semibold); color: inherit; text-decoration: none; transition: transform var(--rk-duration-short) var(--rk-ease-base); }
+@media (hover: hover) { .go:hover { text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 1px; } }
+.go:active { transform: scale(var(--rk-row-press-scale)); }
+.gos { display: flex; flex-wrap: wrap; gap: 0 var(--rk-space-l); }
+
+/* The head and the foot of every page. The margin and the large light type are the film's. */
+.site-top { display: flex; flex-wrap: wrap; gap: 0 var(--rk-space-l); padding: var(--rk-space-m) var(--m); }
+@container rk (max-width: 500px) { .site-top { gap: 0 var(--rk-space-m); } }
+.site-top .go { font-size: var(--rk-font-size-small); }
+.site-top .go[aria-current] { color: var(--rk-text-contrast-high); }
+.site-top .go:first-child { margin-inline-end: auto; }
+.site-foot { display: grid; gap: var(--rk-space-m); padding: var(--rk-space-xl) var(--m); }
+.site-foot p { max-width: 40rem; }
+@media (display-mode: window-controls-overlay) { .site { padding-top: env(titlebar-area-height, 0px); } }
+
+/* One thought after the other. */
+.say { font-size: var(--rk-font-size-nav); font-weight: var(--rk-font-weight-light); line-height: var(--rk-line-height-title); letter-spacing: -.01em; max-width: 15em; }
+.lead { font-size: var(--rk-font-size-sub); max-width: 34rem; }
+.quiet { color: var(--rk-text-contrast-high); }
+.open { min-height: calc(100dvh - 5rem); box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; gap: var(--rk-space-l); padding: var(--rk-space-xl) var(--m) calc(var(--rk-space-xl) * 3); }
+.open .rk-hero { max-width: 11em; letter-spacing: -.01em; }
+.thought { padding: calc(var(--rk-space-xl) * 2) var(--m); }
+.thought > * + *, .thought > div:not(.show) > * + *, .thought .rk-tiles + .rk-actions { margin-top: var(--rk-space-m); }
+.thought > .show { margin-top: var(--rk-space-xl); }
+.thought .rk-tiles { max-width: calc(4 * var(--rk-tile-unit) + 3 * var(--rk-space-s)); }
+.thought .rk-rows { max-width: 34rem; }
+.thought .rk-tile .rk-stat > span { display: block; margin-top: var(--rk-space-xs); }
+@container rk (min-width: 760px) {
+  .thought { padding-block: calc(var(--rk-space-xl) * 3); }
+  .thought.side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--rk-space-xl); align-items: center; }
+  .thought.side > .show { margin-top: 0; }
+}
+.site .thought pre.code { padding: 0; overflow-x: auto; font: var(--rk-font-size-small)/1.6 var(--rk-font-mono); color: var(--rk-text-contrast-high); }
+.site .thought pre.cmd { white-space: pre-wrap; overflow-wrap: anywhere; }
+.values > li { flex-wrap: nowrap; }
+.values span { font-variant-numeric: tabular-nums; color: var(--rk-text-contrast-high); text-align: end; }
+.values i { display: inline-block; width: .8em; height: .8em; margin-inline-end: .5em; vertical-align: -.05em; outline: 1px solid var(--rk-text-contrast-low); }
+
+/* Pictures of the shell come in both themes; the one that fits the page shows. */
+.shot { width: 100%; outline: 1px solid var(--rk-text-contrast-low); outline-offset: -1px; }
+.site .shot-light { display: none; }
+@media (prefers-color-scheme: light) { :root:not([data-theme]) .site .shot-light { display: block; } :root:not([data-theme]) .site .shot-dark { display: none; } }
+:root[data-theme='light'] .site .shot-light { display: block; }
+:root[data-theme='light'] .site .shot-dark { display: none; }
+
+/* The film. */
+.film video { width: 100%; aspect-ratio: 16 / 9; max-height: calc(100dvh - 9rem); background: #1b1916; }  /* the film's own ground */
+.film .rk-actions { margin-top: var(--rk-space-s); padding-inline: var(--m); }
+.film .rk-actions > .rk-facts { margin-inline-start: auto; }
+.film .rk-btn:first-child { margin-inline-start: calc(-1 * var(--rk-control-padding)); }
+
+/* The reference: one topic, the others beside it; below it where there is no room. */
+.ref { padding: var(--rk-space-l) var(--rk-space-m) 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--rk-space-xl); }
+.ref nav h2 { font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); margin-top: var(--rk-space-m); }
+.ref nav ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0 var(--rk-space-m); }
+.ref nav .go { min-height: max(var(--rk-control-height), 32px); font-weight: var(--rk-font-weight-regular); }
+.ref nav .go[aria-current] { font-weight: var(--rk-font-weight-semibold); }
+.ref article { max-width: max(44rem, 4 * var(--rk-tile-unit) + 4 * var(--rk-space-s)); }
+.ref article:has(> #system) { max-width: max(44rem, 5 * var(--rk-tile-unit) + 5 * var(--rk-space-s)); }
+.ref article > * + * { margin-top: var(--rk-space-m); }
+.ref article > h2 { margin-top: var(--rk-space-xl); }
+.ref article > .rk-sec { margin-inline-start: 0; padding: 0; overflow: visible; }        /* it scrolls with the page, not inside itself */
+.ref .topics > li { display: grid; gap: 0; }
+@container rk (min-width: 960px) {
+  .ref { padding-inline: var(--m); }
+  .ref:has(> nav) { grid-template-columns: 13rem minmax(0, 1fr); }
+  .ref > nav { grid-area: 1 / 1; }
+  .ref > article { grid-area: 1 / 2; }
+  .ref > article:only-child { grid-area: auto; }
+  .ref nav ul { display: block; }
+}
+/* The app bar is there while it carries something: a selection, a program at work, a state of the whole system. The page
+   that explains it keeps it. */
+.site > .rk-appbar:not([data-rk-selecting], [data-rk-state], :has(> .rk-ab-run)) { display: none; }
+:root[data-topic='navigation'] .site > .rk-appbar { display: flex; }
+.site:has(> .rk-appbar) { padding-bottom: calc(var(--rk-appbar-height) + env(safe-area-inset-bottom)); }
+/* Where the examples need the whole width, head and foot stand on their margin. */
+@container rk (max-width: 959.9px) { .site:has(.ref) > :is(.site-top, .site-foot) { padding-inline: var(--rk-space-m); } }

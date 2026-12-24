@@ -4,9 +4,14 @@
 (() => {
   'use strict';
   const { prefs, tokens: tok } = Rekta;
-  const $ = (s, el = document) => el.querySelector(s);
-  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const root = document.documentElement;
+  // The whole example place, or one topic of it on a page of the reference (data-topic): the examples that page does not
+  // show are wired all the same, outside the document (site-rest.js), so none of them needs to know where it stands.
+  const TOPIC = root.dataset.topic || null, ROOT = document.currentScript.src.replace(/[^/]*$/, '');
+  const rest = document.createElement('template');
+  rest.innerHTML = (TOPIC && window.siteRest) || '';
+  const $ = (s, el = document) => el.querySelector(s) || (el === document ? rest.content.querySelector(s) : null);
+  const $$ = (s, el = document) => { const all = [...el.querySelectorAll(s)]; return all.length || el !== document ? all : [...rest.content.querySelectorAll(s)]; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const store = {
     get: (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
@@ -18,8 +23,9 @@
   // ?lang=de: every word rekta.js shows or says, and its numbers, in German (the page's own text stays English).
   const lang = new URLSearchParams(location.search).get('lang');
   const app = lang === 'de' && window.RektaStrings ? Rekta.start({ locale: 'de', strings: RektaStrings.de }) : Rekta.start();
-  const router = Rekta.places({ home: 'home', title: 'Rekta Design' });
+  const router = Rekta.places({ home: 'home', title: document.title });
   const home = Rekta.panorama($('#pan'), { pivot: $('#nav') });
+  if (TOPIC) home.goTo = (id) => { if (id !== TOPIC) location.href = `${ROOT}reference/${id}/`; };
   const facets = Rekta.pivot($('#facet-strip'));
   const toasts = Rekta.toaster($('#toasts'));
   const hist = Rekta.undoStack({ toaster: toasts });
@@ -51,6 +57,7 @@
   /* ---------- the environment, read out live ---------- */
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const darkNow = () => root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const sideways = () => (TOPIC ? matchMedia('(min-width: 760px) and (min-height: 481px)').matches : getComputedStyle($('#pan')).display === 'flex');
   function env() {
     const h = Math.round(tok.px('--rk-control-height'));
     $('#env-density').textContent = `${prefs.get('density') === 'auto' ? 'by pointer' : prefs.get('density')} · ${h}px controls`;
@@ -58,7 +65,7 @@
     $('#env-theme').textContent = `${prefs.get('theme')} · ${dark ? (prefs.get('ground') === 'black' ? 'dark on black' : 'dark') : 'light'}`;
     const m = prefs.get('motion');
     $('#env-motion').textContent = m === 'system' ? (reduced.matches ? 'system · reduced' : 'system · on') : m;
-    $('#env-class').textContent = `${getComputedStyle($('#pan')).display === 'flex' ? 'sideways' : 'compact'} · ${innerWidth} × ${innerHeight}`;
+    $('#env-class').textContent = `${sideways() ? 'sideways' : 'compact'} · ${innerWidth} × ${innerHeight}`;
   }
   addEventListener('resize', env);
 
@@ -148,7 +155,8 @@
     frames = 0; moves = 0;
   }, 1000);
   // Sections seen: each section the panorama shows counts; all seen, the tile is done and holds still.
-  const SECTIONS = $$('#pan > .rk-sec').map((s) => s.id), seen = new Set(['overview']);
+  const SECTIONS = $$('#pan > .rk-sec').map((s) => s.id), seen = new Set(['overview', ...(TOPIC ? [TOPIC, ...(store.get('rekta-site-seen') || [])] : [])]);
+  if (TOPIC) store.set('rekta-site-seen', [...seen]);
   $('#seen-of').textContent = SECTIONS.length;
   $('#seen-progress').max = SECTIONS.length;
   function paintSeen() {
@@ -440,9 +448,19 @@
   });
 
   /* ---------- navigation: go to, shortcuts, a radio menu ---------- */
+  // From a topic's page, a place that is not on it opens in the example.
+  function reachable(items) {
+    if (!TOPIC) return items;
+    const here = new Set([...document.querySelectorAll('[data-rk-place]')].map((p) => p.dataset.rkPlace));
+    return items.map((it) => {
+      if (!it.href || here.has(it.href.slice(1))) return it;
+      const to = it.href === '#' ? ROOT : `${ROOT}example/${it.href}`;
+      return { ...it, href: null, run: () => { location.href = to; } };
+    });
+  }
   const palette = Rekta.palette($('#palette'), {
     trigger: $('#ab-goto'), router,
-    items: () => [
+    items: () => reachable([
       { group: 'places', label: 'Rekta Design', href: '#', keywords: 'home overview' },
       { group: 'places', label: 'Tokens', href: '#tokens', keywords: 'values table split' },
       { group: 'places', label: 'Release notes', href: '#notes', keywords: 'new 0.2' },
@@ -453,7 +471,7 @@
       { group: 'commands', label: `theme: next (now ${prefs.get('theme')})`, run: () => $('#ab-theme').click() },
       { group: 'commands', label: prefs.get('motion') === 'off' ? 'turn motion on' : 'turn motion off', run: () => $('#ab-motion').click() },
       { group: 'commands', label: 'keyboard shortcuts', keys: '?', run: () => $('#keys-sheet').showModal() },
-    ],
+    ]),
   });
   Rekta.appbar($('#bar'));
   $('#n-goto').addEventListener('click', () => palette.open());
@@ -797,7 +815,7 @@
     if (!navigator.onLine) $('#pwa-online').dataset.status = 'warning';
     Rekta.disable($('#pwa-install'), s.installed ? 'Already installed.' : s.canInstall ? null : (s.supported ? 'Your browser offers installing from its own menu, or not at all.' : 'Installing needs the site served over https.'));
   }
-  const app2 = Rekta.pwa({ toaster: toasts, onChange: paintPwa });
+  const app2 = Rekta.pwa({ sw: `${ROOT}sw.js`, toaster: toasts, onChange: paintPwa });
   paintPwa(app2.state);
   $('#pwa-install').addEventListener('click', async () => { if ($('#pwa-install').getAttribute('aria-disabled') === 'true') return; await app2.install(); });
   $('#pwa-check').addEventListener('click', async () => {
@@ -1122,7 +1140,7 @@
   }
   function say(words) { groundHint.textContent = words; groundHint.hidden = !words; $('#ground-said').textContent = words; }
   async function setGround(kind) {
-    const mine = ++choice, url = { sky: 'sky.webp', yours: yourGround }[kind];
+    const mine = ++choice, url = { sky: ROOT + 'sky.webp', yours: yourGround }[kind];
     $('#screen').style.setProperty('--screen-ground', url ? `url("${url}")` : 'none'); say('');
     const desk = $('#screen');
     $('#sky-accent').hidden = kind !== 'sky';

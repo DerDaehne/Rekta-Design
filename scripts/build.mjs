@@ -1033,7 +1033,7 @@ function check(tokens) {
   }
   problems.push(...typeScale(tokens), ...radii(tokens), ...densities(tokens), ...stylesheetSurfaces(css));
   {
-    const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html', 'scripts/build-site.mjs'];
+    const own = ['src/css/rekta.css', 'src/js/rekta.js', 'site/site.css', 'site/site.js', 'site/site-head.js', 'site/index.html', 'site/pages.css', 'site/pages.js', 'site/pages/home.html', 'site/pages/shell.html', 'scripts/build-site.mjs', 'scripts/lib/site-pages.mjs'];
     problems.push(...deprecatedReads(tokens, Object.fromEntries(own.map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
     problems.push(...deprecatedUses(Object.fromEntries(own.filter((f) => f !== 'src/css/rekta.css').map((f) => [f, readFileSync(join(root, f), 'utf8')]))));
     // The check itself: each planted use fails with exactly one problem that names it, and clean text passes.

@@ -2,7 +2,7 @@
   "name": "Rekta Design",
   "short_name": "Rekta",
   "description": "A platform-neutral design language of panoramas, pivots, live tiles and meaningful motion, shown in itself.",
-  "start_url": "./",
+  "start_url": "example/",
   "scope": "./",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],

@@ -27,7 +27,7 @@ const server = createServer((req, res) => {
   } catch { res.writeHead(404).end(); }
 }).listen(0, '127.0.0.1');
 await new Promise((r) => server.on('listening', r));
-const base = `http://127.0.0.1:${server.address().port}/`;
+const site = `http://127.0.0.1:${server.address().port}/`, base = `${site}example/`;      // the whole showcase is the site's example place
 
 const browser = await chromium.launch();
 const errors = [], failures = [];
@@ -4343,7 +4343,7 @@ const sy = await open();
   const lateCtx = await browser.newContext();
   const late = await outlast(await lateCtx.newPage());
   late.on('pageerror', (e) => errors.push(`late start: ${e.message}`));
-  await late.goto(`${base}rekta.css`);
+  await late.goto(`${site}rekta.css`);
   await late.setContent('<!doctype html><link rel="stylesheet" href="rekta.tokens.css"><link rel="stylesheet" href="rekta.css"><ul class="rk rk-rows"><li><img class="rk-row-pic" id="before" alt="" src="data:image/png;base64,AAAA"><span>image</span></li></ul>');
   await until(late, () => late.evaluate(() => document.querySelector('#before').complete));
   const failedFirst = await late.evaluate(() => document.querySelector('#before').naturalWidth);
@@ -4351,7 +4351,7 @@ const sy = await open();
   // start() must still leave the new picture alone.
   const pic = (w, h) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="teal"/></svg>`)}`;
   await late.evaluate(async (src) => { const i = Object.assign(document.createElement('img'), { className: 'rk-row-pic', id: 'kept', alt: '', src }); document.querySelector('li').append(i); await i.decode(); }, pic(4, 3));
-  await late.evaluate(async ([url, next]) => { const { start } = await import(url); start(); document.getElementById('kept').src = next; document.querySelector('li').append(Object.assign(document.createElement('img'), { className: 'rk-row-pic', id: 'after', alt: '', src: 'data:image/png;base64,AAAA' })); window.rkStarted = true; }, [`${base}rekta.js`, pic(6, 5)]);
+  await late.evaluate(async ([url, next]) => { const { start } = await import(url); start(); document.getElementById('kept').src = next; document.querySelector('li').append(Object.assign(document.createElement('img'), { className: 'rk-row-pic', id: 'after', alt: '', src: 'data:image/png;base64,AAAA' })); window.rkStarted = true; }, [`${site}rekta.js`, pic(6, 5)]);
   const blanked = await until(late, () => late.evaluate(() => !!window.rkStarted && ['before', 'after'].every((id) => { const i = document.getElementById(id); return i.naturalWidth === 1 && i.naturalHeight === 1; })));
   ok(failedFirst === 0 && blanked, 'start() gives a transparent pixel to a row\'s picture that failed before it ran and to one that fails after', failedFirst);
   const keptShown = await until(late, () => late.evaluate(() => document.getElementById('kept').naturalWidth === 6));
@@ -4775,7 +4775,7 @@ await sy.close();
   ok(await ground() === 'none' && await hint() === '', 'the desktop\'s ground is plain by default', await ground());
   await pick('sky');
   const live = await g.evaluate(async () => {
-    const img = new Image(); img.src = 'sky.webp'; await img.decode();
+    const img = new Image(); img.src = '../sky.webp'; await img.decode();
     const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
     const x = c.getContext('2d'); x.drawImage(img, 0, 0);
     return RektaColor.groundSamples(x.getImageData(0, 0, c.width, c.height));
@@ -5433,8 +5433,8 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     await q.close();
   }
   const ctx = await browser.newContext(), s = await outlast(await ctx.newPage()); await s.goto(base + 'none');
-  await s.setContent(`<link rel="stylesheet" href="${base}rekta.tokens.css"><link rel="stylesheet" href="${base}rekta.css"><body class="rk"><div id="part"><button class="rk-btn" id="x">x</button></div><button class="rk-btn" id="y">y</button><button class="rk-btn" id="z">z</button>`);
-  await s.addScriptTag({ url: `${base}rekta.global.js` }); await s.evaluate(() => { window.started = Rekta.start({ root: document.querySelector('#part'), restore: false }); });
+  await s.setContent(`<link rel="stylesheet" href="${site}rekta.tokens.css"><link rel="stylesheet" href="${site}rekta.css"><body class="rk"><div id="part"><button class="rk-btn" id="x">x</button></div><button class="rk-btn" id="y">y</button><button class="rk-btn" id="z">z</button>`);
+  await s.addScriptTag({ url: `${site}rekta.global.js` }); await s.evaluate(() => { window.started = Rekta.start({ root: document.querySelector('#part'), restore: false }); });
   await s.click('#x'); await s.click('#y'); await s.keyboard.press('Tab');
   ok(await s.evaluate(() => document.activeElement.id === 'z' && getComputedStyle(document.activeElement).outlineStyle === 'solid'), 'start() on a part of the page: Tab outside it shows the ring after a press inside it');
   const mark = () => s.evaluate(() => document.documentElement.hasAttribute('data-rk-pointer'));
@@ -5448,8 +5448,8 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const c = await browser.newContext({ viewport: { width: 1900, height: 800 } }), s = await outlast(await c.newPage()), five = [0, 1, 2, 3, 4];
   s.on('pageerror', (e) => errors.push(`a pivot's stopped glide: ${e.message}`));
   await s.goto(base + 'none');
-  await s.setContent(`<link rel="stylesheet" href="${base}rekta.tokens.css"><link rel="stylesheet" href="${base}rekta.css"><style>#row { height: 400px; overflow-y: auto } #row > [role=tabpanel] { overflow: visible; height: auto }</style><body class="rk"><div style="width:1800px"><div class="rk-pivot" role="tablist" aria-label="facets">${five.map((i) => `<button role="tab" id="t${i}" aria-controls="p${i}" aria-selected="${!i}">t${i}</button>`).join('')}</div><div id="row">${five.map((i) => `<div role="tabpanel" id="p${i}" aria-labelledby="t${i}"><button class="rk-btn" type="button" id="a${i}">a</button><div style="height:900px;width:560px"></div><button class="rk-btn" type="button">b</button></div>`).join('')}</div></div>`);
-  await s.addScriptTag({ url: `${base}rekta.global.js` });
+  await s.setContent(`<link rel="stylesheet" href="${site}rekta.tokens.css"><link rel="stylesheet" href="${site}rekta.css"><style>#row { height: 400px; overflow-y: auto } #row > [role=tabpanel] { overflow: visible; height: auto }</style><body class="rk"><div style="width:1800px"><div class="rk-pivot" role="tablist" aria-label="facets">${five.map((i) => `<button role="tab" id="t${i}" aria-controls="p${i}" aria-selected="${!i}">t${i}</button>`).join('')}</div><div id="row">${five.map((i) => `<div role="tabpanel" id="p${i}" aria-labelledby="t${i}"><button class="rk-btn" type="button" id="a${i}">a</button><div style="height:900px;width:560px"></div><button class="rk-btn" type="button">b</button></div>`).join('')}</div></div>`);
+  await s.addScriptTag({ url: `${site}rekta.global.js` });
   await s.evaluate(() => { document.documentElement.style.setProperty('--rk-duration-short', '20000ms'); Rekta.start({ restore: false }); window.told = []; window.pv = Rekta.pivot(document.querySelector('.rk-pivot'), { onSelect: (i) => window.told.push(i) }); });      /* so slow that the glide is still on its way when the wheel comes */
   const top = () => s.evaluate(() => document.querySelector('#row').scrollTop), row = await (await s.$('#row')).boundingBox();
   await s.mouse.move(row.x + 300, row.y + 200); await s.focus('#a0'); await s.keyboard.press('Tab');
