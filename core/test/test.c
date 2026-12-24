@@ -40,7 +40,7 @@ static rk_view *col(float gap, float pad) {
 
 static void test_tokens(void) {
   CHECK(rk_color_of(RK_ROLE_BG) == 0xfaf8f4ffu, "light bg %08x", rk_color_of(RK_ROLE_BG));
-  CHECK(rk_color_of(RK_ROLE_INFO_TILE) == 0x7da1f4ffu, "info tile");
+  CHECK(rk_color_of(RK_ROLE_INFO_TILE) == 0x73a4f3ffu, "info tile");
   CHECK(rk_metric_of(RK_TILE_UNIT) == 150, "tile unit");
   CHECK(rk_metric_of(RK_CONTROL_HEIGHT) == 32, "compact control height on a desktop: %g", rk_metric_of(RK_CONTROL_HEIGHT));
   rk_app_set_density(RK_DENSITY_COMFORTABLE);
@@ -53,11 +53,21 @@ static void test_tokens(void) {
   rk_app_set_theme(RK_THEME_DARK);
   CHECK(rk_color_of(RK_ROLE_BG) == 0x1b1916ffu, "dark bg");
   rk_app_set_theme(RK_THEME_SYSTEM);
-  /* CSS ease at its half way and a few known points */
-  CHECK(CLOSE_TO(rk__ease(rk__ease_base, 0.5f), 0.8024f, 0.003), "ease 0.5 = %f", rk__ease(rk__ease_base, 0.5f));
+  /* the curves half way, worked out from their rules (docs/motion.md): 1 - (1 + 7t)e^-7t, 1 - e^-7t, t^2 */
+  CHECK(CLOSE_TO(rk__ease(rk__ease_base, 0.5f), 0.8704f, 0.012), "ease-base 0.5 = %f", rk__ease(rk__ease_base, 0.5f));
   CHECK(rk__ease(rk__ease_base, 0) == 0 && rk__ease(rk__ease_base, 1) == 1, "ease ends");
   CHECK(CLOSE_TO(rk__ease(rk__ease_landing, 0.5f), 0.9707f, 0.01), "ease-landing is a run-out, 1 - e^-7t: %f half way", rk__ease(rk__ease_landing, 0.5f));
-  CHECK(CLOSE_TO(rk__ease(rk__ease_out, 0.5f), 0.5673f, 0.002), "ease-out(0.4,0,0.5,1) 0.5 = %f", rk__ease(rk__ease_out, 0.5f));
+  CHECK(CLOSE_TO(rk__ease(rk__ease_out, 0.5f), 0.25f, 0.002), "ease-out 0.5 = %f", rk__ease(rk__ease_out, 0.5f));
+  /* the names that left are the new ones for one release */
+  CHECK(RK_ROLE_TEXT_LOW == RK_ROLE_LINE && RK_ROLE_TEXT_MEDIUM == RK_ROLE_TEXT_FAINT && RK_ROLE_TEXT_HIGH == RK_ROLE_TEXT_QUIET && RK_ROLE_SHADING == RK_ROLE_BEHIND, "the roles' old names");
+  CHECK(RK_DURATION_SHORT == RK_DURATION_SMALL && RK_DURATION_MODERATE == RK_DURATION_PART && RK_DURATION_LONG == RK_DURATION_WHOLE, "the durations' old names");
+  rk_app_set_motion(RK_MOTION_PREF_ON);
+  CHECK(rk_duration_of(RK_DURATION_SMALL) == 250 && rk_duration_of(RK_DURATION_PART) == 400 && rk_duration_of(RK_DURATION_WHOLE) == 600, "250, 400 and 600 ms, as before");
+  rk_app_set_motion(RK_MOTION_PREF_SYSTEM);
+  rk_app_set_theme(RK_THEME_LIGHT);
+  CHECK(rk_color_of(RK_ROLE_TEXT_QUIET) == 0x554e45ffu && rk_color_of(RK_ROLE_TEXT_FAINT) == 0x6a6258ffu && rk_color_of(RK_ROLE_LINE) == 0xd8d0c3ffu, "the quiet text, the faint text and the line, as before");
+  CHECK(rk_color_of(RK_ROLE_HOVER) == 0x1f1a141au && rk_color_of(RK_ROLE_HOVER_FILL) == 0xfaf8f41au, "the veil on a ground is ink, the one on a fill is the ground");
+  rk_app_set_theme(RK_THEME_SYSTEM);
   CHECK(rk_version() == RK_VERSION, "version");
 }
 
@@ -4226,7 +4236,7 @@ static void test_black(void) {
   CHECK(rk_color_of(RK_ROLE_ACCENT) == rk_color_of(RK_ROLE_TEXT) && rk_color_of(RK_ROLE_ON_ACCENT) == 0x000000ffu, "ink, with the black ground's colour on it");
   rk_app_set_contrast(true);
   CHECK(rk_color_of(RK_ROLE_BG) == 0x000000ffu && rk__contrast(rk_color_of(RK_ROLE_TEXT_FAINT), rk_color_of(RK_ROLE_SURFACE)) >= 7, "over more contrast too");
-  CHECK(rk_app_set_accent_named("teal") && rk_color_of(RK_ROLE_ACCENT) == 0x0daeacffu, "a named accent takes its dark pair");
+  CHECK(rk_app_set_accent_named("teal") && rk_color_of(RK_ROLE_ACCENT) == 0x3fb4b2ffu, "a named accent takes its dark pair");
   rk_app_set_accent(0, 0);
   rk_app_set_contrast(false);
   rk_app_set_black(false);
@@ -4285,20 +4295,27 @@ static void test_accents(void) {
   rk_app_set_accent(0x7a2a8cffu, 0xd39be0ffu);
   CHECK(logged == was, "the docs' plum holds every rule (%s)", logged == was ? "" : logged_last);
   CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x7a2a8cffu && rk_color_of(RK_ROLE_ON_ACCENT) == 0xfaf8f4ffu, "the text on a dark accent is the ground");
-  rk_app_set_accent(0x2762ecffu, 0);
+  rk_app_set_accent(0x0a6effffu, 0);
   CHECK(logged > was && strstr(logged_last, "hue") && strstr(logged_last, "info"), "an accent in a status's hue is said: %s", logged_last);
-  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x2762ecffu, "and still set");
+  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x0a6effffu, "and still set");
   was = logged;
   CHECK(rk_app_set_accent_named("teal") && logged == was, "a named accent");
-  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x009694ffu && rk_color_of(RK_ROLE_ON_ACCENT) == 0x010205ffu, "teal with ink on it in light");
+  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x009392ffu && rk_color_of(RK_ROLE_ON_ACCENT) == 0x1f1a14ffu, "teal with ink on it in light");
   rk_app_set_theme(RK_THEME_DARK);
-  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x00aba9ffu, "its dark value in dark");
+  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x0b9695ffu, "its dark value in dark");
   rk_app_set_contrast(true);
-  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x0daeacffu && rk__contrast(rk_color_of(RK_ROLE_ACCENT), rk_color_of(RK_ROLE_ON_ACCENT)) >= 7, "its own pair at 7:1 under more contrast");
+  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x3fb4b2ffu && rk__contrast(rk_color_of(RK_ROLE_ACCENT), rk_color_of(RK_ROLE_ON_ACCENT)) >= 7, "its own pair at 7:1 under more contrast");
   rk_app_set_contrast(false);
   rk_app_set_theme(RK_THEME_SYSTEM);
   was = logged;
-  CHECK(!rk_app_set_accent_named("plum") && logged == was + 1 && rk_color_of(RK_ROLE_ACCENT) == 0x009694ffu, "a name that is not one: said, the accent stays");
+  CHECK(!rk_app_set_accent_named("lime") && logged == was + 1 && rk_color_of(RK_ROLE_ACCENT) == 0x009392ffu, "a name that is not one: said, the accent stays");
+  /* names that left stand for the accent in their place, and say nothing */
+  static const struct { const char *left; rk_color light; } gone[3] = { { "mauve", 0x8455beffu }, { "pink", 0xd6539affu }, { "magenta", 0xd6539affu } };
+  was = logged;
+  for (int i = 0; i < 3; i++) {
+    rk_app_set_accent_named("ink");
+    CHECK(rk_app_set_accent_named(gone[i].left) && rk_color_of(RK_ROLE_ACCENT) == gone[i].light && logged == was, "%s leads to its successor (%08x)", gone[i].left, rk_color_of(RK_ROLE_ACCENT));
+  }
   rk_app_set_accent(0, 0);
   CHECK(rk_color_of(RK_ROLE_ACCENT) == rk_color_of(RK_ROLE_TEXT), "0, 0: ink again");
 
