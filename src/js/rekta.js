@@ -1071,7 +1071,7 @@ export function panorama(el, { pivot = null } = {}) {
       if (Math.abs(el.scrollLeft) <= 1) active = list[0];
       else if (Math.abs(el.scrollLeft) >= el.scrollWidth - el.clientWidth - 1) active = list[list.length - 1];
     } else {
-      const edge = num('--rk-banner-h') + num('--rk-pivot-h'), reach = innerHeight / 3;
+      const edge = px('--rk-topedge-h') + num('--rk-banner-h') + num('--rk-pivot-h'), reach = innerHeight / 3;
       for (const s of list) if (s.getBoundingClientRect().top - edge <= reach) active = s;
     }
     if (active !== current) mark(active);
@@ -1464,7 +1464,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
   // and stops where the row meets the sticky chrome (--rk-stage-top); then the facets scroll within themselves.
   const stage = (e) => {
     if (!wide || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) || e.deltaY <= 0) return;
-    const top = host.getBoundingClientRect().top - (px('--rk-stage-top', host) || px('--rk-banner-h'));
+    const top = host.getBoundingClientRect().top - (px('--rk-stage-top', host) || px('--rk-topedge-h') + px('--rk-banner-h'));
     const room = document.documentElement.scrollHeight - innerHeight - scrollY;
     if (top <= 1 || room <= 0) return;
     e.preventDefault();
@@ -5673,20 +5673,31 @@ export function ringTravels(root = document) {
   return { destroy() { land(); stop(); shows(); window.removeEventListener('blur', away); document.removeEventListener('pointerdown', hides, true); document.removeEventListener('keydown', keyed, true); document.removeEventListener('focusin', led, true); root.removeEventListener('wheel', stop); root.removeEventListener('scroll', scrolled, true); root.removeEventListener('keydown', key, true); root.removeEventListener('keyup', up, true); root.removeEventListener('focusin', focusin); } };
 }
 
+// The top edge -------------------------------------------------------------------------------------------------------
+// The element an installed phone keeps opaque behind its status bar (docs/shell.md); CSS shows it only then. A page has
+// one: its own, or one that stays as long as any start() runs.
+const edgeHolders = new Set();
+let addedEdge = null;
+function topEdge() {
+  const holder = {}, own = document.querySelector('.rk > .rk-topedge'), app = document.querySelector('.rk');
+  edgeHolders.add(holder);
+  if (!own && app) {
+    addedEdge = Object.assign(document.createElement('div'), { className: 'rk-topedge' });
+    addedEdge.setAttribute('aria-hidden', 'true');
+    app.prepend(addedEdge);
+  }
+  if (window.parent !== window) (own || addedEdge)?.toggleAttribute('hidden', true);
+  return { destroy() {
+    edgeHolders.delete(holder);
+    if (edgeHolders.size) return;
+    addedEdge?.remove(); addedEdge = null;
+  } };
+}
+
 // Start --------------------------------------------------------------------------------------------------------------
 // The defaults for a page: restore the user's prefs, press on tiles, sheets, steppers, sliders, switches, tile grids
 // (one tab stop, arrows), row pictures that cannot be shown, and the first paint's build-in. An embedded page whose host
 // owns theme, density and motion passes restore: false.
-// The element an installed phone keeps opaque behind its status bar (docs/shell.md); CSS shows it only then.
-function topEdge() {
-  const app = document.querySelector('.rk');
-  if (!app || app.querySelector(':scope > .rk-topedge')) return { destroy() {} };
-  const edge = Object.assign(document.createElement('div'), { className: 'rk-topedge' });
-  edge.setAttribute('aria-hidden', 'true');
-  app.prepend(edge);
-  return { destroy() { edge.remove(); } };
-}
-
 export function start({ root = document, restore = true, locale: tag = '', strings: words = null, focusFallback = null } = {}) {
   if (tag) setLocale(tag);
   if (focusFallback) fallbackFocus = focusFallback;

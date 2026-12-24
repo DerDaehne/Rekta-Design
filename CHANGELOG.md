@@ -9,12 +9,20 @@ it; each entry says how.
 
 ### Fixed
 
-- **Installed on a phone, nothing shows blurred behind the status bar.**
-  `.rk-topedge`, first in `.rk`, keeps the upper safe area (at least 12px)
-  opaque; banner, toasts, sheets and scroll-padding begin below it. A
-  browser tab is unchanged. `start()` adds the element where it is missing,
-  so look at your app if a rule of yours counts `.rk`'s children. New hook:
-  `--rk-topedge-fill`.
+- **Installed on a phone or tablet, nothing shows blurred behind the status
+  bar.** `.rk-topedge`, first in `.rk`, keeps the upper safe area (at least
+  12px) opaque; banner, table heads, toasts, sheets and scroll-padding begin
+  below it. A browser tab, a desktop install and an embedded page are
+  unchanged. To do in your app:
+  - Remove a strip and a top padding of your own for the safe area: `.rk`
+    has the padding now, and yours adds to it.
+  - `start()` adds the element where it is missing: look at a rule of yours
+    that counts `.rk`'s children.
+  - A sticky header of your own takes `top: var(--rk-topedge-h, 0px)`, and
+    `--rk-stage-top` counts that height too.
+  - A box of your own that scrolls a table sets `--rk-table-top: 0px`.
+
+  New hooks: `--rk-topedge-h`, `--rk-topedge-fill`, `--rk-table-top`.
 
 ## 0.8.0 — 2026-12-24
 

@@ -546,7 +546,7 @@
       "px": 12,
       "rule": "The least height of the opaque edge behind an installed phone's status bar, for a phone that reports no safe area.",
       "see": "docs/shell.md#installing-and-offline",
-      "css": [[":root:has(.rk > .rk-topedge)", "--_rk-top"]]
+      "css": [[":root:has(.rk > .rk-topedge:not([hidden]))", "--rk-topedge-h"]]
     },
     "titlebar-height": {
       "px": 36,

@@ -3381,48 +3381,184 @@ const undone = await agent();
 ok(undone.note === 'Meeting with the teamchanged 13:58 · you' && /^rk-kicker\|undone by you · \d\d:\d\d$/.test(undone.steps[2]), 'undo puts the note back with who changed it before; the log says the person stepped in', `${undone.note} / ${undone.steps[2]}`);
 });
 
-// Feedback: toasts with undo, pending, the banner.
-// No engine here can be told that it is installed, so the test opens the rules for that mode in the page's own sheets.
+// No engine here can be told that it is installed, so the test drops that one condition from the rules in the page's own
+// sheets; the pointer stays the device's. The safe area is the engine's own, set through its protocol.
 const install = (p) => p.evaluate(() => {
-  const rules = [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => r.media && r.media.mediaText === '(display-mode: standalone)');
-  rules.forEach((r) => { r.media.mediaText = 'all'; });
-  return rules.length;
+  const mode = '(display-mode: standalone) and ', rules = [...document.styleSheets].flatMap((s) => [...s.cssRules]).filter((r) => r.media && r.media.mediaText.startsWith(mode));
+  rules.forEach((r) => { r.media.mediaText = r.media.mediaText.replace(mode, ''); });
+  return rules.map((r) => r.media.mediaText).join();
 });
+const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, TABLET = { viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true };
+const installed = async (opts, top) => {
+  const p = await open(opts);
+  if (top) await (await p.context().newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top, bottom: 34 } });
+  await install(p); await p.waitForTimeout(200);
+  return p;
+};
 const topEdge = (p) => p.evaluate(() => {
-  const edge = document.querySelector('.rk > .rk-topedge'), at = document.elementFromPoint(innerWidth / 2, 5), css = getComputedStyle(edge);
-  return { shown: css.display !== 'none', on: at === edge, height: edge.getBoundingClientRect().height, width: edge.getBoundingClientRect().width === document.documentElement.clientWidth, fill: css.backgroundColor, ground: getComputedStyle(document.body).backgroundColor, padding: parseFloat(getComputedStyle(edge.parentElement).paddingTop), scroll: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) };
+  const edge = document.querySelector('.rk > .rk-topedge'), at = document.elementFromPoint(innerWidth / 2, 5), css = getComputedStyle(edge), root = getComputedStyle(document.documentElement);
+  return { shown: css.display !== 'none', on: at === edge, height: edge.getBoundingClientRect().height, width: edge.getBoundingClientRect().width === document.documentElement.clientWidth, fill: css.backgroundColor, ground: getComputedStyle(document.body).backgroundColor, padding: parseFloat(getComputedStyle(edge.parentElement).paddingTop), scroll: parseFloat(root.scrollPaddingTop), strip: parseFloat(root.getPropertyValue('--rk-pivot-h')) || 0, told: root.getPropertyValue('--rk-topedge-h') };
 });
 
-block('top-edge', 8, async () => {
-  for (const [what, viewport, colorScheme] of [['upright light', { width: 390, height: 844 }, 'light'], ['upright dark', { width: 390, height: 844 }, 'dark'], ['landscape', { width: 844, height: 390 }, 'light']]) {
-    const p = await open({ viewport, colorScheme, hasTouch: true, isMobile: true });
+block('top-edge', 12, async () => {
+  for (const [what, opts] of [['upright light', PHONE], ['upright dark', { ...PHONE, colorScheme: 'dark' }], ['landscape', { ...PHONE, viewport: { width: 844, height: 390 } }]]) {
+    const p = await open(opts);
     const tab = await topEdge(p);
-    ok(!tab.shown && tab.padding === 0, `${what}: in a browser tab there is no top edge`, JSON.stringify(tab));
-    ok(await install(p) === 1, `${what}: one rule is for the installed app`);
+    ok(!tab.shown && tab.padding === 0 && tab.told === '0px', `${what}: in a browser tab there is no top edge`, JSON.stringify(tab));
+    ok(await install(p) === '(pointer: coarse)', `${what}: one rule is for the app installed on a phone or tablet`);
     await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(200);
     const app = await topEdge(p);
     ok(app.on && app.width && app.height === 12 && app.padding === 12, `${what}: installed, an element of 12px holds the top edge over scrolled content`, JSON.stringify(app));
     ok(app.fill === app.ground && !/rgba|transparent/.test(app.fill), `${what}: it is opaque, in the ground's colour`, `${app.fill} ${app.ground}`);
-    ok(app.scroll >= 12, `${what}: focus scrolls clear of it`, app.scroll);
+    ok(app.scroll === 12 + (what === 'landscape' ? 0 : app.strip), `${what}: focus scrolls clear of it and of the strip`, JSON.stringify(app));
     await p.screenshot({ path: join(shots, `top-edge-${what.replace(' ', '-')}.png`) });
     await p.close();
   }
-  const p = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  await go(p, 'feedback'); await install(p); await p.check('#s-halted'); await p.waitForTimeout(600);
-  await p.evaluate(() => scrollTo(0, 600)); await p.waitForTimeout(300);
-  const top = await p.evaluate(() => Math.round(document.querySelector('#banner').getBoundingClientRect().top));
-  ok(top === 12, 'installed, a standing banner sticks below the top edge', top);
-  const sheets = await p.evaluate(() => {
-    document.documentElement.style.setProperty('--rk-duration-long', '0ms');
-    const d = document.querySelector('.rk').appendChild(document.createElement('dialog'));
-    d.className = 'rk-sheet rk-sheet--side'; d.style.setProperty('--rk-space-l', '0px'); d.showModal();
-    const side = parseFloat(getComputedStyle(d).paddingTop);
-    d.className = 'rk-sheet'; d.style.setProperty('--rk-space-xl', '0px'); d.innerHTML = '<div style="height:2000px"></div>';
-    return [side, Math.round(parseFloat(getComputedStyle(d).maxHeight))];
-  });
-  ok(sheets[0] === 12 && sheets[1] === 832, 'installed, a sheet of full height begins its content, and a bottom sheet ends, below the top edge', JSON.stringify(sheets));
+  const desk = await installed({});
+  const none = await topEdge(desk);
+  ok(!none.shown && none.padding === 0 && none.told === '0px', 'installed on a desktop there is no top edge', JSON.stringify(none));
+  await desk.close();
 });
 
+block('top-edge-safe-area', 12, async () => {
+  const p = await installed({ ...PHONE, colorScheme: 'dark' }, 59);
+  await p.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.ground = 'black'; scrollTo(0, 600); }); await p.waitForTimeout(300);
+  const black = await topEdge(p);
+  ok(black.on && black.height === 59 && black.padding === 59 && black.told === '59px', 'the top edge is as tall as the area the system reserves, and says so in px', JSON.stringify(black));
+  ok(black.fill === 'rgb(0, 0, 0)', 'on the black ground it is black', black.fill);
+  await p.screenshot({ path: join(shots, 'top-edge-black.png') });
+  const strip = await p.evaluate(() => document.querySelector('#nav').getBoundingClientRect().top);
+  ok(strip === 59, 'the section strip sticks below the top edge', strip);
+  const marked = await p.evaluate(async () => {
+    const strip = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-pivot-h')), s = document.querySelector('#roots');
+    // 20px inside the first third under all three, so 39px outside it once the top edge is not counted.
+    scrollTo({ top: scrollY + s.getBoundingClientRect().top - (59 + strip + innerHeight / 3 - 20), behavior: 'instant' });
+    window.dispatchEvent(new WheelEvent('wheel')); await window.outlast(400);
+    return document.querySelector('#nav [aria-current]').getAttribute('href');
+  });
+  ok(marked === '#roots', 'the strip marks the section that reaches the first third below the top edge', marked);
+  // The control before the focused one stands in the window, yet under the strip.
+  const hidden = await p.evaluate(async () => {
+    const add = document.createElement('p'); add.innerHTML = '<button id="t-over">over</button><br style="line-height:300px"><button id="t-under">under</button>';
+    document.querySelector('#roots').after(add);
+    const over = document.querySelector('#t-over'), strip = document.querySelector('#nav').getBoundingClientRect();
+    scrollTo({ top: scrollY + over.getBoundingClientRect().bottom - strip.bottom + 10, behavior: 'instant' }); await window.outlast(200);
+    document.querySelector('#t-under').focus({ preventScroll: true });
+    return over.getBoundingClientRect().bottom < strip.bottom && over.getBoundingClientRect().top > 59;
+  });
+  await p.keyboard.press('Shift+Tab'); await p.waitForTimeout(500);
+  const shown = await p.evaluate(() => { const e = document.activeElement; return { id: e.id, clear: e.getBoundingClientRect().top - document.querySelector('#nav').getBoundingClientRect().bottom }; });
+  ok(hidden && shown.id === 't-over' && shown.clear >= 0, 'focus moved up by key comes clear of the top edge and the strip', JSON.stringify({ hidden, ...shown }));
+  const page = await p.evaluate(() => {
+    const app = document.querySelector('.rk'), edge = app.querySelector(':scope > .rk-topedge');
+    app.style.setProperty('--rk-topedge-fill', 'rgb(1, 2, 3)'); app.style.height = '900px';
+    return { fill: getComputedStyle(edge).backgroundColor, height: app.getBoundingClientRect().height };
+  });
+  ok(page.fill === 'rgb(1, 2, 3)', 'a page names the colour of a stage that begins below', page.fill);
+  ok(page.height === 900, 'the room for it lies within the height the page gives itself', page.height);
+  await p.close();
+
+  const b = await installed(PHONE, 59);
+  await go(b, 'feedback'); await b.check('#s-halted'); await b.waitForTimeout(600);
+  await b.evaluate(() => scrollTo(0, 600)); await b.waitForTimeout(300);
+  const top = await b.evaluate(() => Math.round(document.querySelector('#banner').getBoundingClientRect().top));
+  ok(top === 59, 'a standing banner sticks below the top edge', top);
+  await b.screenshot({ path: join(shots, 'top-edge-banner.png') });
+  await b.close();
+
+  const framed = await open(PHONE);
+  await framed.evaluate((src) => new Promise((r) => { const f = document.createElement('iframe'); f.src = src; f.style.cssText = 'position:fixed;inset:0;width:390px;height:844px;z-index:999'; f.onload = r; document.body.append(f); }), base);
+  const inner = framed.frames().find((f) => f.parentFrame());
+  await inner.waitForSelector('.rk > .rk-topedge', { state: 'attached' }); await install(inner);
+  const embedded = await topEdge(inner);
+  ok(!embedded.shown && embedded.padding === 0 && embedded.told === '0px', 'a page embedded in another keeps no top edge', JSON.stringify(embedded));
+  await framed.close();
+});
+
+block('top-edge-surfaces', 12, async () => {
+  const p = await installed(TABLET, 59);
+  await go(p, 'feedback'); await holdToasts(p); await p.click('#f-undo'); await p.waitForTimeout(600);
+  await p.evaluate(() => { document.querySelector('#banner').style.anchorName = 'none'; });      // a page without a banner: nothing to hang from
+  const raised = await p.evaluate(() => ({ top: document.querySelector('.rk-toasts').getBoundingClientRect().top, first: document.querySelector('.rk-toasts > *').getBoundingClientRect().top, space: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rk-space-m')) }));
+  ok(raised.top === 59 + raised.space && raised.first >= 59, 'a toast from the top stands below the top edge', JSON.stringify(raised));
+  await p.screenshot({ path: join(shots, 'top-edge-toast.png') });
+  for (const [what, className] of [['a sheet at the top', 'rk-sheet'], ['a side panel', 'rk-sheet rk-sheet--side'], ["the session's actions", 'rk-sheet rk-session']]) {
+    const seen = await p.evaluate(async (name) => {
+      const d = document.querySelector('.rk').appendChild(document.createElement('dialog'));
+      d.className = name; d.id = 't-edge-sheet'; d.innerHTML = `<form method="dialog"><button class="rk-btn rk-btn--icon rk-btn--quiet rk-sheet-close" value="cancel" aria-label="close">x</button>${'<p>a row of words</p>'.repeat(80)}</form>`;
+      if (name.includes('session')) d.style.maxHeight = '200px';
+      d.showModal(); await window.outlast(800);
+      const box = d.getBoundingClientRect(), close = d.querySelector('.rk-sheet-close').getBoundingClientRect().top;
+      return { top: box.top, close, left: box.left, width: d.clientWidth, ground: getComputedStyle(d).backgroundColor };
+    }, className);
+    // Read as painted: an engine may name the clipped content where only the sheet's border shows.
+    const strips = async () => { const at = (y) => p.screenshot({ clip: { x: seen.left, y, width: seen.width, height: 58 } }); return [await at(0), await at(60)]; };
+    const before = await strips();
+    // Not by whole rows, or the same words could stand in the same places.
+    const scrolled = await p.evaluate(async () => { const d = document.querySelector('#t-edge-sheet'); d.scrollTop = 111; await window.outlast(200); return d.scrollTop; });
+    const after = await strips();
+    ok(seen.top === 0 && scrolled === 111 && !/rgba|transparent/.test(seen.ground) && before[0].equals(after[0]) && !before[1].equals(after[1]), `${what}: its content scrolls below the status bar, behind which its own opaque ground stays`, JSON.stringify({ ...seen, scrolled, still: before[0].equals(after[0]) }));
+    ok(seen.close >= 59, `${what}: its close button begins below the status bar`, seen.close);
+    await p.screenshot({ path: join(shots, `top-edge-${className.split(/-+/).at(-1)}.png`) });
+    await p.evaluate(() => { const d = document.querySelector('#t-edge-sheet'); d.close(); d.remove(); });
+  }
+  const heads = await p.evaluate(async () => {
+    const table = `<table class="rk-table"><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(60)}</tbody></table>`, out = {};
+    const put = (html) => { const d = document.createElement('div'); d.innerHTML = html; document.querySelector('.rk').append(d); return d; };
+    const head = (d) => Math.round(d.querySelector('thead th').getBoundingClientRect().top);
+    const at = async (d, by) => { scrollTo({ top: scrollY + d.getBoundingClientRect().top + by, behavior: 'instant' }); await window.outlast(200); };
+    const page = put(table); await at(page, 600); out.page = head(page);
+    const wrap = put(`<div class="rk-table-wrap">${table}</div>`); await at(wrap, -200); out.wrap = head(wrap) - Math.round(wrap.getBoundingClientRect().top);
+    const own = put(`<div style="height:300px;overflow-y:auto;--rk-table-top:0px">${table}</div>`); own.firstChild.scrollTop = 200; await at(own, -200); out.own = head(own) - Math.round(own.getBoundingClientRect().top);
+    const sheet = put(`<dialog class="rk-sheet rk-sheet--side">${table}</dialog>`); sheet.firstChild.showModal(); await window.outlast(800); sheet.firstChild.style.padding = 0; sheet.firstChild.scrollTop = 300; out.sheet = head(sheet); sheet.firstChild.close();
+    [page, wrap, own, sheet].forEach((d) => d.remove()); scrollTo({ top: 0, behavior: 'instant' });
+    return out;
+  });
+  ok(heads.page === 59, "a table's head on the page sticks below the top edge", JSON.stringify(heads));
+  ok(heads.wrap === 0 && heads.own === 0 && heads.sheet === 59, 'in a box that scrolls by itself the head sticks to the box', JSON.stringify(heads));
+  const stage = await p.evaluate(async () => {
+    const rec = document.createElement('section'), ids = [0, 1, 2];
+    rec.innerHTML = `<div style="height:700px">title block</div><div class="rk-pivot" role="tablist" aria-label="s" style="--rk-pivot-wide: 900px">${ids.map((i) => `<button role="tab" id="te${i}" aria-controls="tf${i}" aria-selected="${i === 0}">facet ${i}</button>`).join('')}</div>`
+      + `<div id="tfs" style="width:1100px">${ids.map((i) => `<div role="tabpanel" id="tf${i}" ${i ? 'hidden' : ''}><p>${'text '.repeat(900)}</p></div>`).join('')}</div><div style="height:900px"></div>`;
+    document.querySelector('.rk').append(rec);
+    const pv = Rekta.pivot(rec.querySelector('.rk-pivot')); await window.outlast(300);
+    const row = rec.querySelector('#tfs');
+    scrollTo({ top: rec.getBoundingClientRect().top + scrollY, behavior: 'instant' }); await window.outlast(100);
+    for (let i = 0; i < 20; i += 1) row.querySelector('#tf0').dispatchEvent(new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true }));
+    await window.outlast(100);
+    const out = { wide: pv.wide, stopped: Math.round(row.getBoundingClientRect().top) };
+    pv.destroy(); rec.remove();
+    return out;
+  });
+  ok(stage.wide && Math.abs(stage.stopped - 59) <= 2, 'the wheel stops a wide facet row below the top edge', JSON.stringify(stage));
+  const starts = await p.evaluate(() => {
+    const all = () => document.querySelectorAll('.rk-topedge'), out = {};
+    all().forEach((e) => e.remove());
+    const second = document.querySelector('.rk').appendChild(document.createElement('div')); second.className = 'rk';
+    const one = Rekta.start({ restore: false }), two = Rekta.start({ restore: false, root: second });
+    out.both = all().length; out.first = all()[0]?.parentElement === document.querySelector('.rk');
+    one.destroy(); one.destroy(); out.afterOne = all().length;
+    return { ...out, two: !!two };
+  });
+  ok(starts.both === 1 && starts.first && starts.afterOne === 1, 'started twice the page has one top edge, in its first .rk, and one that is destroyed leaves it to the other', JSON.stringify(starts));
+  await p.close();
+
+  const bottom = await installed(PHONE, 59);
+  const foot = await bottom.evaluate(async () => {
+    const d = document.querySelector('.rk').appendChild(document.createElement('dialog'));
+    d.className = 'rk-sheet'; d.style.setProperty('--rk-space-xl', '0px'); d.innerHTML = '<div style="height:2000px"></div>'; d.showModal(); await window.outlast(800);
+    return { top: Math.round(d.getBoundingClientRect().top), border: d.clientTop };
+  });
+  ok(foot.top === 59 && foot.border === 0, 'a sheet from the bottom ends below the status bar and keeps no room for it', JSON.stringify(foot));
+  await bottom.close();
+
+  const forced = await installed({ ...TABLET, forcedColors: 'active' }, 59);
+  const edge = await forced.evaluate(() => { const d = document.querySelector('.rk').appendChild(document.createElement('dialog')); d.className = 'rk-sheet rk-sheet--side'; d.showModal(); const c = getComputedStyle(d); return [c.borderTopWidth, c.borderTopColor, c.backgroundColor]; });
+  ok(edge[0] === '59px' && edge[1] === edge[2], "under forced colours a sheet's room behind the status bar is its ground, not a bar", JSON.stringify(edge));
+  await forced.close();
+});
+
+// Feedback: toasts with undo, pending, the banner.
 block('toasts-and-banner', 19, async () => {
 const p = await open();
 await go(p, 'feedback');

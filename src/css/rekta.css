@@ -19,9 +19,11 @@
      data-rk-reveal on the element is the way out: hidden stays (for the script, for a page without CSS) and the
      page's own display applies.
    - Public hooks a page may set: --rk-topedge-fill (the colour behind the status bar of an installed phone), --rk-i (build-in order of a tile, 0-3; higher goes with the fourth), --rk-sec-w (width of a panorama section),
-     --rk-split-w (width of a split's list pane; rekta.js writes it while the handle is dragged), --rk-toast-left (what
+     --rk-split-w (width of a split's list pane; rekta.js writes it while the handle is dragged), --rk-table-top (where a
+     table's head sticks: 0px in a scroller of the page's own, the height of what stands above it otherwise), --rk-toast-left (what
      is left of a toast's undo window, 1 to 0; toaster() writes it).
-     Public hooks rekta.js writes and a page may read: --rk-banner-h, --rk-pivot-h.
+     Public hooks a page may read: --rk-banner-h and --rk-pivot-h, which rekta.js writes, and --rk-topedge-h (the height kept
+     free behind the status bar of an installed phone; 0px everywhere else).
      Everything named --_rk-* is internal.
    - State that rekta.js writes lives in data-rk-* attributes (data-rk-pressed, data-rk-phase, data-rk-turn,
      data-rk-arriving, data-rk-fit, data-rk-state), never in classes, so a framework that owns className keeps it.
@@ -65,18 +67,20 @@
 :root { scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent; }
 .rk-table-wrap, .rk-code > pre, .rk-float, .rk-sheet, .rk-palette > :is(ul, ol), .rk-split > :is(.rk-split-list, .rk-split-detail) { scrollbar-width: thin; }
 /* Keyboard focus never lands under the banner, a sticky strip or the app bar. */
-:root { scroll-padding-block: calc(var(--_rk-top, 0px) + var(--rk-banner-h, 0px) + var(--rk-pivot-h, 0px)) calc(var(--rk-appbar-height) + env(safe-area-inset-bottom)); }
+:root { scroll-padding-block: calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px) + var(--rk-pivot-h, 0px)) calc(var(--rk-appbar-height) + env(safe-area-inset-bottom)); }
 
 /* The top edge of a phone (docs/shell.md, "Installing and offline"): installed, the system blurs whatever scrolls under
    its status bar unless an opaque element of the page stands there. The floor is for a phone that reports no safe area.
-   <div class="rk-topedge" aria-hidden="true"></div> as the first child of .rk; start() adds it where it is missing. A
-   page whose stage begins right below in another colour names it in --rk-topedge-fill. */
-:root { --_rk-top: env(safe-area-inset-top, 0px); }
+   <div class="rk-topedge" aria-hidden="true"></div> as the first child of .rk; start() adds it where it is missing, and
+   hides it in an embedded page, whose top is not the window's. A page whose stage begins right below in another colour
+   names it in --rk-topedge-fill. Registered, so the script and a page's script read --rk-topedge-h as plain px. */
+@property --rk-topedge-h { syntax: '<length>'; inherits: true; initial-value: 0px; }
+:root { --rk-topedge-h: env(safe-area-inset-top, 0px); }
 .rk-topedge { display: none; }
-@media (display-mode: standalone) {
-  :root:has(.rk > .rk-topedge) { --_rk-top: max(env(safe-area-inset-top, 0px), 12px); }
-  .rk:has(> .rk-topedge) { box-sizing: border-box; padding-top: var(--_rk-top); }
-  .rk > .rk-topedge { display: block; position: fixed; inset: 0 0 auto; height: var(--_rk-top); z-index: var(--rk-layer-banner); background-color: var(--rk-topedge-fill, var(--rk-bg)); }
+@media (display-mode: standalone) and (pointer: coarse) {
+  :root:has(.rk > .rk-topedge:not([hidden])) { --rk-topedge-h: max(env(safe-area-inset-top, 0px), 12px); }
+  .rk:has(> .rk-topedge:not([hidden])) { box-sizing: border-box; padding-top: var(--rk-topedge-h); }
+  .rk > .rk-topedge:not([hidden]) { display: block; position: fixed; inset: 0 0 auto; height: var(--rk-topedge-h); z-index: var(--rk-layer-banner); background-color: var(--rk-topedge-fill, var(--rk-bg)); }
 }
 
 /* A place is one screen of the app: one <main>, labelled by its .rk-title, and a size container. */
@@ -384,14 +388,14 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
    page's sticky header and strip; the banner's height without it) and above the app bar, so a scroll of the page
    brings it whole into view, and each facet scrolls within itself. */
 [data-rk-wide]:not(.rk-pivot) {
-  display: flex; gap: var(--rk-space-xl); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  --rk-table-top: 0px; display: flex; gap: var(--rk-space-xl); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
   scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent;
-  max-height: calc(100dvh - var(--rk-stage-top, calc(var(--_rk-top, 0px) + var(--rk-banner-h, 0px))) - var(--rk-appbar-height) - env(safe-area-inset-bottom, 0px));
-  scroll-margin-top: var(--rk-stage-top, calc(var(--_rk-top, 0px) + var(--rk-banner-h, 0px)));
+  max-height: calc(100dvh - var(--rk-stage-top, calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px))) - var(--rk-appbar-height) - env(safe-area-inset-bottom, 0px));
+  scroll-margin-top: var(--rk-stage-top, calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px)));
 }
 [data-rk-wide]:not(.rk-pivot) > [role='tabpanel'] {
   flex: 0 0 calc(var(--rk-sec-w, calc(3 * var(--rk-tile-unit) + 2 * var(--rk-space-s) + 2 * var(--rk-space-xl))) + var(--_rk-sec-gutter, 0px)); min-width: 0;
-  overflow-y: auto; scrollbar-width: thin; scroll-margin-top: var(--rk-stage-top, calc(var(--_rk-top, 0px) + var(--rk-banner-h, 0px)));
+  overflow-y: auto; scrollbar-width: thin; scroll-margin-top: var(--rk-stage-top, calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px)));
 }
 [data-rk-wide]:not(.rk-pivot) > [role='tabpanel'][data-rk-reveal] { display: block; }   /* shown whatever hidden says */
 /* The first paint, before pivot() has decided (server rendering): .rk-facets around the panels' common parent is a
@@ -404,14 +408,14 @@ a.rk-tile > :not(.rk-tile-word), button.rk-tile > :not(.rk-tile-word) { position
 .rk-facets > :not([data-rk-wide], [data-rk-narrow]) > [role='tabpanel'][hidden][data-rk-reveal] { display: none; }
 @container rk-facets (min-width: var(--rk-pivot-wide)) {
   .rk-facets > :not([data-rk-wide], [data-rk-narrow]) {
-    display: flex; gap: var(--rk-space-xl); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+    --rk-table-top: 0px; display: flex; gap: var(--rk-space-xl); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
     scrollbar-width: thin; scrollbar-color: var(--rk-text-contrast-low) transparent;
-    max-height: calc(100dvh - var(--rk-stage-top, calc(var(--_rk-top, 0px) + var(--rk-banner-h, 0px))) - var(--rk-appbar-height) - env(safe-area-inset-bottom, 0px));
-    scroll-margin-top: var(--rk-stage-top, calc(var(--_rk-top, 0px) + var(--rk-banner-h, 0px)));
+    max-height: calc(100dvh - var(--rk-stage-top, calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px))) - var(--rk-appbar-height) - env(safe-area-inset-bottom, 0px));
+    scroll-margin-top: var(--rk-stage-top, calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px)));
   }
   .rk-facets > :not([data-rk-wide], [data-rk-narrow]) > [role='tabpanel'] {
     flex: 0 0 calc(var(--rk-sec-w, calc(3 * var(--rk-tile-unit) + 2 * var(--rk-space-s) + 2 * var(--rk-space-xl))) + var(--_rk-sec-gutter, 0px)); min-width: 0;
-    overflow-y: auto; scrollbar-width: thin; scroll-margin-top: var(--rk-stage-top, calc(var(--_rk-top, 0px) + var(--rk-banner-h, 0px)));
+    overflow-y: auto; scrollbar-width: thin; scroll-margin-top: var(--rk-stage-top, calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px)));
   }
   .rk-facets > :not([data-rk-wide], [data-rk-narrow]) > [role='tabpanel'][hidden][data-rk-reveal] { display: block; }
 }
@@ -1102,7 +1106,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .rk-table :is(th, td) { padding: var(--rk-space-xs) var(--rk-space-s); text-align: left; vertical-align: middle; }
 .rk-table thead th {
-  position: sticky; top: 0; z-index: 1; padding-block: var(--rk-space-s); background: var(--rk-bg); border-bottom: 1px solid var(--rk-text-contrast-low);
+  position: sticky; top: var(--rk-table-top, var(--rk-topedge-h, 0px)); z-index: 1; padding-block: var(--rk-space-s); background: var(--rk-bg); border-bottom: 1px solid var(--rk-text-contrast-low);
   font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-contrast-high); white-space: nowrap;
 }
 .rk-table thead th:is([aria-sort='ascending'], [aria-sort='descending']) { color: var(--rk-text-primary); }
@@ -1121,6 +1125,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-table th[aria-sort='ascending'] .rk-sort::after { border-top-width: 0; border-bottom-color: currentColor; }
 .rk-table th[aria-sort='descending'] .rk-sort::after { border-bottom-width: 0; border-top-color: currentColor; }
 .rk-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; }
+/* In a box that scrolls by itself the head sticks to the box's own top; a page's own scroller says so the same way. */
+.rk-table-wrap, .rk-float, .rk-sheet, .rk-chat-log { --rk-table-top: 0px; }
 
 /* Search and filters: a row above a list or table. The search field leads; each filter is a button that says what it
    keeps ("status: failed, done", or "status: any") and opens a menu of checkbox items; "clear filters" shows while
@@ -1277,8 +1283,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    closedby="closerequest". */
 .rk-sheet {
   margin: 0 auto auto; width: min(32rem, 100%); max-width: 100%; max-height: calc(100dvh - var(--rk-space-xl)); overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--rk-space-l) var(--rk-space-m); padding-top: max(var(--rk-space-l), var(--_rk-top, 0px));
-  border: 0; border-radius: 0;
+  padding: var(--rk-space-l) var(--rk-space-m);
+  border: 0; border-top: var(--rk-topedge-h, 0px) solid transparent; border-radius: 0;   /* the sheet's own ground behind the status bar: unlike a padding it does not scroll away */
   background: var(--rk-bg); color: var(--rk-text-primary);
 }
 .rk-sheet[open] { animation: rk-from-top var(--rk-duration-moderate) var(--rk-ease-landing) both; }
@@ -1295,13 +1301,13 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 /* The session's actions (docs/shell.md): a sheet across the full width at the top in the banner's geometry (the word
    large in the first tile column, the actions behind it), on surface without a status, the sheet's shading behind
    it. It comes in once as the banner does, a fade and 8px. */
-.rk-sheet.rk-session { width: 100%; border-radius: 0; background: var(--rk-surface); padding: var(--rk-space-m) var(--rk-space-xl); padding-top: max(var(--rk-space-m), var(--_rk-top, 0px)); animation-name: rk-banner-in; }
+.rk-sheet.rk-session { width: 100%; border-radius: 0; background: var(--rk-surface); padding: var(--rk-space-m) var(--rk-space-xl); animation-name: rk-banner-in; }
 .rk-sheet.rk-session > form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rk-space-s) var(--rk-space-m); padding-right: var(--rk-touch-target); }
 .rk-sheet.rk-session form > * + * { margin-top: 0; }
 .rk-sheet.rk-session .rk-actions { flex: 1 1 calc(2 * var(--rk-tile-unit) + var(--rk-space-s)); margin: 0; }
 /* Every sheet has a visible way out (docs/states.md): its safe answer, or this close button at the top corner,
    <button class="rk-btn rk-btn--icon rk-btn--quiet rk-sheet-close" value="cancel" aria-label="close"> in its form. */
-.rk-sheet-close { position: absolute; top: max(var(--rk-space-xs), var(--_rk-top, 0px)); right: var(--rk-space-xs); margin: 0 !important; }
+.rk-sheet-close { position: absolute; top: var(--rk-space-xs); right: var(--rk-space-xs); margin: 0 !important; }
 .rk-sheet:has(> form > .rk-sheet-close) > form > .rk-kicker:first-child, .rk-sheet:has(> .rk-sheet-close) > .rk-kicker:first-child { padding-right: var(--rk-touch-target); }
 /* Asking before unsaved input goes (sheet(dialog, { dirty })): the question takes the sheet's place, in it. */
 .rk-sheet[data-rk-asking] > :not(.rk-sheet-ask, .rk-ring) { display: none !important; }
@@ -1310,8 +1316,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    It shades, holds focus and closes like a sheet; it arrives over duration-long, something whole where a sheet is a part. */
 .rk-sheet--side {
   margin: 0 0 0 auto; width: min(max(calc(2 * var(--rk-tile-unit) + var(--rk-space-s) + 2 * var(--rk-space-m)), var(--rk-pane-min)), 100%);
-  height: 100dvh; max-height: 100dvh; padding: var(--rk-space-l) var(--rk-space-m); padding-top: max(var(--rk-space-l), var(--_rk-top, 0px));
-  border: 0; border-radius: 0;
+  height: 100dvh; max-height: 100dvh; padding: var(--rk-space-l) var(--rk-space-m);
 }
 .rk-sheet--side:dir(rtl) { margin: 0 auto 0 0; }
 .rk-sheet--side[open] { animation: rk-from-side var(--rk-duration-long) var(--rk-ease-landing) both; }
@@ -1382,7 +1387,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    strip (rk-pivot--nav) takes the facet level here: sticking, it holds less of a small screen. */
 .rk-place > .rk-pivot {
   flex: none;
-  position: sticky; top: calc(var(--_rk-top, 0px) + var(--rk-banner-h, 0px)); z-index: var(--rk-layer-sticky);
+  position: sticky; top: calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px)); z-index: var(--rk-layer-sticky);
   padding-inline: var(--rk-space-m); background: var(--rk-bg);
 }
 .rk-place > .rk-pivot--nav { --_rk-active: var(--rk-font-size-title); }
@@ -1401,11 +1406,11 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
    raise toasts, so the next Tab reaches undo. One cell: a new toast is inserted once the old one has left. */
 .rk-toasts {
   --_rk-from: -12px;
-  position: fixed; inset: min(calc(var(--rk-banner-h, 0px) + var(--_rk-top, 0px) + var(--rk-space-m)), 50dvh) 0 auto; z-index: var(--rk-layer-toast);
+  position: fixed; inset: min(calc(var(--rk-banner-h, 0px) + var(--rk-topedge-h, 0px) + var(--rk-space-m)), 50dvh) 0 auto; z-index: var(--rk-layer-toast);
   display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; padding-inline: var(--rk-space-m); pointer-events: none;
 }
 @supports (anchor-name: --a) {
-  .rk-toasts { top: min(calc(anchor(--rk-banner bottom, var(--_rk-top, 0px)) + var(--rk-space-m)), 50dvh); }
+  .rk-toasts { top: min(calc(anchor(--rk-banner bottom, var(--rk-topedge-h, 0px)) + var(--rk-space-m)), 50dvh); }
 }
 .rk-toast {
   position: relative; display: flex; align-items: stretch;
@@ -1443,7 +1448,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 .rk-toast-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 /* It came from outside: it enters whole from the window's edge, without a fade, and goes back out the way it came
    (motion.md, Toast). Sideways that is the top edge; compact, where toasts rise from the app bar, the bottom. */
-.rk-toasts { --_rk-edge: calc(-100% - var(--rk-banner-h, 0px) - var(--_rk-top, 0px) - var(--rk-space-m)); }
+.rk-toasts { --_rk-edge: calc(-100% - var(--rk-banner-h, 0px) - var(--rk-topedge-h, 0px) - var(--rk-space-m)); }
 .rk-toast[data-rk-from='edge'] { animation: rk-toast-edge var(--rk-duration-moderate) var(--rk-ease-landing) both; }
 .rk-toast[data-rk-from='edge'][data-rk-phase='leaving'] { animation: rk-toast-edge-out var(--_rk-at-time, var(--rk-duration-quick)) var(--rk-ease-out) both; }
 @keyframes rk-toast-edge { from { transform: translateY(var(--_rk-edge)); } }
@@ -1486,7 +1491,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
    shadow on a fill; the neutral state's surface parts it from bg. Mounted once; data-rk-phase="clear" when
    no state stands (no height, live regions still in the tree, so the next state is announced). */
 .rk-banner {
-  position: sticky; top: var(--_rk-top, 0px); z-index: var(--rk-layer-banner); anchor-name: --rk-banner; flex: none; min-height: 0;
+  position: sticky; top: var(--rk-topedge-h, 0px); z-index: var(--rk-layer-banner); anchor-name: --rk-banner; flex: none; min-height: 0;
   display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--rk-space-m) var(--rk-space-l);
   padding: var(--rk-space-m); overflow: clip; outline: 1px solid transparent; outline-offset: -1px;
   background-color: var(--_rk-fill, var(--rk-surface)); color: var(--rk-text-primary);
@@ -1582,6 +1587,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-region[aria-busy='true']::before, .rk-btn[data-rk-pending]::after, .rk-busy-large::before, .rk-empty[data-status='error'] > :first-child::before { forced-color-adjust: none; background: CanvasText; }
   .rk-ghost { forced-color-adjust: none; background: GrayText; }
   .rk-float { border-color: CanvasText; }
+  .rk-sheet { border-color: Canvas; }
   .rk-errors > p::before { forced-color-adjust: none; background: CanvasText; }
   [data-rk-select] > [aria-selected='true'] { forced-color-adjust: none; background-color: Highlight; color: HighlightText; }
   .rk-split-handle:is(:hover, :focus-visible, [data-rk-dragging])::after { background: CanvasText; }
@@ -1604,7 +1610,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 /* Short viewports (400% zoom, a landscape phone, a short window) are compact: nothing sticks to the top. */
 @media (max-height: 480px) {
   .rk-banner, .rk-place > .rk-pivot { position: static; }
-  :root { scroll-padding-top: var(--_rk-top, 0px); }
+  :root { scroll-padding-top: var(--rk-topedge-h, 0px); }
 }
 /* Compact viewport: toasts rise from the app bar, sheets from the bottom edge. */
 @media (max-width: 759.98px), (max-height: 480px) {
@@ -1613,8 +1619,8 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
      keyboard (--_rk-keyboard). */
   .rk-sheet:not(.rk-sheet--side, .rk-session) {
     --_rk-foot: 1; --_rk-in: 1; --_rk-rise: 100%;
-    margin: auto auto var(--_rk-keyboard, 0px); max-height: calc(100dvh - max(var(--rk-space-xl), var(--_rk-top, 0px)) - var(--_rk-keyboard, 0px));
-    padding-top: var(--rk-space-l); padding-bottom: calc(var(--rk-space-l) + env(safe-area-inset-bottom)); scroll-padding-block: var(--rk-space-m);
+    margin: auto auto var(--_rk-keyboard, 0px); max-height: calc(100dvh - max(var(--rk-space-xl), var(--rk-topedge-h, 0px)) - var(--_rk-keyboard, 0px));
+    border-top-width: 0; padding-bottom: calc(var(--rk-space-l) + env(safe-area-inset-bottom)); scroll-padding-block: var(--rk-space-m);
   }
   .rk-side { grid-template-columns: minmax(0, 1fr); row-gap: var(--rk-space-m); }
   .rk-pivot--side { flex-direction: row; align-items: baseline; gap: var(--rk-space-l); overflow-x: auto; padding-inline-end: 0; }
@@ -1737,7 +1743,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
       display: grid; min-height: 0;
       grid-template-columns: minmax(var(--rk-pane-min), var(--rk-split-w, calc(4 * var(--rk-tile-unit) + 3 * var(--rk-space-s)))) 1px minmax(var(--rk-pane-min), 1fr);
     }
-    .rk-split > :is(.rk-split-list, .rk-split-detail) { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .rk-split > :is(.rk-split-list, .rk-split-detail) { --rk-table-top: 0px; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
     .rk-split-handle { display: block; position: relative; z-index: 2; width: 9px; margin-inline: -4px; cursor: col-resize; touch-action: none; }
     .rk-split-handle::after {
       content: ''; position: absolute; inset: 0 auto 0 50%; width: 1px; transform: translateX(-50%); background: transparent;
