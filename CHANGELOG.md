@@ -56,7 +56,9 @@ This becomes 0.8.0.
     a change between two such places. The option `rise` is gone, and
     `called` no longer means half the pace. `data-rk-turn` has the new
     value `leave`.
-  - rekta-core does the same (`rk_controller_set_called`).
+  - rekta-core does the same (`rk_controller_set_called`), with one
+    exception: called back while it leaves, the place first goes all the
+    way, then comes again.
 - **Scroll fast, and what you push stays together** (motion.md,
   `elastic()`). The item under your finger or the pointer stays there,
   what lies ahead of it keeps its gaps, and only the gaps behind it open,

@@ -167,7 +167,7 @@ async function calledPlace(p) {
   for (const r of [await run('ltr'), await run('rtl')]) {
     const w = r.want, side = r.rtl ? -1 : 1, where = r.rtl ? 'right to left' : 'left to right';
     const rises = (u) => u.kind === 'rise' && u.names === 'rk-rise,rk-rise-fade' && u.d === w.long && u.fade === w.short && u.ease === w.landing && u.from[2] === 0 && u.from[3] === 0 && !u.to[0] && Math.abs(u.to[1]) < 0.1;
-    const leaves = (u) => u.kind === 'leave' && u.names === 'rk-leave' && u.d === w.quick && u.ease === w.out && u.from[2] === 1 && u.to[2] === 0 && u.to[3] === 0;
+    const leaves = (u) => u.kind === 'leave' && u.names === 'rk-leave,rk-leave-fade' && u.d === w.quick && u.ease === w.out && u.from[2] === 1 && u.to[2] === 0 && u.to[3] === 0;
     const waves = (list) => { const k = list.map((u) => u.at / w.greet), of = (name) => list.map((u, i) => (u.el === name ? k[i] : null)).filter((x) => x !== null).join(); return [of('rk-title'), of('rk-tile'), of('rk-group'), of('p'), of(list.find((u) => /rk-search|rk-input/.test(u.el))?.el)].join(' '); };
     ok(all(r.rise, (u) => rises(u) && u.from[0] === 0 && u.from[1] === w.far) && r.arriving === 'turned', `${where}: each part of a place called up rises arrive-distance from below over duration-long, whole after duration-short, on ease-landing`, brief(r.rise));
     ok(waves(r.rise) === '0 0,0 1,2,3,3 1,2,3,3 2', `${where}: the title with the first section at once, then section by section a duration-greet apart, the fifth with the fourth, the search field with the third`, waves(r.rise));
@@ -180,6 +180,82 @@ async function calledPlace(p) {
     ok(all(r.back.gone, (u) => leaves(u) && Math.abs(u.to[0] - side * w.far) < 0.1) && all(r.back.comes, (u) => rises(u) && u.from[0] === -side * w.far && u.from[1] === 0), `${where}: back, both the other way`, brief(r.back.gone) + brief(r.back.comes));
     ok(r.midIn[0][0] > 1 && r.midIn[0][1] < 1 && all(r.sentAway, (u, i) => Math.abs(u.from[1] - r.midIn[i][0]) < 0.1 && Math.abs(u.from[2] - r.midIn[i][1]) < 0.02 && Math.abs(u.to[1] - r.midIn[i][0] - w.nudge) < 0.1 && u.at === 0 && u.d >= w.press && u.d < w.quick), `${where}: sent away on its way in, each part goes from where it stands, in the share of the time`, JSON.stringify(r.midIn) + brief(r.sentAway));
     ok(all(r.calledBack, (u, i) => u.kind === 'rise' && u.at === 0 && Math.abs(u.from[1] - r.midOutY[i]) < 0.1 && Math.abs(u.from[2] - r.midOut[i]) < 0.02 && Math.abs(u.to[1]) < 0.1 && Math.abs(u.d - w.long * (1 - r.midOut[i])) < 6), `${where}: called back on its way out, every part turns round at once from where it stands, in the share of the time that is left of its way`, JSON.stringify([r.midOutY, r.midOut]) + brief(r.calledBack));
+  }
+}
+// The parts of one place called up: which wave each comes with where a section is not a plain heading, and what a leaving
+// part keeps (its press, its tint) and gives up (the pointer).
+async function calledWaves(p) {
+  await p.evaluate(() => {
+    window.calledUp = (html) => { const m = document.createElement('main'); m.className = 'rk-place'; m.setAttribute('data-rk-called', ''); m.style.cssText = 'position:fixed;inset:0;overflow:hidden;background:var(--rk-bg);z-index:50;padding:20px'; m.innerHTML = html; document.body.append(m); return m; };
+    window.wavesOf = async (html) => {
+      const m = window.calledUp(html); m.hidden = true; const coming = Rekta.turn.enter(m), greet = Rekta.tokens.ms('--rk-duration-greet');
+      const waves = [...m.querySelectorAll('[data-want]')].map((el) => { const u = el.closest('[data-rk-turn]') || el.querySelector('[data-rk-turn]'), at = parseFloat(u.style.getPropertyValue('--_rk-turn-delay')) / greet; return at === +el.dataset.want ? '' : `${el.localName}.${el.className} "${el.textContent.slice(0, 12)}" ${at}, not ${el.dataset.want}`; }).filter(Boolean);
+      await coming; m.remove(); return waves.join('; ');
+    };
+  });
+  const title = '<h1 class="rk-title" data-want="0">A place</h1>', rest = '<h2 class="rk-group" data-want="1">one</h2><p data-want="1">a</p><h2 class="rk-group" data-want="2">two</h2><p data-want="2">b</p>';
+  const first = { 'value pairs': '<dl class="rk-pairs" data-want="0"><div><dt>size</dt><dd>7</dd></div></dl>', folds: '<div class="rk-folds" data-want="0"><details><summary>more</summary></details></div>', 'a block of code': '<div class="rk-code" data-want="0"><pre>x</pre></div>', tiles: '<div class="rk-tiles" data-want="0"><a class="rk-tile" href="#">t</a></div>' };
+  for (const [name, html] of Object.entries(first)) { const off = await p.evaluate((h) => window.wavesOf(h), title + html + rest); ok(off === '', `a place called up that begins with ${name}: a section of its own, the next with the wave after it`, off); }
+  const outer = await p.evaluate((h) => window.wavesOf(h), `${title}<section><h2 class="rk-group" data-want="0">one</h2><p data-want="0">a</p><h2 class="rk-group" data-want="0">still one</h2><p data-want="0">b</p></section><section><h2 data-want="1">two</h2><p data-want="1">c</p></section>`);
+  ok(outer === '', 'a section with two headings comes with one wave', outer);
+  const boxed = await p.evaluate((h) => window.wavesOf(h), `${title}<h2 class="rk-group" data-want="0">one</h2><div style="border:1px solid" data-want="0"><h2>in a box</h2></div><p data-want="0">a</p><h2 class="rk-group" data-want="1">two</h2>`);
+  ok(boxed === '', 'a heading inside a part that comes whole starts no section', boxed);
+  const strip = await p.evaluate((h) => window.wavesOf(h), `<div class="rk-pivot" data-want="0"><button>one</button></div>${rest.replace(/"1"/g, '"0"').replace(/"2"/g, '"1"')}`);
+  ok(strip === '', 'without a title the strip stands for it and comes with the first section', strip);
+  await p.evaluate(() => { const m = window.calledUp('<div class="rk-tiles"><a class="rk-tile" id="left-by" href="#">one</a><a class="rk-tile" href="#">two</a></div>'); m.id = 'leaving'; });
+  await p.hover('#left-by');
+  const kept = await p.evaluate(async () => {
+    const m = document.querySelector('#leaving'), tile = m.querySelector('#left-by'), other = tile.nextElementSibling, going = Rekta.turn.leave(m, { pressed: tile });
+    const own = tile.getAnimations(), leaves = own.find((a) => a.animationName === 'rk-leave'); leaves.pause(); leaves.currentTime = 0;
+    own.filter((a) => a.transitionProperty).forEach((a) => a.finish());
+    const pose = new DOMMatrix(getComputedStyle(tile).transform).m11, sunk = Rekta.tokens.num ? Rekta.tokens.num('--rk-tile-press-scale') : parseFloat(Rekta.tokens.value('--rk-tile-press-scale'));
+    const r = { pose, sunk, tint: [tile, other].map((el) => el.style.getPropertyValue('--_rk-tint') !== '').join(), pointer: [tile, other].map((el) => getComputedStyle(el).pointerEvents).join() };
+    leaves.play(); await going; m.remove(); return r;
+  });
+  ok(kept.sunk < 1 && Math.abs(kept.pose - kept.sunk) < 0.001, 'the pressed part leaves out of its press', JSON.stringify(kept));
+  ok(kept.tint === 'true,false' && kept.pointer === 'none,none', 'a leaving part takes no pointer, and the one the pointer rests on keeps its tint', JSON.stringify(kept));
+}
+// A place called up that turns round: midway sideways, for its own place only and until the next frame only, and while its
+// list still scrolls, where each row has a `translate` of its own (elastic()).
+async function calledRound(p) {
+  const round = await p.evaluate(async () => {
+    const html = '<h1 class="rk-title">A place</h1><h2 class="rk-group">one</h2><p>a</p>', m = window.calledUp(html), other = window.calledUp(html), title = m.querySelector('h1');
+    const quick = Rekta.tokens.ms('--rk-duration-quick'), short = Rekta.tokens.ms('--rk-duration-short'), at = (time) => title.getAnimations().forEach((a) => { a.pause(); a.currentTime = time; });
+    const seen = (el = title) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return { x: x.m41, y: x.m42, o: +s.opacity }; }, time = (el, n) => parseFloat(el.style.getPropertyValue(n));
+    const midway = (o) => { m.hidden = true; const coming = Rekta.turn.enter(m, o); at(90); return coming; };
+    const side = { page: true }, r = { quick, short };
+    midway(side); r.page = seen(); let going = Rekta.turn.leave(m, { ...side, back: true }); r.pageGone = seen();
+    at(60); r.goes = seen(); let coming = Rekta.turn.enter(m, side); r.pageBack = seen(); r.fade = time(title, '--_rk-turn-fade'); await coming; await going;
+    midway(); r.mid = seen().o; going = Rekta.turn.leave(other); r.otherTime = time(other.querySelector('h1'), '--_rk-turn-duration'); await going;
+    midway(); Rekta.turn.finish(); await new Promise((done) => setTimeout(done, 30)); going = Rekta.turn.leave(m); r.later = { ...seen(), d: time(title, '--_rk-turn-duration') }; await going;
+    m.remove(); other.remove(); return r;
+  });
+  const same = (a, b) => Math.abs(a.x - b.x) < 0.1 && Math.abs(a.y - b.y) < 0.1 && Math.abs(a.o - b.o) < 0.02;
+  ok(round.page.x > 1 && round.page.o < 1 && same(round.page, round.pageGone) && round.goes.x > round.page.x && round.goes.o > 0 && same(round.goes, round.pageBack), 'turned round midway between two pages, a part goes on from where it stands at its side, both ways', JSON.stringify(round));
+  ok(Math.abs(round.fade - round.short * (1 - round.goes.o)) < 1, 'called back, a part comes up to whole in the share of the time that is left', JSON.stringify(round));
+  ok(round.mid < 1 && round.otherTime === round.quick, 'where one place was broken off means nothing to another', JSON.stringify(round));
+  ok(round.later.o === 1 && round.later.y === 0 && round.later.d === round.quick, 'a place broken off and left later goes from its rest', JSON.stringify(round));
+
+  for (const [how, dir] of [['sent away while it comes', 'ltr'], ['called back while it leaves', 'ltr'], ['a page sent back', 'ltr'], ['a page sent back', 'rtl']]) {
+    await p.evaluate(([how, dir]) => {
+      const st = document.documentElement.style, tokens = (list) => list.forEach(([k, v]) => st.setProperty(`--rk-duration-${k}`, `${v}ms`));
+      const m = window.calledUp(`<h1 class="rk-title">A place</h1><div style="height:600px;overflow:auto"><ul class="rk-rows">${'<li class="rk-row">row</li>'.repeat(200)}</ul></div>`), page = /page/.test(how), leaves = /leaves/.test(how); m.dir = dir;
+      const rows = [...m.querySelectorAll('li')].slice(0, 25), place = (el) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return { x: x.m41, y: x.m42, own: s.translate === 'none' ? 0 : parseFloat(s.translate.split(' ')[1]) || 0 }; };
+      tokens([['long', 9600], ['short', 6000], ['quick', 9600]]);
+      if (leaves) Rekta.turn.leave(m); else { m.hidden = true; Rekta.turn.enter(m, { page }); }
+      window.turned = new Promise((done) => (function look() {
+        const before = rows.map(place), n = before.findIndex((b) => Math.abs(b.own) > 1.5 && Math.hypot(b.x, b.y) > 0.2 && Math.hypot(b.x, b.y) < 31);
+        if (n < 0) { requestAnimationFrame(look); return; }
+        if (leaves) Rekta.turn.enter(m); else Rekta.turn.leave(m, { page, back: true });
+        const log = [place(rows[n])];
+        requestAnimationFrame(function next() { log.push(place(rows[n])); if (log.length < 4) requestAnimationFrame(next); else { Rekta.turn.finish(); m.remove(); tokens([]); ['long', 'short', 'quick'].forEach((k) => st.removeProperty(`--rk-duration-${k}`)); done({ before: before[n], log }); } });
+      })());
+      window.turned.then((r) => { window.turnedRound = r; });
+    }, [how, dir]);
+    await p.mouse.move(600, 200);
+    const seen = await until(p, async () => { await p.mouse.wheel(0, 24); return p.evaluate(() => !!window.turnedRound); }, 9000);
+    const r = await p.evaluate(() => { const x = window.turnedRound; window.turnedRound = null; return x; });
+    ok(seen && r.log.every((s) => Math.hypot(s.x - r.before.x, s.y - r.before.y) < 1.2) && Math.abs(r.log[0].own - r.before.own) < 0.01, `${how}, ${dir}, while its list still scrolls: no row jumps, and what the scroll gives it counts once`, JSON.stringify(r));
   }
 }
 const sheetTitle = (p) => p.evaluate(() => { const d = [...document.querySelectorAll('dialog')].find((x) => x.open); return d ? d.querySelector('h2').textContent : null; });
@@ -2105,7 +2181,7 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
     const before = window.words(); document.querySelector('#flow-next').click();
     const runs = window.wordRuns(); runs.forEach((a) => { a.pause(); a.currentTime = 0; });
     const start = window.near(window.words(), before), seen = +getComputedStyle(window.tick(0)).opacity, waits = window.tick(0).getAnimations().every((a) => a.playState === 'paused');
-    const whole = runs.every((a) => a.effect.getKeyframes().every((k) => k.transform === 'none' || /scale\(1, 1\)|^translate\([^)]*\)$/.test(k.transform)));
+    const whole = runs.every((a) => a.effect.getKeyframes().every((k) => k.transform === 'none' || /scale\(1(, 1)?\)|^translate\([^)]*\)$/.test(k.transform)));
     runs.forEach((a) => { a.currentTime = 200; }); const half = +getComputedStyle(window.tick(0)).opacity;
     runs.forEach((a) => a.finish()); const end = window.words();
     await new Promise((r) => setTimeout(r)); const fade = window.tick(0).getAnimations().find((a) => a.playState === 'running');
@@ -2811,6 +2887,8 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
     return r;
   });
   await calledPlace(p);
+  await calledWaves(p);
+  await calledRound(p);
   ok(Math.abs(display.size - display.nav) < 1 && display.weight === '300' && display.nums === 'tabular-nums', '.rk-display: twice nav, light, tabular figures', JSON.stringify(display));
   // A month to look at (#127): day-cell squares, seven wide, today framed 2px inside its cell.
   const month = await p.evaluate(() => {

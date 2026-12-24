@@ -470,12 +470,13 @@ of its own passes `called: true` to both calls when the other side is the
 called place, and `page: true` as well when both are.
 
 A wave is a section of the place: a `<section>`, or what follows a
-heading (`.rk-group`, `h2`) up to the next. Tiles, rows, a table or a
-form before the first heading are a section of their own. A `.rk-search`,
-`role="search"` or a pivot that is not the title, outside the sections,
-comes with the third wave; in a stacked place (narrower than
-`breakpoint.sideways-scroll-min`, or a viewport no taller than
-`breakpoint.short-height`) the search field comes with the title.
+heading (`.rk-group`, `h2`) up to the next. Content before the first
+heading (tiles, rows, a table, a form, value pairs, folds, a block of
+code) is a section of its own. A `.rk-search`, `role="search"` or a pivot
+that is not the title, outside the sections, comes with the third wave; in
+a stacked place (narrower than `breakpoint.sideways-scroll-min`, or a
+viewport no taller than `breakpoint.short-height`) the search field comes
+with the title.
 
 Sent away while it comes, or called back while it leaves, a place goes on
 from where its parts stand: `turn.finish()` keeps that for a `leave()` or
