@@ -823,7 +823,7 @@
           <li><svg class="rk-icon rk-row-pic" aria-hidden="true"><use href="#rk-i-user"/></svg><span class="copied-words"><b>Tomas Ek</b><span class="rk-meta">away since 14:00</span></span></li>
         </ul>
         <div class="rk-post" id="remark"><img class="rk-row-pic" alt="" data-pic="ana"><p><b>Ana Ruiz</b> <span class="rk-meta">14:05</span></p><div class="rk-post-text"><p>The ferry does not run on Sundays. I moved the plan to Monday, and the small room is free then too.</p></div></div>
-        <p id="people-line"><span class="rk-person"><img class="rk-row-pic" alt="" data-pic="ana">Ana Ruiz</span>, <span class="rk-person"><img class="rk-row-pic" alt="" data-pic="jon">Jon Weber</span>, <span class="rk-meta">+3</span></p>
+        <p id="people-line"><span class="rk-person"><img class="rk-row-pic" alt="" data-pic="ana">Ana Ruiz</span>, <span class="rk-person"><img class="rk-row-pic" alt="" data-pic="jon">Jon Weber</span>, <button class="rk-btn rk-btn--quiet" type="button" id="people-all" aria-haspopup="dialog" aria-label="+3, show all five people">+3</button></p>
         <p class="note">A person is a name with a square picture beside it. Without one a quiet sign stands in its place, so all names start at one edge: no initials, no colour.</p>
         <p class="rk-kicker group-label">every program, one place away</p>
         <div class="rk-tiles">
@@ -1010,6 +1010,20 @@
         <li>the menu of a row or a file<span><kbd class="rk-key">Shift+F10</kbd></span></li>
         <li>edit a cell (table row focused)<span><kbd class="rk-key">F2</kbd></span></li>
         <li>move an item by its grip<span><kbd class="rk-key">Space</kbd> <kbd class="rk-key">↑</kbd> <kbd class="rk-key">↓</kbd></span></li>
+      </ul>
+      <p class="rk-actions"><button class="rk-btn rk-btn--primary" value="ok">close</button></p>
+    </form>
+  </dialog>
+
+  <dialog class="rk-sheet" id="people-sheet" aria-labelledby="people-title">
+    <form method="dialog">
+      <h2 class="rk-group" id="people-title">Five people</h2>
+      <ul class="rk-rows people" aria-label="all people">
+        <li><img class="rk-row-pic" alt="" data-pic="ana"><b>Ana Ruiz</b></li>
+        <li><img class="rk-row-pic" alt="" data-pic="jon"><b>Jon Weber</b></li>
+        <li><svg class="rk-icon rk-row-pic" aria-hidden="true"><use href="#rk-i-user"/></svg><b>Tomas Ek</b></li>
+        <li><svg class="rk-icon rk-row-pic" aria-hidden="true"><use href="#rk-i-user"/></svg><b>Mara Lind</b></li>
+        <li><svg class="rk-icon rk-row-pic" aria-hidden="true"><use href="#rk-i-user"/></svg><b>Ines Costa</b></li>
       </ul>
       <p class="rk-actions"><button class="rk-btn rk-btn--primary" value="ok">close</button></p>
     </form>

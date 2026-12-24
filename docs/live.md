@@ -86,10 +86,10 @@ or for the program ([collections.md](collections.md#a-person)).
   Under reduced motion they are simply there and the line stands still.
 - **It holds still for whoever reads further up.** The end is followed
   only while it is in view (within one row). Any scroll up, however
-  short, stops it at once, and so does focus on an earlier post; the
-  answer then grows below, out of sight, and nothing on screen moves. A
-  quiet "new · show" at the end of the list leads back, as scrolling
-  back does. Unlike in other growing lists the pointer resting on it
+  short or slow, stops it at once, and so does focus on an earlier post;
+  the answer then grows below, out of sight, and nothing on screen moves.
+  Once something stands out of sight, a quiet "new · show" at the end of
+  the list leads back, as scrolling back does. Unlike in other growing lists the pointer resting on it
   holds nothing: it rests there all the time, and an answer someone
   waits for should not stop for it. Sending always leads to the end.
 - **The line to write in** stands under the posts: a field of one row
@@ -100,12 +100,15 @@ or for the program ([collections.md](collections.md#a-person)).
   same place and width, and it can be pressed the whole time. Escape
   stops too. A press means the word it was aimed at: if the word changes
   under it, and on the second half of a double click, it does nothing.
+  A press let go beside the button is none, and a key held down presses
+  once.
   The field takes text meanwhile; Enter waits for the answer.
 - **Stopped, the words stay,** and a last line in the meta tone says so:
   "stopped · the rest is missing". An answer that breaks off for another
   reason says that one there, with what to do.
 - **Assistive technology** hears who is writing, and the post once it is
-  complete or stopped, never word by word. The list is one tab stop; ↑ ↓
+  complete or stopped, never word by word; posts that come together are
+  said together, none in another's place. The list is one tab stop; ↑ ↓
   go from post to post, Home and End to the first and the last.
 - **No sound of its own:** whoever is looking at it sees it
   ([sound.md](sound.md#three-reasons)). A post that arrives while the

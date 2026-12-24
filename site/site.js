@@ -254,6 +254,7 @@
     }, 2000);
   });
   $('#m-sheet').addEventListener('click', () => $('#sheet').showModal());
+  $('#people-all').addEventListener('click', () => $('#people-sheet').showModal());
   $('#m-toast').addEventListener('click', () => toasts.show('Something happened, and this toast says so once.', { key: 'motion' }));
   $('#m-replay').addEventListener('click', () => {
     const place = $('[data-rk-place=home]');

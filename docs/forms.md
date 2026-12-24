@@ -99,6 +99,7 @@ Rekta's own.
 | on or off, sent with a form | checkbox (`rk-switch`) | waits for "save" |
 | on or off, acting at once, two to four frequent states side by side (quick settings) | toggle button: a button with a pressed state (on the web `.rk-btn[aria-pressed]`) | pressed in ink; icon, word and state word |
 | a whole number | stepper (`rk-stepper`) | − field +, repeats while held, says when its limit is reached |
+| a rating | segments with words, or a whole number | "good", "4 of 5"; never stars ([own-elements.md](own-elements.md#what-rekta-leaves-out)) |
 | a value on a scale | slider (`rk-range`) | ink fills up to the value; an `<output>` shows it |
 | a date or a time | `input[type=date | time].rk-input` | the browser's own pickers |
 | files | drop zone (`rk-drop`, `Rekta.drop()`) | dashed until files are dragged over it; dropping files elsewhere never opens them |

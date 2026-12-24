@@ -452,10 +452,12 @@ From bottom to top:
   ([shell.md](shell.md#the-session)) keep their edges.
 - **A finger draws a compact sheet away**, down over the edge it came
   from ([motion.md](motion.md#a-finger-on-a-surface)). It starts on
-  words or free ground, never on a control, and only where nothing is
-  left to scroll upwards: until then the finger scrolls. Drawing it away
-  is a close request like Escape: with unsaved input the sheet comes
-  back and asks, and a sheet that no request closes does not follow.
+  words or free ground, never on a control (a button, a field or text
+  that can be edited, a slider, an entry that can be chosen, a line that
+  unfolds), and only where nothing is left to scroll upwards: until then
+  the finger scrolls. Drawing it away is a close request like Escape:
+  with unsaved input the sheet comes back and asks, and a sheet that no
+  request closes does not follow.
   Nothing marks the gesture, no handle and no hint, since it is only a
   second way: the visible way out always stands.
 - A sheet holds focus. Focus goes back to what had it once the sheet

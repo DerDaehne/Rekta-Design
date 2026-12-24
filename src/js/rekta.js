@@ -313,6 +313,8 @@ export const keys = {
 // Tiles that open something, and anything marked data-rk-press (a selectable row or entry, which tilts less).
 const TILE = 'a.rk-tile, button.rk-tile, [data-rk-press]';
 const CONTROL = 'button, input, select, textarea, label, summary';
+// What a finger works itself, so it draws no surface from there: those, links, players, grips and controls by role.
+const ACTS = `${CONTROL}, a, audio, video, .rk-grip, [role^='menuitem'], ${['button', 'link', 'checkbox', 'switch', 'radio', 'tab', 'option', 'slider', 'spinbutton', 'scrollbar', 'textbox', 'searchbox', 'combobox', 'treeitem'].map((r) => `[role='${r}']`).join(', ')}`;
 const pressState = { pressed: null, last: null, since: 0, letGo: 0, lettingGo: null };
 function setPressed(tile, x, y) {
   releasePress(true);
@@ -2091,7 +2093,7 @@ export function sheet(dialog, opts = {}) {
   const grab = (e) => {
     if (drag || e.touches.length !== 1) { letBack(); return; }
     const t = e.touches[0], onShading = t.clientY < dialog.getBoundingClientRect().top;
-    if (leaving || onShading || dialog.getAttribute('closedby') === 'none' || !way(getComputedStyle(dialog)).foot || e.target.closest('a, button, input, select, textarea, label, .rk-grip')) return;
+    if (leaving || onShading || dialog.getAttribute('closedby') === 'none' || !way(getComputedStyle(dialog)).foot || e.target.isContentEditable || e.target.closest(ACTS)) return;
     for (let n = e.target; n && n !== dialog.parentElement; n = n.parentElement) if (n.scrollTop > 0) return;
     drag = { id: t.identifier, x: t.clientX, y: t.clientY, from: 0, share: 0, trail: [], anims: null };
   };
@@ -2123,11 +2125,17 @@ export function sheet(dialog, opts = {}) {
     letBack();
     if (away) request('cancel');
   };
-  // The on-screen keyboard covers the bottom edge without the page growing smaller: the sheet stands above it.
+  // The on-screen keyboard covers the bottom edge without the page growing smaller: the sheet stands above it, lower than
+  // before where it was tall, so what has focus is brought back into view.
   const vv = window.visualViewport;
+  let covered = 0;
   const overKeyboard = () => {
     const kb = dialog.open && vv.scale < 1.01 ? Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) : 0;
+    if (kb === covered) return;
+    covered = kb;
     if (kb) dialog.style.setProperty('--_rk-keyboard', `${kb}px`); else dialog.style.removeProperty('--_rk-keyboard');
+    const focus = kb && dialog.querySelector(':focus');
+    if (focus) focus.scrollIntoView({ block: 'nearest' });
   };
   const isDirty = () => { try { return !!(o.dirty && o.dirty()); } catch { return false; } };
   function askFirst(value) {
@@ -4385,20 +4393,31 @@ export function chat(el, opts = {}) {
   log.setAttribute('role', 'log'); log.setAttribute('aria-live', 'off');
   if (!log.hasAttribute('tabindex')) log.tabIndex = 0;
   posts().forEach((post) => { post.tabIndex = -1; });
-  let run = null, following = true, lastTop = 0;
+  let run = null, following = true, lastTop = 0, lastEnd = 0, unsaid = [];
 
   const showRunning = () => { sendWord.style.visibility = run ? 'hidden' : ''; stopWord.style.visibility = run ? '' : 'hidden'; };
   const gap = () => log.scrollHeight - log.clientHeight - log.scrollTop;
   const row = () => parseFloat(getComputedStyle(log).lineHeight) || 24;
-  function toEnd() { following = true; more.hidden = true; log.scrollTop = log.scrollHeight; }
-  function grew() { if (following) toEnd(); else more.hidden = false; }
-  // Any scroll up stops following at once, so a growing answer never pulls against the hand.
+  function noted() { lastTop = log.scrollTop; lastEnd = log.scrollHeight - log.clientHeight; }
+  function toEnd() { following = true; more.hidden = true; log.scrollTop = log.scrollHeight; noted(); }
+  function grew() { if (following) toEnd(); else if (gap() > 1) more.hidden = false; }
+  // Any scroll up stops following at once, so a growing answer never pulls against the hand. A list that got shorter or
+  // taller moves up by itself, to its end: that is no scroll.
   const scrolled = () => {
-    const up = log.scrollTop < lastTop, left = gap();
-    lastTop = log.scrollTop;
-    if (left <= 1 || (!up && left <= row())) toEnd(); else if (up) following = false;
+    const left = gap(), clamped = left <= 1 && log.scrollHeight - log.clientHeight < lastEnd, up = log.scrollTop < lastTop && !clamped;
+    noted();
+    if (up) following = false; else if (left <= row()) toEnd();
   };
+  // Focus on an earlier post holds the list; once it leaves with the end in view, the end is followed again.
   const focused = (e) => { if (posts().slice(0, -1).includes(e.target)) following = false; };
+  const unfocused = (e) => { if (document.hasFocus() && !log.contains(e.relatedTarget) && gap() <= 1) toEnd(); };
+  // Posts that come together are said in one go: the status holds one text, and the later would take the earlier's place
+  // unheard. Emptied first, it says the same words again too.
+  function tell(line) {
+    if (unsaid.push(line) > 1) return;
+    say.textContent = '';
+    setTimeout(() => { say.textContent = unsaid.splice(0).join('\n'); }, 30);
+  }
   const showNew = () => { toEnd(); log.focus({ preventScroll: true }); };
 
   const paragraph = (post) => post.querySelector('.rk-post-text').appendChild(document.createElement('p'));
@@ -4414,7 +4433,7 @@ export function chat(el, opts = {}) {
     const post = addPost(by, time);
     String(text).split(/\n+/).forEach((line) => { paragraph(post).textContent = line; });
     grew();
-    if (by !== mine()) say.textContent = `${by}: ${text}`;
+    if (by !== mine()) tell(`${by}: ${text}`);
     return post;
   }
   const mine = () => o.me || tx('you');
@@ -4449,11 +4468,11 @@ export function chat(el, opts = {}) {
         const text = [...post.querySelectorAll('.rk-post-text > p')].map((p) => p.textContent).join('\n');
         if (note) { const p = paragraph(post); p.className = 'rk-meta'; p.textContent = note; }
         grew();
-        say.textContent = [`${by}: ${text}`, note].filter(Boolean).join('\n');
+        tell([`${by}: ${text}`, note].filter(Boolean).join('\n'));
       },
     };
     showRunning(); grew();
-    say.textContent = tx('isWriting', by);
+    tell(tx('isWriting', by));
     return mineNow;
   }
   function stop() { run.end(tx('stopped')); if (o.onStop) o.onStop(); }
@@ -4468,20 +4487,26 @@ export function chat(el, opts = {}) {
     if (o.onSend) o.onSend(text);
   }
   // A press means the word it was aimed at: when the word changes under it, or on the second half of a double click, it
-  // does nothing.
-  let aimed = null;
+  // does nothing. Only a pointer's click (its detail counts them) looks at where the pointer went down, only Space, which
+  // presses as it comes up, at where the key did: a press let go elsewhere leaves nothing behind for the next one. A key
+  // held down presses once.
+  let aimed = null, spaced = null;
   const aim = () => { aimed = !!run; };
+  const aimKey = (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); else if (e.key === ' ' && !e.repeat) spaced = !!run; };
+  const dropKey = () => { spaced = null; };
   const press = (e) => {
-    const stopping = aimed ?? !!run; aimed = null;
-    if (!run && !stopping) return;
+    const again = e.detail > 1, stopping = (e.detail ? aimed : spaced) ?? !!run;
+    aimed = spaced = null;
+    if (!run && !stopping && !again) return;
     e.preventDefault();
-    if (run && stopping && e.detail < 2) stop();
+    if (run && stopping && !again) stop();
   };
   const submit = (e) => { e.preventDefault(); send(); };
   const typed = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
   const key = (e) => {
     if (e.defaultPrevented || e.isComposing) return;
-    if (e.key === 'Escape' && run) { e.preventDefault(); stop(); return; }
+    // Held down, Escape does not go on from the answer to the sheet around it.
+    if (e.key === 'Escape' && (run || e.repeat)) { e.preventDefault(); if (run && !e.repeat) stop(); return; }
     if (!log.contains(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     const all = posts(), at = all.indexOf(document.activeElement), last = all.length - 1;
     const to = { ArrowUp: at < 0 ? last : Math.max(0, at - 1), ArrowDown: at < 0 ? last : Math.min(last, at + 1), Home: 0, End: last }[e.key];
@@ -4489,9 +4514,9 @@ export function chat(el, opts = {}) {
     e.preventDefault(); all[to].focus({ preventScroll: true }); all[to].scrollIntoView({ block: 'nearest' });
   };
   // The log gets lower as the field grows or the on-screen keyboard comes: whoever follows still sees the end.
-  const resized = new ResizeObserver(() => { if (following) toEnd(); });
+  const resized = new ResizeObserver(() => { if (following) toEnd(); else if (gap() <= 1) more.hidden = true; });
   resized.observe(log);
-  const events = [[log, 'scroll', scrolled], [log, 'focusin', focused], [more, 'click', showNew], [button, 'pointerdown', aim], [button, 'click', press], [form, 'submit', submit], [field, 'keydown', typed], [field, 'input', size], [el, 'keydown', key]];
+  const events = [[log, 'scroll', scrolled], [log, 'focusin', focused], [log, 'focusout', unfocused], [more, 'click', showNew], [button, 'pointerdown', aim], [button, 'keydown', aimKey], [button, 'blur', dropKey], [button, 'click', press], [form, 'submit', submit], [field, 'keydown', typed], [field, 'input', size], [el, 'keydown', key]];
   events.forEach(([target, type, fn]) => target.addEventListener(type, fn));
   showRunning(); toEnd();
   return {

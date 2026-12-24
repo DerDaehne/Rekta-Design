@@ -1597,7 +1597,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-sheet:not(.rk-sheet--side, .rk-session) {
     --_rk-foot: 1; --_rk-in: 1; --_rk-rise: 100%;
     margin: auto auto var(--_rk-keyboard, 0px); max-height: calc(100dvh - var(--rk-space-xl) - var(--_rk-keyboard, 0px));
-    padding-bottom: calc(var(--rk-space-l) + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--rk-space-l) + env(safe-area-inset-bottom)); scroll-padding-block: var(--rk-space-m);
   }
   .rk-side { grid-template-columns: minmax(0, 1fr); row-gap: var(--rk-space-m); }
   .rk-pivot--side { flex-direction: row; align-items: baseline; gap: var(--rk-space-l); overflow-x: auto; padding-inline-end: 0; }

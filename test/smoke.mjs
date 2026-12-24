@@ -5598,15 +5598,21 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const stand = async (p) => { await until(p, () => p.evaluate(() => !document.querySelector('#bs').getAnimations({ subtree: true }).length), 4000); };
   const box = (p) => p.evaluate(() => { const d = document.querySelector('#bs'), r = d.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, width: r.width, height: r.height, open: d.open, value: d.returnValue, scroll: d.scrollTop, asking: d.hasAttribute('data-rk-asking'), shade: +getComputedStyle(d, '::backdrop').opacity }; });
   const at = (p, sel) => p.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { x: r.left + Math.min(40, r.width / 2), y: r.top + r.height / 2 }; }, sel);
-  // A finger that goes `dy` in steps, slow by default so that half the way decides; `end: false` leaves it down.
+  // A finger that goes `dy` in steps, slow by default so that half the way decides; `end: false` leaves it down. Its
+  // touches carry a time of their own, so its speed is the same on a busy machine.
   const finger = async (p, from, dy, { steps = 8, wait = 30, rest = 150, end = true, dx = 0, back = 0 } = {}) => {
-    const cdp = p.cdp || (p.cdp = await p.context().newCDPSession(p)), send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    const cdp = p.cdp || (p.cdp = await p.context().newCDPSession(p));
+    let now = Date.now() / 1000;
+    const send = async (type, x, y, after = 0) => { await p.waitForTimeout(after); now += after / 1000; await cdp.send('Input.dispatchTouchEvent', { type, timestamp: now, touchPoints: /End|Cancel/.test(type) ? [] : [].concat(x).map((at, id) => ({ x: at, y, id })) }); };
     await send('touchStart', from.x, from.y);
-    for (let i = 1; i <= steps; i++) { await p.waitForTimeout(wait); await send('touchMove', from.x + (dx * i) / steps, from.y + (dy * i) / steps); }
-    if (rest) { await p.waitForTimeout(rest); await send('touchMove', from.x + dx, from.y + dy); await p.waitForTimeout(rest); await send('touchMove', from.x + dx, from.y + dy); }
-    if (back) for (let i = 1; i <= steps; i++) { await p.waitForTimeout(wait); await send('touchMove', from.x + dx, from.y + dy - (back * i) / steps); }
+    for (let i = 1; i <= steps; i++) await send('touchMove', from.x + (dx * i) / steps, from.y + (dy * i) / steps, wait);
+    if (rest) for (let i = 0; i < 2; i++) await send('touchMove', from.x + dx, from.y + dy, rest);
+    if (back) for (let i = 1; i <= steps; i++) await send('touchMove', from.x + dx, from.y + dy - (back * i) / steps, wait);
     if (end) await send('touchEnd');
-    return () => send('touchEnd');
+    const lift = () => send('touchEnd');
+    lift.cancel = () => send('touchCancel');
+    lift.second = () => send('touchStart', [from.x, from.x + 100], from.y + dy);
+    return lift;
   };
   const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 
@@ -5641,17 +5647,38 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(b.open && Math.abs(b.top - b0.top) < 1 && b.shade === 1, 'let go short of half the way, it comes back', JSON.stringify(b));
   await finger(p, text, Math.round(b0.height * 0.7));
   ok(await until(p, () => p.evaluate(() => window.bsClosed === 1 && !document.querySelector('#bs').open), 3000) && (await box(p)).value === 'cancel' && (await p.evaluate(() => document.activeElement.id)) === 'bs-open', 'past half the way it goes, answered as a cancel, and focus returns', JSON.stringify(await box(p)));
-  // Thrown: the direction decides, whatever the half says. The speed that counts as a throw is low here, so a busy
-  // machine's slow touches are one too.
-  await p.evaluate(() => document.documentElement.style.setProperty('--rk-flick-speed', '0.05'));
+  // Caught while it still comes, it goes on from where it stands; drawn away, only the rest of the way takes time.
+  await make(p); await p.evaluate(() => { const a = document.querySelector('#bs').getAnimations({ subtree: true }); a.forEach((x) => { x.pause(); x.currentTime = 60; }); }); b0 = await box(p);
+  lift = await finger(p, await at(p, '#bs-text'), 40, { end: false }); b = await box(p); await lift(); await stand(p);
+  ok(b0.bottom > 850 && Math.abs(b.top - b0.top - 40) < 1.5, 'a finger that catches it while it comes draws it from where it stands', JSON.stringify([b0.top, b.top]));
+  await make(p); await stand(p); b0 = await box(p);
+  await p.evaluate(() => { const d = document.querySelector('#bs'), animate = d.animate; window.bsTimes = []; d.animate = function (k, t) { window.bsTimes.push(t.duration); return animate.call(this, k, t); }; });
+  await finger(p, await at(p, '#bs-text'), Math.round(b0.height * 0.7)); const rest = await p.evaluate(() => [window.bsTimes.at(-1), Rekta.tokens.ms('--rk-duration-short')]);
+  ok(rest[0] > 0 && rest[0] < rest[1] * 0.9, 'let go past half the way, the rest takes less than the whole way', JSON.stringify(rest));
+  await until(p, () => p.evaluate(() => window.bsClosed === 1), 3000);
+  // Thrown: the direction decides, whatever the half says.
   await make(p); await stand(p); await finger(p, await at(p, '#bs-text'), 80, { steps: 4, wait: 10, rest: 0 });
   ok(b0.height > 170 && await until(p, () => p.evaluate(() => window.bsClosed === 1), 3000), 'thrown down, it goes, short of half the way too', b0.height);
   await make(p); await stand(p); await finger(p, await at(p, '#bs-text'), Math.round(b0.height * 0.8), { steps: 4, wait: 10, rest: 150, back: 40 }); await stand(p);
   ok((await box(p)).open, 'thrown back up past half the way, it stays');
-  await p.evaluate(() => document.documentElement.style.removeProperty('--rk-flick-speed'));
-  // Never from a control, never sideways, never upwards.
+  // Taken away by the system, or joined by a second finger, it is no answer, however far it had gone.
   await make(p); await stand(p); b0 = await box(p);
-  for (const [what, sel, dy, dx] of [['a button', '#bs button[value=ok]', 60, 0], ['a field', '#bs-f', 60, 0], ['words, sideways', '#bs-text', 10, 90], ['words, upwards', '#bs-text', -90, 0]]) {
+  lift = await finger(p, await at(p, '#bs-text'), Math.round(b0.height * 0.7), { end: false }); await lift.cancel(); await stand(p); b = await box(p);
+  ok(b.open && Math.abs(b.top - b0.top) < 1, 'a finger the system takes away gives no answer: the sheet comes back', JSON.stringify([b0.top, b.top, b.open]));
+  lift = await finger(p, await at(p, '#bs-text'), 60, { end: false }); await lift.second(); await stand(p); b = await box(p); await lift();
+  ok(b.open && Math.abs(b.top - b0.top) < 1, 'a second finger lets the sheet go: it comes back', JSON.stringify([b0.top, b.top]));
+  await p.evaluate(() => document.querySelector('#bs').setAttribute('closedby', 'none'));
+  lift = await finger(p, await at(p, '#bs-text'), 60, { end: false }); b = await box(p); await lift(); await stand(p);
+  ok(Math.abs(b.top - b0.top) < 1, 'a sheet that no request closes does not follow the finger', JSON.stringify([b0.top, b.top]));
+  // Never from a control, never sideways, never upwards.
+  await make(p); await p.evaluate(() => {
+    const more = document.createElement('div');
+    more.innerHTML = '<details><summary id="bs-summary">more</summary>words</details><div id="bs-edit" contenteditable="true">edit me</div><div id="bs-option" role="option" tabindex="0">an entry</div><div id="bs-slider" role="slider" tabindex="0" aria-valuenow="1">1</div><div id="bs-role" role="button" tabindex="0">press</div>';
+    for (const el of more.querySelectorAll('[id]')) el.style.cssText = 'min-height: 44px';
+    document.querySelector('#bs form').after(more);
+  }); await stand(p); b0 = await box(p);
+  const controls = [['a button', '#bs button[value=ok]'], ['a field', '#bs-f'], ['a line that unfolds', '#bs-summary'], ['text that can be edited', '#bs-edit'], ['an entry that can be chosen', '#bs-option'], ['a slider by role', '#bs-slider'], ['a button by role', '#bs-role']].map(([what, sel]) => [what, sel, 60, 0]);
+  for (const [what, sel, dy, dx] of [...controls, ['words, sideways', '#bs-text', 10, 90], ['words, upwards', '#bs-text', -90, 0]]) {
     lift = await finger(p, await at(p, sel), dy, { end: false, dx }); b = await box(p); await lift(); await stand(p);
     ok(b.open && Math.abs(b.top - b0.top) < 1, `a finger on ${what} does not draw the sheet`, JSON.stringify([b0.top, b.top]));
   }
@@ -5675,6 +5702,18 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   // The on-screen keyboard: the sheet stands above what it covers.
   const kb = await p.evaluate(() => { const vv = window.visualViewport; Object.defineProperty(vv, 'height', { configurable: true, get: () => innerHeight - 300 }); vv.dispatchEvent(new Event('resize')); const r = document.querySelector('#bs').getBoundingClientRect(), up = { bottom: r.bottom, top: r.top, h: innerHeight }; delete vv.height; vv.dispatchEvent(new Event('resize')); return { ...up, back: document.querySelector('#bs').getBoundingClientRect().bottom }; });
   ok(Math.abs(kb.bottom - (kb.h - 300)) < 1 && kb.top >= 0 && Math.abs(kb.back - kb.h) < 1, 'a sheet stands above the on-screen keyboard and goes back down with it', JSON.stringify(kb));
+  const zoomed = await p.evaluate(() => { const vv = window.visualViewport, was = document.querySelector('#bs').getBoundingClientRect().bottom; Object.defineProperty(vv, 'height', { configurable: true, get: () => innerHeight / 2 }); Object.defineProperty(vv, 'scale', { configurable: true, get: () => 2 }); vv.dispatchEvent(new Event('resize')); const now = document.querySelector('#bs').getBoundingClientRect().bottom; delete vv.height; delete vv.scale; vv.dispatchEvent(new Event('resize')); return [was, now]; });
+  ok(zoomed[0] === zoomed[1], 'a page zoomed in is no keyboard: the sheet stays where it stands', JSON.stringify(zoomed));
+  await make(p, { rows: 40 }); await stand(p);
+  const deep = await p.evaluate(async () => { const vv = window.visualViewport, f = document.querySelector('#bs-f'); f.focus(); const before = f.getBoundingClientRect().bottom; Object.defineProperty(vv, 'height', { configurable: true, get: () => innerHeight - 300 }); vv.dispatchEvent(new Event('resize')); await new Promise((r) => setTimeout(r, 200)); const r = f.getBoundingClientRect(), d = document.querySelector('#bs').getBoundingClientRect(); delete vv.height; vv.dispatchEvent(new Event('resize')); return { before, top: r.top, bottom: r.bottom, sheet: [d.top, d.bottom], edge: innerHeight - 300 }; });
+  ok(deep.before > deep.edge && deep.top >= deep.sheet[0] && deep.bottom <= deep.sheet[1] - 6 && deep.sheet[1] <= deep.edge + 1, 'in a tall sheet the field with focus is in view above the keyboard, its ring too', JSON.stringify(deep));
+  // The side panel and the session's actions keep their edges here, and no finger draws them down.
+  for (const [what, classes, stays] of [['a side panel', 'rk-sheet rk-sheet--side', (r) => r.top === 0 && r.right === 390 && r.bottom === 844], ["the session's actions", 'rk-sheet rk-session', (r) => r.bottom < 843]]) {
+    await p.evaluate((c) => { document.querySelector('#bs')?.remove(); const d = document.createElement('dialog'); d.id = 'bs'; d.className = c; d.setAttribute('aria-label', 'x'); d.innerHTML = '<h2 class="rk-group" id="bs-text">words to put a finger on</h2><p><button class="rk-btn">close</button></p>'; document.querySelector('.rk').append(d); Rekta.sheet(d); d.showModal(); }, classes);
+    await stand(p); b0 = await box(p); lift = await finger(p, await at(p, '#bs-text'), 60, { end: false }); b = await box(p); await lift(); await stand(p);
+    const r = await p.evaluate(() => { const { top, right, bottom } = document.querySelector('#bs').getBoundingClientRect(); return { top, right, bottom }; });
+    ok(stays(r) && Math.abs(b.top - b0.top) < 1, `${what} keeps its edge in a compact window and does not follow a finger down`, JSON.stringify([r, b0.top, b.top]));
+  }
   await p.close();
 
   // Reduced motion: it follows the finger, and the rest is there in one frame.
@@ -5724,6 +5763,8 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const q = await open();
   ok(await q.evaluate(() => [...document.querySelectorAll('#people > li')].every((li) => li.querySelector('b').textContent && (!li.querySelector('img') || li.querySelector('img').naturalWidth > 0)) && document.querySelectorAll('#people > li > svg.rk-row-pic').length === 1), 'the showcase has people with a picture and one with the sign');
   const people = await q.locator('#people').ariaSnapshot();
+  await q.evaluate(() => document.querySelector('#people-all').click());
+  ok(await q.evaluate(() => { const line = document.querySelector('#people-line'), d = document.querySelector('#people-sheet'); return d.open && d.querySelectorAll('li').length === line.querySelectorAll('.rk-person').length + Number(document.querySelector('#people-all').textContent); }), 'the number of the others opens the list of all');
   ok(!/img/.test(people) && ['Ana Ruiz', 'Jon Weber', 'Tomas Ek'].every((name) => people.split(name).length === 2), 'and assistive technology hears each name once, and no picture', people);
   await q.close();
 }
@@ -5801,10 +5842,48 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await p.evaluate(() => { document.querySelector('#ch form').addEventListener('submit', () => { window.ans = window.ch.begin({ by: 'Assistant' }); }, { once: true }); }); await p.mouse.dblclick(spot.x, spot.y); a = await see(p);
   ok(a.sent.length === 2 && a.stops === 2 && a.word === 'stop', 'a double click on "send" does not stop what it started', JSON.stringify([a.sent.length, a.stops, a.word]));
 
+  await p.evaluate(() => { window.ans.end(); window.sent.length = 0; window.stops = 0; window.ans = window.ch.begin({ by: 'Assistant' }); }); await field.fill('draft'); await p.waitForTimeout(600); await p.mouse.dblclick(spot.x, spot.y); a = await see(p);
+  const spotNow = { x: a.box[0] + a.box[2] / 2, y: a.box[1] + a.box[3] / 2 };
+  ok(a.stops === 1 && a.sent.length === 0 && a.field === 'draft', 'a double click on "stop" stops and does not send the draft', JSON.stringify([a.stops, a.sent, a.field]));
+  // A press let go elsewhere leaves nothing behind; a key held down presses once; Space means the word it went down on.
+  const letGoElsewhere = async () => { await p.mouse.move(spotNow.x, spotNow.y); await p.mouse.down(); await p.mouse.move(spotNow.x, spotNow.y - 200); await p.mouse.up(); };
+  const button = p.locator('#ch form button'), begin = () => p.evaluate(() => { window.ans = window.ch.begin({ by: 'Assistant' }); });
+  await letGoElsewhere(); await begin(); await button.focus(); await p.keyboard.press('Enter'); a = await see(p);
+  ok(a.stops === 2 && a.sent.length === 0, 'after a press on "send" let go elsewhere, a key on "stop" stops', JSON.stringify([a.stops, a.sent]));
+  await begin(); await letGoElsewhere(); await p.evaluate(() => window.ans.end()); await button.focus(); await p.keyboard.press('Enter'); a = await see(p);
+  ok(a.sent.join() === 'draft' && a.stops === 2, 'after a press on "stop" let go elsewhere, a key on "send" sends', JSON.stringify([a.stops, a.sent]));
+  await p.evaluate(() => { document.querySelector('#ch form').addEventListener('submit', () => { window.ans = window.ch.begin({ by: 'Assistant' }); }, { once: true }); }); await field.fill('held'); await button.focus();
+  await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); a = await see(p);
+  ok(a.sent.join() === 'draft,held' && a.stops === 2 && a.word === 'stop', 'Enter held on "send" sends once and does not stop the answer', JSON.stringify([a.stops, a.sent, a.word]));
+  await field.fill('kept'); await button.focus(); await p.keyboard.down(' '); await p.evaluate(() => window.ans.end()); await p.keyboard.up(' '); a = await see(p);
+  ok(a.sent.length === 2 && a.field === 'kept', 'Space that went down on "stop" does not send as the answer ends', JSON.stringify([a.sent, a.field]));
+  await field.evaluate((f) => f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })));
+  ok((await see(p)).sent.length === 2, 'Enter that ends an input method\'s word does not send');
+  // Sending leads to the end from anywhere; a new answer ends the one before it.
+  await p.evaluate(() => { document.querySelector('#ch .rk-chat-log').scrollTop = 0; }); await until(p, () => p.evaluate(() => !window.ch.following)); await field.focus(); await p.keyboard.press('Enter'); a = await see(p);
+  ok(a.sent.length === 3 && a.gap <= 1, 'sending leads to the end from further up', JSON.stringify([a.sent.length, a.gap]));
+  const two = await p.evaluate(async () => { const one = window.ch.begin({ by: 'Assistant' }); one.write('one'); const next = window.ch.begin({ by: 'Assistant' }); next.write('two'); one.write(' late'); await new Promise((r) => setTimeout(r, 50)); const out = [one.post.getAttribute('aria-busy'), one.post.querySelector('.rk-post-text').textContent, next.post.getAttribute('aria-busy')]; next.end(); return out; });
+  ok(two[0] !== 'true' && two[1] === 'one' && two[2] === 'true', 'a new answer ends the one before it', JSON.stringify(two));
+  // Scrolled back to within a row, it follows again; the slowest scroll up stops it.
+  const gapTo = (px) => p.evaluate((n) => { const l = document.querySelector('#ch .rk-chat-log'); l.scrollTop = l.scrollHeight - l.clientHeight - n; }, px);
+  await gapTo(120); await until(p, () => p.evaluate(() => !window.ch.following)); await gapTo(12);
+  ok(await until(p, async () => (await see(p)).gap <= 1 && await p.evaluate(() => window.ch.following)), 'scrolled back to within a row of the end, it is followed again', (await see(p)).gap);
+  await p.mouse.move(100, 150); for (let i = 0; i < 4; i++) { await p.mouse.wheel(0, -1); await p.waitForTimeout(60); } await p.waitForTimeout(200);
+  const slow = await see(p); await p.evaluate((line) => window.ch.add({ by: 'Ana', text: line }), LINE); a = await see(p);
+  ok(slow.gap >= 3 && slow.gap <= 5 && a.top === slow.top && a.more, 'a scroll up of a pixel at a time stops following too', JSON.stringify([slow.gap, slow.top, a.top]));
+  await gapTo(0);
+
   // What a screen reader hears: who writes, then the whole post once; never word by word.
-  await p.evaluate(async () => { window.said.length = 0; window.ans.end(); await 0; window.said.length = 0; const n = window.ch.begin({ by: 'Assistant' }); await new Promise((r) => setTimeout(r, 20)); for (const w of ['The ', 'ferry ', 'leaves.\n', 'At ten.']) { n.write(w); await new Promise((r) => setTimeout(r, 20)); } n.end(); });
-  const heard = await p.evaluate(() => ({ said: window.said, live: document.querySelector('#ch .rk-chat-log').getAttribute('aria-live'), role: document.querySelector('#ch .rk-chat-log').getAttribute('role') }));
+  await p.waitForTimeout(100); await p.evaluate(async () => { window.said.length = 0; const n = window.ch.begin({ by: 'Assistant' }); await new Promise((r) => setTimeout(r, 20)); for (const w of ['The ', 'ferry ', 'leaves.\n', 'At ten.']) { n.write(w); await new Promise((r) => setTimeout(r, 20)); } n.end(); });
+  await p.waitForTimeout(100); const heard = await p.evaluate(() => ({ said: window.said.filter(Boolean), live: document.querySelector('#ch .rk-chat-log').getAttribute('aria-live'), role: document.querySelector('#ch .rk-chat-log').getAttribute('role') }));
   ok(heard.live === 'off' && heard.role === 'log' && heard.said.length === 2 && heard.said[0] === 'Assistant is writing' && heard.said[1] === 'Assistant: The ferry leaves.\nAt ten.', 'assistive technology hears who writes, then the post once it is complete', JSON.stringify(heard));
+  const hear = async (act) => { await p.evaluate(() => { window.said.length = 0; }); await p.evaluate(act); await p.waitForTimeout(150); return p.evaluate(() => window.said.filter(Boolean)); };
+  const both = await hear(() => { window.ch.add({ by: 'Ana', text: 'one' }); window.ch.add({ by: 'Jon', text: 'two' }); });
+  ok(both.join('|') === 'Ana: one\nJon: two', 'of two posts at once neither is lost', JSON.stringify(both));
+  ok((await hear(() => window.ch.add({ by: 'you', text: 'mine' }))).length === 0, "the person's own post is not read out to them");
+  await begin(); await p.waitForTimeout(100); await p.evaluate(() => window.ans.write('Half')); await field.focus();
+  const cut = await hear(() => document.querySelector('#ch form button').click());
+  ok(cut.length === 1 && cut[0] === 'Assistant: Half\nstopped · the rest is missing', 'a stopped answer is read with the line that says so', JSON.stringify(cut));
   await p.evaluate(() => window.ch.add({ by: 'Ana', text: '<img src=x onerror="window.pwned=1"><b>bold</b>' })); await p.waitForTimeout(100);
   ok(await p.evaluate(() => !document.querySelector('#ch .rk-post img') && !window.pwned && document.querySelector('#ch .rk-post:last-child .rk-post-text').textContent.startsWith('<img')), 'text is text, never markup');
 
@@ -5816,6 +5895,23 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await field.fill(Array(30).fill('row').join('\n')); await p.waitForTimeout(200); const cap = await p.evaluate(() => [document.querySelector('#ch textarea').offsetHeight, document.querySelector('#ch textarea').scrollHeight, parseFloat(getComputedStyle(document.querySelector('#ch form button')).minHeight)]);
   ok(tall > cap[2] * 1.5 && Math.abs(cap[0] - 4 * cap[2]) < 1 && cap[1] > cap[0] && a.gap <= 1, 'the field grows with its text to four times the control height, and the end stays in view', JSON.stringify([tall, cap, a.gap]));
   await p.close();
+
+  // A list that fits: nothing is out of sight, so nothing leads there, and once focus has left it follows again.
+  const s = await open(); await make(s);
+  await s.evaluate(() => { document.querySelectorAll('#ch .rk-post').forEach((x) => x.remove()); for (const text of ['one', 'two']) window.ch.add({ by: 'Ana', text }); });
+  await s.focus('#ch .rk-chat-log'); await s.keyboard.press('Home'); await s.evaluate(() => window.ch.add({ by: 'Ana', text: 'three' })); a = await see(s);
+  ok(a.gap <= 1 && a.focus === 0 && !a.more, 'with every post in view there is no "new · show"', JSON.stringify([a.gap, a.focus, a.more]));
+  await s.focus('#ch textarea'); await s.evaluate((line) => window.ch.add({ by: 'Ana', text: line.repeat(12) }), LINE); a = await see(s);
+  ok(a.gap <= 1 && !a.more, 'and once focus has left the earlier post the end is followed again', JSON.stringify([a.gap, a.more]));
+  // A list that gets taller moves up to its end by itself: that is no scroll of the person's.
+  await s.evaluate(() => { document.querySelector('#ch').style.height = '600px'; }); await s.waitForTimeout(200); await s.evaluate((line) => window.ch.add({ by: 'Ana', text: line }), LINE); a = await see(s);
+  ok(a.gap <= 1 && !a.more, 'a list that gets taller still follows its end', JSON.stringify([a.gap, a.more]));
+  // In a sheet, Escape stops the answer first; held down it goes no further, pressed again it closes the sheet.
+  await s.evaluate(() => { const d = document.createElement('dialog'); d.className = 'rk-sheet'; d.id = 'cs'; d.setAttribute('aria-label', 'c'); document.querySelector('.rk').append(d); d.append(document.querySelector('#ch')); document.querySelector('#ch').style.position = 'static'; Rekta.sheet(d); d.showModal(); window.ch.begin({ by: 'Assistant' }); });
+  await s.focus('#cs textarea'); await s.keyboard.down('Escape'); await s.keyboard.down('Escape'); await s.keyboard.up('Escape'); await s.waitForTimeout(400);
+  const first = await s.evaluate(() => [window.stops, document.querySelector('#cs').open]); await s.keyboard.press('Escape');
+  ok(first.join() === '1,true' && await until(s, () => s.evaluate(() => !document.querySelector('#cs').open), 3000), 'in a sheet Escape stops the answer first, held down too, and the next one closes the sheet', JSON.stringify(first));
+  await s.close();
 
   // Every look: rows at one edge, the page's ink, the target size on a phone, no overflow; reduced motion has no fade.
   for (const [scheme, contrast, phone] of [['light', 'no-preference', true], ['dark', 'no-preference', false], ['light', 'more', false], ['dark', 'more', true]]) {
@@ -5840,6 +5936,10 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await touch('touchStart', 150); for (let i = 1; i <= 6; i++) { await m.waitForTimeout(30); await touch('touchMove', 150 + i * 20); }
   await m.waitForTimeout(150); const finger = await see(m); await m.evaluate((line) => { window.ans.write(line.repeat(4)); }, LINE); const after = await see(m); await touch('touchEnd');
   ok(finger.gap > 40 && after.top === finger.top && after.more, 'under a finger that reads further up nothing moves', JSON.stringify([finger.gap, finger.top, after.top]));
+  await m.evaluate(() => { const l = document.querySelector('#ch .rk-chat-log'); l.scrollTop = l.scrollHeight; }); await until(m, () => m.evaluate(() => window.ch.following));
+  await touch('touchStart', 150); await touch('touchMove', 166); for (let y = 167; y <= 196; y++) { await m.waitForTimeout(20); await touch('touchMove', y); }
+  await m.waitForTimeout(100); const crept = await see(m); await touch('touchEnd');
+  ok(crept.gap > 20, 'a finger that creeps up a pixel at a time moves the list', crept.gap);
   await m.close();
   const site = await open(); await site.evaluate(() => { document.querySelector('#talk textarea').focus({ preventScroll: true }); document.querySelector('#talk textarea').value = 'hello'; document.querySelector('#talk form').requestSubmit(); });
   const word = () => site.evaluate(() => { const b = document.querySelector('#talk form button'); return [...b.children].filter((s) => s.style.visibility !== 'hidden').map((s) => s.textContent).join(); });

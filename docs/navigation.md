@@ -654,6 +654,9 @@ Every pointer action has a keyboard path.
 | Anywhere but a text field | ? | The keyboard shortcuts |
 | A table | Ctrl/Cmd+A, Shift+click | Select all, select a range |
 | An entry of a list whose entries can be removed | Delete (⌫ without a Delete key) | Removes it, with undo; focus moves to the next ([collections.md](collections.md#removing-entries)) |
+| A conversation's posts | ↑ ↓ Home End | The previous, next, first or last post |
+| A conversation's field | Enter; Shift+Enter | Sends; starts a new line |
+| A conversation whose answer grows | Escape | Stops the answer ([live.md](live.md#a-conversation)) |
 | A side panel's list chosen in place | Escape, ← | Back up to its group ([states.md](states.md#choosing-in-place)) |
 
 The keyboard shortcuts are listed in the app itself (a sheet behind `?`
@@ -724,12 +727,15 @@ and once it uses it nothing else does.
    menu, palette, a combobox's list), a modal sheet or a popover:
    Escape closes it; a field being edited in a table puts its old value
    back.
-2. A toast that has focus: Escape dismisses it.
-3. The open toast's undo window: Ctrl/Cmd+Z undoes, except in a text
+2. A conversation that has focus while an answer grows: Escape stops the
+   answer, before the sheet or panel it stands in; only the next Escape
+   closes that.
+3. A toast that has focus: Escape dismisses it.
+4. The open toast's undo window: Ctrl/Cmd+Z undoes, except in a text
    field, where it is the field's own undo. With no toast open, the
    undo history takes Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z.
-4. A selection: Escape clears it.
-5. The place: Escape goes back.
+5. A selection: Escape clears it.
+6. The place: Escape goes back.
 
 Escape never goes back while focus is in a text field or a list that
 uses it, and no shortcut fires while an input method is composing.

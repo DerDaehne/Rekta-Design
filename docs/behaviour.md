@@ -1398,7 +1398,7 @@ under `me` (default the string `you`) and then given to `onSend(text)`.
 `onStop()`; what is written to it afterwards is ignored, so a product
 may stop its source in its own time. The script sets `role="log"` with
 `aria-live="off"` on the list and speaks through a `role="status"` of
-its own. Text is set as text, never as markup. Returns
+its own, posts added together in one go. Text is set as text, never as markup. Returns
 `{ add, begin, following, destroy }`.
 
 ### `chart(el, { type, labels, series, unit, min, max, height, summary, table })`
