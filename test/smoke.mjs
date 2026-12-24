@@ -5667,6 +5667,14 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(b.open && Math.abs(b.top - b0.top) < 1, 'a finger the system takes away gives no answer: the sheet comes back', JSON.stringify([b0.top, b.top, b.open]));
   lift = await finger(p, await at(p, '#bs-text'), 60, { end: false }); await lift.second(); await stand(p); b = await box(p); await lift();
   ok(b.open && Math.abs(b.top - b0.top) < 1, 'a second finger lets the sheet go: it comes back', JSON.stringify([b0.top, b.top]));
+  for (const [end, how] of [['lifted', (lift) => lift()], ['taken away by the system', (lift) => lift.cancel()]]) {
+    await make(p); await stand(p); b0 = await box(p);
+    lift = await finger(p, await at(p, '#bs-text'), 60, { end: false }); b = await box(p);
+    await p.evaluate(() => document.querySelector('#bs-text').remove()); await how(lift); await stand(p);
+    const gone = await box(p);
+    ok(b.top - b0.top > 50 && gone.open && Math.abs(gone.bottom - b0.bottom) < 1, `a row removed under the finger, the finger ${end}: the sheet settles`, JSON.stringify([b0.top, b.top, gone.top]));
+  }
+  await make(p); await stand(p); b0 = await box(p);
   await p.evaluate(() => document.querySelector('#bs').setAttribute('closedby', 'none'));
   lift = await finger(p, await at(p, '#bs-text'), 60, { end: false }); b = await box(p); await lift(); await stand(p);
   ok(Math.abs(b.top - b0.top) < 1, 'a sheet that no request closes does not follow the finger', JSON.stringify([b0.top, b.top]));

@@ -2095,6 +2095,8 @@ export function sheet(dialog, opts = {}) {
     const t = e.touches[0], onShading = t.clientY < dialog.getBoundingClientRect().top;
     if (leaving || onShading || dialog.getAttribute('closedby') === 'none' || !way(getComputedStyle(dialog)).foot || e.target.isContentEditable || e.target.closest(ACTS)) return;
     for (let n = e.target; n && n !== dialog.parentElement; n = n.parentElement) if (n.scrollTop > 0) return;
+    // A row a list takes away under the finger still hears it lift, but no longer passes that on to the sheet.
+    e.target.addEventListener('touchend', orphaned); e.target.addEventListener('touchcancel', orphaned);
     drag = { id: t.identifier, x: t.clientX, y: t.clientY, from: 0, share: 0, trail: [], anims: null };
   };
   const draw = (e) => {
@@ -2125,6 +2127,7 @@ export function sheet(dialog, opts = {}) {
     letBack();
     if (away) request('cancel');
   };
+  const orphaned = (e) => { if (!dialog.contains(e.target)) letGo(e); };
   // The on-screen keyboard covers the bottom edge without the page growing smaller: the sheet stands above it, lower than
   // before where it was tall, so what has focus is brought back into view.
   const vv = window.visualViewport;
