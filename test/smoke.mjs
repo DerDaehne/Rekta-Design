@@ -6974,7 +6974,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     ok(crept.gap > 20, 'a finger that creeps up a pixel at a time moves the list', crept.gap);
   }
   // The same rule in every engine: a made-up finger that is down, and the scrolling it would do set by hand, frame by frame.
-  // This proves that the conversation stops following; it does not prove that the engine scrolls under a real finger.
+  // An engine may round each place to a pixel. This proves that the conversation stops following; it does not prove that the engine scrolls under a real finger.
   for (const step of [20, 1]) {
     await make(m); await m.waitForTimeout(100);
     const [from, up, last, still] = await m.evaluate(async ([px, line]) => {
@@ -6987,7 +6987,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
       row.dispatchEvent(made('touchend', 270)); answer.end();
       return [start, held, end, !window.ch.following && !document.querySelector('#ch .rk-live-more').hidden];
     }, [step, LINE]);
-    ok(Math.abs(from - up - (step === 1 ? 30 : 120)) < 1 && last === up && still, `scrolled up ${step} px a frame under a finger while the answer grows, the list stands`, JSON.stringify([from, up, last, still]));
+    ok(Math.abs(from - up - (step === 1 ? 30 : 120)) < 6 && Math.abs(last - up) < 1.5 && still, `scrolled up ${step} px a frame under a finger while the answer grows, the list stands`, JSON.stringify([from, up, last, still]));
   }
   await m.close();
   const site = await open(); await site.evaluate(() => { document.querySelector('#talk textarea').focus({ preventScroll: true }); document.querySelector('#talk textarea').value = 'hello'; document.querySelector('#talk form').requestSubmit(); });
