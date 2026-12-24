@@ -5875,6 +5875,25 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     ok(later.sent.join() === 'draft', `${what}: a press after that time sends`, JSON.stringify(later.sent));
   }
   await touching.close();
+  // Struck on and on, "stop" sends nothing however long it goes on; after a pause the next press sends. The presses
+  // carry their own times, so a slow machine cannot stretch the gaps between them.
+  const struck = (q, how, count, gap) => q.evaluate(({ how, count, gap }) => {
+    const b = document.querySelector('#ch form button'), from = performance.now();
+    const at = (e, t) => { Object.defineProperty(e, 'timeStamp', { value: t }); b.dispatchEvent(e); };
+    for (let i = 0; i < count; i++) {
+      const t = from + i * gap;
+      at(how === 'pointer' ? new MouseEvent('pointerdown', { bubbles: true }) : new KeyboardEvent('keydown', { key: how, bubbles: true }), t);
+      at(new MouseEvent('click', { bubbles: true, cancelable: true, detail: how === 'pointer' ? 1 : 0 }), t);
+    }
+    const before = [window.stops, window.sent.length];
+    const later = from + (count - 1) * gap + Rekta.tokens.ms('--rk-duration-second-press') + 100;
+    at(new MouseEvent('click', { bubbles: true, cancelable: true, detail: how === 'pointer' ? 1 : 0 }), later);
+    return { before, after: window.sent.join() };
+  }, { how, count, gap });
+  for (const how of ['pointer', 'Enter', ' ']) for (const [count, gap] of [[4, 180], [6, 120]]) {
+    await fresh(p); const r = await struck(p, how, count, gap);
+    ok(r.before.join() === '1,0' && r.after === 'draft', `${how === ' ' ? 'Space' : how}, ${count} presses ${gap} ms apart, send nothing; one meant press later sends`, JSON.stringify(r));
+  }
   // An answer that ends by itself turns the word too; one that follows another at once does not.
   await fresh(p); await second(p, '60s'); await p.evaluate(() => window.ans.end()); await p.mouse.click(...await middle(p)); a = await see(p);
   ok(a.word === 'send' && a.sent.length === 0 && a.field === 'draft', 'a press on "stop" that comes just after the answer has ended does not send', JSON.stringify([a.sent, a.field]));

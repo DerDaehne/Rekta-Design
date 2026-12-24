@@ -4491,7 +4491,7 @@ export function chat(el, opts = {}) {
     if (o.onSend) o.onSend(text);
   }
   // The button is "send" and "stop" by turns, so a press counts from the moment it began: one that began before the word
-  // turned, or within timing.second-press after it, was meant for the word before and does nothing. The time is the
+  // turned, or within timing.second-press after it or after a press that did nothing, was meant for the word before and does nothing. The time is the
   // event's own, however late a busy page hears of it. Pointer and key are kept apart (only a pointer's click counts its
   // clicks in detail), so a press let go elsewhere leaves nothing behind; a click that neither began, as assistive
   // technology gives one, begins now. A key held down presses once.
@@ -4501,6 +4501,7 @@ export function chat(el, opts = {}) {
   const press = (e) => {
     const began = (e.detail ? byPointer : byKey) ?? e.timeStamp, meant = began >= turned + ms('--rk-duration-second-press');
     byPointer = byKey = null;
+    if (!meant) turned = Math.max(turned, began);      // struck on and on, the time runs from the last press
     if (run || !meant) e.preventDefault();
     if (run && meant) stop();
   };
