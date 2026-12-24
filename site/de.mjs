@@ -381,7 +381,7 @@ export const de = {
   'tokens for every platform · components · behaviour, no framework': 'token für jede plattform · bauteile · verhalten, ohne framework',
   'token source for every platform': 'quelle der token für jede plattform',
   'frameworks needed': 'frameworks nötig',
-  next: 'als nächstes',
+  next: 'bald',
   'date ranges': 'zeiträume',
   new: 'neu',
   'One DTCG source; CSS with theme, density and reduced motion; resolved JSON for other platforms.': 'Eine DTCG-Quelle; CSS mit Thema, Dichte und reduzierter Bewegung; aufgelöstes JSON für andere Plattformen.',
@@ -1056,6 +1056,7 @@ export const de = {
   'A viewport height. Up to this tall (400% zoom, a landscape phone) nothing sticks to the top: the status banner scrolls away with the page.': 'Eine Höhe des Viewports. Bis zu dieser Höhe (400 % Zoom, ein Telefon im Querformat) haftet nichts am oberen Rand: Das Statusbanner scrollt mit der Seite weg.',
 
   // what the scripts show
+  path: 'pfad',
   passes: 'besteht',
   fails: 'scheitert',
   '{0} · {1}px controls': '{0} · Bedienelemente {1}px',

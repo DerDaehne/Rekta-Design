@@ -401,7 +401,7 @@
       + `<p>${esc(t.description) || tx`A token of Rekta Design.`}</p><ul class="rk-rows">`
       + `<li>${BASE_WORD[t.altLabel] || tx`value`}<b>${esc(t.value)}</b></li>`
       + (t.alt ? `<li>${VARIANT_WORD[t.altLabel]}<b>${esc(t.alt)}</b></li>` : '')
-      + `<li>${tx`source`}<code>${esc(t.path)}</code></li><li>${tx`on the web`}<code>var(--rk-${t.name})</code></li><li>${tx`native`}<code>${t.name.replace(/(^|-)(\w)/g, (m, a, c) => c.toUpperCase())}</code></li></ul>`;
+      + `<li>${tx`path`}<code>${esc(t.path)}</code></li><li>${tx`on the web`}<code>var(--rk-${t.name})</code></li><li>${tx`native`}<code>${t.name.replace(/(^|-)(\w)/g, (m, a, c) => c.toUpperCase())}</code></li></ul>`;
   }
   function tokFilter({ write = true } = {}) {
     const q = $('#tok-q').value.trim().toLowerCase(), gs = $$('#tok-group-menu [aria-checked="true"]').map((i) => i.dataset.v);

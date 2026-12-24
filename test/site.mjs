@@ -166,6 +166,19 @@ async function inTheBrowser() {
     for (const el of document.querySelectorAll('[aria-label], [title], [alt], [placeholder], [data-rk-tip]')) for (const name of ['aria-label', 'title', 'alt', 'placeholder', 'data-rk-tip']) found.push(el.getAttribute(name) || '');
     return found.filter((text) => pattern.test(text)).map((text) => text.trim().slice(0, 90));
   };
+  // A tile's words stay on it, also the longer ones; the example's too.
+  const spilled = () => [...document.querySelectorAll('.rk-tile .rk-stat b, .rk-tile .rk-stat > span, .rk-tile-word')].filter((el) => {
+    const words = document.createRange(), tile = el.closest('.rk-tile').getBoundingClientRect();
+    words.selectNodeContents(el);
+    return el.checkVisibility() && (words.getBoundingClientRect().right > tile.right + 1 || words.getBoundingClientRect().left < tile.left - 1);
+  }).map((el) => el.textContent);
+  for (const path of ['example/', 'de/example/']) for (const width of [390, 1440]) {
+    const p = await open(path, { viewport: { width, height: 900 } });
+    await p.waitForTimeout(1200);
+    const out = await p.evaluate(spilled);
+    ok(!out.length, `${path} ${width}: every word stays on its tile`, out.join(' | '));
+    await p.close();
+  }
   for (const f of toRead) {
     const path = f.replace(/index\.html$/, ''), name = path.replaceAll('/', '-').replace(/-$/, '') || 'home';
     for (const width of [390, 768, 1440]) {
