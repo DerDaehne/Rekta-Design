@@ -1298,8 +1298,8 @@ const elastic = await stretched(p);
 ok(elastic.most > 0.5 && elastic.most <= 10.05 && elastic.order, 'scrolled fast, the gaps between items stretch by up to 10px and never close', JSON.stringify(elastic));
 ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end gives by up to 16px and comes back; at rest nothing is moved', JSON.stringify(elastic));
 // The gaps stretch behind the hand alone, down a list, across a panorama and where the rows are made anew. The page gets a
-// clock of the test's own, 16ms a frame unless it says otherwise, so the speed is what the test says however busy the machine is; nothing waits for
-// a real frame until the clock is given back.
+// clock of the test's own, 16ms a frame unless it says otherwise, so the speed is what the test says however busy the
+// machine is; nothing waits for a real frame until the clock is given back.
 {
   const trail = await p.evaluate(async () => {
     const stage = document.createElement('div'); stage.className = 'rk'; stage.style.cssText = 'position:fixed;left:40px;top:40px;z-index:99;background:var(--rk-bg)'; document.body.append(stage);
@@ -1417,6 +1417,13 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
     }
     box = list(undefined, 30); h = hand(box); h.down(300); await h.drag(-14, 14); h.up(); box.insertAdjacentHTML('beforeend', Array.from({ length: 60 }, (_, i) => `<section style="height:40px">more ${i}</section>`).join('')); h.seen.length = 0; await h.run(40, 30);
     out.runsOn = Math.max(...h.seen.slice(-6).map((s) => sum([s]).most));
+    // So does a panorama that grows, in both reading directions.
+    out.grownAcross = [];
+    for (const dir of ['ltr', 'rtl']) {
+      const on = dir === 'rtl' ? -1 : 1; box = across(dir); h = hand(box, true); const end = box.scrollWidth - box.clientWidth; box.scrollLeft = on * (end - 300);
+      await h.wheel(150, on * 30, 6); box.lastChild.style.width = '4000px'; h.seen.length = 0; await h.wheel(150, on * 30, 24);
+      out.grownAcross.push({ gives: Math.max(...h.seen.flatMap((s) => s.rows.map((r) => -on * r.by))), over: on * box.scrollLeft - end }); await still(h);
+    }
     // At the old end everything stands close; from there it stretches as from any other place, in no jump.
     box = list(undefined, 50); h = hand(box); box.scrollTop = 1100; h.seen.length = 0;
     await h.wheel(20, 30, 8); box.insertAdjacentHTML('beforeend', Array.from({ length: 100 }, (_, i) => `<section style="height:40px">more ${i}</section>`).join('')); await h.wheel(20, 30, 7); h.seen.length = 0; await h.wheel(20, 30, 26);
@@ -1453,6 +1460,7 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
   ok(trail.giving.given < -1 && trail.giving.first && trail.giving.slips < 0.6, 'a finger on a list that still gives holds the row that shows under it', JSON.stringify(trail.giving));
   ok(trail.bounce < 0.05, 'a list that the platform brings back from past its end stretches nothing', trail.bounce);
   ok(trail.grown.every((g) => g.least > -0.05 && g.over > 200) && trail.runsOn > 2, 'content that grows while it scrolls does not give at its old end and stretches on past it', JSON.stringify([trail.grown, trail.runsOn]));
+  ok(trail.grownAcross.every((g) => g.gives < 0.05 && g.over > 200), 'a panorama that grows while it scrolls does not give at its old end, in both reading directions', JSON.stringify(trail.grownAcross));
   ok(trail.onward.step <= trail.onward.limit && trail.onward.most > 5, 'past its old end, content that grew stretches from close on, in no jump', JSON.stringify(trail.onward));
   ok(trail.pace.every((w) => w.length === 2 && w[0] > 2 && w[1] > 5 && w.every((v, i) => Math.abs(v - trail.pace[0][i]) < 0.1)), 'frames of 4 to 40ms, also uneven ones, stretch the gaps alike, on their way and in full', JSON.stringify(trail.pace));
   ok(oneSided(trail.fingers.first) && trail.fingers.least >= trail.fingers.before && trail.fingers.other === 0 && Math.abs(trail.fingers.holds) <= 40 && trail.fingers.again > 2 && trail.fingers.early[0] > 2 && trail.fingers.early[1] === 0, 'a second finger that taps another list takes nothing from the first and moves nothing in the other', JSON.stringify(trail.fingers));
