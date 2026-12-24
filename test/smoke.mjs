@@ -1355,8 +1355,8 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
     box = list((i) => `height:${i % 7 ? 40 : 110}px`); h = hand(box); await h.wheel(200, 40, 14); out.wheel = sum(h.seen, -1);
     const wheeled = look(box); h.turn(60, 0); out.wheel.jump = apart(wheeled, look(box)); await h.frame(); out.wheel.after = apart(wheeled, h.seen.at(-1).rows);
     // Arriving at the end, the last row stands where it rests and the box scrolls no farther than at rest; so at the start.
-    const end = box.scrollHeight - box.clientHeight; box.scrollTop = end - 700; await h.frame(); let far = 0;
-    for (let i = 0; i < 24; i += 1) { await h.wheel(20, 60, 1); far = Math.max(far, box.scrollTop - end); } out.end = far;
+    const end = box.scrollHeight - box.clientHeight; box.scrollTop = end - 700; await h.frame(); let far = 0, late = 0;
+    for (let i = 0; i < 24; i += 1) { await h.wheel(20, 60, 1); far = Math.max(far, box.scrollTop - end); if (box.scrollTop >= end - 1) late = Math.max(late, ...h.seen.at(-1).rows.map((r) => r.by)); } out.end = [far, late];
     // Turned back from the end, it still gives when a finger comes down: the row that shows under it is the one it holds.
     h.seen.length = 0; await h.wheel(380, -60, 3); const gives = look(box), edge = gives.find((r) => r.from > 150), pick = edge.from + 2, given = gives.at(-1).by; h.down(pick); const first = under(look(box), pick); await still(h);
     out.giving = { given, first: first.n === edge.n, slips: Math.abs(h.seen.at(-1).rows.find((r) => r.n === edge.n).from - edge.from - -given) }; h.up();
@@ -1402,7 +1402,7 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
   ok(trail.beside === 0, 'a finger beside a running list moves nothing in it', trail.beside);
   ok(trail.beyond < 10, 'a finger drawn out of the box leaves what follows to stretch from the edge', trail.beyond);
   ok(oneSided(trail.wheel) && trail.wheel.jump < 1 && trail.wheel.after < 12, 'the wheel holds what is under the pointer, however unequal the rows, and a pointer elsewhere is no jump', JSON.stringify(trail.wheel));
-  ok(trail.end <= 1, 'a list scrolled fast to its end stops where its last row rests', trail.end);
+  ok(trail.end[0] <= 1 && trail.end[1] < 0.05, 'a list scrolled fast to its end stops where its last row rests', trail.end);
   ok(trail.start.stretched > 2 && trail.start.at === 0 && trail.start.first > -0.05, 'a list scrolled fast to its start arrives with its first row where it rests', JSON.stringify(trail.start));
   ok(trail.giving.given < -1 && trail.giving.first && trail.giving.slips < 0.6, 'a finger on a list that still gives holds the row that shows under it', JSON.stringify(trail.giving));
   ok(trail.bounce < 0.05, 'a list that the platform brings back from past its end stretches nothing', trail.bounce);

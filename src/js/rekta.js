@@ -5145,7 +5145,6 @@ function elasticBox(box) {
       if (!finger || !held) grip(point, finger);
       if (!raf) { measure(); news.observe(box, { childList: true, subtree: true }); at = place(); last = performance.now(); raf = requestAnimationFrame(frame); }
       asked = performance.now();
-      grown();
       if (delta > 0 ? way(axis) >= end - 1 : way(axis) <= first + 1) over += delta;
     },
   };
