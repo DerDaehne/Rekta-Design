@@ -41,6 +41,26 @@ it; each entry says how.
   both ways from the middle of the view, which moved items away from the
   finger. A list scrolled fast to its end no longer runs past it while
   its gaps are open.
+- **Motion: a place called up comes at once and does not turn**
+  (motion.md, "A place called up"). Its title comes with its first
+  section in the first frame (and a search field that stands above the
+  content of a stacked place), then section by section, 75ms apart, each
+  part 32px up over the whole `duration-long`; the windows behind it step
+  back meanwhile. It leaves all at once over `duration-quick`, 16px down
+  with a fade, a pressed part last, while the windows come forward.
+  Between two of its pages the same motion goes sideways. Until now its
+  parts waited for the windows and for the title, all at half the pace,
+  and it left by a turn. The place it is called from in an app fades where
+  it stands, there and back, and no title is carried into it or out of it.
+  An app marks nothing new; look once at a place with `data-rk-called`:
+  its waves follow its sections (`<section>`, `.rk-group`, `h2`).
+  `turn.leave()` and `turn.enter()` take `page` for a change between two
+  such places; the option `rise` is gone, `called` no longer means half
+  the pace. `data-rk-turn` has the new value `leave`. rekta-core does the
+  same (`rk_controller_set_called`).
+- **Motion: a place called up turns round where it stands.** Sent away
+  while it comes, or called back while it leaves, its parts go on from
+  what shows.
 
 ### Fixed
 

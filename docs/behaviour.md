@@ -197,7 +197,7 @@ them:
 | Attribute | On | Meaning |
 |---|---|---|
 | `data-rk-pressed` | a tile, a `[data-rk-press]` item | Being pressed, or held for the rest of `duration-press` after a quick tap. |
-| `data-rk-turn` | units of a place, or the place | `out`, `back-out`, `pressed` while leaving; `in`, `back-in` while arriving. |
+| `data-rk-turn` | units of a place, or the place | `out`, `back-out`, `pressed` while leaving; `in`, `back-in` while arriving. In a change with a place called up: `leave` and `rise`, on both sides. |
 | `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place turn or a place called up, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
 | `data-rk-phase` | a toast, the banner, a busy region or button | `leaving` while it goes; `clear` on the banner when no state stands; `done` while the busy line fades out after the work (`busy()`, `pending()`). |
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
@@ -212,8 +212,8 @@ them:
 | `data-rk-state` | the app bar | `halted` or `paused`, following the banner. |
 | `data-rk-pending` | a button | Its action is running (`pending()`). |
 | `data-rk-side` | a floating surface | `below` or `above` its control (`place()`). |
-| `data-rk-called` | a place (written by the page) | It is called up and left again many times an hour (a launcher): it rises when it is called up and turns out when it is left, a change to or from it at half the pace (`turn`). |
-| `data-rk-carry` | an element inside a part that opens a place (written by the page) | The part's title: it travels into the new place's `.rk-title` instead of turning away, and back into the part ([motion.md](motion.md#place-change-in-detail)). |
+| `data-rk-called` | a place (written by the page) | It is called up and left again many times an hour (a launcher): it rises in waves, section by section, and leaves at once, downwards; the place on the other side fades where it stands (`turn`). |
+| `data-rk-carry` | an element inside a part that opens a place (written by the page) | The part's title: it travels into the new place's `.rk-title` instead of turning away, and back into the part, but never into a place called up or out of one ([motion.md](motion.md#place-change-in-detail)). |
 | `data-rk-align` | a control that opens a floating surface (written by the page) | `center`: the control stands in the middle of its container, and `place()` (so `menu()` and `combobox()`) centres the surface on it instead of starting at its leading edge. |
 | `data-rk-give` | the control in the middle of an app bar (written by the page) | `aside`: before a running thing moves into "more", it leaves the centre towards the trailing side by as much room as that side leaves free (`appbar()`, `docs/navigation.md`). |
 | `data-rk-runs` | the app bar (written by the page) | `recent`: it shows a few running things by last use, the one used last first; next to a control in the middle every running thing stands as one group against its leading edge, one unit with it in the middle of the bar (`docs/navigation.md`). |
@@ -447,8 +447,8 @@ The place change as two primitives that any router can call.
 
 | Member | Does |
 |---|---|
-| `turn.leave(place, { pressed, back, called, carry })` | Turns the visible units of `place` away, each by its weight ([motion.md](motion.md)), `pressed` last from its pressed pose once its press has sunk in; then hides `place`. Resolves when it is gone. `called` turns at half the pace (by default, whether `place` is called up). `carry` is a title that does not turn away: it stands for the next `turn.enter()`. |
-| `turn.enter(place, { back, focus, arriving, called, rise, carry })` | Shows `place` and turns it in (a place called up rises instead: `rise`), then focuses `focus`. Its tiles build in unless `arriving` is false (the default for `back`). `carry` is where the title the leave kept lands (the place's `.rk-title` forward, the opening part's title back); the rest arrive from the middle of its travel. Without it, a kept title goes. |
+| `turn.leave(place, { pressed, back, called, page, carry })` | Turns the visible units of `place` away, each by its weight ([motion.md](motion.md)), `pressed` last from its pressed pose once its press has sunk in; then hides `place`. Resolves when it is gone. `called`: a place called up is on either side, so nothing turns (by default, whether `place` is called up); `page`: on both sides. `carry` is a title that does not turn away: it stands for the next `turn.enter()`. |
+| `turn.enter(place, { back, focus, arriving, called, page, carry })` | Shows `place` and turns it in (with `called` it rises or fades in instead), then focuses `focus`. Its tiles build in unless `arriving` is false (the default for `back`). `carry` is where the title the leave kept lands (the place's `.rk-title` forward, the opening part's title back); the rest arrive from the middle of its travel. Without it, a kept title goes. |
 | `turn.finish()` | Ends a running turn in its end state. Call it before any navigation that does not wait: a navigation is never refused. |
 | `turn.running` | Whether a turn runs. |
 
@@ -459,22 +459,32 @@ to the leave and `carry: newEl.querySelector('.rk-title')` to the enter;
 `places()` does it by itself, both ways.
 
 A place that is called up and left again many times an hour (a
-launcher, a start surface) carries `data-rk-called`: a change to or
-from it turns at half the pace, every duration halved,
-the curves, angles and hand-over as they are ([motion.md](motion.md)).
-`places()` and a pivot that picks the place see the attribute on either
-side; `called` defaults to whether `place` has it, so a router of its
-own passes `called: true` to both calls when the other side is the
-called place.
+launcher, a start screen) carries `data-rk-called`: a change to or
+from it does not turn ([motion.md](motion.md#a-place-called-up)). The
+place called up leaves all at once, downwards (`data-rk-turn="leave"`),
+and comes in waves (`rise`); the other place fades where it stands,
+under the same two values. Between two places called up both go
+sideways. `places()` and a pivot that picks the place see the attribute
+on either side; `called` defaults to whether `place` has it, so a router
+of its own passes `called: true` to both calls when the other side is the
+called place, and `page: true` as well when both are.
 
-`turn.enter()` does not turn a place called up in: its parts rise
-(`data-rk-turn="rise"`), the title first
-([motion.md](motion.md)). `rise` defaults to whether `place` is called
-up and the change is not `back`; `places()` and a pivot that picks the
-place pass it false between two places called up, which still turn.
-`turn.leave()` is unchanged. A place that rose is marked
-`data-rk-arriving="turned"`, like a place that turned: its tiles do not
-build in again.
+A wave is a section of the place: a `<section>`, or what follows a
+heading (`.rk-group`, `h2`) up to the next. Tiles, rows, a table or a
+form before the first heading are a section of their own. A `.rk-search`,
+`role="search"` or a pivot that is not the title, outside the sections,
+comes with the third wave; in a stacked place (narrower than
+`breakpoint.sideways-scroll-min`, or a viewport no taller than
+`breakpoint.short-height`) the search field comes with the title.
+
+Sent away while it comes, or called back while it leaves, a place goes on
+from where its parts stand: `turn.finish()` keeps that for a `leave()` or
+`enter()` of the same place that follows before the next frame.
+`places()` and the pivot do it by themselves, and the place that was to
+come in between never shows.
+
+A place that rose is marked `data-rk-arriving="turned"`, like a place
+that turned: its tiles do not build in again.
 
 ### `places({ mode, base, home, title, onChange })`
 

@@ -237,7 +237,7 @@
             <tr><th scope="row">step sideways</th><td>facet change</td><td>0.75 × {{duration-moderate}}, {{slide-distance}} slide</td><td>same place, other facet</td></tr>
             <tr><th scope="row">turn</th><td>place change</td><td>{{duration-moderate}}, turnstile {{turnstile-out-angle}}</td><td>you are somewhere else</td></tr>
             <tr><th scope="row">turn</th><td>carried title</td><td>{{duration-moderate}}, to the new title</td><td>and you went into this one</td></tr>
-            <tr><th scope="row">turn</th><td>place called up</td><td>its parts rise, the title first; it leaves as a place change; both at half the pace</td><td>here is your tool, and away again</td></tr>
+            <tr><th scope="row">arrive, leave</th><td>place called up</td><td>its sections rise in waves, {{duration-greet}} apart, each over {{duration-long}}; it leaves at once over {{duration-quick}}, downwards; its pages change sideways</td><td>here is your tool, and away again</td></tr>
             <tr><th scope="row">step back</th><td>the windows behind a full-screen place</td><td>{{duration-moderate}}, to {{step-back-scale}}</td><td>this takes all your attention</td></tr>
             <tr><th scope="row">glide</th><td>reorder</td><td>{{duration-moderate}}</td><td>this moved because of you</td></tr>
             <tr><th scope="row">glide</th><td>resize, re-flow</td><td>{{duration-moderate}}</td><td>this grew; the rest made room</td></tr>
@@ -268,7 +268,7 @@
             <label class="rk-switch"><input type="checkbox" id="m-off"> reduce motion</label>
           </div>
         </div>
-        <p class="note">A place you call up many times an hour, like all apps, rises (its title first) and turns out at half the pace. A sheet answers as it starts to leave and goes the way it came; press the shading again meanwhile and it only goes sooner. Reduced motion zeroes every duration: transitions become instant, never skipped, and live values keep updating. Wall-clock timings, like a toast's undo window, stay.</p>
+        <p class="note">A place you call up many times an hour, like all apps, does not turn: it rises at once, from the front to the back, and leaves all together, downwards. A sheet answers as it starts to leave and goes the way it came; press the shading again meanwhile and it only goes sooner. Reduced motion zeroes every duration: transitions become instant, never skipped, and live values keep updating. Wall-clock timings, like a toast's undo window, stay.</p>
       </section>
 
       <section class="rk-sec" id="sound" aria-labelledby="sound-title">
@@ -836,7 +836,7 @@ links to a heading  pass</code></pre></div></div>
         <p class="note">An entry that is a picture shows a small picture of it at its start, cropped square at the row's height. The last one's file is gone: its square stays the surface, as while a picture loads, and its words still say what it was.</p>
         <p class="rk-kicker group-label">every program, one place away</p>
         <div class="rk-tiles">
-          <a class="rk-tile rk-launch rk-w2" href="#apps" id="tile-apps" aria-label="All apps, 6 programs"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-home"/></svg><span class="rk-launch-count">6</span><span class="rk-launch-peek">Chat, Notes, Files, Music, Terminal, Calendar</span><span class="rk-launch-name" data-rk-carry>All apps</span></a>
+          <a class="rk-tile rk-launch rk-w2" href="#apps" id="tile-apps" aria-label="All apps, 6 programs"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-home"/></svg><span class="rk-launch-count">6</span><span class="rk-launch-peek">Chat, Notes, Files, Music, Terminal, Calendar</span><span class="rk-launch-name">All apps</span></a>
         </div>
       </section>
 
@@ -953,8 +953,8 @@ links to a heading  pass</code></pre></div></div>
     </div>
   </main>
 
-  <!-- All apps: a start surface. It is called up and left many times an hour (data-rk-called), so it rises and turns out at half the
-       pace; its header is the place's one accent surface. -->
+  <!-- All apps: a start surface. It is called up and left many times an hour (data-rk-called), so it rises and leaves instead of
+       turning; its header is the place's one accent surface. -->
   <main class="rk-place place-detail" data-rk-place="apps" data-rk-parent="home" data-rk-called aria-labelledby="apps-title" hidden>
     <header class="top rk-accent-surface apps-head">
       <a class="rk-crumb" href="#" data-rk-back><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 4 5 10l6 6M5 10h11"/></svg>Rekta Design</a>
@@ -973,9 +973,11 @@ links to a heading  pass</code></pre></div></div>
       </div>
       <label class="rk-toggle"><span class="rk-toggle-label">content fills</span><input type="checkbox" id="apps-fills" checked><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
       <p class="note">Launch tiles: the icon at the top, a count beside it (a count is not a status, so the tile stays neutral), the newest line on a wide one, the name at the foot. They come in every width from one to four units. Each may take its program's colour; Chat brings a picture icon of its own, so its tile stays on the plain ground. Press one and it opens on the desktop. The arrows move between them, a letter jumps to the program that starts with it.</p>
-      <p class="rk-kicker group-label">running</p>
-      <div class="rk-tiles" id="apps-running"></div>
-      <p class="note">Preview tiles: what is running, seen live, its icon and name at the foot. Press one to bring it to the front.</p>
+      <section aria-labelledby="apps-running-label">
+        <p class="rk-kicker group-label" id="apps-running-label">running</p>
+        <div class="rk-tiles" id="apps-running"></div>
+        <p class="note">Preview tiles: what is running, seen live, its icon and name at the foot. Press one to bring it to the front.</p>
+      </section>
     </div>
   </main>
 

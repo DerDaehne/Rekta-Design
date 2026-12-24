@@ -244,8 +244,12 @@ implementation needs the same:
   its end reported as a toast; a state the product marks hideable folds
   into the app bar's word on a quiet × until it ends, only while the bar
   says its word and never a halt ([states.md](states.md#a-lasting-state)).
-- **Desktop patterns**: a place called up (a launcher) that rises, at half
-  the pace; a month to look at; the display step; an icon per menu item.
+- **A place called up** (a launcher): it does not turn. Its sections rise
+  in waves `duration-greet` apart, the title with the first, and nothing
+  waits for the windows behind it; it leaves all at once, downwards, over
+  `duration-quick`, the pressed part last; its pages change sideways, the
+  same way ([motion.md](motion.md#a-place-called-up)).
+- **Desktop patterns**: a place called up; a month to look at; the display step; an icon per menu item.
   rekta-core has these (`rk_controller_set_called`, `rk_month`,
   `RK_TEXT_DISPLAY`, `rk_menu_set_icon`). It does not have yet: an app
   bar (so no centred control, indicator or giving way to full screen),
@@ -325,9 +329,10 @@ builds it from views or does without:
   number of units (`rk_view_set_span`).
 - **The newer motion rules** ([motion.md](motion.md#one-curve-per-verb-the-time-by-size)):
   rekta-core still builds views in on `ease-in` over `duration-short`
-  and `duration-moderate`, takes them out over 0.6 × `duration-short`
-  and halves the waves of a place called up; it has no reversal in the
-  share of the time, no waving field, no stretch while scrolling, no
+  and `duration-moderate` and takes them out over 0.6 × `duration-short`;
+  it has no reversal in the share of the time but for a place called up
+  that is sent away while it comes (called back while it leaves, it
+  finishes leaving first), no waving field, no stretch while scrolling, no
   travelling ring and no rolling digit yet. Its menus, tips and calendar
   fade in over 150ms, its pivot glides in 500ms and sizes its titles in
   220ms, and a tree branch closes in 0.7 of its opening. [core.md](core.md)

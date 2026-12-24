@@ -90,9 +90,9 @@ export declare function press(scope?: Document | Element): Destroyable;
 
 export declare function arrive(el: Element): void;
 export declare const turn: {
-  /** `called`: a change to or from a place that is called up (`data-rk-called`) turns at half the pace; by default, whether `place` is one. `carry`: a title that does not turn away but stands for the next enter(), which takes it to its own `carry`. */
-  leave(place: Element, options?: { pressed?: Element | null; back?: boolean; called?: boolean; carry?: Element | null }): Promise<void>;
-  enter(place: Element, options?: { back?: boolean; focus?: HTMLElement | null; arriving?: boolean; called?: boolean; carry?: Element | null }): Promise<void>;
+  /** `called`: a change to or from a place that is called up (`data-rk-called`) does not turn: the place called up rises in waves and leaves at once, the other one fades where it stands; by default, whether `place` is one. `page`: both are called up, so the change goes sideways. `carry`: a title that does not turn away but stands for the next enter(), which takes it to its own `carry`. */
+  leave(place: Element, options?: { pressed?: Element | null; back?: boolean; called?: boolean; page?: boolean; carry?: Element | null }): Promise<void>;
+  enter(place: Element, options?: { back?: boolean; focus?: HTMLElement | null; arriving?: boolean; called?: boolean; page?: boolean; carry?: Element | null }): Promise<void>;
   finish(): void;
   readonly running: boolean;
 };

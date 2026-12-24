@@ -317,8 +317,9 @@ own: the session stays as it stepped back until the next screen comes.
 sheet does (`duration-quick` · `ease-out`, 16px back up, with a
 fade), on every screen at once, a second screen's time with it. When it
 is `turn-overlap` (75%) out, the windows come forward from stepping back
-over `duration-moderate` · `ease-out`, as they do when a full-screen
-place closes: about half a second in all. Reduced motion: at once.
+over `duration-moderate` · `ease-out`: about half a second in all. They
+wait for it here, unlike behind a full-screen place that closes: the
+lock screen hides the session until it is almost gone. Reduced motion: at once.
 
 ### The lock and sign-in screen
 

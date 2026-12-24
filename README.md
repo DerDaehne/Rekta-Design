@@ -151,7 +151,7 @@ and less transparency, named and derived accents, content fills, and
 the patterns of a system's own surfaces (a launcher with launch tiles, a
 lock screen, a notification centre, a side panel, the session, other
 programs' windows and toasts), with motion to match (a title carried
-into its place, places called up at half the pace, a gesture hint).
+into its place, places called up that rise at once, a gesture hint).
 0.7 settles what all of them share: seven principles and six promises,
 twelve verbs of motion with one curve each and five times by size, lines
 only where they structure data, square corners, three heights, buttons
