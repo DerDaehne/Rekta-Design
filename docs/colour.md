@@ -4,9 +4,9 @@
 
 The ground (`color.*.bg`) and the surface (`color.*.surface`) are
 neutral, and so are the text steps on them (`text-primary`,
-`text-quiet`, `-medium`, `-low`): paper and a close warm grey
+`text-quiet`, `text-faint`) and the `line`: paper and a close warm grey
 in light, a warm near-black and a close step above it in dark. Hover is
-a veil (`hover`) over whatever lies under the pointer, never a second
+a veil over whatever lies under the pointer ([below](#focus-hover-disabled)), never a second
 surface step. The neutrals carry a **warm cast**, one
 yellow-red hue (OKLCH about 72° to 85°) at a chroma of at most 0.022
 (OKLCH, measured to three decimal places), so the frame stays quiet and
@@ -44,21 +44,37 @@ Each status has two forms in the tokens:
   marks: a tag's coloured dot, a ticker square, a sparkline, a progress
   bar. Small shapes can carry a loud colour without overwhelming the
   page.
-- **`status.<name>.tile`** — the same hue dampened toward the ground
-  (mixed with white in the light theme, with the surface colour in the
-  dark theme). This is the only form ever used as a **large fill** (a
+- **`status.<name>.tile`** — the same hue, dampened toward the ground.
+  This is the only form ever used as a **large fill** (a
   tile's whole background) — see [tiles.md](tiles.md). Muted large
   areas, vivid small accents.
 
+Each status has **one hue** (OKLCH), the same in both forms and in every
+theme, within 3°:
+
+| Status | Hue | Why this one | `full`, light and dark | `tile`, light and dark |
+|---|---|---|---|---|
+| `error` | 29° | a screen's own red | `#ad0002`, `#ff5545` | `#cb6457`, `#761912` |
+| `success` | 168° | jade: green moved towards blue, so red-green colour blindness does not take it for red | `#007b5d`, `#00ce9d` | `#61caa6`, `#337a62` |
+| `warning` | 98° | halfway between the two | `#9b8600`, `#fcda00` | `#f2db67`, `#6a5b02` |
+| `info` | 260° | in light the hue that stays furthest from the other three under every kind of colour vision; dark has room to spare | `#0a6eff`, `#3e87ff` | `#73a4f3`, `#1a4792` |
+
+One value leaves its hue on purpose: under more contrast the dark theme's
+success tile leans to blue, because at 7:1 only that keeps it apart from
+warning and error. `--check` measures the hues, and the distances
+between the statuses under every kind of colour vision.
+
 In running text a status is the same tag as anywhere else: its square in
 the `full` form and its word, on the ground, with no tint behind it.
-That makes 26 colour roles in each theme: `bg`, `surface`, the four
-text steps, `accent` and `on-accent`, `full` and `tile` of each of the
-four statuses, the five content fills, `focus`, `hover`, `disabled`,
+That makes 27 colour roles in each theme: `bg`, `surface`, the three
+text steps, `line`, `accent` and `on-accent`, `full` and `tile` of each of the
+four statuses, the five content fills, `focus`, `hover`, `hover-fill`, `disabled`,
 `behind` and `glass`. `surface-2` and the four `status.<name>.soft`
 left them; they stay for one release as deprecated aliases (of `surface`
-and of `bg`), and `node scripts/build.mjs --check` holds the 26 in all
-nine sets.
+and of `bg`). `text.contrast-high`, `text.contrast-medium`,
+`text.contrast-low` and `shading` are the old names of `text.quiet`,
+`text.faint`, `line` and `behind` and stay for one release as well.
+`node scripts/build.mjs --check` holds the 27 in all nine sets.
 
 ## Contrast rule: AA on every fill
 
@@ -75,7 +91,7 @@ pair, and fails the build if a future token edit breaks one.
 Secondary text (`color.*.text.quiet`) is used on neutral
 surfaces, never on a status tile — its contrast was only checked against
 `bg`/`surface`, not against the dampened status hues (on the light error
-tile it falls to 1.9:1). `rekta.css` enforces this: inside a status tile
+tile it falls to 2.1:1). `rekta.css` enforces this: inside a status tile
 or banner, `--rk-text-quiet` takes the primary text colour, so a
 meta, a facts line, an age or a stale value placed there the documented
 way stays at AA. A product that draws its own secondary text on a fill
@@ -130,8 +146,8 @@ through as much as glass.
 `color.dark.*` is an independently chosen token set, not a formula
 applied to `color.light.*`, and the margins are not symmetric. Primary
 text on the tile fills measures, at the time of writing: light error
-4.51:1, the tightest pair; dark success 4.55:1, the next; dark warning
-6.03:1 against light warning 12.34:1. That is why the self-check measures
+4.52:1, the tightest pair; dark success 4.55:1, the next; dark warning
+6.00:1 against light warning 12.42:1. That is why the self-check measures
 every pair rather than assuming symmetry, and why the numbers here are an
 illustration: `node scripts/build.mjs --check` is the authority.
 Under more contrast every one of them holds 7:1 (below).
@@ -215,21 +231,23 @@ blue-grey above, rose in the middle, petrol at the foot. A person picks
 it beside light and dark (`theme: dusk` in the prefs); no system setting
 asks for it. It has a light and a dark variant, and the system's light
 or dark setting picks the one that shows. Each variant is a set laid
-over the theme below it, light or dark, and changes only the neutrals,
-glass and shading:
+over the theme below it, light or dark, and changes only the neutrals
+and what is mixed from them (the veils, `disabled`, `behind`, `glass`):
 
 | | Light variant (`color.dusk-light`) | Dark variant (`color.dusk-dark`) |
 |---|---|---|
 | Cast | the sky's cool blue-grey, OKLCH hue about 240° | a petrol ground from the picture's foot (about 232°), text with the warmth of its rose (17° to 22°), a cool hairline |
 | `bg`, `surface` | `#f5f9fc`, `#e4ecf2` | `#0e1a21`, `#1d292f` |
 | `text-primary` | `#10181c` | `#faefef` |
-| `text-quiet`, `-medium`, `-low` | `#475157`, `#5a666c`, `#c7d3dc` | `#bdadac`, `#a08e8e`, `#3f484e` |
+| `text-quiet`, `text-faint`, `line` | `#475157`, `#5a666c`, `#c7d3dc` | `#bdadac`, `#a08e8e`, `#3f484e` |
 | `glass` | the ground at 82% | the ground at 82% |
-| `behind` | the ink at 67% | a cool grey at 67% (`#20272b`) |
-| More contrast (`-contrast`) | `text-quiet` `#3a444a`, `-medium` `#444f56` | `text-quiet` `#d2c1c1`, `-medium` `#c0aead` |
+| `hover`, `hover-fill` | 10% of its ink, 10% of its ground | 10% of its ink, 10% of its ground |
+| `disabled` | `#82888c` | `#6e7074` |
+| `behind` | the ink at 70% | the surface at 70% |
+| More contrast (`-contrast`) | `text-quiet` `#3a444a`, `text-faint` `#444f56` | `text-quiet` `#d2c1c1`, `text-faint` `#c0aead` |
 
-- **The rest is the theme below.** Status colours, tiles, content
-  fills, `hover` and `disabled` are light's in the
+- **The rest is the theme below.** Status colours, tiles and content
+  fills are light's in the
   light variant and dark's in the dark one, so a status reads the same
   in every theme. The steps stay close to the theme's: a surface stands
   off the ground by 1.13:1 in the light variant and 1.19:1 in the dark
@@ -262,7 +280,7 @@ glass and shading:
 on black like light and dark, holds the neutrals of every theme to a
 chroma of at most 0.022 (measured to three decimal places, as in
 [Neutral surfaces](#neutral-surfaces)), and fails when a dusk set changes anything but
-the neutrals, glass and shading.
+the neutrals and what is mixed from them.
 
 ## The accent
 
@@ -312,7 +330,7 @@ status hue and what breaks the rule in words.
 
 The four statuses take red, yellow, green and blue. What is left is the
 arc between green and blue (teal, petrol) and the one from blue through
-violet to pink, and the greys.
+violet to rose, and the greys.
 
 ### Named accents
 
@@ -324,12 +342,19 @@ product or its user picks a name instead of four pairs:
 | Name | Light | Dark | Text on it |
 |---|---|---|---|
 | `ink` | `text-primary` | `text-primary` | `bg`: the default |
-| `teal` | `#009694` | `#00aba9` | dark |
-| `steel` | `#637586` | `#6c7e8f` | white in light, dark in dark |
-| `violet` | `#65389f` | `#c2a7f4` | white in light, dark in dark |
-| `mauve` | `#756089` | `#7e6892` | white |
-| `pink` | `#d556b4` | `#f472d0` | dark |
-| `magenta` | `#d70473` | `#d90a74` | white |
+| `teal` | `#009392` | `#0b9695` | `text-primary` in light, `bg` in dark |
+| `steel` | `#5d7587` | `#6d8598` | `bg` |
+| `violet` | `#8455be` | `#9a6cd7` | `bg` |
+| `plum` | `#a84eaf` | `#b95ebf` | `bg` |
+| `rose` | `#d6539a` | `#d55198` | `text-primary` in light, `bg` in dark |
+
+Beside ink they are the five hues of the [content fills](#content-fills)
+under the same names, only stronger: each pair is
+[derived](#deriving-an-accent) from one colour of that hue, and the text
+on it is the theme's own ink or ground. For one release the names that
+left lead on: `mauve` to `violet`, `pink` and `magenta` to `rose`
+(`accentSuccessors` in `rekta.tokens.json`), whether stored, written in
+the page or asked for.
 
 Under more contrast each has its own darker or lighter pair at 7:1 (in
 the file). On the web, `data-accent="teal"` on the root picks one, or
@@ -462,10 +487,31 @@ a product sets one or a named accent is picked. The accent holds 3:1 on
 named accent; `--check` measures them. Where the ring stands on a fill
 of the accent itself (a selected row, the accent surface) it takes the
 fill's text colour, `on-accent`, as on a status tile it takes the
-tile's ink ([accessibility.md](accessibility.md#focus-on-fills)). `hover` is a translucent
-neutral overlay (same rgba value in every theme, since it is applied on
-top of the theme's own surface colour). `disabled` is a single flat grey
-per theme, used for text and borders, never as a fill.
+tile's ink ([accessibility.md](accessibility.md#focus-on-fills)). 
+
+Hover and press lay a **veil**, and it follows what it lies on:
+
+- **On the ground and on a surface, `hover`:** 10% of `text-primary`, so
+  the part gets a little darker in light and a little lighter in dark.
+- **On a filled part, `hover-fill`:** 10% of `bg`. A filled part is a
+  status tile, a banner or toast with a status, a content fill, the plain
+  toast, a primary or a pressed button, a selected row, the accent
+  surface; what stands in one without a ground of its own takes this veil
+  too. The words on a status or content fill are ink, so under it they
+  never read worse than at rest. On an accent whose words are the ground
+  they lose some while the pointer is there, to about 3.8:1 (5.5:1
+  under more contrast); `--check` reports it.
+- A primary button on the accent surface has the accent as its words, so
+  its veil is 10% of the accent.
+
+`disabled` is ink mixed into the ground until 3:1 is left on `bg` and on
+`surface`: one flat grey per theme (`#898681` in light, `#73706c` in
+dark), for text and borders. On the black ground it stays the dark
+theme's. As a fill it only stands for a chosen state that is disabled.
+
+`behind` is what lies between a sheet and the page: 70% of the ink in
+light, of the surface in dark. Words behind it fall under 3:1 on every
+ground, so one sees that something is there and does not read it.
 
 ## Status vocabulary
 

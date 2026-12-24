@@ -1258,7 +1258,7 @@ export const de = {
   '{0} holds only {1}:1 on the dark ground; an accent needs 3:1.': '{0} hält auf dem dunklen Grund nur {1}:1; ein Akzent braucht 3:1.',
   'Try a lighter one.': 'Versuch eine hellere.',
   '{0} is too close to the status colour for “{1}”: it would read as a status.': '{0} ist der Statusfarbe für „{1}“ zu nah: Es läse sich als Status.',
-  'Its hue is a status hue: try one between green and blue, or from blue through violet to pink.': 'Ihr Farbton ist der eines Status: Versuch einen zwischen Grün und Blau, oder von Blau über Violett bis Rosa.',
+  'Its hue is a status hue: try one between green and blue, or from blue through violet to rose.': 'Ihr Farbton ist der eines Status: Versuch einen zwischen Grün und Blau, oder von Blau über Violett bis Rosa.',
   'No text reads on {0} at {1}:1.': 'Auf {0} ist kein Text mit {1}:1 lesbar.',
   'Give the accent a name.': 'Gib dem Akzent einen Namen.',
   'Use lowercase letters, digits and dashes, like "sea-green".': 'Nimm Kleinbuchstaben, Ziffern und Bindestriche, etwa „sea-green“.',

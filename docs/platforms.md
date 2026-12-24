@@ -59,7 +59,7 @@ resource name in its own casing (`space-m` → `SpaceM`, `space_m`,
 |---|---|---|
 | Length | A number of logical px. | DIPs, dp, pt: the platform's density-independent unit, scaled by the OS display scale. The web build turns type, control and tile sizes into `rem` so they follow the user's text size; a native build should scale the same tokens with the OS text-size setting (Dynamic Type, Android font scale, Windows text scaling). |
 | Fluid length | `{ min, max, viewport }` | `clamp(min, viewport × width, max)`, where `width` is the width of the box that hosts the text: the place (pane), not the screen. Recompute when that box resizes. |
-| Colour | `#rrggbb`, or `#rrggbbaa` for the translucent ones (`hover`, `glass`, `behind`). | A colour in the platform's sRGB type. |
+| Colour | `#rrggbb`, or `#rrggbbaa` for the translucent ones (`hover`, `hover-fill`, `glass`, `behind`). | A colour in the platform's sRGB type. |
 | Duration | Milliseconds. | The platform's duration type. |
 | Easing | `[x1, y1, x2, y2]`, a CSS cubic-bezier. | Every animation system takes a cubic Bézier: `KeySpline` (XAML), `QEasingCurve::BezierSpline` (Qt), `Animation.timingCurve` (SwiftUI), `CubicBezierEasing` (Compose), `Cubic` (Flutter). |
 | Angle | Degrees. | Degrees or radians as the platform wants. |
@@ -330,7 +330,7 @@ builds it from views or does without:
   sparkline and progress, not an icon and a count; a tile spans any
   number of units (`rk_view_set_span`).
 - **The newer motion rules** ([motion.md](motion.md#one-curve-per-verb-the-time-by-size)):
-  rekta-core still builds views in on `ease-in` over `duration-small`
+  rekta-core still builds views in over `duration-small`
   and `duration-part` and takes them out over 0.6 × `duration-small`;
   it has no reversal in the share of the time but for a place that is
   sent away while it comes (called back while it leaves, it finishes

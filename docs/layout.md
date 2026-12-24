@@ -106,6 +106,10 @@ Stacked (compact), one section stands `space-xl` below the one before
 it, with no line between: its title starts the next group. Sideways,
 the sections stand `space-xl` apart, as above.
 
+The steps double from 4px while they part things (4, 8, 16, 32);
+`space-xl` is `space-l` and `space-m` together (48px) and parts whole
+sections.
+
 ## Lines only where they structure data
 
 A line parts groups, never the rows of a list. A hairline (1px
@@ -261,7 +265,9 @@ columns and detail, not margin.
 
 `breakpoint.sideways-scroll-min` (760px), with `breakpoint.short-height`
 (480px), is the one structural breakpoint: it divides the two
-window-size classes above.
+window-size classes above. 760px is what a section needs before going
+sideways makes sense: four tiles with their gaps (624px), a margin on both
+sides (96px) and 40px of the next section, so one sees that it goes on.
 
 ## How large screens show more
 

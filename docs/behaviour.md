@@ -352,7 +352,7 @@ element that cannot take focus gets `tabindex="-1"`.
 | `motion` | `system`, `on`, `off` | `system` |
 | `contrast` | `system`, `more`, `normal` | `system`: more when the system asks (`prefers-contrast: more`) |
 | `transparency` | `system`, `reduce`, `normal` | `system`: reduced when the system asks (`prefers-reduced-transparency: reduce`) |
-| `accent` | `product`, or a named accent: `ink`, `teal`, `steel`, `violet`, `mauve`, `pink`, `magenta` | `product`: the product's own `--rk-accent`, ink when it sets none |
+| `accent` | `product`, or a named accent: `ink`, `teal`, `steel`, `violet`, `plum`, `rose` (for one release the names that left lead on: `mauve` to violet, `pink` and `magenta` to rose) | `product`: the product's own `--rk-accent`, ink when it sets none |
 
 Dusk is a theme of its own, made from a picture; the system's light or
 dark setting picks its variant ([colour.md](colour.md#dusk)). The black

@@ -997,6 +997,11 @@ function check(tokens) {
       for (const p of accentCheck(a[theme].accent, a[theme]['on-accent'], t.themes[theme], text).problems) problems.push(`${theme}: accent ${name} ${a[theme].accent}: ${p}`);
     }
   }
+  // Where the words on an accent are the ground, the veil of hover takes some of their contrast: reported, not required.
+  for (const [name, a] of Object.entries(t.accents)) {
+    const under = Object.keys(THEMES).map((k) => ({ k, r: contrast(a[k]['on-accent'], over(t.themes[k]['hover-fill'], a[k].accent)) })).filter(({ k, r }) => r < ALL_TEXT[k]).sort((x, y) => x.r - y.r);
+    if (under.length) notes.push(`${under[0].k}: under the veil of hover the words on accent ${name} fall to ${under[0].r.toFixed(2)}:1, the lowest of ${under.length} themes below the contrast required at rest`);
+  }
   for (const [old, to] of Object.entries(loadSuccessors())) if (!(to in t.accents) || old in t.accents) problems.push(`tokens/rekta.accents.json: the successor of ${old} is ${to}: a name that left leads to an accent that stands`);
   problems.push(...ruleProblems(t, THEMES), ...borrowedProblems(valueSources()), ...ownValuesSelfTest(t));
   // Every --rk- property the stylesheet reads is a token or a documented hook.

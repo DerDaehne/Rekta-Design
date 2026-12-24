@@ -193,7 +193,7 @@ caller never picks numbers:
 |---|---|---|
 | `RK_MOTION_STATE` | duration-small, ease-base | colours, opacity, transforms |
 | `RK_MOTION_REFLOW` | duration-part, ease-base | frames: every view the layout moves or resizes glides (FLIP) |
-| `RK_MOTION_ENTER` | duration-small (tiles moderate), ease-in | views added in the block build in |
+| `RK_MOTION_ENTER` | duration-small (tiles duration-part), ease-landing | views added in the block build in |
 | `RK_MOTION_LEAVE` | 0.6 × duration-small, ease-out | views removed in the block leave first, then the rest close up |
 | `RK_MOTION_MORPH` | duration-whole, ease-base | values of a chart or sparkline |
 

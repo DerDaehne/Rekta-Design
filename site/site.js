@@ -533,7 +533,7 @@
     if (r < 3) return tx`${t} holds only ${decimal(r)}:1 on the dark ground; an accent needs 3:1.` + (better || ` ${tx`Try a lighter one.`}`);
     if (check.apart.problems.length) {
       const n = check.apart.hue.degrees < C.APART.hue && check.apart.chroma >= C.APART.grey ? check.apart.hue : check.apart.nearest.normal;
-      return tx`${t} is too close to the status colour for “${WORD[n.status]}”: it would read as a status.` + (better || ` ${tx`Its hue is a status hue: try one between green and blue, or from blue through violet to pink.`}`);
+      return tx`${t} is too close to the status colour for “${WORD[n.status]}”: it would read as a status.` + (better || ` ${tx`Its hue is a status hue: try one between green and blue, or from blue through violet to rose.`}`);
     }
     return tx`No text reads on ${t} at ${whole(C.TEXT[theme])}:1.` + better;
   }

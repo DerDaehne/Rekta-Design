@@ -1,14 +1,26 @@
 Rekta Design — provenance notice
 
 1. Token values
-   Some colour, spacing, radius, motion and focus values in
-   tokens/rekta.tokens.json are derived from the Porsche Design
-   System's source code (styles/scss/lib), which is published under the
-   Apache License 2.0. Only numbers and colours were taken; no source code,
-   build tooling, assets or files from that project are included here.
+   Rekta's values follow rules of its own (docs/colour.md, docs/motion.md,
+   docs/layout.md). Some numbers of tokens/rekta.tokens.json first came
+   from the Porsche Design System's source code (styles/scss/lib),
+   published under the Apache License 2.0, and stay because Rekta's own
+   rules give the same ones: the spacing steps 4, 8, 16, 32 and 48px and
+   the durations 250, 400 and 600ms, and probably the breakpoint 760px.
+   Only numbers were taken; no source code, build tooling, assets or
+   files from that project are included here. Its colours and curves,
+   which earlier versions of Rekta Design held, are gone.
 
    Porsche Design System source: https://github.com/porsche-design-system/porsche-design-system
    Licence: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+
+   That tiles arrive a short way and one after another is an idea of the
+   page entrance in Microsoft's WinJS library; the distance (32px), the
+   beat (75ms) and the curve are Rekta's own.
+
+   Where the breakpoints 480px and 1300px (the same in the Porsche Design
+   System), the tile's 150px and the curve pivot-glide come from is not
+   known; none is claimed here as taken or as original.
 
 2. Typeface
    The showcase and rekta-core use Figtree, licensed under the SIL Open

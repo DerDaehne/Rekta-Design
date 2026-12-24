@@ -29,33 +29,59 @@ maps their movements onto the same verbs
 ## One curve per verb, the time by size
 
 A verb moves on one curve. How long it takes is one of five steps,
-`motion.duration.press` (100ms), `quick` (150ms), `short` (250ms),
-`moderate` (400ms) and `long` (600ms), chosen by the size of what
+`motion.duration.press` (100ms), `quick` (150ms), `small` (250ms),
+`part` (400ms) and `whole` (600ms), chosen by the size of what
 moves. No motion multiplies a step by a factor of its own to get a time
 between two; a movement between two steps takes the nearer one.
 
 | Verb | Curve (`motion.easing.*`) | Time |
 |---|---|---|
-| Press | `base` | `press` in, `short` back |
-| Arrive | `landing` | something small (a word in a bar, a tooltip) `short`; a part of a surface (a row, a toast, a banner, a message) `moderate`; something whole (a tile, a window, a part of a place called up) `long` |
-| Leave | `out` | `quick` where it stood; `short` for a long way out (a side panel, a sheet over the bottom edge); a floating surface goes at once |
-| From the edge | `landing`; leaving, `out` | a sheet is a part, from either edge: `moderate`; a side panel is whole: `long` |
-| Float | `landing` | `short`; it leaves at once |
-| Glide | `base` | inside a control `short`; across a surface `moderate`; a whole view (a pivot strip, a panorama) `moderate` on `pivot-glide` |
-| State | `base` | `short`, without exception |
-| Go | `out` leaving, `landing` arriving | a place is whole: `quick` leaving, `long` arriving |
-| Step sideways, step back, news, draw, wait | their own, in their sections | their own |
+| Press | `base` | `press` in, `small` back |
+| Arrive | `landing` | something small (a word in a bar, a tooltip) `small`; a part of a surface (a row, a toast, a banner, a message) `part`; something whole (a tile, a window, a part of a place called up) `whole` |
+| Leave | `out` | `quick` where it stood; `small` for a long way out (a side panel, a sheet over the bottom edge); a floating surface goes at once |
+| From the edge | `landing`; leaving, `out` | a sheet is a part, from either edge: `part`; a side panel is whole: `whole` |
+| Float | `landing` | `small`; it leaves at once |
+| Glide | `base` | inside a control `small`; across a surface `part`; a whole view (a pivot strip, a panorama) `part` on `pivot-glide` |
+| State | `base` | `small`, without exception |
+| Draw | `base` | [Draw](#draw) |
+| Go | `out` leaving, `landing` arriving | a place is whole: `quick` leaving, `whole` arriving |
+| Step sideways, step back, news, wait | their own, in their sections | their own |
 
 An arrival takes a step longer than a change in place and still is
 there sooner: `landing` has 90% of the way behind it after a third of
-its time (80, 128 and 192ms at the three sizes) and spends the rest
+its time (83, 133 and 199ms at the three sizes) and spends the rest
 settling. A press meets what arrives where it will stand, from the
 first frame on. Leaving is always shorter than arriving, and nothing
 leaves by running its arrival backwards.
 
 Two movements keep a share of a step until their verb is settled anew:
-the sideways step (0.75 × `moderate`, 300ms), and [news](#news), whose
-old and new content share one `moderate`, a rolling digit's too.
+the sideways step (0.75 × `part`, 300ms), and [news](#news), whose
+old and new content share one `part`, a rolling digit's too.
+
+### Where the numbers come from
+
+**The curves** describe one thing with weight. `t` is the share of the
+time, each formula the share of the way behind it, and each token the
+cubic Bézier nearest to it in two decimal places:
+
+| Curve | What happens | Formula | `cubic-bezier` |
+|---|---|---|---|
+| `landing`, arrive | it runs out like a list let go: in each seventh of the time what is left shrinks to about a third | 1 − e^(−7t) | 0.15, 0.98, 0.29, 1 |
+| `base`, move | it stands, picks up speed and runs out as an arrival does | 1 − (1 + 7t) · e^(−7t) | 0.24, 0.21, 0.15, 1 |
+| `out`, leave | it is pushed away, faster and faster | t² | 0.3333, 0, 0.6667, 0.3333 (exact) |
+
+What draws itself, a line or a bar, and what swings between two rests,
+the live pulse, move on `base` like everything else. `pivot-glide`
+keeps a curve of its own, even at both ends, for a whole view.
+
+**The durations** grow by 50ms more each time: 100, 150, 250, 400,
+600ms (steps of 50, 100, 150, 200), so each size is felt as one step
+slower than the one before. **The beat** of parts that come one after
+another (`duration.greet`, 75ms) is half of `quick`, and an arrival
+travels `arrive-distance` (32px), `space-l`, the step between a title and
+what follows it.
+
+`node scripts/build.mjs --check` works all of this out again.
 
 ## One after another
 
@@ -418,7 +444,7 @@ A notification from another program enters from the window's edge too
 
 | Case | Duration · easing | Meaning |
 |---|---|---|
-| **Live tile news** | `motion.duration.part`. Peek: the old content leaves upwards by `motion.transform.peek-travel` (40%) of its height with `motion.easing.out` (0.6×), while the new one rises from 40% below with `motion.easing.in` (0.8×, after 0.2×); the tile clips both. A new status: everything the tile says peeks this way together, while its fill changes as a state does ([State](#state)); the tile itself stands | Peek: "a new number or line"; all of it: "a new status." A continuous reading (frames a second, requests a second) is no news: it changes in place. Inside a live region the change waits while the region is held. Several tiles with news within `duration-part` show it one after another in reading order, `motion.duration.greet` (75ms) apart, four steps at most (the rest with the fourth), so the order stays legible; each piece of news moves as it would alone, and only real news is ordered, never invented. Under reduced motion all of it appears at once. |
+| **Live tile news** | `motion.duration.part`. Peek: the old content leaves upwards by `motion.transform.peek-travel` (40%) of its height with `motion.easing.out` (0.6×), while the new one rises from 40% below with `motion.easing.base` (0.8×, after 0.2×); the tile clips both. A new status: everything the tile says peeks this way together, while its fill changes as a state does ([State](#state)); the tile itself stands | Peek: "a new number or line"; all of it: "a new status." A continuous reading (frames a second, requests a second) is no news: it changes in place. Inside a live region the change waits while the region is held. Several tiles with news within `duration-part` show it one after another in reading order, `motion.duration.greet` (75ms) apart, four steps at most (the rest with the fourth), so the order stays legible; each piece of news moves as it would alone, and only real news is ordered, never invented. Under reduced motion all of it appears at once. |
 
 A tile that shows several items one after another peeks to the next one
 the same way: "here is another of these"
@@ -436,7 +462,7 @@ second changes at once.
 
 | Case | Duration · easing | Meaning |
 |---|---|---|
-| **Live indicators** | lines draw in over `motion.duration.whole` (600ms); bars grow over the same; the app bar's live pulse fades to a quarter and back over `motion.duration.pulse` (1400ms) · `motion.easing.in-out` | "This is updating right now." Reserved for genuinely live data — a finished/static item's charts render immediately, with no draw-in and no pulse, so stillness itself signals "done." |
+| **Live indicators** | lines draw in over `motion.duration.whole` (600ms); bars grow over the same; the app bar's live pulse fades to a quarter and back over `motion.duration.pulse` (1400ms) · `motion.easing.base` | "This is updating right now." Reserved for genuinely live data — a finished/static item's charts render immediately, with no draw-in and no pulse, so stillness itself signals "done." |
 
 ## Wait
 
