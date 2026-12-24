@@ -327,9 +327,12 @@ async function goingPlaces(p) {
     const first = api.show('detail'); line.getAnimations().forEach((a) => { a.pause(); a.currentTime = 60; });
     const was = new DOMMatrix(getComputedStyle(line).transform).m41, back = api.show('list'), is = new DOMMatrix(getComputedStyle(line).transform).m41;
     await Promise.all([first, back]); await new Promise((r) => setTimeout(r, 50));
-    const r = { was, is, list: !list.hidden, detail: !detail.hidden }; await api.show('detail'); r.then = [!list.hidden, !detail.hidden].join(); box.remove(); return r;
+    const r = { was, is, list: !list.hidden, detail: !detail.hidden }; await api.show('detail'); r.then = [!list.hidden, !detail.hidden].join();
+    // back at once while the pane still leaves: the list stands there
+    await api.show('list'); const going = api.show('detail'); await api.show('list', { animate: false }); await going; r.atOnce = [!list.hidden, !detail.hidden].join();
+    box.remove(); return r;
   });
-  ok(split.was < -1 && Math.abs(split.was - split.is) < 0.1 && split.list && !split.detail && split.then === 'false,true', 'a pane called back on its way out goes on from where it stands, and stays', JSON.stringify(split));
+  ok(split.was < -1 && Math.abs(split.was - split.is) < 0.1 && split.list && !split.detail && split.then === 'false,true' && split.atOnce === 'true,false', 'a pane called back on its way out goes on from where it stands, and stays, or stands at once when asked without motion', JSON.stringify(split));
 }
 // A place that scrolls itself, or a list in it: while its parts are on their way sideways, no box of it offers to scroll there.
 async function noSidewaysScroll(p) {

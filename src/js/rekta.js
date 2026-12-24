@@ -2855,8 +2855,8 @@ export function split(el, { key = null } = {}) {
     if (isSideways()) return;
     const from = which === 'detail' ? list : detail, to = which === 'detail' ? detail : list, back = which === 'list';
     const mine = ++gen;
-    if (!animate) { from.hidden = true; to.hidden = false; if (focus) focus.focus({ preventScroll: true }); return; }
     turn.finish();                                          /* a pane still leaving is hidden now, and called back from where it stood */
+    if (!animate) { from.hidden = true; to.hidden = false; if (focus) focus.focus({ preventScroll: true }); return; }
     if (!from.hidden) await turn.leave(from, { back });
     if (mine === gen) await turn.enter(to, { back, focus, arriving: false });
   }
