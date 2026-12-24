@@ -80,7 +80,7 @@ without it the screen keeps what acts and what it means. The words:
 A motion is never decoration. It answers one question without words,
 and the same question always gets the same motion:
 
-- *Where am I now?* A place turns.
+- *Where am I now?* The whole place goes, and the next one comes.
 - *Same place, another facet?* The facet slides in from its side.
 - *Am I only looking sideways?* The panorama scrolls.
 - *What is new, what is live?* A new thing arrives, a tile with news
@@ -181,7 +181,7 @@ Rekta does not have, and how to leave a default well:
 | **Box** | A drawn frame or a filled background whose only job is to enclose: a card, a boxed panel, a border around a word. Rekta groups by space and type and marks a control by its word and shape. A tile is no box: its fill is information. |
 | **Hairline** | A thin line (1px, `text-contrast-low`) that parts a table's rows and a menu's groups, never the rows of a list ([layout.md](layout.md#lines-only-where-they-structure-data)). It is quiet on purpose: it parts, it does not frame, and it is never the only edge of a control. |
 | **Shape** | A form that says something by itself: a tile's fill, a status square, a toggle's ink, the chosen segment's block, the focus ring. A shape carries a meaning or a state; a box only encloses. |
-| **Motion verb** | What a motion does, as one verb with one meaning: a pressed tile sinks, a place turns, a facet slides, a new row arrives, a tile peeks. Two motions that mean the same are one verb; a motion without a meaning has no verb and is left out ([Every motion means one thing](#every-motion-means-one-thing)). |
+| **Motion verb** | What a motion does, as one verb with one meaning: a pressed tile sinks, a place goes, a facet slides, a new row arrives, a tile peeks. Two motions that mean the same are one verb; a motion without a meaning has no verb and is left out ([Every motion means one thing](#every-motion-means-one-thing)). |
 | **Pull-in** | A page arriving from the side: its parts come in one after another in reading order, the title first, quick and braking hard at the end, like a train pulling into a station. Leaving is its mirror. It says: this page is arriving. |
 | **Continuity** | An element the person chose carries on from one view into the next, so the eye keeps the thread through the change: a title travels into the place it opens ([motion.md](motion.md#place-change-in-detail)). |
 | **Promise** | One of the six rules every pattern, product and component keeps; only the person may loosen one, for themselves, where a page offers it ([Promises](#promises)). |

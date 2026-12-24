@@ -95,7 +95,7 @@ A list and the detail of its current item.
   The handle is a focusable separator: ← → move it by `space-m` (Shift:
   four times), Home End to the limits, a double click resets it, and the
   width is remembered.
-- **Compact:** one pane at a time. Choosing an item turns from the list
+- **Compact:** one pane at a time. Choosing an item goes from the list
   to the detail; the detail starts with a crumb back to the list.
 - **Address:** the current item is part of the address (`#runs/4182`),
   so it can be shared and reloaded. Sideways, choosing an item replaces
@@ -104,7 +104,7 @@ A list and the detail of its current item.
   with the item's row focused. A deep link to an item puts the list
   underneath.
 - **Motion:** sideways, the new item slides in from its side like a
-  facet; compact, the panes turn like places.
+  facet; compact, the panes go as places do.
 
 ## Columns and editing
 
@@ -144,8 +144,53 @@ indented `space-m` per level, a chevron that turns as an item opens.
   closes an open item or goes up to its parent, Home End, Enter or Space
   shows, `*` opens all siblings, letters jump to the next item that
   starts with them ([navigation.md](navigation.md#typing-filter-or-jump)).
-- Opening and closing move as a tree branch does
-  ([motion.md](motion.md#arrive-and-leave)).
+- Opening and closing are [opening in place](#opening-in-place): the
+  same chevron, the same motion.
+
+## Opening in place
+
+A row or a section that has more to show may open it right below
+itself: a program's step its output ([live.md](live.md#a-programs-steps)),
+a settings page its advanced part. What is opened belongs to its row and
+takes a few lines; what needs a page of its own is a place, and what
+fills a panel's level is one ([states.md](states.md#choosing-in-place)).
+
+- **The chevron stands in front,** in the icon's 20px box, `space-s`
+  before the words, as in a tree. It points on while closed and down
+  while open, and turns with it (a state change). It is what says that
+  there is more; without it nothing opens.
+- **The whole row is the control,** at the density's height, with the
+  hover tint and the hand of every control. It answers a press by
+  opening, so it does not sink as well.
+- **What it opens starts under the words,** `space-xs` below the row and
+  `space-m` before the next one, without a line, a fill or a frame.
+- **Several may stand open.** Opening one closes no other: nothing the
+  person opened goes away by itself.
+- **A section** does the same with its heading: the words are the
+  heading (`lead`), the control is inside it.
+- **Keys:** each is a stop of Tab. Enter or Space opens and closes, →
+  opens, ← closes. Focus stays on the row; the next Tab goes into what
+  it opened. Escape does not close it: it is part of the page, not a
+  layer over it.
+- **Assistive technology** hears a button that says whether it is open;
+  what is closed is not read and takes no focus.
+- **Motion:** [opening in place](motion.md#arrive-and-leave).
+
+On the web: a `button.rk-fold` with `aria-expanded` and `aria-controls`
+around a `.rk-tree-row`, and right after it the part it opens
+(`.rk-fold-body`, `hidden` while closed). `start()` does the rest
+([behaviour.md](behaviour.md#foldsscope)).
+
+```html
+<ol class="rk-folds">
+  <li>
+    <button class="rk-fold" type="button" aria-expanded="false" aria-controls="s1"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span class="rk-meta">14:02</span><span>read three files</span></span></button>
+    <div class="rk-fold-body" id="s1" hidden>…</div>
+  </li>
+</ol>
+<h3 class="rk-group"><button class="rk-fold" type="button" aria-expanded="false" aria-controls="adv"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span>advanced</span></span></button></h3>
+<div class="rk-fold-body" id="adv" hidden>…</div>
+```
 
 ## Long lists
 
@@ -230,6 +275,46 @@ the page's ground instead of `surface`).
 <ul class="rk-rows">
   <li><img class="rk-row-pic" src="capture.png" alt=""><span><span>image 640 × 480</span><span class="rk-meta">Screenshot · 14 min ago</span></span></li>
 </ul>
+```
+
+## A person
+
+A person is a name with a square picture beside it, or a quiet sign
+where the product has none.
+
+- **The picture is a row's picture** (above): square, cropped about its
+  centre, square corners, a hairline inside its edge, and its square
+  stays still while it loads. In a list and beside a comment it has the
+  control height, in a line of text the icon's 20px.
+- **Without a picture a quiet sign stands in its place:** the `user`
+  icon at its 20px in `text-contrast-high`, centred in the same box,
+  with no fill and no frame. So all names start at one edge. It is the
+  same for everyone: no initials, no pattern made from the name.
+- **No colour per person,** not for the picture's edge, the name, or
+  what they wrote ([colour.md](colour.md#status-vocabulary)).
+- **Always with the name.** A picture never stands alone, so it is
+  hidden from assistive technology, which reads the name.
+- **What a person is doing is a word** in the row's meta line ("away
+  since 14:00"), never a dot on the picture.
+- **A comment** has the picture at its top, the name in semibold and the
+  time in the meta tone on one line, the text under them at the same
+  edge.
+- **Several people in one line:** two of them by name, each with their
+  picture, then the number of the others ("Mara Lind, Jonas Weber, +3"),
+  which opens the list of all. Pictures never overlap in a stack.
+
+On the web: `img.rk-row-pic` with `alt=""` in a row, or the icon as
+`svg.rk-icon.rk-row-pic` with `aria-hidden="true"`; in a line
+`.rk-person` around either and the name; for a comment `.rk-post`,
+whose first child is either.
+
+```html
+<ul class="rk-rows">
+  <li><img class="rk-row-pic" src="mara.jpg" alt=""><span><b>Mara Lind</b> <span class="rk-meta">writes the travel plan</span></span></li>
+  <li><svg class="rk-icon rk-row-pic" aria-hidden="true"><use href="#rk-i-user"/></svg><span><b>Tomas Ek</b> <span class="rk-meta">away since 14:00</span></span></li>
+</ul>
+<p><span class="rk-person"><img class="rk-row-pic" src="mara.jpg" alt="">Mara Lind</span>, …</p>
+<div class="rk-post"><img class="rk-row-pic" src="mara.jpg" alt=""><p><b>Mara Lind</b> <span class="rk-meta">14:05</span></p><div class="rk-post-text"><p>The ferry does not run on Sundays.</p></div></div>
 ```
 
 ## Removing entries

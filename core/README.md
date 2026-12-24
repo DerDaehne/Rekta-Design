@@ -29,7 +29,7 @@ nix flake check                          # builds and runs the tests and the ref
 ```
 
 The demo is a panorama of sections, one for each part of the core: tiles
-(the press, the turn to a place, peek, flip, tiles that come and go, reflow),
+(the press, a place that opens, peek, tiles that come and go, reflow),
 live data, motion (sheet, toasts, cross-fade), controls (every button, progress,
 rows, a custom view drawn with the canvas), long lists and tables, a desk (a
 tree beside its detail in a split, rows to put in order, a place to drop
@@ -54,7 +54,7 @@ Developer Command Prompt, or use MinGW with `make`.
 `make install` (with `PREFIX`, default `/usr/local`) puts the static and the
 shared library, the header, the man page and `rekta.pc` in place, so an app
 builds with `cc app.c $(pkg-config --cflags --libs rekta)`. The shared library
-(`librekta.so.0.7`, `librekta.0.7.dylib`, `rekta.dll`) exports only the
+(`librekta.so.0.8`, `librekta.0.8.dylib`, `rekta.dll`) exports only the
 header's `RK_API` functions, which `make abi` checks; before 1.0 the soname
 carries the minor version, since a minor version may still break the ABI.
 
@@ -111,8 +111,8 @@ int main(void) {
 ```
 
 A live value changes with its meaning, never with numbers you pick. Declared,
-the change is the motion: a tile's new number peeks in, a new status turns it
-over, a new span makes the grid room, a key that goes leaves and the rest close
+the change is the motion: a tile's new number peeks in, a new status does so
+with all it says, a new span makes the grid room, a key that goes leaves and the rest close
 up after it:
 
 ```c
@@ -136,7 +136,7 @@ rk_animate_commit();
 ## Status
 
 Stages 1 and 2 of [docs/core.md](../docs/core.md#stages): tokens, renderer,
-views, controllers (places with the turn, panorama, pivot, sheets), motion, the
+views, controllers (places, panorama, pivot, sheets), motion, the
 press, focus everywhere and the keyboard, toasts, undo, the title bar, text
 fields and areas with the clipboard and input methods, every script through the
 system's fonts, checkboxes, options, toggles, segments, sliders, steppers, selects, comboboxes and dates, scroll views, pictures, menus, long lists, tables

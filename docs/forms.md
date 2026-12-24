@@ -99,6 +99,7 @@ Rekta's own.
 | on or off, sent with a form | checkbox (`rk-switch`) | waits for "save" |
 | on or off, acting at once, two to four frequent states side by side (quick settings) | toggle button: a button with a pressed state (on the web `.rk-btn[aria-pressed]`) | pressed in ink; icon, word and state word |
 | a whole number | stepper (`rk-stepper`) | − field +, repeats while held, says when its limit is reached |
+| a rating | segments with words, or a whole number | "good", "4 of 5"; never stars ([own-elements.md](own-elements.md#what-rekta-leaves-out)) |
 | a value on a scale | slider (`rk-range`) | ink fills up to the value; an `<output>` shows it |
 | a date or a time | `input[type=date | time].rk-input` | the browser's own pickers |
 | files | drop zone (`rk-drop`, `Rekta.drop()`) | dashed until files are dragged over it; dropping files elsewhere never opens them |
@@ -343,6 +344,9 @@ opened with `showModal()` and run by `sheet()`; a `<form method="dialog">`
 inside it makes each button's `value` the sheet's answer, and
 `aria-labelledby` names it by its title.
 
+- **Compact, it stands at the bottom edge** and can be drawn away
+  ([states.md](states.md#layers)). With the on-screen keyboard up it
+  stands above the keyboard, its field and its actions in view.
 - **A visible way out.** Every sheet has one a finger can reach: its
   safe answer ("cancel", "keep it"), or, where the sheet has no such
   answer, a close button at its top corner. A sheet the shading does not

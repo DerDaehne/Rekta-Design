@@ -30,8 +30,8 @@
 #include <stdint.h>
 
 #define RK_VERSION_MAJOR 0
-#define RK_VERSION_MINOR 7
-#define RK_VERSION_PATCH 1
+#define RK_VERSION_MINOR 8
+#define RK_VERSION_PATCH 0
 #define RK_VERSION ((RK_VERSION_MAJOR << 16) | (RK_VERSION_MINOR << 8) | RK_VERSION_PATCH)
 
 #if defined(_WIN32) && defined(RK_SHARED)
@@ -341,7 +341,7 @@ RK_API void rk_view_set_hidden(rk_view *view, bool hidden);
 RK_API bool rk_view_is_hidden(rk_view *view);
 RK_API void rk_view_set_clip(rk_view *view, bool clip);
 /* The title of the part it is in: when the part opens a place (rk_places_go), the title travels into the place's
-   title (its first RK_TEXT_TITLE label) instead of turning away, and back into the part. */
+   title (its first RK_TEXT_TITLE label) instead of leaving with it, and back into the part. */
 RK_API void rk_view_set_carry(rk_view *view, bool carry);
 
 /* layout: the view's own, then what its parent's layout reads from it */
@@ -639,14 +639,15 @@ RK_API void rk_tree_on_toggle(rk_view *tree, void (*fn)(rk_view *tree, int item,
 
 /* A split: a list beside its detail. Sideways (the split 760 px wide or more, the window 481 px tall or more) the two
    stand side by side and the handle between them drags the list's width: no pane narrower than pane-min, four tiles
-   wide at first, a double click gives that back. Compact one pane shows at a time: rk_split_set_detail_shown turns
-   to the detail, whose crumb (the title) and Escape turn back. Each pane scrolls itself: give it an rk_scroll where it may be long. */
+   wide at first, a double click gives that back. Compact one pane shows at a time: rk_split_set_detail_shown goes to
+   the detail, whose crumb (the title) and Escape go back. Each pane scrolls itself: give it an rk_scroll where it may
+   be long. */
 RK_API rk_view *rk_split(rk_view *list, rk_view *detail, const char *title);   /* takes both; title: the list's, for the crumb */
 RK_API void rk_split_set_detail_shown(rk_view *split, bool shown);   /* sideways: an item where there was none slides in
-                                                                        from the trailing side; compact: turns */
+                                                                        from the trailing side; compact: goes as a place */
 /* The detail's next item, as the web's split().reveal(dir): sideways it slides in from the side of travel - dir 1 the
    trailing side (next, another item picked), -1 the leading side (previous), 0 not at all (the same item, or only its
-   new data). Compact the detail turns in where the list showed, and stays still where it shows already. Call it after
+   new data). Compact the detail comes in where the list showed, and stays still where it shows already. Call it after
    a real advance only: the first display, and the same item shown again, never slide. */
 RK_API void rk_split_reveal(rk_view *split, int dir);
 RK_API bool rk_split_is_detail_shown(rk_view *split);     /* compact: which pane shows */
@@ -704,16 +705,17 @@ RK_API rk_controller *rk_controller_parent(rk_controller *controller);
 RK_API rk_view *rk_controller_embed(rk_controller *owner, rk_controller *child);
 RK_API rk_window *rk_controller_window(rk_controller *controller);
 
-/* Places: a navigation stack. Going to a place turns the old one away and the new one in; back (Escape, the back
-   button, Alt+Left, the mouse's back button) turns the other way and puts focus back where it was. */
+/* Places: a navigation stack. Going to a place sends the old one away sideways and brings the new one in from the other
+   side, in waves; back (Escape, the back button, Alt+Left, the mouse's back button) goes the other way and puts focus
+   back where it was. */
 RK_API rk_controller *rk_places(rk_controller *home);   /* takes home */
 RK_API void rk_places_go(rk_controller *places, rk_controller *place);   /* takes place */
 RK_API void rk_places_back(rk_controller *places);
 RK_API int rk_places_depth(rk_controller *places);
 RK_API void rk_places_on_back(rk_controller *places, void (*fn)(rk_controller *places, void *user), void *user);   /* the user went back (Escape, the back key) */
-/* A place that is called up and left again many times an hour (a launcher, a start surface): a change to or from it,
-   by places or a pivot that picks the place, runs at half the pace, every duration and the stagger halved. Going
-   forward into it from a place that is not called up, it does not turn: its parts rise, the title ahead. */
+/* A place that is called up and left again many times an hour (a launcher, a start surface): a change to or from it, by
+   places or a pivot that picks the place, does not go sideways. It rises, section after section, and leaves all at
+   once, downwards; the other place fades where it stands. Between two such places the change goes sideways again. */
 RK_API void rk_controller_set_called(rk_controller *place, bool called);
 
 /* Panorama: one place laid out sideways in sections under a strip of their titles that glides by place. */
@@ -784,8 +786,8 @@ RK_API void rk_view_nudge(rk_view *view, float dx, float dy);
  *
  * The way to build with Rekta. A build function says what a window shows now, from the app's state, top to bottom;
  * the library makes the views, and after anything that may have changed the state it builds again and changes only
- * what differs - with the design's motion: a tile's new value peeks in, a new status turns it over, what comes builds
- * in, what goes leaves and the rest close up, a new size or order glides, a place opened turns.
+ * what differs - with the design's motion: a tile's new value peeks in, a new status with all it says, what comes builds
+ * in, what goes leaves and the rest close up, a new size or order glides, a place opened goes.
  *
  *     static struct { int finished; bool asking; } app = { 312 };
  *
@@ -834,8 +836,8 @@ typedef enum rk_ui_kind {
   RK_UI_KIND_FORCE32 = 0x7fffffff
 } rk_ui_kind;
 
-/* What a change of content shows. AUTO: a tile's new value peeks in and a new status turns it over; the rest change
-   in place. A new .pulse plays the change again with nothing else new. */
+/* What a change of content shows. AUTO: a tile's new value peeks in and a new status peeks with all it says (FLIP); the
+   rest change in place. A new .pulse plays the change again with nothing else new. */
 typedef enum rk_ui_change { RK_UI_AUTO, RK_UI_IN_PLACE, RK_UI_PEEK, RK_UI_FLIP, RK_UI_CROSSFADE, RK_UI_CHANGE_FORCE32 = 0x7fffffff } rk_ui_change;
 
 typedef struct rk_day { int year, month, day; } rk_day;   /* a date; year 0: none */

@@ -1074,8 +1074,6 @@ function check(tokens) {
       if (!body.includes(`animation-timing-function: ${v}`)) problems.push(`rekta.css @keyframes ${name} ${stop}% does not run on ${token}, ${v}`);
     };
     const m = t.motion;
-    for (const k of ['rk-turn-out', 'rk-turn-back-out', 'rk-turn-pressed']) want(k, 'opacity: 1', 'turn-out-whole', m['turn-out-whole']);
-    for (const k of ['rk-turn-in', 'rk-turn-back-in']) want(k, 'opacity: 1', 'turn-in-whole', m['turn-in-whole']);
     want('rk-dots', 'opacity: 1', 'dots-whole-at', m['dots-whole-at']);
     want('rk-dots', 'opacity: 1', 'dots-fade-at', m['dots-fade-at']);
     want('rk-dots', 'var(--rk-dots-middle-start)', 'dots-middle-start-at', m['dots-middle-start-at']);

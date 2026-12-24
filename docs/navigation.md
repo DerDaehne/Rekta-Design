@@ -80,7 +80,7 @@ A pivot that picks the place can lay its titles along the top (the strip)
 or down the leading side (`rk-pivot--side` in an `rk-side`;
 `rk_pivot_set_layout(pivot, RK_PIVOT_SIDE)` in the core), as a browser's
 tabs can be horizontal or vertical. They are equal alternatives: same
-fixed order, same facets, same turn between places. Down the side the
+fixed order, same facets, same way between places. Down the side the
 titles are one size (`title`), the inactive ones at
 `text-contrast-medium`; the title in sight steps in by `space-m` and takes
 `text-primary`. Up and Down pick a title, Home and End the first and last.
@@ -98,20 +98,20 @@ places its tiles and links open, each with one parent.
 - **Only a place change makes a history entry.** Choosing a facet,
   jumping to a section or scrolling replaces nothing and adds nothing:
   one back always means one place back.
-- **One back for everything.** The app bar's back, the crumb, Escape,
-  the platform's back (Android's gesture, the mouse back button,
-  Alt+Left, the browser's back) all do the same thing: go back one place, with
-  the back turnstile, to the scroll position, facet and focus the user
-  left. Focus returns to the link or tile that opened the place.
+- **One back for everything.** The app bar's back, the crumb, Escape, the
+  platform's back (Android's gesture, the mouse back button, Alt+Left, the
+  browser's back) all do the same thing: go back one place, the other way
+  round, to the scroll position, facet and focus the user left. Focus
+  returns to the link or tile that opened the place.
 - **Back stays in the app.** A cold entry (a deep link, a reload, a
   shared address) below the top puts the parent place underneath, so the
   first back goes to the parent, never out of the app.
 - **Navigation is never refused.** A navigation that comes while a
-  place change is still turning finishes that turn and goes; nothing
+  place change still runs finishes that change and goes; nothing
   waits for an animation.
 - **Modifier clicks are the platform's.** Ctrl/Cmd/Shift and middle
   clicks on a link to a place open it where the platform opens links (a
-  new tab, a new window); only a plain click turns the place.
+  new tab, a new window); only a plain click goes there.
 - **The title names the place**: the window or tab title is
   "Place · App" ("Item · Place · App" when an item shows).
 - **An item can be part of the address.** A place that shows one item at
@@ -221,9 +221,50 @@ between places of one route, so `onDestroy` would not run there.
 Every place below the top starts with a crumb: a small link up to its
 parent (`rk-crumb`, an arrow and the parent's name). It is a real link
 to the parent's address. When the parent is the place below in history,
-the crumb goes back (and plays the back turnstile); otherwise it goes
+the crumb goes back (the way sideways, too); otherwise it goes
 forward to the parent. Sideways, the app bar has no back button, so the
 crumb is the visible way up.
+
+## The steps of a flow
+
+A flow that leads through a few steps (a setup, an import, an order)
+shows all of them as words in one row above the step at hand, so the
+person knows where they are and what is still to come.
+
+- **Each step is its name,** `space-l` from the next, in the flow's
+  order, in body size:
+  - behind: a check before the word, in `text-contrast-high`;
+  - at hand: in `text-primary`, semibold, no mark;
+  - to come: in `text-contrast-high`, no mark.
+
+  The check and the weight say it, never the grey alone. No circles, no
+  numbers, no line between them.
+- **Where the words do not fit on one line,** in a narrow box or with
+  many steps, two lines take the row's place: "step 2 of 4" as a kicker
+  and the next one's name under it ("next: Release", on the last one
+  "the last step"). The row never wraps and never scrolls.
+- **It shows, it is not pressed.** The flow's own buttons go on and
+  back. A check may go again when the person goes back.
+- **A step follows the last** as the next item in the same place
+  ([motion.md](motion.md#step-sideways)). In the row every word makes
+  room for the new check, the finished step's own too, and then it fades
+  in; going back, it fades first and the words close the gap
+  ([motion.md](motion.md#arrive-and-leave)). Focus goes to the new step's title,
+  as after a jump to a section
+  ([accessibility.md](accessibility.md#keyboard-first)).
+- **Assistive technology** hears a list with the step at hand marked and
+  "done" at each one behind; narrow, it hears the two lines.
+
+This is the person's way through a flow. What a program has done so far
+is its log ([live.md](live.md#a-programs-steps)).
+
+On the web: an `ol`, named, in a `.rk-steps`, one `li` per step, the one
+at hand `aria-current="step"`; `steps(el, { at })` draws it and
+`go(to)` moves it on ([behaviour.md](behaviour.md#stepsel--at-)).
+
+```html
+<div class="rk-steps"><ol aria-label="steps of the import"><li>choose the source</li><li aria-current="step">check</li><li>release</li><li>finish</li></ol></div>
+```
 
 ## App bar
 
@@ -299,7 +340,7 @@ with an icon over a lowercase word.
   With a framework router the `h1` goes where the strip goes (in the
   layout that holds the place and its strip), not into the page
   component inside the content area: there its own padding would add
-  to the place name's. When the place changes, it turns with the place
+  to the place name's. When the place changes, it goes with the place
   ([motion.md](motion.md)).
 
 ### Running things in the bar
@@ -539,10 +580,10 @@ Its floating surface is centred on it ([states.md](states.md#floating-surfaces))
 
 A system indicator (the volume, the brightness, while it is being set)
 does not open anything: it stands for a moment in place of a control,
-usually the centred one. The control turns away about its horizontal
-axis and the indicator turns in, the turn of a live tile's new status
-(`flip-angle`, its curves and perspective); `timing.level` (1.5s)
-after the last change it turns back. Changes while it stands go in
+usually the centred one. It comes as a live tile's new status does: what
+the control says peeks out upwards while the indicator comes up from
+below ([motion.md](motion.md#news)); `timing.level` (1.5s) after the
+last change they change back. Changes while it stands go in
 place: a reading that keeps changing is no news. It means "this holds
 only now"; what lasts is a control or a toast. The value is also said
 in a live region. `indicate(control, content)` does it on the web.
@@ -607,7 +648,7 @@ sheet's shading: a modal surface, like every sheet (on the web
 - **Motion:** it and its shading fade in over `duration-moderate` ·
   `ease-landing`, the
   sheet's shading; it is called up many times an hour, so nothing in it
-  builds in or turns. Where the items are windows, those behind it stay
+  builds in or moves. Where the items are windows, those behind it stay
   under its shading as they are: moving the focus raises, lights or
   fades none of them, and the one chosen is in front as the stack goes,
   with no motion of its own.
@@ -649,11 +690,16 @@ Every pointer action has a keyboard path.
 | A row, a file, a focused item | Shift+F10, the context-menu key | Its context menu |
 | A table row | F2 | Edits its first editable cell |
 | A tree | ← → ↑ ↓ Home End, * | Close or go up, open or go in, move, open the siblings |
+| A row or a heading that opens in place | Enter, Space; → ← | Opens and closes it; opens, closes ([collections.md](collections.md#opening-in-place)) |
+| A block to copy, a block of code | Ctrl/Cmd+C | Copies it whole, unless text in it is selected ([typography.md](typography.md#a-block-to-copy)) |
 | A grip | Space, ↑ ↓, Escape; Alt+↑ ↓ | Pick up, move, put back; move at once |
 | Anywhere | Ctrl/Cmd+K | Go to: the palette |
 | Anywhere but a text field | ? | The keyboard shortcuts |
 | A table | Ctrl/Cmd+A, Shift+click | Select all, select a range |
 | An entry of a list whose entries can be removed | Delete (⌫ without a Delete key) | Removes it, with undo; focus moves to the next ([collections.md](collections.md#removing-entries)) |
+| A conversation's posts | ↑ ↓ Home End | The previous, next, first or last post |
+| A conversation's field | Enter; Shift+Enter | Sends; starts a new line |
+| A conversation whose answer grows | Escape | Stops the answer ([live.md](live.md#a-conversation)) |
 | A side panel's list chosen in place | Escape, ← | Back up to its group ([states.md](states.md#choosing-in-place)) |
 
 The keyboard shortcuts are listed in the app itself (a sheet behind `?`
@@ -724,12 +770,15 @@ and once it uses it nothing else does.
    menu, palette, a combobox's list), a modal sheet or a popover:
    Escape closes it; a field being edited in a table puts its old value
    back.
-2. A toast that has focus: Escape dismisses it.
-3. The open toast's undo window: Ctrl/Cmd+Z undoes, except in a text
+2. A conversation that has focus while an answer grows: Escape stops the
+   answer, before the sheet or panel it stands in; only the next Escape
+   closes that.
+3. A toast that has focus: Escape dismisses it.
+4. The open toast's undo window: Ctrl/Cmd+Z undoes, except in a text
    field, where it is the field's own undo. With no toast open, the
    undo history takes Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z.
-4. A selection: Escape clears it.
-5. The place: Escape goes back.
+5. A selection: Escape clears it.
+6. The place: Escape goes back.
 
 Escape never goes back while focus is in a text field or a list that
 uses it, and no shortcut fires while an input method is composing.

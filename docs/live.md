@@ -69,6 +69,57 @@ chat-like timeline) reads in time order and keeps the live contract.
   from the last row or heartbeat; a stopped trace says it has stopped
   ("finished at 14:20") rather than turning stale.
 
+## A conversation
+
+People writing to each other, or a person and a program that answers, is
+a growing list (above) of posts. They stand one under another at one
+edge, across the whole width: no bubbles, no sides, no colour per person
+or for the program ([collections.md](collections.md#a-person)).
+
+- **A post** says who in semibold and when in the meta tone on one line,
+  its text under it, `space-m` from the next post. The person's own
+  posts say "you", or their name where several people write.
+- **An answer that grows** says "writing …" where its time will stand,
+  under the busy line ([states.md](states.md#data-states)). New words
+  fade in where they stand (`duration-short` · `ease-base`,
+  [state](motion.md#state)): no typing cursor, no word that slides.
+  Under reduced motion they are simply there and the line stands still.
+- **It holds still for whoever reads further up.** The end is followed
+  only while it is in view (within one row). Any scroll up, however
+  short or slow, stops it at once, and so does focus on an earlier post;
+  the answer then grows below, out of sight, and nothing on screen moves.
+  Once something stands out of sight, a quiet "new · show" at the end of
+  the list leads back, as scrolling back does. Unlike in other growing lists the pointer resting on it
+  holds nothing: it rests there all the time, and an answer someone
+  waits for should not stop for it. Sending always leads to the end.
+- **The line to write in** stands under the posts: a field of one row
+  that grows with its text to four times the control height and then
+  scrolls, and its button "send", the primary one. Enter sends,
+  Shift+Enter starts a new line. What is sent is a post at once.
+- **"Send" becomes "stop"** while an answer grows: the same button, the
+  same place and width, and it can be pressed the whole time. Escape
+  stops too. A press on the button means the word it began on: when the
+  word turns under it, and when it begins within `timing.second-press`
+  after the word turned or after a press that did nothing (the second half
+  of a double click, a double tap or a key struck again and again), it does
+  nothing, by pointer, finger or key.
+  A press let go beside the button is none, and a key held down presses
+  once, in the field too.
+  The field takes text meanwhile; Enter there always means "send" and
+  waits for the answer.
+- **Stopped, the words stay,** and a last line in the meta tone says so:
+  "stopped · the rest is missing". An answer that breaks off for another
+  reason says that one there, with what to do.
+- **Assistive technology** hears who is writing, and the post once it is
+  complete or stopped, never word by word; posts that come together are
+  said together, none in another's place. The list is one tab stop; ↑ ↓
+  go from post to post, Home and End to the first and the last.
+- **No sound of its own:** whoever is looking at it sees it
+  ([sound.md](sound.md#three-reasons)). A post that arrives while the
+  conversation is not open is a notification.
+
+On the web: `chat()` ([behaviour.md](behaviour.md#chatel--onsend-onstop-me-)).
+
 ## A program's steps
 
 A program that works for the person (an agent, an automation, a long
@@ -87,12 +138,9 @@ following the newest and holding still while the person reads.
   only where someone else stepped in.
 - **Detail in place.** A step with more to show (a tool's input and
   output, a command and what it printed) opens its detail under its row
-  as a tree item opens its children ([collections.md](collections.md#tree)):
-  the chevron turns, the detail opens and closes as a tree branch does
-  ([motion.md](motion.md#arrive-and-leave)). The row is a button that says whether it is open
-  (on the web `aria-expanded`); Enter or Space opens and closes it. Code
-  and output stand in a block to copy
-  ([typography.md](typography.md#a-block-to-copy)).
+  ([collections.md](collections.md#opening-in-place)). Code and output
+  stand in a block of code
+  ([typography.md](typography.md#a-block-of-code)).
 - **Phases and interventions are step rows** (above): a phase starting
   ("planning · 14:02"), waiting for the person ("waiting for you ·
   14:05", with the waiting square), the person stepping in ("paused by

@@ -266,7 +266,7 @@ static bool deep(const rk_transform *t) {
 }
 
 /* A transform that moves no corner of the view by a quarter of a device pixel looks flat: the view is drawn sharp, as
-   at rest, rather than resampled through a layer. A turn's last frames would otherwise end soft and then sharpen a
+   at rest, rather than resampled through a layer. A press's last frames would otherwise end soft and then sharpen a
    moment after the motion stopped. */
 static bool seen_deep(const rk_transform *t, float w, float h, float k) {
   if (!deep(t)) return false;
@@ -306,38 +306,25 @@ void rk__render_view(rk_canvas *c, rk_view *v, float pox, float poy) {
   float k = c->scale;
   rk_transform t = v->ptransform;
   float x = pox + (v->pframe.x + t.translate_x) * k, y = poy + (v->pframe.y + t.translate_y) * k;
-  bool flip = v->transition == RK_TRANSITION_FLIP + 1 && v->snapshot, turned = seen_deep(&t, v->pframe.w, v->pframe.h, k);
+  bool turned = seen_deep(&t, v->pframe.w, v->pframe.h, k);
   /* outside what this frame draws: skip it (a container that does not clip may still have children reaching in) */
   float pad = turned ? RK_MAX(v->pframe.w, v->pframe.h) * 0.35f * k + 8 : 2;
   rk_irect vb = { (int)floorf(x - pad), (int)floorf(y - pad), (int)ceilf(x + v->pframe.w * k + pad), (int)ceilf(y + v->pframe.h * k + pad) };
   if (rk__irect_empty(rk__irect_meet(vb, rk__canvas_clip(c))) && (v->clip || !v->nkids || v->cls)) return;
-  if (!turned && v->popacity >= 0.999f && !flip) { draw_content(c, v, x, y, true); return; }
+  if (!turned && v->popacity >= 0.999f) { draw_content(c, v, x, y, true); return; }
   float opacity = v->popacity * c->alpha;
   /* a fill with nothing on it (the shading behind a sheet) fades by itself: no layer */
-  if (!turned && !flip && !v->nkids && !v->cls) {
+  if (!turned && !v->nkids && !v->cls) {
     float sa = c->alpha;
     c->alpha = opacity;
     draw_content(c, v, x, y, true);
     c->alpha = sa;
     return;
   }
-  float fx = flip ? 0 : x - floorf(x), fy = flip ? 0 : y - floorf(y);
+  float fx = x - floorf(x), fy = y - floorf(y);
   int lw = (int)ceilf(v->pframe.w * k + fx), lh = (int)ceilf(v->pframe.h * k + fy);
   if (lw <= 0 || lh <= 0) return;
-  if (flip) {
-    /* the old look turns flip-angle away around the horizontal axis; at the half the new one turns in */
-    float tt = v->transition_t;
-    rk_transform ft = t;
-    ft.translate_x = ft.translate_y = 0;
-    if (tt < 0.5f) {
-      ft.rotate_x += -RK_TOK_FLIP_ANGLE * rk__ease(rk__ease_out, tt / 0.5f);
-      composite_layer(c, v->snapshot, v, &ft, x, y, 0, 0, opacity);
-      return;
-    }
-    ft.rotate_x += RK_TOK_FLIP_ANGLE * (1 - rk__ease(rk__ease_in, (tt - 0.5f) / 0.5f));
-    t = ft;
-  }
-  /* the layer is drawn again only when what is in it changed: a page that turns is drawn once */
+  /* the layer is drawn again only when what is in it changed: a page on its way is drawn once */
   rk_bitmap *layer = v->layer;
   if (!layer || layer->w != lw || layer->h != lh || !v->layer_ok || v->layer_gen != rk__layer_gen || fabsf(v->layer_fx - fx) > 0.01f || fabsf(v->layer_fy - fy) > 0.01f) {
     layer = ensure_layer(&v->layer, lw, lh);
@@ -350,7 +337,7 @@ void rk__render_view(rk_canvas *c, rk_view *v, float pox, float poy) {
     rk__bitmap_changed(layer);
     v->layer_ok = true; v->layer_gen = rk__layer_gen;
   }
-  if (!turned && !flip) rk__composite_at(c->target, rk__canvas_clip(c), layer, (int)floorf(x), (int)floorf(y), opacity);   /* a plain fade */
+  if (!turned) rk__composite_at(c->target, rk__canvas_clip(c), layer, (int)floorf(x), (int)floorf(y), opacity);   /* a plain fade */
   else composite_layer(c, layer, v, &t, x, y, fx, fy, opacity);
   if (!v->anims && !v->transition) { rk__bitmap_free(v->layer); v->layer = NULL; }
 }
@@ -364,7 +351,8 @@ static void draw_content(rk_canvas *c, rk_view *v, float x, float y, bool fill) 
   rk_color rule = rk_color_of(RK_ROLE_TEXT_LOW);
   if (v->rule_top) rk_canvas_fill_rect(c, (rk_rect){ 0, 0, b.w, 1 }, rule);
   if (v->rule_bottom) rk_canvas_fill_rect(c, (rk_rect){ 0, b.h - 1, b.w, 1 }, rule);
-  bool peek = v->transition == RK_TRANSITION_PEEK + 1 && v->snapshot && !(v->cls && v->cls->peek_target);
+  /* a new value peeks in its place, where the class says so; a new status is all that the view says */
+  bool peek = v->snapshot && (v->transition == RK_TRANSITION_FLIP + 1 || (v->transition == RK_TRANSITION_PEEK + 1 && !(v->cls && v->cls->peek_target)));
   bool clip = v->clip || peek;
   if (clip) rk_canvas_push_clip(c, b);
   c->alpha *= v->content_alpha;

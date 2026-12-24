@@ -183,7 +183,7 @@
           </div>
         </div>
         <p class="rk-actions"><button class="rk-btn" type="button" id="tile-pin">pin a tile</button><button class="rk-btn" type="button" id="tile-unpin" aria-disabled="true" data-rk-tip="nothing pinned yet">unpin it</button></p>
-        <p class="note">The waiting tile is a button: it opens a sheet. The release notes tile is a link: it turns this place and carries its figure into the new place's title. Finished tiles drop their sparkline: stillness means done. Every chart has a text equivalent.</p>
+        <p class="note">The waiting tile is a button: it opens a sheet. The release notes tile is a link: it goes to its place and carries its figure into the new place's title. Finished tiles drop their sparkline: stillness means done. Every chart has a text equivalent.</p>
         <p class="rk-kicker group-label">figures with their own controls</p>
         <section class="rk-region rk-status-region" id="job" aria-labelledby="job-kicker">
           <p class="rk-kicker" id="job-kicker">nightly build · <span class="rk-tag" data-status="info" id="job-tag">active</span></p>
@@ -237,9 +237,9 @@
             <tr><th scope="row">arrive, leave</th><td>a row or tile</td><td>{{duration-moderate}}, a tile {{duration-long}}; leaving {{duration-quick}}</td><td>this one is new; that one is gone</td></tr>
             <tr><th scope="row">arrive, leave</th><td>toast</td><td>{{duration-moderate}}, leaving {{duration-quick}}</td><td>something happened</td></tr>
             <tr><th scope="row">step sideways</th><td>facet change</td><td>0.75 × {{duration-moderate}}, {{slide-distance}} slide</td><td>same place, other facet</td></tr>
-            <tr><th scope="row">turn</th><td>place change</td><td>{{duration-moderate}}, turnstile {{turnstile-out-angle}}</td><td>you are somewhere else</td></tr>
-            <tr><th scope="row">turn</th><td>carried title</td><td>{{duration-moderate}}, to the new title</td><td>and you went into this one</td></tr>
-            <tr><th scope="row">turn</th><td>place called up</td><td>its parts rise, the title first; it leaves as a place change; both at half the pace</td><td>here is your tool, and away again</td></tr>
+            <tr><th scope="row">go</th><td>place change</td><td>this one goes {{arrive-distance}} aside at once over {{duration-quick}}; the next comes from the other side in waves, {{duration-greet}} apart, each part over {{duration-long}}</td><td>you are somewhere else</td></tr>
+            <tr><th scope="row">go</th><td>carried title</td><td>{{duration-moderate}}, to the new title</td><td>and you went into this one</td></tr>
+            <tr><th scope="row">arrive, leave</th><td>place called up</td><td>its sections rise in waves, {{duration-greet}} apart, each over {{duration-long}}; it leaves at once over {{duration-quick}}, downwards</td><td>here is your tool, and away again</td></tr>
             <tr><th scope="row">step back</th><td>the windows behind a full-screen place</td><td>{{duration-moderate}}, to {{step-back-scale}}</td><td>this takes all your attention</td></tr>
             <tr><th scope="row">glide</th><td>reorder</td><td>{{duration-moderate}}</td><td>this moved because of you</td></tr>
             <tr><th scope="row">glide</th><td>resize, re-flow</td><td>{{duration-moderate}}</td><td>this grew; the rest made room</td></tr>
@@ -249,7 +249,7 @@
             <tr><th scope="row">from the edge</th><td>side panel</td><td>{{duration-long}}, whole from the side; leaving {{duration-short}}</td><td>settings for everything, from the side</td></tr>
             <tr><th scope="row">float</th><td>floating list</td><td>{{duration-short}}, from its control's edge</td><td>options for this control</td></tr>
             <tr><th scope="row">press</th><td>refusal</td><td>the field {{nudge-distance}} aside in {{duration-press}}, back in {{duration-short}}, once</td><td>not this; here</td></tr>
-            <tr><th scope="row">news</th><td>live tile news</td><td>{{duration-moderate}}: peek, or flip</td><td>a new number; a new status</td></tr>
+            <tr><th scope="row">news</th><td>live tile news</td><td>{{duration-moderate}}: the number peeks, or all the tile says</td><td>a new number; a new status</td></tr>
             <tr><th scope="row">draw</th><td>live drawing</td><td>{{duration-long}}</td><td>updating right now</td></tr>
             <tr><th scope="row">wait</th><td>loading</td><td>after {{duration-busy-delay}}, a line every {{duration-busy}}</td><td>working on it</td></tr>
             <tr><th scope="row">state</th><td>state change</td><td>{{duration-short}}</td><td>the same thing, in another state</td></tr>
@@ -270,7 +270,7 @@
             <label class="rk-switch"><input type="checkbox" id="m-off"> reduce motion</label>
           </div>
         </div>
-        <p class="note">A place you call up many times an hour, like all apps, rises (its title first) and turns out at half the pace. A sheet answers as it starts to leave and goes the way it came; press the shading again meanwhile and it only goes sooner. Reduced motion zeroes every duration: transitions become instant, never skipped, and live values keep updating. Wall-clock timings, like a toast's undo window, stay.</p>
+        <p class="note">A place you call up many times an hour, like all apps, does not come from the side: it rises at once, from the front to the back, and leaves all together, downwards. A sheet answers as it starts to leave and goes the way it came; press the shading again meanwhile and it only goes sooner. Reduced motion zeroes every duration: transitions become instant, never skipped, and live values keep updating. Wall-clock timings, like a toast's undo window, stay.</p>
       </section>
 
       <section class="rk-sec" id="sound" aria-labelledby="sound-title">
@@ -332,6 +332,21 @@
           <li data-name="Font subset"><span>Font subset</span><span class="rk-tag" data-status="info">active</span></li>
         </ul>
         <p class="rk-facts" id="pick-shown">Nothing selected. A selected failed job still says failed.</p>
+        <p class="rk-kicker group-label">opening in place</p>
+        <ol class="rk-folds" id="fold-steps" aria-label="steps of a check">
+          <li>
+            <button class="rk-fold" type="button" aria-expanded="false" aria-controls="fold-1"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span class="rk-meta">14:02</span><span>read the three files that changed</span></span></button>
+            <div class="rk-fold-body" id="fold-1" hidden><p>The tokens, the stylesheet and its fixed measures.</p></div>
+          </li>
+          <li>
+            <button class="rk-fold" type="button" aria-expanded="false" aria-controls="fold-2"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span class="rk-meta">14:03</span><span>ran the checks</span></span></button>
+            <div class="rk-fold-body" id="fold-2" hidden><p>They passed, with <a href="#tokens">every token</a> named.</p><div class="rk-code" id="fold-code"><p class="rk-kicker">output</p><pre><code>contrast            pass
+fixed measures      pass
+links to a heading  pass</code></pre></div></div>
+          </li>
+        </ol>
+        <h3 class="rk-group"><button class="rk-fold" type="button" aria-expanded="false" aria-controls="fold-adv"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span>advanced</span></span></button></h3>
+        <div class="rk-fold-body" id="fold-adv" hidden><p>A section opens the same way, by its heading. Enter or Space opens and closes, → opens, ← closes, and several may stand open.</p></div>
         <p class="note">Every value of the system in a table, the current one beside it: <a href="#tokens">the tokens</a>. Narrower than {{bp-sideways-scroll-min}}, rows stack as “label value”: no sideways scrolling on a phone.</p>
       </section>
 
@@ -443,6 +458,15 @@
         <p class="rk-age" id="ag-age">not started yet</p>
         <ol class="rk-rows agent-steps" id="ag-log" role="log" aria-label="steps of the writing aid" tabindex="-1"></ol>
         <p class="note">A program is its icon and its name, never a colour of its own. While it works, its task stands in the app bar and opens these steps; they read oldest first, and the one that changed the note lands in the same history as yours, so <kbd class="rk-key">Ctrl+Z</kbd> takes back the newest step, whoever took it, and the toast says who.</p>
+        <p class="rk-kicker group-label">a conversation</p>
+        <div class="rk-chat talk" id="talk">
+          <div class="rk-chat-log" aria-label="conversation with the assistant">
+            <div class="rk-post"><p><b>you</b> <span class="rk-meta">14:01</span></p><div class="rk-post-text"><p>What do we need for two days by the sea?</p></div></div>
+            <div class="rk-post"><p><b>Assistant</b> <span class="rk-meta">14:01</span></p><div class="rk-post-text"><p>A warm jacket, even in summer: the wind picks up in the evening. Shoes that may get wet, a towel, and a bag that closes.</p><p>Leave the big suitcase at home. The path from the harbour is sand for the last part.</p></div></div>
+          </div>
+          <form class="rk-chat-line"><textarea class="rk-input" rows="1" aria-label="message" placeholder="ask something"></textarea><button class="rk-btn rk-btn--primary">send</button></form>
+        </div>
+        <p class="note">Send something: the answer grows, and "send" becomes "stop". Scroll up while it grows and nothing moves; "new · show" leads back to its end.</p>
         <p class="rk-kicker group-label">a run's timeline, an element of the page's own</p>
         <div class="run-strip" id="run-strip" role="toolbar" aria-label="steps of the last run">
           <button class="run-seg" type="button" style="--run-v:3" data-step="1" data-said="step 1 · 3 s" aria-label="step 1, read the note, 3 seconds"></button>
@@ -489,6 +513,10 @@
           </div>
         </figure>
         <p class="note">In the compact window class an app with up to five places may put them in the app bar, in the thumb's reach (<code>.rk-ab-places</code>); its commands move into “more”, back stays first, and a selection takes the bar over. Sideways the pivot holds them.</p>
+        <p class="rk-kicker group-label">the steps of a flow</p>
+        <div class="rk-steps" id="flow-steps"><ol aria-label="steps of the import"><li>origin</li><li>check</li><li>release</li><li>finish</li></ol></div>
+        <div id="flow-body"><h3 class="rk-group" id="flow-title" tabindex="-1"></h3><p id="flow-text"></p></div>
+        <p class="rk-actions"><button class="rk-btn rk-btn--primary" type="button" id="flow-next">next</button><button class="rk-btn rk-btn--quiet" type="button" id="flow-back">back</button></p>
         <div id="n-sort-menu">
           <p class="rk-menu-label">sort tokens by</p>
           <button class="rk-menu-item" role="menuitemradio" aria-checked="true" type="button" data-sort="1">name</button>
@@ -619,6 +647,14 @@
           <div><div class="rk-meter-head"><span>disk on runner 3 · <span class="rk-tag" data-status="warning">waiting</span></span><b>81%</b></div><div class="rk-meter" role="meter" aria-label="disk on runner 3" aria-valuemin="0" aria-valuemax="100" aria-valuenow="81" aria-valuetext="81%, nearly full" data-status="warning" style="--rk-v:.81"></div></div>
           <div><div class="rk-meter-head"><span>artifact storage · <span class="rk-tag" data-status="error">failed</span></span><b>100%</b></div><div class="rk-meter" role="meter" aria-label="artifact storage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100%, full: uploads fail" data-status="error" style="--rk-v:1"></div></div>
         </div>
+        <p class="rk-kicker group-label">the facts of one thing</p>
+        <dl class="rk-pairs" id="backup-facts">
+          <div><dt>state</dt><dd><span class="rk-tag" data-status="success">done</span></dd></div>
+          <div><dt>started</dt><dd>today, 14:02</dd></div>
+          <div><dt>duration</dt><dd>4 min 12 s</dd></div>
+          <div><dt>size</dt><dd>3.4 GB</dd></div>
+          <div><dt>goes to</dt><dd>/backups/2026/december/office-documents-and-shared-pictures.tar</dd></div>
+        </dl>
         <p class="rk-kicker group-label">progress</p>
         <div class="meters">
           <div><div class="rk-meter-head"><span>importing 1,284 runs</span><b id="imp-v">0%</b></div><progress class="rk-progress" id="imp" max="100" value="0" aria-label="importing 1,284 runs"></progress></div>
@@ -809,9 +845,18 @@
           <li><img class="rk-row-pic" alt="" id="copied-gone"><span class="copied-words"><span>image 1920 × 1080</span><span class="rk-meta">Files · 2 h ago</span></span></li>
         </ul>
         <p class="note">An entry that is a picture shows a small picture of it at its start, cropped square at the row's height. The last one's file is gone: its square stays the surface, as while a picture loads, and its words still say what it was.</p>
+        <p class="rk-kicker group-label">people</p>
+        <ul class="rk-rows people" id="people" aria-label="people">
+          <li><img class="rk-row-pic" alt="" data-pic="ana"><span class="copied-words"><b>Ana Ruiz</b><span class="rk-meta">writes the travel plan</span></span></li>
+          <li><img class="rk-row-pic" alt="" data-pic="jon"><span class="copied-words"><b>Jon Weber</b><span class="rk-meta">looks after the pictures</span></span></li>
+          <li><svg class="rk-icon rk-row-pic" aria-hidden="true"><use href="#rk-i-user"/></svg><span class="copied-words"><b>Tomas Ek</b><span class="rk-meta">away since 14:00</span></span></li>
+        </ul>
+        <div class="rk-post" id="remark"><img class="rk-row-pic" alt="" data-pic="ana"><p><b>Ana Ruiz</b> <span class="rk-meta">14:05</span></p><div class="rk-post-text"><p>The ferry does not run on Sundays. I moved the plan to Monday, and the small room is free then too.</p></div></div>
+        <p id="people-line"><span class="rk-person"><img class="rk-row-pic" alt="" data-pic="ana">Ana Ruiz</span>, <span class="rk-person"><img class="rk-row-pic" alt="" data-pic="jon">Jon Weber</span>, <button class="rk-btn rk-btn--quiet" type="button" id="people-all" aria-haspopup="dialog" aria-label="+3, show all five people">+3</button></p>
+        <p class="note">A person is a name with a square picture beside it. Without one a quiet sign stands in its place, so all names start at one edge: no initials, no colour.</p>
         <p class="rk-kicker group-label">every program, one place away</p>
         <div class="rk-tiles">
-          <a class="rk-tile rk-launch rk-w2" href="#apps" id="tile-apps" aria-label="All apps, 6 programs"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-home"/></svg><span class="rk-launch-count">6</span><span class="rk-launch-peek">Chat, Notes, Files, Music, Terminal, Calendar</span><span class="rk-launch-name" data-rk-carry>All apps</span></a>
+          <a class="rk-tile rk-launch rk-w2" href="#apps" id="tile-apps" aria-label="All apps, 6 programs"><svg class="rk-icon" aria-hidden="true"><use href="#rk-i-home"/></svg><span class="rk-launch-count">6</span><span class="rk-launch-peek">Chat, Notes, Files, Music, Terminal, Calendar</span><span class="rk-launch-name">All apps</span></a>
         </div>
       </section>
 
@@ -839,7 +884,9 @@
           <li><b>add the components</b><span><a href="rekta.css" download>rekta.css</a>, with <a href="rekta.fonts.css" download>rekta.fonts.css</a> and the Figtree files.</span></li>
           <li><b>add the behaviour</b><span><a href="rekta.js" download>rekta.js</a> as a module, or <a href="rekta.global.js" download>rekta.global.js</a> as a classic script. No framework needed, and any framework can use it.</span></li>
         </ol>
-<pre class="code"><code>&lt;link rel="stylesheet" href="rekta.tokens.css"&gt;
+        <div class="rk-code" id="start-code">
+          <p class="rk-kicker">the page</p>
+<pre><code>&lt;link rel="stylesheet" href="rekta.tokens.css"&gt;
 &lt;link rel="stylesheet" href="rekta.fonts.css"&gt;
 &lt;link rel="stylesheet" href="rekta.css"&gt;
 &lt;script type="module"&gt;
@@ -849,6 +896,7 @@
   Rekta.panorama(document.querySelector('.rk-panorama'),
     { pivot: document.querySelector('.rk-pivot') });
 &lt;/script&gt;</code></pre>
+        </div>
         <p class="rk-kicker group-label">for a bug report</p>
         <div class="rk-statement" id="about-block"><p class="rk-kicker">version</p><p id="about-version">Rekta Design</p><p class="rk-facts" id="about-browser">–</p></div>
         <p class="note">Code, tokens, CSS and script: MIT. Documentation: CC BY 4.0. Figtree: SIL Open Font License 1.1. Provenance: <a href="https://github.com/DerDaehne/Rekta-Design/blob/main/NOTICE" rel="noreferrer">NOTICE</a>.</p>
@@ -889,7 +937,7 @@
     </div>
   </main>
 
-  <!-- Release notes: a plain place, for the turnstile -->
+  <!-- Release notes: a plain place, for the place change -->
   <main class="rk-place place-detail" data-rk-place="notes" data-rk-parent="home" aria-labelledby="notes-title" hidden>
     <header class="top">
       <a class="rk-crumb" href="#" data-rk-back><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 4 5 10l6 6M5 10h11"/></svg>Rekta Design</a>
@@ -906,7 +954,7 @@
       <p class="rk-kicker group-label">new</p>
       <ul class="rk-rows defs">
         <li><b>tokens</b><span>One DTCG source; CSS with theme, density and reduced motion; resolved JSON for other platforms.</span></li>
-        <li><b>behaviour</b><span>rekta.js: press, the turnstile, places and back, panorama, pivot, toasts, the banner, menus, tables, splits, the palette, forms.</span></li>
+        <li><b>behaviour</b><span>rekta.js: press, places and back, panorama, pivot, toasts, the banner, menus, tables, splits, the palette, forms.</span></li>
         <li><b>window-size classes</b><span>Sideways or compact, decided by the place and the window's height.</span></li>
         <li><b>density</b><span>Compact with a mouse, comfortable with touch, yours to choose.</span></li>
         <li><b>lists</b><span>Tables that sort and stack, selection with a press, splits, search and filters in the address.</span></li>
@@ -925,8 +973,8 @@
     </div>
   </main>
 
-  <!-- All apps: a start surface. It is called up and left many times an hour (data-rk-called), so it rises and turns out at half the
-       pace; its header is the place's one accent surface. -->
+  <!-- All apps: a start surface. It is called up and left many times an hour (data-rk-called), so it rises and leaves instead of
+       going sideways; its header is the place's one accent surface. -->
   <main class="rk-place place-detail" data-rk-place="apps" data-rk-parent="home" data-rk-called aria-labelledby="apps-title" hidden>
     <header class="top rk-accent-surface apps-head">
       <a class="rk-crumb" href="#" data-rk-back><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 4 5 10l6 6M5 10h11"/></svg>Rekta Design</a>
@@ -945,9 +993,11 @@
       </div>
       <label class="rk-toggle"><span class="rk-toggle-label">content fills</span><input type="checkbox" id="apps-fills" checked><span class="rk-toggle-track" aria-hidden="true"></span><span class="rk-toggle-word" data-on="on" data-off="off" aria-hidden="true"></span></label>
       <p class="note">Launch tiles: the icon at the top, a count beside it (a count is not a status, so the tile stays neutral), the newest line on a wide one, the name at the foot. They come in every width from one to four units. Each may take its program's colour; Chat brings a picture icon of its own, so its tile stays on the plain ground. Press one and it opens on the desktop. The arrows move between them, a letter jumps to the program that starts with it.</p>
-      <p class="rk-kicker group-label">running</p>
-      <div class="rk-tiles" id="apps-running"></div>
-      <p class="note">Preview tiles: what is running, seen live, its icon and name at the foot. Press one to bring it to the front.</p>
+      <section aria-labelledby="apps-running-label">
+        <p class="rk-kicker group-label" id="apps-running-label">running</p>
+        <div class="rk-tiles" id="apps-running"></div>
+        <p class="note">Preview tiles: what is running, seen live, its icon and name at the foot. Press one to bring it to the front.</p>
+      </section>
     </div>
   </main>
 
@@ -994,6 +1044,20 @@
         <li>the menu of a row or a file<span><kbd class="rk-key">Shift+F10</kbd></span></li>
         <li>edit a cell (table row focused)<span><kbd class="rk-key">F2</kbd></span></li>
         <li>move an item by its grip<span><kbd class="rk-key">Space</kbd> <kbd class="rk-key">↑</kbd> <kbd class="rk-key">↓</kbd></span></li>
+      </ul>
+      <p class="rk-actions"><button class="rk-btn rk-btn--primary" value="ok">close</button></p>
+    </form>
+  </dialog>
+
+  <dialog class="rk-sheet" id="people-sheet" aria-labelledby="people-title">
+    <form method="dialog">
+      <h2 class="rk-group" id="people-title">Five people</h2>
+      <ul class="rk-rows people" aria-label="all people">
+        <li><img class="rk-row-pic" alt="" data-pic="ana"><b>Ana Ruiz</b></li>
+        <li><img class="rk-row-pic" alt="" data-pic="jon"><b>Jon Weber</b></li>
+        <li><svg class="rk-icon rk-row-pic" aria-hidden="true"><use href="#rk-i-user"/></svg><b>Tomas Ek</b></li>
+        <li><svg class="rk-icon rk-row-pic" aria-hidden="true"><use href="#rk-i-user"/></svg><b>Mara Lind</b></li>
+        <li><svg class="rk-icon rk-row-pic" aria-hidden="true"><use href="#rk-i-user"/></svg><b>Ines Costa</b></li>
       </ul>
       <p class="rk-actions"><button class="rk-btn rk-btn--primary" value="ok">close</button></p>
     </form>

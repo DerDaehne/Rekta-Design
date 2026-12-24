@@ -103,10 +103,12 @@ for (const [f, content] of Object.entries(pages)) {
   writePage(`de/${f}`, germanPage(content, say), 'de');
 }
 write('de/site-rest.js', restScript(withNumbers(germanHtml(rest, say))));
-const scriptTexts = ['site.js', 'pages.js'].flatMap((f) => textsInScript(readFileSync(join(site, f), 'utf8')));
-write('de/site-words.js', `/* Written by build-site.mjs: the German of what the page's scripts show (site/de.mjs). */
-window.siteWords = ${JSON.stringify(Object.fromEntries([...new Set(scriptTexts)].map((text) => [text, say(text)]).filter(([text, words]) => words !== text)))};
+for (const script of ['site', 'pages']) {      // a page loads the words of its own script alone
+  const texts = [...new Set(textsInScript(readFileSync(join(site, `${script}.js`), 'utf8')))];
+  write(`de/${script}-words.js`, `/* Written by build-site.mjs: the German of what ${script}.js shows (site/de.mjs). */
+window.siteWords = ${JSON.stringify(Object.fromEntries(texts.map((text) => [text, say(text)]).filter(([text, words]) => words !== text)))};
 `);
+}
 const manifest = JSON.parse(readFileSync(join(site, 'manifest.webmanifest'), 'utf8'));
 write('de/manifest.webmanifest', JSON.stringify({ ...manifest, lang: 'de', description: say(manifest.description), icons: manifest.icons.map((i) => ({ ...i, src: `../${i.src}` })) }, null, 2));
 if (missing.size) console.warn(`site/de.mjs lacks ${missing.size} texts:\n  ${[...missing].join('\n  ')}`);

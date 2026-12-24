@@ -929,9 +929,9 @@ hears a change, to remember;
 gives it back.
 Compact one pane shows at a time:
 .Fn rk_split_set_detail_shown
-turns to the detail, whose crumb
+goes to the detail, whose crumb
 .Pq Fa title
-and Escape turn back, which
+and Escape go back, which
 .Fn rk_split_on_back
 hears; sideways an item where there was none slides in from the trailing
 side, and the same item shown again stays still.
@@ -942,7 +942,7 @@ sideways the detail's next item slides in from the side of travel over 0.75 \(mu
 duration-moderate, slide-distance with a fade
 .Pf ( Fa dir
 1 the trailing side, \-1 the leading side, 0 a replace that does not slide);
-compact the detail turns in where the list showed.
+compact the detail comes in where the list showed.
 The first display never slides.
 .Fn rk_split_is_sideways ,
 .Fn rk_split_is_detail_shown
@@ -1057,24 +1057,26 @@ builds the view when it is first needed.
 A navigation stack starting at
 .Fa home .
 .Fn rk_places_go
-turns the current place away and the new one in;
+sends the current place away sideways and brings the new one in from the other side, in waves;
 .Fn rk_places_back ,
-Escape or the back button turn back, and
+Escape or the back button go the other way, and
 .Fn rk_places_on_back
 hears it.
 .Fn rk_controller_set_called
 marks a place that is called up and left again many times an hour (a
-launcher): a change to or from it runs at half the pace, every duration and
-the stagger halved, the curves and angles as they are.
-Going forward into it from a place that is not called up, it does not turn in:
-its parts rise by the design's arrive-distance
-on the landing curve, in reading order, the title ahead of the rest.
-The way back into it, and a change between two places called up, still turn.
+launcher): a change to or from it does not go sideways.
+Its parts rise by the design's arrive-distance on the landing curve in waves,
+the title with the first section, then section by section (a section starts at a
+.Dv RK_TEXT_GROUP
+label or is a panorama's), and leave all at once, downwards.
+The place on the other side fades where it stands.
+Between two places called up the change goes sideways, back the other way.
+No title is carried into such a place or out of it.
 .Pp
 A view marked with
 .Fn rk_view_set_carry
 is the title of the part it is in: when that part opens a place, the title
-does not turn away but travels into the new place's title (its first
+does not leave with it but travels into the new place's title (its first
 .Dv RK_TEXT_TITLE
 label), and back into the part.
 .It Fn rk_panorama , Fn rk_panorama_add
@@ -1101,7 +1103,7 @@ takes one out, the one before it showing when it was in sight.
 hears the user pick a page.
 A pivot with no pivot or panorama above it is the window's way between
 places: its titles take the nav level, its pages start at their indent, and a
-change turns the place as
+change goes to the place as
 .Fn rk_places_go
 does instead of sliding.
 .It Fn rk_pivot_set_layout "rk_controller *pivot" "rk_pivot_layout layout"
@@ -1177,9 +1179,9 @@ Called before a change:
 .Dv RK_TRANSITION_PEEK
 (a new number peeks in),
 .Dv RK_TRANSITION_FLIP
-(a new status turns the tile over),
+(a new status: everything the tile says peeks),
 .Dv RK_TRANSITION_CROSSFADE .
-Tiles of one window that peek or flip within duration-moderate go one after
+Tiles of one window with news within duration-moderate go one after
 another in reading order, duration-greet apart, four steps at most.
 .It Fn rk_view_nudge "rk_view *view" "float dx" "float dy"
 A view that answers a gesture nobody can see (a swipe) hints at it when it

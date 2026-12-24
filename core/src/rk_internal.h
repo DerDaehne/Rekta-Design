@@ -439,12 +439,12 @@ uint32_t rk__after_quiet(double ms, bool repeat, void (*fn)(void *), void *user)
 void rk__ui_dirty(void);                                  /* the library called the app: its state may have changed */
 void rk__ui_settle(void);                                 /* then, at a safe point: every declared view builds again */
 void rk__ui_window(rk_window *w, const rk_window_desc *desc);   /* a window built from a declaration */
-struct turn;                                               /* a place change, for views that turn as places do */
+struct turn;                                               /* a place change, for views that go as places do */
 struct turn *rk__turn_new(void);
 void rk__turn_free(struct turn *t);
-double rk__turn_away(struct turn *t, rk_view *place, bool back);   /* its parts turn away; when the next may come */
+double rk__turn_away(struct turn *t, rk_view *place, bool back);   /* its parts leave; when the next may come */
 void rk__turn_settle(struct turn *t);                      /* the parts that went stand as they were, for next time */
-void rk__turn_arrive(rk_view *place, bool back);           /* its parts turn in */
+void rk__turn_arrive(rk_view *place, bool back);           /* its parts come */
 
 /* Built-in views (widgets.c) -------------------------------------------------------------------------------------- */
 

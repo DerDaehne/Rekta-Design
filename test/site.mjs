@@ -85,7 +85,7 @@ for (const f of english) {
   const plain = (text) => text.split(/<\/?\d+\/?>|\{+[^}]*\}+/).sort((a, b) => b.length - a.length)[0];
   const lost = Object.values(de).filter((text) => !shown.toLowerCase().includes(plain(text).toLowerCase()));
   ok(!lost.length, 'every German text in site/de.mjs is shown somewhere', lost.slice(0, 5).join(' | '));
-  const words = JSON.parse(/window\.siteWords = (.*);/.exec(read('de/site-words.js'))[1]);
+  const wordsIn = (file) => JSON.parse(/window\.siteWords = (.*);/.exec(read(file))[1]), words = { ...wordsIn('de/site-words.js'), ...wordsIn('de/pages-words.js') };
   const unsaid = ['site.js', 'pages.js'].flatMap((f) => textsInScript(readFileSync(join(root, 'site', f), 'utf8'))).filter((text) => !words[text] && !isSame(text));
   ok(Object.keys(words).length > 300 && !unsaid.length, 'every text a script shows has its German', unsaid.slice(0, 5).join(' | '));
 }

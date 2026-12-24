@@ -67,7 +67,7 @@ implementation — the web profile, rekta-core, a toolkit's theme, a shell
 |---|---|---|
 | **Specification** | `docs/*.md`: the rules (what each part means, how it behaves, what it must never do), the patterns of a desktop shell and of an app, and the behaviour contract | Every platform. [docs/platforms.md](docs/platforms.md) is the guide for implementing it, with a glossary of what the docs' words mean on each platform. |
 | **Tokens and icons** | `tokens/rekta.tokens.json` (source, [DTCG](https://tr.designtokens.org/format/)), `tokens/rekta.accents.json` (named accents), `tokens/rekta.sound.json` (the sound family as a recipe), `dist/rekta.tokens.json` (resolved, platform-neutral), `dist/rekta.tokens.css` (`--rk-` custom properties), `dist/rekta.color.js` (the colour rules: contrast, colour blindness, an accent's check and derivation, a ground's advice); `src/icons/*.svg` (source), `dist/rekta.icons.svg` (a sprite), `dist/rekta.icons.json` (the shapes as data) | Every platform: the one source of every colour, size, duration and curve, and 63 icons on a 20px grid, stroke 1.6, square ends ([docs/shell.md](docs/shell.md)). Another party implements Rekta for any toolkit from these. |
-| **Web profile** | `dist/rekta.css`, `dist/rekta.fonts.css` with `dist/fonts/`: tiles, rows, tags, buttons, fields and every input, pivots, panoramas, the app bar and title bar, sheets, toasts, the status banner, menus and context menus, tooltips, tables, trees, long lists, splits, charts, meters, progress (classes `.rk-*`); `dist/rekta.js` (ES module), `dist/rekta.global.js` (classic script, `window.Rekta`): press, the turnstile, routes and back, the panorama's wheel and keyboard, pivots, toasts and an undo history, the banner, live regions, menus, selection, tables, trees, long lists, sorting by hand, forms and inputs, charts, tooltips, the title bar, installing and offline | Installable web apps (PWAs), and web apps with any framework or none. The reference implementation of the app patterns and of some of the shell's, such as the session bar, the side panel, the recent stack and the level indicator. The few rules on the root are listed in [behaviour.md](docs/behaviour.md#rules-on-the-root); the whole contract is [docs/behaviour.md](docs/behaviour.md). |
+| **Web profile** | `dist/rekta.css`, `dist/rekta.fonts.css` with `dist/fonts/`: tiles, rows, tags, buttons, fields and every input, pivots, panoramas, the app bar and title bar, sheets, toasts, the status banner, menus and context menus, tooltips, tables, trees, long lists, splits, charts, meters, progress (classes `.rk-*`); `dist/rekta.js` (ES module), `dist/rekta.global.js` (classic script, `window.Rekta`): press, routes and back, the panorama's wheel and keyboard, pivots, toasts and an undo history, the banner, live regions, menus, selection, tables, trees, long lists, sorting by hand, forms and inputs, charts, tooltips, the title bar, installing and offline | Installable web apps (PWAs), and web apps with any framework or none. The reference implementation of the app patterns and of some of the shell's, such as the session bar, the side panel, the recent stack and the level indicator. The few rules on the root are listed in [behaviour.md](docs/behaviour.md#rules-on-the-root); the whole contract is [docs/behaviour.md](docs/behaviour.md). |
 | **rekta-core** | `core/` (`include/rekta.h`, `src/rekta.c`): C99, no dependency beyond the system; `nix run` starts its demo | Desktop apps on Windows, macOS and Linux without web technology: the same tokens, icons and motion, views and controllers composed as in UIKit, a software renderer that draws the same pixels everywhere. One implementation of the specification among several, beside the web profile and any toolkit's theme. See [core/README.md](core/README.md) and [docs/core.md](docs/core.md). |
 
 ## Using it on the web
@@ -144,8 +144,8 @@ on every push to `main` (and by hand).
 
 ## Status
 
-**0.7: one set of rules for what stands, moves and sounds, from a desktop
-shell to the apps in it.** 0.2 laid the foundation: one token source for every
+**0.8: places glide instead of turning over, and work with an assistant, with
+people and in steps has its own parts.** 0.2 laid the foundation: one token source for every
 platform, the component stylesheet and a framework-free behaviour
 script, with routes and back, window-size classes, density and a
 keyboard model. 0.3 adds rekta-core, native views in C with a declared
@@ -168,13 +168,16 @@ and less transparency, named and derived accents, content fills, and
 the patterns of a system's own surfaces (a launcher with launch tiles, a
 lock screen, a notification centre, a side panel, the session, other
 programs' windows and toasts), with motion to match (a title carried
-into its place, places called up at half the pace, a gesture hint).
+into its place, places called up that rise at once, a gesture hint).
 0.7 settles what all of them share: seven principles and six promises,
 twelve verbs of motion with one curve each and five times by size, lines
 only where they structure data, square corners, three heights, buttons
 that are their words, a focus ring for the keyboard, nine type sizes in
 Figtree, warm neutrals, and sound as a recipe. A person can choose dusk,
 a black ground, a picture behind a workspace and see-through windows.
+0.8 lets every place come from the side in waves, brings sheets on a phone
+up from the bottom edge, and adds a conversation, a person, facts in
+pairs, rows that open in place, the steps of a flow and blocks of code.
 Next: date ranges, rich text, and rekta-core level with the web again
 (#160). See
 [CHANGELOG.md](CHANGELOG.md).

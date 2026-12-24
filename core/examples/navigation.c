@@ -5,8 +5,8 @@
      ./navigation <layout> --shot file.png [width height]   draws it once, headless, and writes the picture
      ./navigation <layout> --film DIR [width height]        goes to people, home and builds, headless, a frame every 20 ms
 
-   The pivot picks the place, so a change turns it: the place in sight turns away and the next one turns in, each
-   part in a time that follows its size. */
+   The pivot picks the place, so a change goes there: the place in sight slides away towards one side and the next
+   one comes in waves from the other. */
 #include "rekta_test.h"
 #include <stdint.h>
 #include <stdio.h>

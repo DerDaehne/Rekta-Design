@@ -32,7 +32,24 @@
   /* ---------- start: the version and the browser, a block to copy into a bug report ---------- */
   $('#about-version').textContent = `Rekta Design ${Rekta.version}`;
   $('#about-browser').textContent = navigator.userAgent;
-  Rekta.copyable($('#about-block'), { toaster: toasts });
+  for (const block of [$('#about-block'), $('#start-code'), $('#fold-code')]) Rekta.copyable(block, { toaster: toasts });
+
+  /* ---------- the steps of a flow: the row, and each step stepping in as the next item ---------- */
+  const FLOW = [[tx`origin`, tx`Where the runs come from.`], [tx`check`, tx`What the import found, before anything is written.`], [tx`release`, tx`Who may see the runs.`], [tx`finish`, tx`Everything is ready to go in.`], [tx`done`, tx`The runs are in.`]];
+  const flow = Rekta.steps($('#flow-steps')), token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name);
+  function paintFlow() {
+    [$('#flow-title').textContent, $('#flow-text').textContent] = FLOW[flow.at];
+    $('#flow-back').hidden = !flow.at; $('#flow-next').hidden = !FLOW[flow.at + 1];
+  }
+  function goFlow(dir) {
+    if (!FLOW[flow.at + dir]) return;
+    flow.go(flow.at + dir); paintFlow();
+    $('#flow-title').focus({ preventScroll: true });
+    const time = parseFloat(token('--rk-duration-moderate')) * (/\dms$/.test(token('--rk-duration-moderate').trim()) ? 1 : 1000) * 0.75;
+    $('#flow-body').animate([{ transform: `translateX(${dir * parseFloat(token('--rk-slide-distance'))}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: time, easing: token('--rk-ease-out') });
+  }
+  $('#flow-next').addEventListener('click', () => goFlow(1)); $('#flow-back').addEventListener('click', () => goFlow(-1));
+  paintFlow();
 
   /* ---------- colour: contrast measured live, in the theme on screen ---------- */
   const probe = document.createElement('i');
@@ -263,6 +280,7 @@
     }, 2000);
   });
   $('#m-sheet').addEventListener('click', () => $('#sheet').showModal());
+  $('#people-all').addEventListener('click', () => $('#people-sheet').showModal());
   $('#m-toast').addEventListener('click', () => toasts.show(tx`Something happened, and this toast says so once.`, { key: 'motion' }));
   $('#m-replay').addEventListener('click', () => {
     const place = $('[data-rk-place=home]');
@@ -742,6 +760,24 @@
   }
   $('#ag-run').addEventListener('click', agentRun);
 
+  /* ---------- a conversation: a canned answer grows until it is done or stopped ---------- */
+  const ANSWERS = [
+    [tx`The ferry leaves at 8:10, 12:40 and 17:15.`,
+      tx`On Sundays it does not run. The bus to the bridge takes half an hour longer, but it stops right at the harbour, so you save the walk.`,
+      tx`Buy the ticket on board: the machine at the pier takes no cards.`].join('\n'),
+    [tx`Two nights are enough for the island.`,
+      tx`Walk the north side on the first day, it lies in the lee. Keep the lighthouse for the second morning: it opens at nine and is empty until the first ferry comes in.`,
+      tx`For the evening there is one kitchen that cooks until late, right behind the church.`].join('\n'),
+  ];
+  let answerTimer = 0, answered = 0;
+  const talk = Rekta.chat($('#talk'), {
+    onSend() {
+      const words = ANSWERS[answered++ % ANSWERS.length].split(/(?<=\s)/), answer = talk.begin({ by: tx`Assistant` });
+      answerTimer = setInterval(() => { if (words.length) answer.write(words.shift()); else { clearInterval(answerTimer); answer.end(); } }, 70);
+    },
+    onStop() { clearInterval(answerTimer); },
+  });
+
   /* ---------- a run's timeline: an element of the page's own, built by docs/own-elements.md ---------- */
   function runTimeline(strip) {
     const segs = [...strip.querySelectorAll('.run-seg')];
@@ -838,7 +874,7 @@
     const st = $('#b-status').value, size = ($$('input[name=b-size]').find((r) => r.checked) || {}).value, value = $('#b-value').value;
     const was = builtWas;
     builtWas = { st, size, value };
-    // A new size re-flows the grid around the tile; a new status turns it over; a new number peeks in.
+    // A new size re-flows the grid around the tile; a new status peeks with all it says; a new number alone.
     if (!was || (size === was.size && st === was.st && value === was.value)) paintBuilt();
     else if (size !== was.size) Rekta.reflow(built.parentElement, paintBuilt);
     else if (st !== was.st) Rekta.tileUpdate(built, paintBuilt, { kind: 'flip' });
@@ -961,9 +997,18 @@
   /* ---------- a whole system: a desktop, its bar, notifications, quick settings, the session, the lock screen ---------- */
   // Picture icons stand for what Rekta did not draw: another program's icon, a sender's photo. Coloured and off the
   // grid, they keep their own colours, on a neutral ground only. Here they are drawn from the content colours, so the
-  // page needs no image files; the letters are set in the ink of the theme the page opened in.
-  const PICS = { chat: ['content-teal', 'C'], ana: ['content-rose', 'AR'] };
+  // page needs no image files; the letters are set in the ink of the theme the page opened in. A person's picture is a
+  // small scene, never their initials (docs/collections.md, "A person").
+  const PICS = { chat: ['content-teal', 'C'] };
+  const SCENES = {
+    ana: ['content-steel', '<path d="M0 48V35l13-16 11 12 8-8 16 17v8z"/><circle cx="36" cy="12" r="5"/>'],
+    jon: ['content-rose', '<path d="M0 34h48v14H0z"/><path d="M10 31h28l-6 7H16zM24 8v20h11zM22 13v15h-9z"/>'],
+  };
   function pictureOf(name) {
+    if (SCENES[name]) {
+      const [ground, shapes] = SCENES[name];
+      return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="${tok.value(`--rk-${ground}`)}"/><g fill="${tok.value('--rk-text-primary')}" fill-opacity="0.6">${shapes}</g></svg>`)}`;
+    }
     const [fill, letters] = PICS[name];
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="${tok.value(`--rk-${fill}`)}"/>`
       + `<text x="24" y="31" font-family="sans-serif" font-size="${letters.length > 1 ? 18 : 24}" font-weight="600" text-anchor="middle" fill="${tok.value('--rk-text-primary')}">${letters}</text></svg>`;

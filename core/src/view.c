@@ -257,7 +257,8 @@ rk_color rk__resolve_fill(rk_view *v) {
 
 static void set_fill_now(rk_view *v) {
   rk_color to = rk__resolve_fill(v);
-  if (rk__animating_block() && v->pfill != to && rk__view_visible(v)) {
+  bool news = v->transition == RK_TRANSITION_FLIP + 1;     /* its words peek, its fill glides as any state does */
+  if ((news || rk__animating_block()) && v->pfill != to && rk__view_visible(v)) {
     float a[4], b[4];
     for (int k = 0; k < 4; k++) { a[k] = (float)((v->pfill >> (24 - 8 * k)) & 255); b[k] = (float)((to >> (24 - 8 * k)) & 255); }
     if (!(v->pfill & 255)) { a[0] = b[0]; a[1] = b[1]; a[2] = b[2]; }     /* from nothing: fade in the colour */

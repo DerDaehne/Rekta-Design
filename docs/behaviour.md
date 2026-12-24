@@ -143,9 +143,21 @@ state's `word`) are the caller's, in its own language.
 | `keyMeta` | `tips()`, `appbar()` | ("windows") → “Win”, ("other") → “Super”: the Meta key outside Apple |
 | `cannotAct` | `appbar()` | ("print", "needs a printer") → “print (needs a printer)”: a disabled control's item in "more" |
 | `back` | `menu()` | “back”: the row over a menu's second level, read with the level's name |
+| `copy` | `copyable()` | “copy” |
 | `copied` | `copyable()` | “copied” |
 | `notCopied` | `copyable()` | “not copied” |
 | `copyHint` | `copyable()` | ("Ctrl+C") → “Ctrl+C copies”: the key as the platform writes it, ⌘C on Apple |
+| `you` | `chat()` | “you” |
+| `send` | `chat()` | “send” |
+| `stop` | `chat()` | “stop” |
+| `writing` | `chat()` | “writing …” |
+| `isWriting` | `chat()` | ("Ana Ruiz") → “Ana Ruiz is writing” |
+| `stopped` | `chat()` | “stopped · the rest is missing” |
+| `newBelow` | `chat()` | “new · show” |
+| `stepOf` | `steps()` | (2, 4) → “step 2 of 4” |
+| `stepNext` | `steps()` | ("Release") → “next: Release” |
+| `stepLast` | `steps()` | “the last step” |
+| `stepDone` | `steps()` | “done” |
 
 ## The contract
 
@@ -192,8 +204,8 @@ them:
 | Attribute | On | Meaning |
 |---|---|---|
 | `data-rk-pressed` | a tile, a `[data-rk-press]` item | Being pressed, or held for the rest of `duration-press` after a quick tap. |
-| `data-rk-turn` | units of a place, or the place | `out`, `back-out`, `pressed` while leaving; `in`, `back-in` while arriving. |
-| `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place turn or a place called up, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
+| `data-rk-turn` | parts of a place | `leave` while the place leaves, `rise` while it comes. |
+| `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place change, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
 | `data-rk-phase` | a toast, the banner, a busy region or button | `leaving` while it goes; `clear` on the banner when no state stands; `done` while the busy line fades out after the work (`busy()`, `pending()`). |
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
 | `data-rk-ringless` | a control, or the part of it that shows its ring | The focus ring is on its way here (`ringTravels()`): the control's own is transparent until it arrives. |
@@ -207,8 +219,8 @@ them:
 | `data-rk-state` | the app bar | `halted` or `paused`, following the banner. |
 | `data-rk-pending` | a button | Its action is running (`pending()`). |
 | `data-rk-side` | a floating surface | `below` or `above` its control (`place()`). |
-| `data-rk-called` | a place (written by the page) | It is called up and left again many times an hour (a launcher): it rises when it is called up and turns out when it is left, a change to or from it at half the pace (`turn`). |
-| `data-rk-carry` | an element inside a part that opens a place (written by the page) | The part's title: it travels into the new place's `.rk-title` instead of turning away, and back into the part ([motion.md](motion.md#place-change-in-detail)). |
+| `data-rk-called` | a place (written by the page) | It is called up and left again many times an hour (a launcher): it rises in waves, section by section, and leaves at once, downwards; the place on the other side fades where it stands (`turn`). |
+| `data-rk-carry` | an element inside a part that opens a place (written by the page) | The part's title: it travels into the new place's `.rk-title` instead of leaving with it, and back into the part, but never into a place called up or out of one ([motion.md](motion.md#place-change-in-detail)). |
 | `data-rk-align` | a control that opens a floating surface (written by the page) | `center`: the control stands in the middle of its container, and `place()` (so `menu()` and `combobox()`) centres the surface on it instead of starting at its leading edge. |
 | `data-rk-give` | the control in the middle of an app bar (written by the page) | `aside`: before a running thing moves into "more", it leaves the centre towards the trailing side by as much room as that side leaves free (`appbar()`, `docs/navigation.md`). |
 | `data-rk-runs` | the app bar (written by the page) | `recent`: it shows a few running things by last use, the one used last first; next to a control in the middle every running thing stands as one group against its leading edge, one unit with it in the middle of the bar (`docs/navigation.md`). |
@@ -245,7 +257,9 @@ them:
 | `data-rk-places` | the app bar, the root | The bar holds the places (`appbar()`, compact). |
 | `data-rk-inactive` | a title bar | Another window is the active one: the name steps back (`titlebar()`). |
 | `data-rk-removable` | a list | Its entries can be dragged away (`removable()`): the browser keeps only the vertical scroll on them. |
-| `data-rk-copyable` | a statement block | Its values are copied whole (`copyable()`): each line stays one line, cut with an ellipsis. |
+| `data-rk-copyable` | a statement block, a block of code | It is copied whole (`copyable()`): a statement's lines each stay one line, cut with an ellipsis. |
+| `data-rk-copied` | the copy button of a block of code | It has just copied: its word says "copied" for `timing.level` (`copyable()`). |
+| `data-rk-short` | a `.rk-steps` | The steps' words do not fit on one line: two lines say where the flow is (`steps()`). |
 | `data-status="error"` | a block to copy's hint | The clipboard refused (`copyable()`): the hint says so in a field error's tone for `timing.toast`. |
 | `data-rk-held` | a toast | Its window holds: the pointer rests on it or focus is in it. |
 | `data-theme`, `data-ground`, `data-density`, `data-motion`, `data-contrast`, `data-transparency`, `data-accent` | the root | Prefs overrides (see `prefs`). |
@@ -291,7 +305,7 @@ product that lints its own `--rk-` use can tell a hook from a typo.
 
 The defaults for a page: restores prefs (unless `restore: false`, for an
 embedded page whose host owns theme, density and motion), attaches
-`press` to `root`, attaches `sheet` to every `dialog.rk-sheet`,
+`press` and `folds` to `root`, attaches `sheet` to every `dialog.rk-sheet`,
 `stepper` to every `.rk-stepper` and `grid` to every `.rk-tiles` that
 holds a tile that opens (unless it is a selection), keeps every `input.rk-range` filled
 to its value, gives every `.rk-toggle` checkbox `role="switch"`, turns on
@@ -405,6 +419,7 @@ Keys components take on their own element, while focus is in it:
 | `virtual()` | ↑ ↓ PageUp PageDown, Home End, letters, Space/Enter, Ctrl/Cmd+A |
 | `grid()` | ← → ↑ ↓ (the nearest tile that way), Home End, letters |
 | `tree()` | ↑ ↓ ← →, Home End, Enter/Space, `*`, letters |
+| `folds()` | → opens, ← closes (Enter and Space are the button's own); a key that would change nothing goes on |
 
 Letters, in each of these: a letter or digit goes to the next entry
 whose text starts with it; typed less than `timing.type-ahead` apart
@@ -416,8 +431,9 @@ status word is left out.
 | `split()` handle | ← → (Shift: four steps), Home End |
 | `sortable()` | Space/Enter picks up and puts down, ↑ ↓ move, Escape puts back; Alt+↑ ↓ moves at once |
 | `removable()` | Delete or Backspace on an entry (not in a text field, no modifier) removes it; focus moves to the next, and with none left to the control before the list, else to the focus fallback |
+| `chat()` | in the list ↑ ↓ Home End (from post to post); in the field Enter sends, Shift+Enter starts a new line; Escape stops an answer that grows, before a sheet around it takes the key |
 | `copyable()` | Ctrl/Cmd+C copies the whole block, unless text is selected in it |
-| `inPlace()` | Escape, ← (not in a text field, a slider, a tree or a tab list) go back one level; Escape here comes before the sheet's |
+| `inPlace()` | Escape, ← (not in a text field, a slider, a tree, a tab list, on an open fold or in a block of code) go back one level; Escape here comes before the sheet's |
 | `chart()` | ← → Home End |
 
 ### `press(scope)`
@@ -439,10 +455,10 @@ The place change as two primitives that any router can call.
 
 | Member | Does |
 |---|---|
-| `turn.leave(place, { pressed, back, called, carry })` | Turns the visible units of `place` away, each by its weight ([motion.md](motion.md)), `pressed` last from its pressed pose once its press has sunk in; then hides `place`. Resolves when it is gone. `called` turns at half the pace (by default, whether `place` is called up). `carry` is a title that does not turn away: it stands for the next `turn.enter()`. |
-| `turn.enter(place, { back, focus, arriving, called, rise, carry })` | Shows `place` and turns it in (a place called up rises instead: `rise`), then focuses `focus`. Its tiles build in unless `arriving` is false (the default for `back`). `carry` is where the title the leave kept lands (the place's `.rk-title` forward, the opening part's title back); the rest arrive from the middle of its travel. Without it, a kept title goes. |
-| `turn.finish()` | Ends a running turn in its end state. Call it before any navigation that does not wait: a navigation is never refused. |
-| `turn.running` | Whether a turn runs. |
+| `turn.leave(place, { pressed, back, called, page, carry })` | Sends the parts of `place` in sight away sideways, all at once ([motion.md](motion.md#go)), `pressed` last, out of its press once that has sunk in; then hides `place`. Resolves when it is gone. `called`: a place called up is on either side, so it does not go sideways (by default, whether `place` is called up); `page`: on both sides, so it does. `carry` is a title that does not go with its part: it stands for the next `turn.enter()`. |
+| `turn.enter(place, { back, focus, arriving, called, page, carry })` | Shows `place` and brings its parts in, in waves from the other side (with `called` they rise or fade in instead), then focuses `focus`. Its tiles build in unless `arriving` is false (the default for `back`). `carry` is where the title the leave kept lands (the place's `.rk-title` forward, the opening part's title back); the waves start from the middle of its travel. Without it, a kept title goes. |
+| `turn.finish()` | Ends a running change in its end state. Call it before any navigation that does not wait: a navigation is never refused. |
+| `turn.running` | Whether a change runs. |
 
 With a framework router: `await turn.leave(oldEl, { pressed })`, render
 the new route, then `await turn.enter(newEl, { focus: heading })`. To
@@ -450,23 +466,34 @@ carry the opened part's title, pass `carry: pressed.querySelector('[data-rk-carr
 to the leave and `carry: newEl.querySelector('.rk-title')` to the enter;
 `places()` does it by itself, both ways.
 
-A place that is called up and left again many times an hour (a
-launcher, a start surface) carries `data-rk-called`: a change to or
-from it turns at half the pace, every duration halved,
-the curves, angles and hand-over as they are ([motion.md](motion.md)).
-`places()` and a pivot that picks the place see the attribute on either
-side; `called` defaults to whether `place` has it, so a router of its
-own passes `called: true` to both calls when the other side is the
-called place.
+A place that is called up and left again many times an hour (a launcher, a
+start screen) carries `data-rk-called`: a change to or from it does not go
+sideways ([motion.md](motion.md#a-place-called-up)). The place called up
+leaves all at once, downwards, and comes in waves from below; the other
+place fades where it stands. Between two places called up both go
+sideways, as between any two. `places()` and a pivot that picks the place
+see the attribute on either side; `called` defaults to whether `place` has
+it, so a router of its own passes `called: true` to both calls when the
+other side is the called place, and `page: true` as well when both are.
 
-`turn.enter()` does not turn a place called up in: its parts rise
-(`data-rk-turn="rise"`), the title first
-([motion.md](motion.md)). `rise` defaults to whether `place` is called
-up and the change is not `back`; `places()` and a pivot that picks the
-place pass it false between two places called up, which still turn.
-`turn.leave()` is unchanged. A place that rose is marked
-`data-rk-arriving="turned"`, like a place that turned: its tiles do not
-build in again.
+A wave is a section of the place: a `<section>`, or what follows a
+heading (`.rk-group`, `h2`) up to the next. Content before the first
+heading (tiles, rows, a table, a form, value pairs, folds, a block of
+code) is a section of its own. A `.rk-search`, `role="search"` or a pivot
+that is not the title, outside the sections, comes with the third wave; in
+a stacked place (narrower than `breakpoint.sideways-scroll-min`, or a
+viewport no taller than `breakpoint.short-height`) the search field comes
+with the title.
+
+Sent away while it comes, or called back while it leaves, a place goes on
+from where its parts stand: `turn.finish()` keeps that for a `leave()` or
+`enter()` of the same place that follows before the next frame.
+`places()` and the pivot do it by themselves, and the place that was to
+come in between never shows.
+
+A place whose parts came in is marked `data-rk-arriving="turned"`: its
+tiles do not build in again. While parts are on their way, `place` clips
+sideways (`overflow-x: clip`), so they give nothing to scroll to.
 
 ### `places({ mode, base, home, title, onChange })`
 
@@ -476,10 +503,10 @@ A small router for places mounted in the page as
 - Every place has an address: `#name` (`mode: 'hash'`, the default) or
   `base/name` (`mode: 'path'`, which needs the server to serve the page
   for every place path).
-- A plain primary click on a link to a place turns to it and pushes one
+- A plain primary click on a link to a place goes to it and pushes one
   history entry. Ctrl/Cmd/Shift/Alt and middle clicks are the
   browser's, so "open in new tab" works.
-- Back is `history.back()` and plays the back turnstile, restores every
+- Back is `history.back()`, goes the other way round, restores every
   scroll offset in the place and returns focus to the link that opened
   it. The browser's back and forward, the system back gesture and the
   mouse back button go through the same path.
@@ -597,10 +624,10 @@ history.
 - **Measuring.** The titles are measured when the strip resizes, when
   fonts load and when a title's words change (a count going from 2 to
   12); `layout()` measures again by hand.
-- **A pivot that picks the place** (`.rk-pivot--nav`) turns the place
-  with the turn `places()` registers, or the one passed as `turn`
+- **A pivot that picks the place** (`.rk-pivot--nav`) goes to the place
+  with the motion `places()` registers, or the one passed as `turn`
   (`pivot(el, { turn: Rekta.turn })`); without either it slides like a
-  facet pivot. A facet pivot never refers to the turn, so a bundle that
+  facet pivot. A facet pivot never refers to it, so a bundle that
   only uses facets leaves it out (about 2 KB gzip).
 
 Wide: when the panels share a parent at least `--rk-pivot-wide` wide
@@ -872,7 +899,13 @@ Returns `{ set(name, on, { from, since, text }), update(name, text), toggle(name
 For `<dialog class="rk-sheet">` opened with `showModal()`, and for a
 side panel, `<dialog class="rk-sheet rk-sheet--side">`, which leaves
 whole towards its trailing edge over `duration-short` (a sheet takes
-`duration-quick`). A tap on the
+`duration-quick`). In a compact window (narrower than 760px or no higher
+than 480px) the stylesheet puts a sheet at the bottom edge: it leaves
+whole over it, over `duration-short`, and a finger can draw it down
+([states.md](states.md#layers)), which counts as a close request with
+the answer `cancel`. The script keeps it above the on-screen keyboard
+where the browser says how much of the page that covers
+(`visualViewport`). A tap on the
 shading cancels where `closedby` is not supported. Use
 `closedby="closerequest"` on a sheet with unsaved input. The sheet leaves
 the way it came before it closes (`data-rk-phase="leaving"`), its
@@ -1024,12 +1057,13 @@ field stays open. A kept edit fires `rk:edit` (`{ row, cell, value }`).
 ### `split(el, { key })`
 
 `el` is a `.rk-split` of `.rk-split-list`, `.rk-split-handle` and
-`.rk-split-detail`. Sideways, the handle drags `--rk-split-w` (and
-moves with ← → Home End, resets on a double click, remembers the width
-under `key`). Compact, `show('detail' | 'list', { focus })` turns
-between the panes. `reveal(dir)` slides a new item into the detail
-sideways. Returns `{ show, reveal, sideways, showing, destroy }`. Pair
-it with `places().onItem(place, fn, { push: () => !split.sideways })`.
+`.rk-split-detail`. Sideways, the handle drags `--rk-split-w` (and moves
+with ← → Home End, resets on a double click, remembers the width under
+`key`). Compact, `show('detail' | 'list', { focus })` goes from one pane
+to the other as between places. `reveal(dir)` slides a new item into the
+detail sideways. Returns `{ show, reveal, sideways, showing, destroy }`.
+Pair it with `places().onItem(place, fn, { push: () => !split.sideways
+})`.
 
 ### `palette(el, { items, trigger, router, shortcut })`
 
@@ -1138,10 +1172,10 @@ Moves the app bar's controls that do not fit into the menu of `more` (a
 ### `indicate(control, content)`
 
 A short indicator (a volume or a brightness being set) stands in place
-of an app-bar control: the control turns away about its horizontal axis
-as a live tile does for a new status, and `content` (an element: an
-icon, a word, a meter) turns in. A call while it stands changes it in
-place; `timing.level` (1.5s) after the last call the control turns
+of an app-bar control: as with a live tile's new status, what the
+control says peeks out and `content` (an element: an icon, a word, a
+meter) comes in. A call while it stands changes it in place;
+`timing.level` (1.5s) after the last call the control's own words come
 back. Its own children are `hidden` meanwhile and `data-rk-indicating`
 is on it. The words to hear go through a live region
 (`.rk-status-region`), not through the control.
@@ -1265,6 +1299,35 @@ a roving tab stop. A click selects and calls `onShow(li)`; the chevron or
 a double click opens and closes (`onToggle(li, open)`). Keys: ↑ ↓, → ←,
 Home End, Enter Space, `*`, letters (a prefix within `timing.type-ahead`). Returns `{ expand(li, open), expandAll(open), select(li, show), selected(), refresh(), destroy }`.
 
+### `folds(scope)`
+
+Rows and headings that open what they hold right below them
+([collections.md](collections.md#opening-in-place)): each a
+`button.rk-fold` with `aria-expanded` and an `aria-controls` that names
+the part, `hidden` while closed. The page writes both to agree, so the
+first paint is right. One listener serves `scope`, so rows rendered later
+need no call; `start()` attaches it to the page. Call it yourself for
+`set()`, or for a scope outside `start()`'s root: a press is answered once
+however many listen. A row disabled with its reason (`aria-disabled`)
+answers no press and no key. A page that fills a part
+when it opens listens to the button's `click`. An open fold is no open
+layer: Escape on it still goes back. Returns `{ set(head, open), destroy }`;
+`set()` closing a part that holds the focus gives it to the head.
+
+### `steps(el, { at })`
+
+`el` is a `.rk-steps` around an `ol`, one `li` per step
+([navigation.md](navigation.md#the-steps-of-a-flow)). `at` is the step at
+hand, from 0; the number of steps says that all are done. It puts a
+`.rk-steps-tick` (an image named `stepDone`) into each step behind and
+`aria-current="step"` on the one at hand, and adds a `.rk-steps-short`
+with the two lines that show, under `data-rk-short`, while the words do
+not fit on one line. Each step's content stands in a `.rk-steps-word`.
+`go(to)` moves on or back, never past either end: the words glide, then a
+new check fades in; a check that goes fades first. The step itself and
+the focus are the page's. Returns `{ at, go(to), destroy }`; `destroy()`
+leaves the plain list.
+
 ### `sortable(list, { items, handle, onMove })`
 
 Items (`:scope > li` by default) move by their grip (`.rk-grip`, a button):
@@ -1324,6 +1387,15 @@ block (`.rk-sr`, `role="status"`) says it once; then the hint comes
 back. Returns `{ destroy }`, which takes the hint, the live region, the
 tips and the attribute away.
 
+On a `.rk-code` (a block of code,
+[typography.md](typography.md#a-block-of-code)) the `pre` is the focus
+stop, a group named by the kicker, and a `.rk-code-copy` button before it
+copies the block: the `pre`'s text (or `text`) without its last line end.
+Pressed, the button says `copied` for `timing.level`
+(`data-rk-copied`), and the live region says it once; Ctrl/Cmd+C shows
+the toast, or, without a `toaster`, the button's word. The hint is empty
+until the clipboard refuses. `destroy()` takes the button away too.
+
 ### `virtual(el, { count, render, text, onShow, onChange, appbar, label })`
 
 `el` is a `.rk-virtual` with a bounded height. Only the rows in view and
@@ -1361,6 +1433,33 @@ the pointer rests on it or focus is in it; `age` (`.rk-age` inside it by
 default) says how fresh it is, every second; a quiet `.rk-live-more`
 button after it shows and applies waiting updates. Returns `{ update, beat, offline, flush(), state, held, waiting, destroy }`.
 
+### `chat(el, { onSend, onStop, me })`
+
+A conversation as rows ([live.md](live.md#a-conversation)). `el` holds
+the list and the line to write in; give it a height, the list takes what
+the line leaves:
+
+```html
+<div class="rk-chat">
+  <div class="rk-chat-log" aria-label="conversation"></div>
+  <form class="rk-chat-line"><textarea class="rk-input" rows="1" aria-label="message"></textarea><button class="rk-btn rk-btn--primary">send</button></form>
+</div>
+```
+
+Posts already in the list are `.rk-post`. `add({ by, text, time })` adds
+one (a line break starts a paragraph) and returns it; `begin({ by })`
+starts an answer that grows and returns `{ post, write(text), end(note) }`:
+`write` appends words, `end` finishes it, with a `note` as its last line
+where something is missing. What the person sends is added by the script
+under `me` (default the string `you`) and then given to `onSend(text)`.
+"Stop" and Escape end the answer with the string `stopped` and call
+`onStop()`; what is written to it afterwards is ignored, so a product
+may stop its source in its own time. For `timing.second-press` after the
+word on the button has turned, a press on it does nothing. The script sets `role="log"` with
+`aria-live="off"` on the list and speaks through a `role="status"` of
+its own, posts added together in one go. Text is set as text, never as markup. Returns
+`{ add, begin, following, destroy }`.
+
 ### `chart(el, { type, labels, series, unit, min, max, height, summary, table })`
 
 A line (`type: 'line'`) or bar (`'bars'`) chart drawn as SVG at `el`'s
@@ -1394,8 +1493,11 @@ Surfaces and parts that come and go keep it.
 - `reflow(scope, change, { items, size })`: FLIP. Runs `change()`; what it
   moved or resized among `items` (`scope`'s children by default) glides
   from where it was. A resized box scales from its old size and fades its
-  content back in (`size: false` for moves only). Resolves with
-  `change()`'s result once settled.
+  content back in (`size: false` for moves only). Called again while
+  items still glide, it takes them on from where they are seen, in the
+  share of the time that is left of the way; one whose place stays the
+  same keeps its glide. Under reduced motion what still glides stands at
+  once. Resolves with `change()`'s result once settled.
 - `enter(el)`: something new in a list (a row slides in) or a grid (a tile
   builds in). Call it after inserting.
 - `leave(el)`: something goes; resolves with the held animation once it
@@ -1411,15 +1513,15 @@ Surfaces and parts that come and go keep it.
   once the others have made room for it.
 - `tileUpdate(tile, change, { kind })`: a live tile has news. `'peek'` (a
   new number or line, the default) brings the new `.rk-stat` up from
-  below; `'flip'` (a new status) turns the tile over. A continuous reading
+  below; `'flip'` (a new status) does so with everything the tile says
+  (its child elements), the tile itself standing. A continuous reading
   needs neither: change it in place. Calls on several tiles within
   `duration-moderate` move one after another in document order,
   `duration-greet` apart, four steps at most; `change()` still runs at
-  once (for a flip, at the half as before).
+  once.
 - `roll(el, text)`: a clock's or a countdown's figures change: only the
-  characters that changed roll over `duration-moderate`, compared from
-  the end; the element's text is the new one at once. Give it tabular
-  figures.
+  characters that changed roll over `duration-moderate`, compared from the
+  end; the element's text is the new one at once. Give it tabular figures.
 - `nudge(el, direction)`: a part that answers a gesture nobody can see (a
   swipe) hints at it when someone only taps it: it moves
   `nudge-distance` the gesture's way (`'left'`, `'right'`, `'up'`,
@@ -1434,12 +1536,15 @@ Surfaces and parts that come and go keep it.
 ### `elastic(root)`
 
 The two answers to [scrolling](motion.md#scrolling), for every box that
-scrolls inside `root` (the document by default): the gaps between its
-items stretch while someone scrolls fast, and its content gives at its
-end. Down a box the items are its rows, tiles and virtual rows and what
-stands between them; sideways, its own children. What sticks
-(`position: sticky`, a table's head) stays. It writes only `translate`,
-takes it away at rest and computes nothing then. `start()` turns it on.
+scrolls inside `root` (the document by default): the gaps behind the
+finger or the pointer stretch while someone scrolls fast, and its
+content gives at its end. Down a box the items are its rows, tiles and
+virtual rows and what stands between them; sideways, its own children.
+What sticks (`position: sticky`, a table's head) stays. It writes only
+`translate`, takes it away at rest and computes nothing then. A finger
+that catches a running box while its gaps are open sets the scroll
+position once, by as much as the item it found was moved, so that
+nothing moves on the screen. `start()` turns it on.
 Returns `{ destroy }`.
 
 Limits of the web:

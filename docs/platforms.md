@@ -45,9 +45,9 @@ resource name in its own casing (`space-m` → `SpaceM`, `space_m`,
 | `density.<mode>.<x>` | `<x>` | `control-height` |
 | `motion.duration.<x>` | `duration-<x>` | `duration-moderate` |
 | `motion.easing.<x>` | `ease-<x>` | `ease-pivot-glide` |
-| `motion.transform.<x>` | `<x>` | `turnstile-out-angle`, `tile-tilt` |
-| `motion.proportion.<x>` | `<x>` | `turn-out-whole` |
-| `motion.<group>.<x>` (any other group) | `<group>-<x>` | `heft-min` |
+| `motion.transform.<x>` | `<x>` | `arrive-distance`, `tile-tilt` |
+| `motion.proportion.<x>` | `<x>` | `turn-overlap` |
+| `motion.<group>.<x>` (any other group) | `<group>-<x>` | `scroll-gap` |
 | `timing.<x>` | `duration-<x>` | `duration-toast` |
 | `layer.<x>` | `layer-<x>` | `layer-toast` |
 | `window.<x>` | `window-<x>` | `window-translucent-slight` |
@@ -63,7 +63,7 @@ resource name in its own casing (`space-m` → `SpaceM`, `space_m`,
 | Duration | Milliseconds. | The platform's duration type. |
 | Easing | `[x1, y1, x2, y2]`, a CSS cubic-bezier. | Every animation system takes a cubic Bézier: `KeySpline` (XAML), `QEasingCurve::BezierSpline` (Qt), `Animation.timingCurve` (SwiftUI), `CubicBezierEasing` (Compose), `Cubic` (Flutter). |
 | Angle | Degrees. | Degrees or radians as the platform wants. |
-| Share | A plain number, mostly 0 to 1: of the movement's own time (`turn-out-whole`), of the length its description names (`peek-travel`, of the content's height), or an opacity (`window-translucent-slight`). | The same number. |
+| Share | A plain number, mostly 0 to 1: of the movement's own time (`turn-overlap`), of the length its description names (`peek-travel`, of the content's height), or an opacity (`window-translucent-slight`). | The same number. |
 | Layer | An integer order. | Only the order matters: sticky strip < app bar < banner < toast; sheets and modals sit above all of them in the platform's own modal layer. |
 
 ## Switching
@@ -206,17 +206,15 @@ implementation needs the same:
   comes back over `duration-short`. A tap shows the whole press. On
   touch, the press waits `duration-tap-delay` and cancels on 8 px of
   movement. A drag or a text selection never activates.
-- **Place change (turnstile)**: the parts of the leaving place turn
-  `turnstile-out-angle` away around the leading edge of the box that
-  clips them (`ease-turn-out`), each by its weight: light parts first and
-  quickest, heavy ones later and slower, (heft − `heft-min`) ×
-  `heft-spread` × `duration-stagger` after the turn begins, over
-  `duration-short` × heft; the pressed tile last, once its press has
-  sunk in. The new place turns in from `turnstile-in-angle`
-  (`ease-turn-in`) over `duration-moderate` × heft, once the last
-  leaving part is `turn-overlap` through. [motion.md](motion.md#place-change-in-detail)
-  gives heft, rows and the pressed tile. Back runs it the other way. A navigation during a turn finishes that turn first; it is
-  never refused.
+- **Place change**: the parts of the leaving place slide `arrive-distance`
+  towards the leading edge and fade, all at once, over `duration-quick`
+  (`ease-out`), the pressed part last, once its press has sunk in. Then
+  the new place's parts come from the trailing side over `duration-long`
+  (`ease-landing`), in waves `duration-greet` apart.
+  [motion.md](motion.md#place-change-in-detail) gives the waves, the
+  pressed part and the carried title. Back runs it the other way. A
+  navigation while a change runs finishes that change first; it is never
+  refused.
 - **History**: one entry per place; facets and section jumps add none.
   Back, Escape, the crumb and the OS back command (Android back, the
   mouse back button, Alt+Left, a window-title back button) all go back
@@ -244,8 +242,12 @@ implementation needs the same:
   its end reported as a toast; a state the product marks hideable folds
   into the app bar's word on a quiet × until it ends, only while the bar
   says its word and never a halt ([states.md](states.md#a-lasting-state)).
-- **Desktop patterns**: a place called up (a launcher) that rises, at half
-  the pace; a month to look at; the display step; an icon per menu item.
+- **A place called up** (a launcher): its sections rise
+  in waves `duration-greet` apart, the title with the first, and nothing
+  waits for the windows behind it; it leaves all at once, downwards, over
+  `duration-quick`, the pressed part last; its pages change sideways, the
+  same way ([motion.md](motion.md#a-place-called-up)).
+- **Desktop patterns**: a place called up; a month to look at; the display step; an icon per menu item.
   rekta-core has these (`rk_controller_set_called`, `rk_month`,
   `RK_TEXT_DISPLAY`, `rk_menu_set_icon`). It does not have yet: an app
   bar (so no centred control, indicator or giving way to full screen),
@@ -318,6 +320,10 @@ builds it from views or does without:
   `RK_EVENT_POINTER_LEAVE` yet, so a view that draws itself lit under the
   pointer (the scrollbar's grip) stays lit when the pointer leaves the
   window over it, until the pointer comes back.
+- **A conversation:** rekta-core has none yet ([live.md](live.md#a-conversation)).
+- **A sheet in a compact window:** rekta-core's sheets come from the top
+  in every window and no finger draws them away; Rekta's stand at the
+  bottom edge there ([states.md](states.md#layers)).
 - **A side panel and choosing in place:** rekta-core's sheets come from
   the top.
 - **A launch tile:** rekta-core's tiles carry a stat, a message, a
@@ -325,9 +331,10 @@ builds it from views or does without:
   number of units (`rk_view_set_span`).
 - **The newer motion rules** ([motion.md](motion.md#one-curve-per-verb-the-time-by-size)):
   rekta-core still builds views in on `ease-in` over `duration-short`
-  and `duration-moderate`, takes them out over 0.6 × `duration-short`
-  and halves the waves of a place called up; it has no reversal in the
-  share of the time, no waving field, no stretch while scrolling, no
+  and `duration-moderate` and takes them out over 0.6 × `duration-short`;
+  it has no reversal in the share of the time but for a place that is
+  sent away while it comes (called back while it leaves, it finishes
+  leaving first), no waving field, no stretch while scrolling, no
   travelling ring and no rolling digit yet. Its menus, tips and calendar
   fade in over 150ms, its pivot glides in 500ms and sizes its titles in
   220ms, and a tree branch closes in 0.7 of its opening. [core.md](core.md)
@@ -349,6 +356,11 @@ builds it from views or does without:
   rekta-core's labels take no focus and no selection, so a statement
   block cannot be copied yet; its text fields copy what is selected in
   them.
+- **The facts of one thing** ([data.md](data.md#the-facts-of-one-thing)),
+  **the steps of a flow** ([navigation.md](navigation.md#the-steps-of-a-flow)),
+  **a block of code** ([typography.md](typography.md#a-block-of-code)) and,
+  outside its tree, **opening in place**
+  ([collections.md](collections.md#opening-in-place)).
 - **A program's steps and who took a step** ([live.md](live.md#a-programs-steps),
   [live.md](live.md#steps-a-program-took)): rekta-core has no growing
   list, and `rk_action` keeps no author; a program's step names the

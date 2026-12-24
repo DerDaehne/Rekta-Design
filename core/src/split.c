@@ -7,9 +7,9 @@
    remembers the width (on_resize). The detail's next item slides in from the side of travel as a facet does, only
    after a real advance (rk_split_reveal).
 
-   Compact one pane shows at a time and the change turns as a place does: to the detail, forward; back to the list,
+   Compact one pane shows at a time and the change goes as places do: to the detail, forward; back to the list,
    the other way. The detail starts with a crumb back to the list; Escape goes back too. Included after controller.c,
-   whose turn it uses. */
+   whose motion it uses. */
 #include "rk_internal.h"
 #include "rk_tokens.h"
 
@@ -19,7 +19,7 @@ typedef struct split {
   float set;                                               /* the list's width as asked; 0: its own */
   void (*back)(rk_view *split, void *user); void *back_user;   /* the user went back to the list */
   bool detail_shown, sideways, laid;                        /* compact: which pane; how it was laid out last */
-  struct turn *turn; uint32_t timer; bool going;           /* compact: a turn under way, to the detail or back */
+  struct turn *turn; uint32_t timer; bool going;           /* compact: a change under way, to the detail or back */
   float drag_x, drag_w; bool dragging; double down_at;
   rk_tween strong;                                         /* the handle's line: 0 a hairline, 1 focused or held */
   void (*resize)(rk_view *split, float width, void *user); void *resize_user;
@@ -162,7 +162,7 @@ static rk_size split_measure(rk_view *v, rk_size avail, void *st) {
   return (rk_size){ isfinite(avail.w) ? avail.w : 960, isfinite(avail.h) ? avail.h : 600 };
 }
 
-/* the leaving pane has turned away: the other one turns in and takes the focus */
+/* the leaving pane has gone: the other one comes and takes the focus */
 static void split_arrive(void *user) {
   split *s = user;
   s->timer = 0;
@@ -245,7 +245,7 @@ static void split_slide(split *s, int dir) {
 }
 
 /* Sideways an item where there was none slides in from the trailing side; the same item shown again stays still, and
-   so does the first display (not laid out yet). Compact the panes turn. */
+   so does the first display (not laid out yet). Compact the panes go as places do. */
 void rk_split_set_detail_shown(rk_view *v, bool detail) {
   split *s = RK__EXPECT(split_of, v, "a split");
   if (!s) return;
@@ -255,7 +255,7 @@ void rk_split_set_detail_shown(rk_view *v, bool detail) {
     if (detail && !was && s->laid) split_slide(s, 1);
     return;
   }
-  if (s->timer) { rk_app_cancel(s->timer); split_arrive(s); }  /* a turn still running finishes at once */
+  if (s->timer) { rk_app_cancel(s->timer); split_arrive(s); }  /* a change still running finishes at once */
   if (detail == s->detail_shown) return;
   s->going = detail;
   double wait = rk__turn_away(s->turn, v, !detail);
@@ -263,7 +263,7 @@ void rk_split_set_detail_shown(rk_view *v, bool detail) {
 }
 
 /* A real advance, as the web's reveal(dir): sideways the next item slides in from its side (0: a replace, still);
-   compact the detail turns in where the list showed, as rk_split_set_detail_shown does. */
+   compact the detail comes in where the list showed, as rk_split_set_detail_shown does. */
 void rk_split_reveal(rk_view *v, int dir) {
   split *s = RK__EXPECT(split_of, v, "a split");
   if (!s) return;

@@ -38,6 +38,10 @@ state change (`duration-short`). No `timing.busy-min`
 holds it, as one holds a region's line: the label coming back says the
 action has ended, so the line ending with it is that answer, not a flash.
 
+An action that can be stopped keeps its button in use: it says "stop"
+instead, in the same place and at the same width
+([live.md](live.md#a-conversation), "Send becomes stop").
+
 A failure whose control has gone (a background save, an action from a
 sheet that has closed, a place the user has left) has nowhere else to
 be said: it goes in a toast with `status: 'error'` (`toaster.show(text,
@@ -331,7 +335,7 @@ in the panel.
   (`size.tile-icon`), its name at the foot and its state word under the
   name ("bluetooth" over "off", "wi-fi" over "Home"), each one line, cut
   with an ellipsis. No chevron: its press and its growing say that it
-  opens, as a tile's press and turn do. Its name is read first, then
+  opens, as a tile's press and its place do. Its name is read first, then
   its state: a button named "bluetooth, off".
 - **Sizes:** one tile unit (half the panel's width) or two units wide
   (its whole width), the wider for an area that says more. A tile is
@@ -438,6 +442,24 @@ From bottom to top:
   it sits above it.
 - Escape closes the topmost thing first (see the key layers in
   [navigation.md](navigation.md#who-gets-a-key)).
+- **Where a sheet stands.** At the top edge. In a compact window
+  ([layout.md](layout.md)) at the bottom edge, near the thumb: as wide
+  as the window up to the sheet's own width, square like everything
+  else, `space-xl` of the page left above it, and its last row clear of
+  the system's own bar and of the on-screen keyboard. A window that
+  turns compact while a sheet is open moves it there without a motion.
+  The side panel and the session's actions
+  ([shell.md](shell.md#the-session)) keep their edges.
+- **A finger draws a compact sheet away**, down over the edge it came
+  from ([motion.md](motion.md#a-finger-on-a-surface)). It starts on
+  words or free ground, never on a control (a button, a field or text
+  that can be edited, a slider, an entry that can be chosen, a line that
+  unfolds), and only where nothing is left to scroll upwards: until then
+  the finger scrolls. Drawing it away is a close request like Escape:
+  with unsaved input the sheet comes back and asks, and a sheet that no
+  request closes does not follow.
+  Nothing marks the gesture, no handle and no hint, since it is only a
+  second way: the visible way out always stands.
 - A sheet holds focus. Focus goes back to what had it once the sheet
   has gone, not as it starts to leave. Report the result of an action
   taken in a sheet after the sheet has closed, not as a toast beneath

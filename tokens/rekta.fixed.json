@@ -5,7 +5,7 @@
       "px": 1,
       "rule": "Parts a table's rows and a menu's groups, never the rows of a list, and, where glass is the ground, the app bar from the page, in text-contrast-low; a field's frame, a lifted item's edge and every edge forced colours keep are hairlines too.",
       "see": "docs/principles.md#glossary",
-      "css": [["", "border"], ["", "outline"], [".rk-split", "grid-template-columns"], [".rk-col-handle::after", "width"], [".rk-split-handle::after", "width"], ["img.rk-row-pic::after", "inset"], [".rk-combo-btn", "inset"], [".rk-row-pic", "outline-offset"], ["[data-rk-dragging]", "outline-offset"], [".rk-toast", "outline-offset"], [".rk-banner", "outline-offset"], [".rk-tile", "outline-offset"], ["[data-rk-grabbed]", "outline-offset"], [".rk-accent-surface", "outline-offset"], [".rk-appbar", "box-shadow"]]
+      "css": [["", "border"], ["", "outline"], [".rk-split", "grid-template-columns"], [".rk-col-handle::after", "width"], [".rk-split-handle::after", "width"], ["img.rk-row-pic::after", "inset"], [".rk-combo-btn", "inset"], [".rk-row-pic", "outline-offset"], ["[data-rk-dragging]", "outline-offset"], [".rk-toast", "outline-offset"], [".rk-banner", "outline-offset"], [".rk-tile", "outline-offset"], ["[data-rk-grabbed]", "outline-offset"], [".rk-accent-surface", "outline-offset"], [".rk-appbar", "box-shadow"], [".rk-chat-line > textarea.rk-input", "padding-block"]]
     },
     "stroke": {
       "px": 2,
@@ -17,7 +17,7 @@
       "px": 2,
       "rule": "The keyboard focus ring's width, in focus (the accent, ink by default), on every control.",
       "see": "docs/accessibility.md#focus-on-fills",
-      "css": [["", "outline"], [".rk-sec", "--_rk-ring-reach"], [".rk-levels > :not([data-rk-group])", "--_rk-ring-reach"]]
+      "css": [["", "outline"], [".rk-sec", "--_rk-ring-reach"], [".rk-chat-log", "--_rk-ring-reach"], [".rk-levels > :not([data-rk-group])", "--_rk-ring-reach"]]
     },
     "focus-ring-offset": {
       "px": 2,
@@ -29,7 +29,7 @@
       "px": 4,
       "rule": "The ring's distance where the control's own edge or mark would touch it: an error summary, a chart, a selected row filled with the accent.",
       "see": "docs/accessibility.md#focus-on-fills",
-      "css": [[".rk-errors:focus-visible", "outline-offset"], [".rk-tree [role='treeitem'][aria-selected='true']:focus-visible > .rk-tree-row", "outline-offset"], [".rk-chart-svg:focus-visible", "outline-offset"], ["[data-rk-select] > [aria-selected='true']:focus-visible", "outline-offset"], [".rk-sec", "--_rk-ring-reach"], [".rk-levels > :not([data-rk-group])", "--_rk-ring-reach"]]
+      "css": [[".rk-errors:focus-visible", "outline-offset"], [".rk-tree [role='treeitem'][aria-selected='true']:focus-visible > .rk-tree-row", "outline-offset"], [".rk-chart-svg:focus-visible", "outline-offset"], ["[data-rk-select] > [aria-selected='true']:focus-visible", "outline-offset"], [".rk-sec", "--_rk-ring-reach"], [".rk-chat-log", "--_rk-ring-reach"], [".rk-levels > :not([data-rk-group])", "--_rk-ring-reach"]]
     },
     "focus-ring-reach": {
       "px": 6,
@@ -119,7 +119,7 @@
       "px": 20,
       "rule": "An icon's box, on its 20 × 20 grid; a picture icon, a check box, a grip, a tree's twisty and the room an icon keeps in a menu take the same box.",
       "see": "docs/shell.md#icons",
-      "css": [[".rk-btn--icon > svg", "width"], [".rk-btn--icon > svg", "height"], [".rk-ab svg", "width"], [".rk-ab svg", "height"], [".rk-icon", "width"], [".rk-icon", "height"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:has(> :is(.rk-icon, .rk-picture)), .rk-menu-back, [role='menuitemcheckbox'], [role='menuitemradio'])", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), :has(> :is(.rk-icon, .rk-picture)), .rk-menu-back)", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']):not(:has(> :is(.rk-icon, .rk-picture)))::before", "margin-right"], [".rk-picture", "width"], [".rk-picture", "height"], [".rk-toast-pic", "width"], [".rk-toast-pic", "height"], [".rk-tree-twisty", "width"], [".rk-tree-twisty", "height"], [".rk-switch input", "width"], [".rk-switch input", "height"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "width"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "height"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "-webkit-mask"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "mask"], [".rk-grip::before", "-webkit-mask"], [".rk-grip::before", "mask"]]
+      "css": [["svg.rk-row-pic", "padding"], [".rk-person > .rk-row-pic", "width"], [".rk-person > .rk-row-pic", "height"], [".rk-btn--icon > svg", "width"], [".rk-btn--icon > svg", "height"], [".rk-fold-body", "padding-left"], [".rk-ab svg", "width"], [".rk-ab svg", "height"], [".rk-icon", "width"], [".rk-icon", "height"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:has(> :is(.rk-icon, .rk-picture)), .rk-menu-back, [role='menuitemcheckbox'], [role='menuitemradio'])", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), :has(> :is(.rk-icon, .rk-picture)), .rk-menu-back)", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']):not(:has(> :is(.rk-icon, .rk-picture)))::before", "margin-right"], [".rk-picture", "width"], [".rk-picture", "height"], [".rk-toast-pic", "width"], [".rk-toast-pic", "height"], [".rk-tree-twisty", "width"], [".rk-tree-twisty", "height"], [".rk-switch input", "width"], [".rk-switch input", "height"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "width"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "height"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "-webkit-mask"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "mask"], [".rk-grip::before", "-webkit-mask"], [".rk-grip::before", "mask"]]
     },
     "icon-small": {
       "px": 16,
@@ -179,15 +179,15 @@
     },
     "tick-width": {
       "px": 10,
-      "rule": "A checkmark's long side, before it is turned 45°: one size for a selection's and a combobox option's.",
+      "rule": "A checkmark's long side, before it is turned 45°: one size for a selection's, a combobox option's and a done step's.",
       "see": "docs/collections.md#selection",
-      "css": [[".rk-combo-list [role='option']::before", "width"], [".rk-virtual-row[aria-selected='true']::before", "width"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "width"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "width"]]
+      "css": [[".rk-steps-tick::before", "width"], [".rk-combo-list [role='option']::before", "width"], [".rk-virtual-row[aria-selected='true']::before", "width"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "width"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "width"]]
     },
     "tick-height": {
       "px": 6,
       "rule": "A checkmark's short side, before it is turned; a combobox option's tick the same.",
       "see": "docs/collections.md#selection",
-      "css": [[".rk-combo-list [role='option']::before", "height"], [".rk-virtual-row[aria-selected='true']::before", "height"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "height"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "height"]]
+      "css": [[".rk-steps-tick::before", "height"], [".rk-combo-list [role='option']::before", "height"], [".rk-virtual-row[aria-selected='true']::before", "height"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "height"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "height"]]
     },
     "tick-raise": {
       "px": 5,
@@ -197,9 +197,9 @@
     },
     "tick-lift": {
       "px": 3,
-      "rule": "In a check column the checkmark stands this far above the cell's foot.",
+      "rule": "In a check column the checkmark stands this far above the cell's foot, and before a done step as far above the middle.",
       "see": "docs/collections.md#selection",
-      "css": [["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "margin"]]
+      "css": [["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "margin"], [".rk-steps-tick::before", "margin-bottom"]]
     },
     "option-tick-raise": {
       "px": 3,
@@ -721,7 +721,7 @@
     "sheet-drop": {
       "px": 16,
       "js": ["translateY(-16px)"],
-      "rule": "A sheet arrives from this far above, and leaves back up the same way.",
+      "rule": "A sheet arrives from this far above, and leaves back up the same way; in a compact window it comes whole from the bottom edge instead.",
       "see": "docs/motion.md",
       "css": [["@keyframes rk-from-top from", "transform"]]
     },
@@ -733,7 +733,7 @@
     },
     "press-slop-touch": {
       "px": 8,
-      "js": ["(start.touch ? 8 : 4)", "start.y) > 8)", "Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)", "dx * away() < 8"],
+      "js": ["(start.touch ? 8 : 4)", "start.y) > 8)", "Math.max(Math.abs(dx), Math.abs(dy)) < 8", "Math.abs(dy) > 8 && Math.abs(dy) >= Math.abs(dx)", "dx * away() < 8"],
       "rule": "A press by finger is given up once it moves further; a long press and a row dragged away the same.",
       "see": "docs/tiles.md#press"
     },

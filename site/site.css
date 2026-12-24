@@ -48,7 +48,6 @@ kbd.rk-key { font-family: inherit; }
 .small-tiles { --rk-tile-unit: 5.5rem; }
 .small-tiles .rk-tile { min-height: 5.5rem; }
 .small-tiles .rk-stat b { font-size: var(--rk-font-size-body); }      /* a longer word stays on its tile */
-pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; font-size: var(--rk-font-size-small); line-height: var(--rk-line-height-body); }
 
 /* Places below the home: a detail column, and the tokens' split. */
 .detail { padding: 0 var(--rk-space-m) var(--rk-space-l); max-width: calc(4 * var(--rk-tile-unit) + 4 * var(--rk-space-s) + 2 * var(--rk-space-xl)); }
@@ -118,6 +117,7 @@ pre.code { margin: 0; padding: var(--rk-space-m) 0; overflow-x: auto; font-size:
 .agent-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rk-space-xs) var(--rk-space-s); }
 .agent-head > b { font-weight: var(--rk-font-weight-semibold); }
 .agent-steps > li { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.talk { height: calc(9 * var(--rk-touch-target)); }
 /* A run's timeline, an element of the page's own (docs/own-elements.md). Its lengths are fixed measures:
    share-gap 2px between segments, meter 6px for a segment, stroke 2px under the one shown. */
 .run-strip { display: flex; gap: 2px; }

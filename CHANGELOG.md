@@ -7,6 +7,186 @@ it; each entry says how.
 
 ## Unreleased
 
+## 0.8.0 — 2026-12-24
+
+Nothing turns over any more: you go to a place sideways, and it comes in
+waves. On a phone, sheets come up from the bottom edge. There are new
+parts for a conversation, for people, for facts, for rows that open in
+place, for the steps of a flow and for code.
+
+Coming from 0.7: update, and look at your app once. Look closer if you
+
+- call `turn.leave()` or `turn.enter()` yourself: the option `rise` is
+  gone, and `called` means something else;
+- read `data-rk-turn` or the keyframes `rk-turn-*` in your own styles or
+  tests ("Changed", below);
+- place a compact `.rk-sheet` with rules of your own: take them out;
+- have a catalogue of words of your own: it needs twelve new ones ("Added");
+- use rekta-core: link it again, the soname is `librekta.so.0.8`.
+
+### Added
+
+- **Look up what Rekta leaves out** (own-elements.md): five elements that
+  contradict its rules (split button, floating button, star rating,
+  navigation drawer, carousel) and twelve it does not need, each with
+  what stands in its place. There is no tour at the first start: empty
+  places and the list of keys are enough.
+- **Show several things on one tile** (tiles.md, motion.md): a live tile
+  may show a few things one after another, each for `timing.toast`, for one
+  round. It holds still under the pointer and with focus, never changes
+  by itself under reduced motion, and opens the place that shows them
+  all. Until now a tile peeked only for news. `rekta.js` has
+  `tileUpdate()` for the peek and no timer of its own for the turns.
+- **Talk with someone, or with an assistant** (live.md): posts as rows at
+  one edge, no bubbles; an answer grows word by word and holds still for whoever reads
+  further up; "send" becomes "stop" in the same place. New in
+  `rekta.js`: `chat()`, with the strings `you`, `send`, `stop`,
+  `writing`, `isWriting`, `stopped` and `newBelow` (a catalogue of your
+  own needs them too); new classes `.rk-chat`, `.rk-chat-log`,
+  `.rk-chat-line`; new token `timing.second-press`: for that long after
+  the word has turned, a press on the button does nothing.
+- **Show a person** (collections.md): a square picture beside the name, or
+  the quiet `user` icon in the same box where there is none; no
+  initials, no colour per person. `.rk-row-pic` in a row, `.rk-person` in a
+  line of text, `.rk-post` for a comment.
+- **Show the facts of one thing** (data.md): a word and its value per row
+  in two columns. Where three tile units don't fit, the value stands under
+  its word. On the web, use `dl.rk-pairs`.
+- **Open something in place** (collections.md): press a row or a section
+  and what it holds opens right below. The whole row is the button, its
+  chevron stands in front, and several may stand open. Until now only
+  trees and a program's steps had this rule. On the web, use
+  `button.rk-fold`, `.rk-fold-body` and `.rk-folds`; `start()` attaches
+  `folds()`.
+- **See where you are in a flow** (navigation.md): the words of its steps
+  stand in one row, with a check at those behind, the one at hand in
+  semibold ink and those to come in grey. Where they don't fit on one
+  line, it says "step 2 of 4" and names the next one. On the web, use
+  `.rk-steps` and `steps()`.
+- **Read and copy a block of code** (typography.md): lines as they were
+  written, in `font-mono`, scrolling sideways in their own box. A quiet
+  button "copy" answers in its own word. On the web, use `.rk-code` with
+  `copyable()`.
+- **Read the reference page by page**, in English or in German: every topic
+  has a page of its own, with its examples there to try. Old addresses lead
+  to the new pages.
+- **Five more words** for a catalogue of your own: `stepOf`, `stepNext`,
+  `stepLast`, `stepDone` and `copy`. Until it has them, the English ones
+  show.
+
+### Changed
+
+- **Nothing flips over any more: you go to a place sideways** (motion.md,
+  "Go"). The place you leave slides away towards the leading edge, all of
+  it at once; the next one comes in waves from the other side. Going back
+  runs the other way round. The panes of a split in a narrow window and a
+  pivot that picks the place do the same. **Your app looks different
+  without any change in it:** you update, and every place change, every
+  new status on a tile and every indicator in the app bar moves the new
+  way.
+  - A change takes about as long as before, whatever the size of its
+    parts: 150ms out, then up to 825ms in, most of it settling. The
+    title that travels along, the pressed part that goes last and
+    reduced motion stay as you know them.
+  - Go back while a place still comes, and it turns round from where it
+    is seen, the travelling title too. Until now it first jumped to its
+    end.
+  - **A tile's new status** no longer turns the tile over: everything the
+    tile says peeks, as a new number does, while its colour changes
+    (`tileUpdate` with `kind: 'flip'`, in rekta-core
+    `RK_TRANSITION_FLIP`). A short indicator in the app bar comes the
+    same way. A tile whose words stand in it without an element of their
+    own changes at once.
+  - On the web, `tileUpdate` with `kind: 'flip'` now calls your `change()`
+    at once, no longer after half the time. While the old words leave, the
+    tile holds a copy of itself, hidden from readers and without ids or
+    names: look at code that counts a tile's children or finds them by
+    class. `.rk-ab` is now `position: relative`.
+  - All names and options stay: `places()`, `turn.leave()`,
+    `turn.enter()`, `indicate()`, `tileUpdate()`.
+  - Look at your own styles and tests if they read `data-rk-turn`: it now
+    has two values, `leave` and `rise`. `out`, `in`, `back-out`,
+    `back-in` and `pressed` are gone, and so are the keyframes
+    `rk-turn-*`. While parts are on their way, the place has
+    `overflow-x: clip`, and a box around them that scrolls only downwards
+    has `overflow-x: hidden`.
+  - A desktop that moves whole workspaces lets their windows come in
+    reading order now, no longer the lightest first.
+  - rekta-core does the same. Called back while it leaves, a place there
+    first goes all the way, then comes again.
+- **A place called up is there at once** (motion.md, "A place called
+  up"). Nothing waits any more: the title comes with the first section in
+  the first frame, then section by section, 75ms apart, while the windows
+  behind step back. Each part comes 32px up over the whole
+  `duration-long`. A search field and a strip of the sections
+  come with the third wave; in a stacked place, a search field above the
+  content comes with the title.
+  - It leaves all at once over `duration-quick`, 16px down with a fade, a
+    pressed part last, while the windows come forward. Between two of its
+    pages the same motion goes sideways.
+  - Sent away while it comes, or called back while it leaves, it goes on
+    from what shows.
+  - The place it is called from in an app fades where it stands, there and
+    back, and no title is carried between them.
+  - You mark nothing new. Look once at each place with `data-rk-called`:
+    its parts now come in the order of its sections (`<section>`,
+    `.rk-group`, `h2`).
+  - If you call `turn.leave()` or `turn.enter()` yourself: pass `page` for
+    a change between two such places. The option `rise` is gone, and
+    `called` no longer means half the pace.
+  - rekta-core does the same (`rk_controller_set_called`), with one
+    exception: called back while it leaves, the place first goes all the
+    way, then comes again.
+- **Sheets: in a compact window they come from the bottom edge**
+  (states.md, motion.md, forms.md), near the thumb, square, above the
+  on-screen keyboard, and a finger can draw them away; with unsaved
+  input they ask first. In every other window they come from the top as
+  before; the side panel and the session's actions keep their edges.
+  `rekta.css` and `rekta.js` do it for every `.rk-sheet` with no change
+  to a page. A page that placed a compact `.rk-sheet` itself takes its
+  rules out.
+- **Scroll fast, and what you push stays together** (motion.md,
+  `elastic()`). The item under your finger or the pointer stays there,
+  what lies ahead of it keeps its gaps, and only the gaps behind it open,
+  by up to 10px as before. Until now they opened both ways from the middle
+  of the view and moved items away from the finger. A list scrolled fast
+  to its end no longer runs past it while its gaps are open.
+- **A block of code has a copy button** (typography.md). The rule "there
+  is no copy button" now holds for a block of values only. Code and output
+  in a program's steps stand in a block of code (live.md), so long lines
+  are no longer cut.
+
+### Deprecated since 0.8.0, removed with 0.9.0
+
+These still work in 0.8 but nothing in Rekta reads them any more.
+`rekta.tokens.json` lists them under `deprecated` with what to read
+instead. What 0.7.0 announced to go with 0.8.0 still works too: it goes
+with 0.9.0, so you have one more version to change over.
+
+- **The turn of a place:** `motion.transform.turnstile-out-angle`,
+  `turnstile-in-angle`, `turnstile-reach`, `turnstile-row` and
+  `turnstile-flush`, `motion.proportion.turn-out-whole` and
+  `turn-in-whole`, `motion.easing.turn-out` and `turn-in`, all of
+  `motion.heft.*` → `arrive-distance`, `duration-quick` with `ease-out`,
+  `duration-long` with `ease-landing`, `duration-greet`.
+- **The tile that turned over:** `motion.transform.flip-angle` →
+  `peek-travel`.
+
+`turnstile-perspective` stays (a pressed tile tilts in it), and so does
+`turn-overlap` (the lock screen).
+
+### Fixed
+
+- **Change a list again while its items still glide, and none jumps**, for
+  example when you clear a filter while the rows are closing up. Each item
+  goes on from where it is seen, in the share of the time that is left of
+  its way (`reflow()`, `presence()`; motion.md, "Turning round").
+  - An item whose place the second change leaves alone keeps its glide,
+    and the returned promise waits for it. So a tag that comes meanwhile
+    no longer fades in over its neighbour.
+  - Reduced motion turned on amid a glide puts everything at its place
+    with the next change.
+
 ## 0.7.1 — 2026-12-24
 
 Three corrections, and five rules that 0.7.0 left open. No token, class,
@@ -144,7 +324,7 @@ that:
 - **rekta-core:** relink, the soname is `librekta.so.0.7`. Content in an
   `rk_scroll` is narrower by 10px while it overflows.
 
-### Deprecated since 0.7.0, removed with 0.8.0
+### Deprecated since 0.7.0, removed with 0.9.0 (first announced for 0.8.0)
 
 These still work in 0.7. `rekta.tokens.json` lists the tokens under
 `deprecated` with what to read instead.
@@ -292,7 +472,8 @@ there: read `turnstile-out-angle` and `turnstile-in-angle`.
     `.rk-choices` stays the group of checkboxes.
   `node scripts/build.mjs --check` reports Rekta's own script and showcase
   when they use either (`deprecatedUses`), the way it reports a deprecated
-  token that Rekta reads; a product may keep both until 0.8.0. rekta-core
+  token that Rekta reads; a product may keep both until
+  0.9.0 (first announced for 0.8.0). rekta-core
   has no beads and no radios and changes nothing.
 - **Buttons are their words** (forms.md, navigation.md, accessibility.md,
   rekta.css, rekta-core): a control is known by its word, the hand
