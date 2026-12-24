@@ -6,8 +6,7 @@ a bar, a notification centre) and the apps that run in it. It is written
 for that desktop first; the web is a profile of it, for installable apps
 (PWAs). It was distilled from a prototype built for one web product
 (kabai studio) into a specification any project — a shell, a native
-app, a web app — can implement. Where its ideas come from is under
-[Origin](#origin).
+app, a web app — can implement.
 
 Its name comes from Latin *recta*, the straight line: sharp edges, a
 strict grid, square corners (a tile's are eased by 2px, no more). Its signature layout is the
@@ -172,15 +171,6 @@ Next: date ranges, rich text, and rekta-core level with the web again
 (#160). See
 [CHANGELOG.md](CHANGELOG.md).
 
-## Origin
-
-Rekta takes up ideas of Microsoft's Metro design language and of the
-International Typographic Style in a form of its own: its own tokens,
-type and components, and a reason of its own for each rule. Some of its
-token values are derived from the Porsche Design System (Apache-2.0).
-Rekta Design is not affiliated with or endorsed by Microsoft or Porsche;
-[NOTICE](NOTICE) says what was taken and what was not.
-
 ## License
 
 - **Code, design tokens, scripts, CSS and JavaScript** (`tokens/`,
@@ -191,5 +181,5 @@ Rekta Design is not affiliated with or endorsed by Microsoft or Porsche;
 - **Figtree** (bundled with the site in `site/fonts/figtree/`): SIL Open
   Font License 1.1, see [`site/fonts/figtree/OFL.txt`](site/fonts/figtree/OFL.txt).
 
-See [NOTICE](NOTICE) for the provenance of token values and the typeface,
-and what is explicitly *not* included.
+Some token values derive from another system published under Apache-2.0;
+[NOTICE](NOTICE) has the details, also of the typeface.
