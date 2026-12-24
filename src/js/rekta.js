@@ -4521,7 +4521,9 @@ export function chat(el, opts = {}) {
     e.preventDefault(); all[to].focus({ preventScroll: true }); all[to].scrollIntoView({ block: 'nearest' });
   };
   // The log gets lower as the field grows or the on-screen keyboard comes: whoever follows still sees the end.
-  const resized = new ResizeObserver(() => { if (following) toEnd(); else if (gap() <= 1) more.hidden = true; });
+  // Hiding the way back makes the list taller again: done in the observer's own frame, the browser reports a loop.
+  const inView = () => { if (!following && gap() <= 1) more.hidden = true; };
+  const resized = new ResizeObserver(() => { if (following) toEnd(); else requestAnimationFrame(inView); });
   resized.observe(log);
   const events = [[log, 'scroll', scrolled], [log, 'focusin', focused], [log, 'focusout', unfocused], [more, 'click', showNew], [button, 'pointerdown', pointed], [button, 'keydown', keyed], [button, 'click', press], [form, 'submit', submit], [field, 'keydown', typed], [field, 'input', size], [el, 'keydown', key]];
   events.forEach(([target, type, fn]) => target.addEventListener(type, fn));

@@ -5786,7 +5786,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     const el = document.createElement('div'); el.id = 'ch'; el.className = 'rk rk-chat'; el.style.cssText = 'position: fixed; z-index: 50; inset: 0 auto auto 0; width: min(100vw, 480px); height: 400px; background: var(--rk-bg)';
     el.innerHTML = '<div class="rk-chat-log" aria-label="conversation"></div><form class="rk-chat-line"><textarea class="rk-input" rows="1" aria-label="message"></textarea><button class="rk-btn rk-btn--primary">send</button></form>';
     document.body.append(el);
-    window.sent = []; window.stops = 0;
+    window.sent = []; window.stops = 0; window.faults = []; window.onerror = (message) => { window.faults.push(message); };
     window.ch = Rekta.chat(el, { onSend: (t) => { window.sent.push(t); }, onStop: () => { window.stops += 1; } });
     const status = el.querySelector('[role=status]'); window.said = []; new MutationObserver(() => { if (status.isConnected) window.said.push(status.textContent); }).observe(status, { childList: true, characterData: true, subtree: true });
     for (let i = 0; i < 6; i++) window.ch.add({ by: 'Ana', text: `post ${i}. ${line.repeat(2)}`.trim() });
@@ -5921,6 +5921,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(a.sent.length === 0 && a.field === 'draft', 'Enter held in the field as the answer ends sends nothing', JSON.stringify([a.sent, a.field]));
   await p.keyboard.press('Enter');
   ok((await see(p)).sent.join() === 'draft', 'and pressed again it sends');
+  // A click that no pointer began counts from now, whatever pointer pressed before it.
+  await fresh(p); await p.mouse.click(...await middle(p)); await settled(p); await p.evaluate(() => document.querySelector('#ch form button').dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })));
+  ok((await see(p)).sent.join() === 'draft', 'a click without a press of its own is not taken for an earlier one');
+  await make(p); await p.fill('#ch textarea', 'at once'); await p.evaluate(() => document.querySelector('#ch form button').click());
+  ok((await see(p)).sent.join() === 'at once', 'the first press on a new conversation sends at once');
   // Space taken off the button leaves nothing behind for the next press.
   await fresh(p); await p.keyboard.down(' '); await p.keyboard.press('Shift+Tab'); await p.keyboard.up(' '); await p.evaluate(() => window.ans.end()); await settled(p); await button.focus(); await p.keyboard.press('Enter'); a = await see(p);
   ok(a.stops === 0 && a.sent.join() === 'draft', 'after Space went down on "stop" and the focus left it, a key on "send" sends', JSON.stringify([a.stops, a.sent]));
@@ -5982,11 +5987,15 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await s.evaluate(() => { document.querySelectorAll('#ch .rk-post').forEach((x) => x.remove()); for (const text of ['one', 'two']) window.ch.add({ by: 'Ana', text }); }); await s.focus('#ch .rk-chat-log'); await s.keyboard.press('Home');
   const late = await s.evaluate(() => { document.querySelector('#ch .rk-chat-log').dispatchEvent(new Event('scroll')); return window.ch.following; });
   ok(!late, 'a scroll event without a scroll does not let go of an earlier post with focus');
+  await s.keyboard.press('End');
+  ok(!await s.evaluate(() => window.ch.following), 'focus that goes on to the last post stays in the list: no end is followed');
   // The way back goes once a taller list shows everything, also where it does not scroll for it.
   await s.evaluate((line) => { document.querySelector('#ch').style.height = '300px'; document.querySelectorAll('#ch .rk-post').forEach((x) => x.remove()); for (let i = 0; i < 5; i++) window.ch.add({ by: 'Ana', text: line }); }, LINE);
   await s.focus('#ch .rk-chat-log'); await s.keyboard.press('Home'); await until(s, async () => (await see(s)).top === 0); await s.evaluate(() => new Promise((heard) => { requestAnimationFrame(() => requestAnimationFrame(heard)); })); await s.evaluate((line) => window.ch.add({ by: 'Ana', text: line }), LINE); const low = await see(s);
   await s.evaluate(() => { document.querySelector('#ch').style.height = '800px'; }); await s.waitForTimeout(200); a = await see(s);
   ok(low.more && low.top === 0 && low.gap > 1 && a.gap <= 1 && !a.more, 'once a taller list shows everything, "new · show" goes', JSON.stringify([low.more, low.top, low.gap, a.gap, a.more]));
+  const faults = await s.evaluate(() => window.faults);
+  ok(!faults.length, 'and no error is raised on the way', faults.join());
   // The window's leaving, told as the browser tells it, takes no focus from the earlier post: the list stays held.
   await s.evaluate((line) => { document.hasFocus = () => false; document.activeElement.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })); delete document.hasFocus; window.ch.add({ by: 'Ana', text: line.repeat(12) }); }, LINE); const leftAlone = await see(s);
   ok(a.focus === 0 && leftAlone.top === a.top && leftAlone.more, 'a window that is left while focus is on an earlier post leaves the list held', JSON.stringify([a.focus, a.top, leftAlone.top, leftAlone.more]));
