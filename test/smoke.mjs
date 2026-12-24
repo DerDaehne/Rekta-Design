@@ -5,13 +5,18 @@
 // Needs Playwright, which the repository does not depend on:
 //   PLAYWRIGHT=/path/to/playwright/index.mjs node test/smoke.mjs     (default: import 'playwright')
 // Run node scripts/build-site.mjs first. Screenshots go to site-shots/. Exit 1 on any failed check or page error.
+// The checks stand in named blocks, each on pages of its own, so any of them runs alone and in any order:
+//   --only a,b   these blocks, in this order
+//   --part 2/6   one of six parts of about equal time
+//   --jobs 3     everything here, in three processes at once
+//   --list       the workflow's parts and that they hold every block once, without a browser
 
+import { fork } from 'node:child_process';
 import { createReadStream, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const { chromium } = await import(process.env.PLAYWRIGHT || 'playwright');
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, '_site'), shots = join(root, 'site-shots');
 mkdirSync(shots, { recursive: true });
@@ -29,12 +34,15 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.on('listening', r));
 const site = `http://127.0.0.1:${server.address().port}/`, base = `${site}example/`;      // the whole showcase is the site's example place
 
-const browser = await chromium.launch();
-const errors = [], failures = [];
-let passed = 0;
-function ok(cond, what, detail = '') { if (cond) passed += 1; else failures.push(`${what}${detail !== '' ? ` (${detail})` : ''}`); }
+let chromium, browser;
+const errors = [], failures = [], blocks = [];
+let passed = 0, running = '';
+// A block needs nothing another one left behind; what it leaves open is closed after it. The seconds are what it took when
+// measured: they only share the blocks out among the parts, so a new one may guess.
+const block = (name, seconds, run) => blocks.push({ name, seconds, run });
+function ok(cond, what, detail = '') { if (cond) passed += 1; else failures.push(`${running}: ${what}${detail !== '' ? ` (${detail})` : ''}`); }
 // A run that breaks off still says what had failed before.
-process.on('uncaughtException', (e) => { console.log(`BROKEN OFF after ${passed} checks passed${failures.length ? `; FAILED:\n  ${failures.join('\n  ')}` : ''}`); console.error(e); process.exit(1); });
+process.on('uncaughtException', (e) => { console.log(`BROKEN OFF in ${running} after ${passed} checks passed${failures.length ? `; FAILED:\n  ${failures.join('\n  ')}` : ''}`); console.error(e); process.exit(1); });
 // A fixed wait ends only once the motion it was meant to outlast has ended, however late a busy machine runs it. Motion
 // that stands still, never ends or is slowed on purpose (3 s and more) is not waited for, so mid-motion reads stay. Waiting
 // for motion must not hide that it has become slow: one that says it takes longer than any of ours is an error, on any machine
@@ -417,6 +425,7 @@ const TURN = 1300;
 const WHEEL_LATCH = 1500;
 
 // Rest looks: no horizontal page overflow in either theme, on a desktop, a phone and a short window.
+block('rest-looks', 17, async () => {
 for (const [w, h, scheme] of [[1440, 900, 'light'], [1440, 900, 'dark'], [390, 844, 'light'], [390, 844, 'dark'], [844, 390, 'light']]) {
   const p = await open({ viewport: { width: w, height: h }, colorScheme: scheme, hasTouch: w < 760 || h < 481 });
   ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)), `${w}x${h} ${scheme}: no horizontal overflow`);
@@ -462,11 +471,12 @@ for (const [w, h, scheme] of [[1440, 900, 'light'], [1440, 900, 'dark'], [390, 8
   await p.screenshot({ path: join(shots, `rest-${w}x${h}-${scheme}.png`) });
   await p.close();
 }
+});
 
 // More contrast and less transparency (#156): from the system (emulated) and from the prefs. Every text pair measured
 // at 7:1, each status tile framed in its full colour, glass opaque and nothing blurred; text on glass (#130) over
 // white and black.
-{
+block('more-contrast', 121, async () => {
   const measure = (p) => p.evaluate(() => {
     const rgba = (c) => c.match(/[\d.]+/g).map(Number);
     const lum = (c) => { const [r, g, b] = rgba(c).slice(0, 3).map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
@@ -593,7 +603,7 @@ for (const [w, h, scheme] of [[1440, 900, 'light'], [1440, 900, 'dark'], [390, 8
   ok(await shading(c) === 'none', 'transparency "reduce": the shading behind the recent stack does not blur either');
   await c.evaluate(() => { Rekta.prefs.set('contrast', 'system', { remember: false }); Rekta.prefs.set('transparency', 'system', { remember: false }); });
   await c.close();
-}
+});
 
 // The fixture of the next two blocks: two sections of tile units, the first with tiles or words to overflow.
 const growSetup = () => {
@@ -616,7 +626,7 @@ const growSetup = () => {
 // A section that scrolls grows by its scrollbar's gutter (layout.md, the thin scrollbar): its tile columns and its
 // content's width stay, the sections after it move on by exactly the gutter, and the section is as it was when the
 // overflow ends. Classic scrollbars again, since the default browser hides them (the measured gutter is then 0).
-{
+block('section-gutter', 151, async () => {
   const sb = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   const n = await outlast(await sb.newPage({ viewport: { width: 1440, height: 900 } }));
   n.on('pageerror', (e) => errors.push(`grow/scrollbars: ${e.message}`));
@@ -688,10 +698,11 @@ const growSetup = () => {
   }
   ok(first > 1 && seen.some((x) => x.grown) && seen.some((x) => !x.grown), 'the text sweep crosses the overflow edge', JSON.stringify({ first }));
   await n.close(); await sb.close();
-}
+});
 
 // With an overlay scrollbar (the default browser here) the bar takes no room: an overflowing section stays as it is, with no
 // gutter, in both directions of writing.
+block('section-overlay-bar', 11, async () => {
 for (const dir of ['ltr', 'rtl']) {
   const n = await open();
   await n.evaluate((d) => { document.documentElement.dir = d; }, dir);
@@ -705,7 +716,7 @@ for (const dir of ['ltr', 'rtl']) {
   ok(over.overflow && over.prop === '' && over.width === flat.width && over.columns === flat.columns && over.gutter === 0, `an overlay scrollbar (${dir}): an overflowing section keeps its width and columns and gets no gutter`, JSON.stringify({ flat, over }));
   await n.close();
 }
-
+});
 
 // The facets pivot() shows side by side grow by the gutter too, measured by the same function, in both directions of
 // writing: the content and tile columns stay while a facet overflows. A forced re-fit (the row's width changes by a
@@ -732,6 +743,7 @@ const writes = (n) => n.evaluate(() => new Promise((done) => {
   document.querySelectorAll('#gf0, #gf1').forEach((f) => mo.observe(f, { attributes: true, attributeFilter: ['style'] }));
   setTimeout(() => { mo.disconnect(); done(k); }, 1000);
 }));
+block('facet-gutter', 61, async () => {
 for (const dir of ['ltr', 'rtl']) {
   const sb = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   const n = await outlast(await sb.newPage({ viewport: { width: 1600, height: 900 } }));
@@ -775,6 +787,9 @@ for (const dir of ['ltr', 'rtl']) {
   }
   await n.close(); await sb.close();
 }
+});
+
+block('facet-overlay-bar', 9, async () => {
 for (const dir of ['ltr', 'rtl']) {
   const n = await open();
   await n.evaluate((d) => { document.documentElement.dir = d; }, dir);
@@ -786,7 +801,9 @@ for (const dir of ['ltr', 'rtl']) {
   ok(flat.wide && over.overflow && over.prop === '' && over.width === flat.width && over.columns === flat.columns && over.gutter === 0, `an overlay scrollbar (${dir}): an overflowing facet keeps its width and columns and gets no gutter, also after a re-fit`, JSON.stringify({ flat, over }));
   await n.close();
 }
+});
 
+block('sections', 56, async () => {
 const p = await open();
 ok(await p.evaluate(() => getComputedStyle(document.querySelector('#pan')).display === 'flex'), 'desktop panorama is sideways');
 // The times written out, once: every other check takes them from the tokens and would follow one that has changed.
@@ -882,9 +899,12 @@ ok(!(await p.evaluate(() => /\{\{|<!--@/.test(document.body.innerHTML))), 'every
   ok(c.pivot === 'cubic-bezier(0.25, 0.1, 0.25, 1)' && c.pulse === 'cubic-bezier(0.42, 0, 0.58, 1)', 'the pivot size change uses ease-base and the pulse ease-in-out, each from its token', JSON.stringify(c));
 }
 ok((await p.evaluate(() => { const seen = new Set(), twice = []; document.querySelectorAll('[id]').forEach((e) => { if (seen.has(e.id)) twice.push(e.id); seen.add(e.id); }); return twice.join(); })) === '', 'every id is unique');
+});
 
 // Tile → place: the motion, the address, the title, focus; the crumb back. The motion is read in the moment the parts
 // start to leave, by an observer set before the click: a look after the click returns could come too late.
+block('place-change', 20, async () => {
+const p = await open();
 await p.evaluate(() => {
   window.tGoing = null;
   const mo = new MutationObserver(() => {
@@ -961,8 +981,11 @@ ok(await arrived(p, 'home') && (await focused(p)) === 'tile-tokens', 'Escape goe
 await p.click('#tile-notes'); await p.waitForTimeout(80);
 await p.goBack(); await p.waitForTimeout(TURN + 300);   /* home shows alone before the change begins, too */
 ok(await arrived(p, 'home'), 'back during a change lands home, one place shows');
+});
 
 // Panorama: keys, the pivot, the wheel; the sections-seen tile.
+block('panorama', 18, async () => {
+const p = await open();
 await p.focus('#pan');
 await p.keyboard.press('End'); await p.waitForTimeout(900);
 ok((await p.getAttribute('#nav a[href="#start"]', 'aria-current')) === 'location', 'End jumps to the last section');
@@ -1014,9 +1037,12 @@ ok(+(await text(p, '[data-live=fps] [data-v]')) > 0, 'the live tile measures fra
   await tag.evaluate((n) => n.remove());
   await p.evaluate(() => document.documentElement.style.removeProperty('--rk-duration-wheel-latch'));
 }
+});
 
 // Tile grids (#129): one tab stop; the arrows by position, the shared row or column first, a tie to the better-aligned
 // one, on into the next grid of the panorama, no wrap; Home End; letters jump (#134). A fixture with a known layout.
+block('tile-grids', 8, async () => {
+const p = await open();
 {
   const at = () => p.evaluate(() => document.activeElement.textContent);
   ok(await p.evaluate(() => { const g = document.querySelector('#tile-tokens').closest('.rk-tiles'); return g.hasAttribute('data-rk-grid') && [...g.querySelectorAll('a.rk-tile')].filter((t) => t.tabIndex === 0).length === 1; }),
@@ -1054,8 +1080,11 @@ ok(+(await text(p, '[data-live=fps] [data-v]')) > 0, 'the live tile measures fra
   ok(await p.evaluate(() => !document.activeElement.closest('#t-pan .rk-tiles:first-child')), 'Tab leaves the grid', await p.evaluate(() => document.activeElement.id || document.activeElement.tagName));
   await p.evaluate(() => { window.tGrids.forEach((g) => g.destroy()); document.querySelector('#t-pan').remove(); });
 }
+});
 
 // Tiles: a button tile opens a sheet.
+block('facets', 21, async () => {
+const p = await open();
 await go(p, 'tiles');
 await p.click('#tile-presses'); await p.waitForTimeout(300);
 ok((await sheetTitle(p)) === 'A button tile opens a sheet.' && (await text(p, '#presses')) !== '0', 'a button tile opens a sheet; presses count');
@@ -1181,9 +1210,13 @@ const fp = await p.evaluate(async () => {
 });
 ok(fp[900].before.split(',').length === 1 && !fp[900].wide && fp[900].after === fp[900].before, 'in a narrow container the first paint and pivot() both show one facet', JSON.stringify(fp[900]));
 ok(fp[1400].before.split(',').length === 3 && fp[1400].wide && fp[1400].after === fp[1400].before, 'in a wide container the first paint lays the facets out where pivot() does', JSON.stringify(fp[1400]));
+});
+
 // Geometry the docs fix: inactive pivot titles stand on the active one's baseline, drawn at the active size × the pivot
 // scale (typography.scale.pivot); a sparkline's line is 2px at any
 // tile width; a status region spaces its kicker, figures and actions.
+block('measured-geometry', 3, async () => {
+const p = await open();
 const geo = await p.evaluate(async () => {
   const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const host = document.createElement('div'); host.style.cssText = 'position:absolute;left:0;top:0;width:900px;z-index:-1';
@@ -1210,7 +1243,11 @@ ok(Math.max(...geo.feet) - Math.min(...geo.feet) <= 0.5, 'inactive pivot titles 
 ok(geo.scale > 0 && geo.scale < 1 && Math.abs(geo.ratio - geo.scale) < 0.01, 'an inactive pivot title is drawn at the active one\'s size × typography.scale.pivot', JSON.stringify(geo));
 ok(geo.strokes[1].width > geo.strokes[0].width * 1.8 && geo.strokes.every((s) => Math.abs(s.stroke - 2) <= 0.2), 'a sparkline\'s line is 2px on a 1 × 1 and a 2 × 1 tile', JSON.stringify(geo.strokes));
 ok(geo.region.figures === geo.region.s && geo.region.actions === geo.region.m, 'a status region: space-s from kicker to figures, space-m to the actions', JSON.stringify(geo.region));
+});
+
 // Data that renders after the navigation: restore() waits for the boxes to appear and grow; a user scroll first wins.
+block('late-data', 8, async () => {
+const p = await open();
 const late = await p.evaluate(async () => {
   const wait = (t) => new Promise((r) => setTimeout(r, t));
   const content = '<div data-rk-scroll="late" style="height:100px;overflow:auto"><div style="height:800px"></div></div><div style="height:900px"></div>';
@@ -1269,8 +1306,12 @@ const stripped = await p.evaluate(async () => {
   return out;
 });
 ok(stripped.measured && new Set(stripped.before.split(',')).size === 1 && new Set(stripped.after.split(',')).size === 1 && stripped.scaled, 'strip() measures a link strip and follows the mark', JSON.stringify(stripped));
+ok(stripped.arrive, 'arrive() is exported for framework routers', JSON.stringify(stripped));
+});
 
 // Live tile news: the peek travels peek-travel of the content's height; a new status does so with all the tile says.
+block('tile-news', 9, async () => {
+const p = await open();
 const news = await p.evaluate(async () => {
   const grid = document.createElement('div'); grid.className = 'rk-tiles'; grid.style.cssText = 'position:fixed;left:0;top:0;width:640px;z-index:-1';
   grid.innerHTML = '<div class="rk-tile"><span class="rk-stat">12</span></div><div class="rk-tile"><span class="rk-tile-status">fine</span><span class="rk-stat">ok</span></div><div class="rk-tile">bare</div>';
@@ -1368,7 +1409,6 @@ const midPath = (m) => m.path !== 'none' && m.first === m.path;
 ok(Object.values(leaveMid).every((m) => m.start > 0.05 && m.start < 0.95 && m.max <= m.start + 0.01 && m.last < m.start), 'a part that leaves while it still arrives fades out from where it stands, never up first', JSON.stringify(leaveMid));
 ok(midPath(leaveMid.row) && midPath(leaveMid.tile), 'a row or tile that leaves while it still arrives starts its path where the arrival has brought it', JSON.stringify(leaveMid));
 ok(leaveMid.inline.end === 'none', 'a bar control that leaves while it still arrives only fades, with no path', JSON.stringify(leaveMid.inline));
-ok(stripped.arrive, 'arrive() is exported for framework routers', JSON.stringify(stripped));
 // Tiles building in (#144): each rises arrive-distance over duration-long on ease-landing and is whole after
 // duration-short on the same curve; they follow one another duration-greet apart, four steps at most.
 const built = await p.evaluate(() => {
@@ -1388,8 +1428,12 @@ const built = await p.evaluate(() => {
 });
 ok(built.rise === 600 && built.fade === 250 && built.ease === 'cubic-bezier(0.1, 0.9, 0.2, 1) cubic-bezier(0.1, 0.9, 0.2, 1)' && built.delays === '0,75,150,225,225,225', 'tiles build in over duration-long on ease-landing, whole after duration-short, duration-greet apart, four steps', JSON.stringify(built));
 ok(built.from === 'matrix(1, 0, 0, 1, 0, 32)' && built.hidden === '0' && built.wholeAt === '1' && built.still > 0 && built.still < 3, 'a tile rises arrive-distance; it is whole while it still settles', JSON.stringify(built));
+});
+
 // A panorama never ends flush on a section edge (#147): at every width the window's edge falls inside a section,
 // space-xl from either of its ends, the gaps even and never below space-m; when everything fits, nothing scrolls.
+block('panorama-edges', 17, async () => {
+const p = await open();
 const edges = await p.evaluate(async () => {
   const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   const place = document.createElement('div'); place.className = 'rk-place'; place.style.cssText = 'position:fixed;left:0;top:0;height:400px;z-index:-1';
@@ -1449,7 +1493,11 @@ const rolled = await p.evaluate(async () => {
   return out;
 });
 ok(rolled.text === '22:50' && rolled.moving === 1 && rolled.end === 400 && rolled.rest === '22:50' && rolled.three === 2 && rolled.shorter === '9:00 1', 'only the digits that changed roll, over 400ms, and the text is the new one at once', JSON.stringify(rolled));
+});
+
 // The focus ring travels inside a group, jumps between groups and while a key is held; focus is there at once.
+block('travelling-ring', 17, async () => {
+const p = await open();
 await p.evaluate(() => {
   const host = document.createElement('div'); host.className = 'rk'; host.id = 'rg'; host.style.cssText = 'position:fixed;left:40px;top:40px;z-index:99;background:var(--rk-bg)';
   host.innerHTML = '<p class="rk-actions"><button class="rk-btn" type="button" id="rg-a">one</button><button class="rk-btn" type="button" id="rg-b">two</button></p><p class="rk-actions"><button class="rk-btn" type="button" id="rg-c">three</button></p>';
@@ -1520,7 +1568,11 @@ const lateScroll = await p.evaluate(async () => {
   box.remove(); document.documentElement.style.removeProperty('--rk-duration-short'); return out;
 });
 ok(lateScroll.mid > 5 && lateScroll.mid < 445 && Math.abs(lateScroll.end - lateScroll.most) < 2, 'a second Tab on the way takes the glide to the new control, also where the browser scrolls after the focus', JSON.stringify(lateScroll));
+});
+
 // Scrolled fast, the gaps stretch and the end gives; at rest nothing is left.
+block('stretching-gaps', 8, async () => {
+const p = await open();
 const stretched = async (q) => {
   await q.evaluate(() => {
     const box = document.createElement('div'); box.id = 'el'; box.className = 'rk'; box.style.cssText = 'position:fixed;left:40px;top:40px;width:300px;height:400px;overflow-y:auto;z-index:99;background:var(--rk-bg)';
@@ -1558,9 +1610,13 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
   });
   ok(left.listens > 0 && !left.left, 'after destroy() the stretching gaps hear nothing on the document any more', JSON.stringify(left));
 }
+});
+
 // The gaps stretch behind the hand alone, down a list, across a panorama and where the rows are made anew. The page gets a
 // clock of the test's own, 16ms a frame unless it says otherwise, so the speed is what the test says however busy the
 // machine is; nothing waits for a real frame until the clock is given back.
+block('stretch-behind-the-hand', 4, async () => {
+const p = await open();
 {
   const trail = await p.evaluate(async () => {
     const stage = document.createElement('div'); stage.className = 'rk'; stage.style.cssText = 'position:fixed;left:40px;top:40px;z-index:99;background:var(--rk-bg)'; document.body.append(stage);
@@ -1733,7 +1789,11 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
   ok(oneSided(trail.lifted), 'where rows are made anew, a list runs on from where the finger lifted, though its row is gone', JSON.stringify(trail.lifted));
   ok(trail.reads[0] === trail.reads[1] && trail.steps[1] < trail.steps[0] * 1.5, 'a frame reads the place of the box as often for many rows as for few, and rows that come are placed in one walk', JSON.stringify([trail.reads, trail.steps]));
 }
+});
+
 // The busy line goes as a state change once the work is done; work that ends before it shows leaves no line behind.
+block('busy-line-and-stepping', 10, async () => {
+const p = await open();
 const lineLeft = await p.evaluate(async () => {
   const el = document.createElement('div'); el.className = 'rk-region'; el.style.height = '40px'; document.querySelector('.rk').append(el);
   const line = () => el.getAnimations({ subtree: true }).filter((a) => a.effect.pseudoElement === '::before').map((a) => `${a.animationName} ${a.effect.getTiming().duration}`);
@@ -1775,8 +1835,12 @@ const byHand = await still.evaluate(() => {
 });
 await still.close();
 ok(byHand.half.during === 'matrix(1, 0, 0, 1, 80, 0)' && byHand.half.after === 'none' && !byHand.half.moving && byHand.past.during === 'matrix(1, 0, 0, 1, 300, 0)' && byHand.past.after === 'removed', 'under reduced motion an entry follows the hand and stands at its end once let go', JSON.stringify(byHand));
+});
+
 // The section strip shows only while a section reaches out of the window, for a panorama and for facets side by side;
 // the keys go from section to section without it, and the strip that is a place's title stays.
+block('strip-when-needed', 5, async () => {
+const p = await open();
 const strips = await p.evaluate(async () => {
   const frames = async (n = 4) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
   const host = document.createElement('div'); host.className = 'rk'; host.style.cssText = 'position:fixed;inset:0 auto auto 0;width:1400px;z-index:9;background:var(--rk-bg)'; document.body.append(host);
@@ -1805,7 +1869,11 @@ const strips = await p.evaluate(async () => {
 ok(!strips.few && strips.many && strips.title, 'the section strip shows only while a section reaches out of the window; a place title strip stays', JSON.stringify(strips));
 ok(strips.key === 'few1', 'without the strip the arrow keys still go from section to section', JSON.stringify(strips));
 ok(!strips.facetsFit && strips.facetsReach && strips.facetKey === 'as1 ap1', 'facets side by side do the same, the row taking the keys', JSON.stringify(strips));
+});
+
 // The ring's picture lies on the controls it goes between in every kind of box they can stand in, not only on the page.
+block('ring-in-boxes', 35, async () => {
+const p = await open();
 const narrowPage = await open({ viewport: { width: 390, height: 800 } }), kinds = [['a wide window', p], ['a narrow window', narrowPage]];
 for (const [where, q] of kinds) for (const kind of ['page', 'sheet', 'side panel', 'question in a sheet', 'floating surface']) {
   await q.evaluate((kind) => {
@@ -1917,7 +1985,12 @@ for (const [where, q] of kinds) {
 });
   ok(calledBack.sheet && calledBack.panel, `${where}: a sheet and a side panel called back while they leave turn round where they stand and stay open`, JSON.stringify(calledBack));
 }
+await narrowPage.context().close();
+});
+
 // The row that stands in for the strip keeps what the page gave it.
+block('strip-row', 5, async () => {
+const p = await open();
 const ownRow = await p.evaluate(async () => {
   const w = document.createElement('div'); w.style.cssText = 'position:fixed;inset:0;width:1400px;z-index:99;background:var(--rk-bg)';
   w.innerHTML = `<div class="rk-pivot" role="tablist" aria-label="facets">${[0, 1].map((i) => `<button role="tab" id="ot${i}" aria-controls="op${i}" aria-selected="${!i}">t${i}</button>`).join('')}</div><section role="region" aria-label="mail" tabindex="-1">${[0, 1].map((i) => `<div role="tabpanel" id="op${i}" aria-labelledby="ot${i}"><h2>t${i}</h2></div>`).join('')}</section>`;
@@ -1943,8 +2016,12 @@ const optionSinks = await p.evaluate(() => {
   const out = [...h.querySelectorAll('[role=option]')].map((o) => sel.some((s) => o.matches(s))); h.remove(); return out;
 });
 ok(optionSinks.every(Boolean), 'an entry of a combobox list and of the palette sinks when pressed', JSON.stringify(optionSinks));
+});
+
 // A re-flow called again amid its glide (motion.md, "Turning round"): places are read right before and right after the
 // call, and the glide is held at a given time where the test needs one, so no frame has to come on time.
+block('reflow-again', 13, async () => {
+const p = await open();
 {
   const p = await open();
   const again = await p.evaluate(async () => {
@@ -2053,7 +2130,11 @@ ok(optionSinks.every(Boolean), 'an entry of a combobox list and of the palette s
   ok(shorter.tag.gliding === 1 && shorter.tag.waits === 'paused', 'a tag that comes while the others close up waits unseen until they stand', turned);
   await p.close();
 }
+});
+
 // Turning round in the parts a finger or a click calls back: each takes the share of the time that is left of its way.
+block('turning-round-parts', 17, async () => {
+const p = await open();
 const turnsBack = await p.evaluate(async () => {
   const out = {}, host = document.querySelector('.rk'), near = (a, b) => Math.abs(a - b) < 2;
   const ul = document.createElement('ul'); ul.setAttribute('role', 'tree'); ul.className = 'rk-tree'; ul.innerHTML = '<li role="treeitem" aria-expanded="false"><div class="rk-tree-row">a</div><ul role="group" hidden><li role="treeitem"><div class="rk-tree-row">b</div></li></ul></li>'; host.append(ul);
@@ -2145,9 +2226,12 @@ const twice = await p.evaluate(async () => {
   return out;
 });
 ok(twice.sheet === 'true,0,true' && twice.panel === 'true,0,true', 'called back after it was sent away on its way in, a sheet ends its first arrival and comes on by one movement', JSON.stringify(twice));
-await narrowPage.context().close();
+});
+
 // The gesture hint (#149): nudge-distance the gesture's way and back, duration-short each way on ease-landing, added
 // to the part's own transform; it rests where it was.
+block('gesture-hint', 5, async () => {
+const p = await open();
 const nudged = await p.evaluate(async () => {
   const t = document.createElement('div'); t.className = 'rk-tile'; t.style.cssText = 'position:fixed;left:200px;top:200px;width:150px;height:150px;z-index:-1';
   document.querySelector('.rk').append(t);
@@ -2197,8 +2281,11 @@ const cased = await p.evaluate(() => {
   return out;
 });
 ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s text-transform and letter-spacing', JSON.stringify(cased));
+});
 
 // The facts of one thing (data.md), wide and in a narrow box: every value on one edge, or under its word; nothing cut.
+block('facts', 9, async () => {
+const p = await open();
 {
   const p = await open();
   const facts = (width) => p.evaluate((w) => {
@@ -2223,8 +2310,11 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
   ok(/term: duration\n\s*- definition: 4 min 12 s/.test(read), 'a reader hears each value with its word', read);
   await p.close();
 }
+});
 
 // Opening in place (collections.md): the whole row by pointer and keys, several at once, closed parts out of reach.
+block('opening-in-place', 22, async () => {
+const p = await open();
 {
   const p = await open();
   const row = (n) => p.locator(`[aria-controls=fold-${n}]`);
@@ -2338,8 +2428,11 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
   ok(now === 'false,0,true', 'under reduced motion a row opens and closes at once', now);
   await still.close();
 }
+});
 
 // The steps of a flow (navigation.md): words in one row, or two lines where they do not fit; light, dark, German.
+block('steps', 39, async () => {
+const p = await open();
 {
   for (const colorScheme of ['light', 'dark']) {
     const p = await open({ colorScheme });
@@ -2458,8 +2551,11 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
   ok(await de.evaluate(() => document.querySelector('#start-code .rk-code-copy').innerText.trim()) === 'kopieren', 'and the button says "kopieren"');
   await de.close();
 }
+});
 
 // A block of code (typography.md): its lines as written, its button, its key, a refusal, on a phone and with more contrast.
+block('code-block', 15, async () => {
+const p = await open();
 {
   const p = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
   await p.evaluate(() => { document.documentElement.style.setProperty('--rk-duration-level', '700ms'); const pre = document.querySelector('#start-code > pre'); pre.append('\n'); document.querySelector('#start-code').scrollIntoView(); window.said = []; const l = document.querySelector('#start-code + [role=status]'); new MutationObserver(() => { if (l.textContent) window.said.push(l.textContent); }).observe(l, { childList: true, characterData: true, subtree: true }); });
@@ -2517,8 +2613,11 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
   ok(roll.button && roll.fold, 'under a finger the button and a row that opens are touch targets', JSON.stringify(roll));
   await phone.close();
 }
+});
 
 // rekta.js in German (the German example): its words from the catalogue, its numbers in the locale; none of its English shows.
+block('german', 10, async () => {
+const p = await open();
 {
   const de = await open({}, '../de/example/');
   await de.waitForTimeout(800);
@@ -2535,10 +2634,13 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
   ok((await text(de, '#about-block > .rk-hint')) === 'Ctrl+C kopiert', 'a block to copy says its key in German', await text(de, '#about-block > .rk-hint'));
   await de.close();
 }
+});
 
 // A block to copy (typography.md): one focus stop named by its own text, a hint with the platform's key; each line one
 // line, a cut one shown whole by the overflow tip; Ctrl+C with nothing selected copies the lines and the toast says so;
 // a selection in it is the browser's; a refused clipboard is said in the hint; a product's own lines.
+block('copy-block', 18, async () => {
+const p = await open();
 {
   const c = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
   await go(c, 'start');
@@ -2657,8 +2759,11 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
   ok(after.clip === 'before' && after.lives === lives, 'after destroy() Ctrl+C on the block copies nothing of its own, and its live region is gone', JSON.stringify(after));
   await c.close();
 }
+});
 
 // Motion: reorder, toast, reduce motion.
+block('reorder-and-sound', 22, async () => {
+const p = await open();
 await go(p, 'motion');
 await p.click('#flip li:first-child input'); await p.waitForTimeout(500);
 ok((await p.evaluate(() => document.querySelector('#flip li:last-child span').textContent)) === 'write the release notes', 'a finished row moves to the end');
@@ -2704,8 +2809,11 @@ await p.uncheck('#m-off'); await p.waitForTimeout(200);
   ok(again.other === 1, 'another figure sounds meanwhile', JSON.stringify(again));
   await c.close();
 }
+});
 
 // Lists: selection by a press. A click selects and shows; Ctrl+click starts the mode; then clicks add and remove.
+block('lists', 45, async () => {
+const p = await open();
 await go(p, 'lists');
 const row = (n) => `#comp-body tr:nth-child(${n})`;
 const sel = () => p.evaluate(() => [...document.querySelectorAll('#comp-body tr[aria-selected="true"]')].map((r) => r.dataset.name));
@@ -2796,8 +2904,11 @@ await p.click('#sel-copy');
 ok(await until(p, async () => /^(Copied 2 names\.|Copying needs clipboard access; 2 selected\.)$/.test(await toast(p))), 'the app bar acts on the selection', await toast(p));
 await p.click('#pick-rows li:nth-child(1)'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
 ok((await picks()).length === 0 && !(await mode()), 'rows: Escape ends the mode');
+});
 
 // Lists, the desktop way: columns, editing, a context menu, archive with undo.
+block('desktop-lists', 26, async () => {
+const p = await open();
 const colW = () => p.evaluate(() => Math.round(document.querySelector('#comp-table thead th:nth-child(2)').getBoundingClientRect().width));
 const w1 = await colW();
 await p.focus('#comp-table thead th:nth-child(2) .rk-col-handle'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(100);
@@ -2876,8 +2987,12 @@ written.word = await keyOf(2);
 await p.evaluate(() => { Rekta.setStrings(null); document.querySelector('#keys-fixture').remove(); });
 ok(written.both === 'Ctrl+Shift+Z' && written.order === 'Ctrl+Alt+Shift+F', 'a key combination: modifiers in order, joined by +', JSON.stringify(written));
 ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Meta key outside Apple is the catalogue\'s keyMeta', JSON.stringify(written));
+});
+
 // A disabled app-bar control (#126): glyph and word in disabled, no tint, still focusable; its reason is its tooltip,
 // linked with aria-describedby, after a rest and at once on keyboard focus; in "more" the item names it.
+block('app-bar-disabled', 5, async () => {
+const p = await open();
 {
   const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
   const d = await p.evaluate((icon) => {
@@ -2896,14 +3011,14 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   }, icon);
   ok(d.grey && d.focusable && d.tip === 'needs a printer' && d.why === 'needs a printer' && !d.hint, 'disable() in the app bar: disabled colour, focusable, the reason in its tooltip and a hidden description, no hint beside it', JSON.stringify(d));
   // The tip comes after a rest: wait until it is open (a busy runner gets there later), then look once.
-  await p.hover('#t-print'); await until(p, () => p.evaluate(() => document.querySelector('.rk-tip').matches(':popover-open')), 3000);
-  const rest = await p.evaluate(() => ({ tip: document.querySelector('.rk-tip').matches(':popover-open') && document.querySelector('.rk-tip').textContent, tint: getComputedStyle(document.querySelector('#t-print')).backgroundColor, said: document.querySelector('#t-print').getAttribute('aria-describedby') }));
+  await p.hover('#t-print'); await until(p, () => p.evaluate(() => document.querySelector('.rk-tip')?.matches(':popover-open')), 3000);
+  const rest = await p.evaluate(() => ({ tip: document.querySelector('.rk-tip')?.matches(':popover-open') && document.querySelector('.rk-tip').textContent, tint: getComputedStyle(document.querySelector('#t-print')).backgroundColor, said: document.querySelector('#t-print').getAttribute('aria-describedby') }));
   ok(rest.tip === 'needs a printer' && /rgba\(0, 0, 0, 0\)|transparent/.test(rest.tint) && !/rk-tip/.test(rest.said), 'under a resting pointer the reason shows, no hover tint, described once', JSON.stringify(rest));
   await p.click('#t-print', { force: true }); await p.waitForTimeout(100);
   ok((await p.evaluate(() => window.tPrinted)) === 0, 'a click does nothing');
   await p.mouse.move(5, 5); await p.waitForTimeout(100);
   await p.focus('#t-first'); await p.keyboard.press('Tab'); await p.waitForTimeout(100);
-  ok((await focused(p)) === 't-print' && (await p.evaluate(() => document.querySelector('.rk-tip').matches(':popover-open') && document.querySelector('.rk-tip').textContent)) === 'needs a printer', 'Tab reaches it and its reason shows at once', await focused(p));
+  ok((await focused(p)) === 't-print' && (await p.evaluate(() => document.querySelector('.rk-tip')?.matches(':popover-open') && document.querySelector('.rk-tip').textContent)) === 'needs a printer', 'Tab reaches it and its reason shows at once', await focused(p));
   await p.keyboard.press('Escape');
   const more = await p.evaluate(async () => {
     const el = document.querySelector('#t-bar'); el.style.width = '150px'; window.tBar.layout();
@@ -2931,9 +3046,14 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   });
   ok(places.cur === places.disabled && places.off === places.disabled && places.on === places.high && places.now === places.ink, 'a disabled place in a compact bar keeps the disabled colour, current or not', JSON.stringify(places));
 }
+});
+
 // Shell patterns (#120 #121 #128 #133 #142): an app bar with a centred control, a short indicator, a count that peeks,
 // giving way to full screen; a notification from another program; a menu's second level and icons; a called place;
 // the display step.
+block('app-bar-patterns', 86, async () => {
+const p = await open();
+const mode = () => p.evaluate(() => document.querySelector('#bar').hasAttribute('data-rk-selecting'));
 {
   const icon = '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/></svg>';
   const two = await p.evaluate(async (icon) => {
@@ -3162,8 +3282,14 @@ await p.click('#log .rk-virtual-row:nth-child(1)'); await p.click('#log .rk-virt
 ok((await text(p, '.rk-ab-count')) === '2 selected' && await mode(), 'selection by a press in the long list');
 await p.keyboard.press('Escape'); await p.waitForTimeout(150);
 ok(!(await mode()), 'Escape ends it');
+});
 
 // Live and undo: fresh, held, stale, offline; the history.
+block('live-and-undo', 52, async () => {
+const p = await open();
+// Something done, for the history to list.
+await go(p, 'lists'); await p.dblclick('#comp-body tr[data-name="Tile"] td:nth-child(3)');
+await p.fill('#comp-body tr[data-name="Tile"] .rk-cell-input', 'surfaces'); await p.keyboard.press('Enter'); await until(p, async () => (await toast(p)).startsWith('Moved Tile to'), 15000);
 await go(p, 'live-undo');
 ok((await p.getAttribute('#live-region', 'data-rk-live')) === 'fresh' && (await text(p, '#live-region .rk-age')).startsWith('updated'), 'a live region says how fresh it is');
 await p.hover('#lv-rps'); await until(p, async () => /updates? waiting/.test(await text(p, '.rk-live-more')), 10000);
@@ -3214,8 +3340,11 @@ await p.click('#live-title'); await p.keyboard.press('Control+z');
 ok(await until(p, async () => (await toast(p)).startsWith('Undone: Writing aid changed the title,')), 'Ctrl+Z takes back the program\'s step, and the toast keeps its name as written', await toast(p));
 const undone = await agent();
 ok(undone.note === 'Meeting with the teamchanged 13:58 · you' && /^rk-kicker\|undone by you · \d\d:\d\d$/.test(undone.steps[2]), 'undo puts the note back with who changed it before; the log says the person stepped in', `${undone.note} / ${undone.steps[2]}`);
+});
 
 // Feedback: toasts with undo, pending, the banner.
+block('toasts-and-banner', 41, async () => {
+const p = await open();
 await go(p, 'feedback');
 await holdToasts(p); await p.click('#f-undo'); await p.waitForTimeout(300);
 await p.click('#feedback-title'); await restoreToasts(p); await p.keyboard.press('Control+z');
@@ -3326,8 +3455,11 @@ await until(p, async () => (await text(p, '.rk-banner-word')) === 'read-only', 3
 const afterRemedy = await p.evaluate(() => { const a = document.activeElement; return a !== document.body && a.checkVisibility() ? a.id || a.className : 'lost'; });
 ok(afterRemedy === 's-offline', 'a remedy that goes while the banner stays sends focus back to the control that raised the state', afterRemedy);
 await flip('#s-readonly', false); await until(p, async () => (await p.getAttribute('#banner', 'data-rk-phase')) === 'clear', 3000);
+});
 
 // The toaster for server-side undo and failures; the focus fallback; the banner's real start and a remedy that links.
+block('toaster-and-start', 13, async () => {
+const p = await open();
 const tst = await p.evaluate(async () => {
   const wait = (t) => new Promise((r) => setTimeout(r, t));
   const region = document.createElement('div'); region.className = 'rk-toasts'; region.setAttribute('role', 'status');
@@ -3424,8 +3556,11 @@ ok(ban.noTime, 'a banner state whose start is unknown has no time line');
 ok(ban.update, 'a state that is on takes a new sentence in place, quietly, its start kept');
 ok(ban.link, 'a remedy with an href is a link');
 ok(/since .*2.*09:05|since .*09:05.*2/.test(ban.since) && ban.dt === new Date(2026, 0, 2, 9, 5).toISOString() && ban.button, 'a banner state gives its real start, with the day', `${ban.since} ${ban.dt}`);
+});
 
 // Navigation: the palette, the shortcut sheet, a radio menu.
+block('palette', 16, async () => {
+const p = await open();
 await p.keyboard.press('Control+k'); await p.waitForTimeout(300);
 ok(await isOpen(p, '#palette') && await p.evaluate(() => document.activeElement === document.querySelector('#palette input')), 'Ctrl+K opens the palette');
 const pb = await p.evaluate(() => ({ pal: document.querySelector('#palette').getBoundingClientRect().bottom, bar: document.querySelector('#bar').getBoundingClientRect().top }));
@@ -3461,8 +3596,12 @@ await go(p, 'navigation');
 await p.click('#n-sort'); await p.waitForTimeout(200); await p.click('#n-sort-menu [data-sort="2"]'); await p.waitForTimeout(500);
 ok((await p.evaluate(() => document.querySelector('#tok-body tr td:nth-child(3)').textContent)) === 'breakpoint', 'a radio menu sorts the tokens by group');
 await p.click('#n-sort'); await p.waitForTimeout(200); await p.click('#n-sort-menu [data-sort="1"]'); await p.waitForTimeout(300);
+});
+
 // Floating surfaces by one rule (states.md): space-xs from the control, space-m from the window; one that fits on
 // neither side takes the side with more room and stays inside the window; a centred control centres its surface.
+block('floating-surfaces', 5, async () => {
+const p = await open();
 const flo = await p.evaluate(async () => {
   const wait = window.outlast;
   const px = (n) => Rekta.tokens.px(n), edge = px('--rk-space-m'), gap = px('--rk-space-xs'), vh = innerHeight, vw = document.documentElement.clientWidth;
@@ -3502,8 +3641,11 @@ ok(flo.below.side === 'below' && Math.abs(flo.below.gap - flo.gap) < 1 && Math.a
 ok(flo.tall.inside && flo.tall.scrolls, 'a surface taller than the window keeps to it and scrolls', JSON.stringify(flo.tall));
 ok(Math.abs(flo.centre.menu - flo.centre.ctl) <= 1, 'a menu under a control marked data-rk-align="center" is centred on it', JSON.stringify(flo.centre));
 ok(flo.atEdge.right <= flo.atEdge.limit + 0.5, 'centred near the window\'s edge, it stays inside', JSON.stringify(flo.atEdge));
+});
 
 // Forms: make an accent. Late checks, the summary, real contrast, server refusals, the guard, confirm, disable.
+block('forms', 24, async () => {
+const p = await open();
 await go(p, 'forms');
 ok((await p.getAttribute('#a-remove', 'aria-disabled')) === 'true', 'remove says why it cannot act yet');
 await p.click('#a-save'); await p.waitForTimeout(300);
@@ -3679,7 +3821,13 @@ const writing = await p.evaluate(() => {
 ok(writing.stroked && writing.same, 'a select\'s chevron is the combobox\'s: two strokes in the text colour', JSON.stringify(writing));
 ok(writing.selection && writing.onAccent, 'selected text takes the accent with on-accent text, turned over on an accent fill', JSON.stringify(writing));
 ok(writing.caret, 'the caret is the text colour', JSON.stringify(writing));
+});
+
 // A form in a sheet: a close request asks while there is input; Escape while asking keeps editing; an untouched one closes.
+block('form-in-a-sheet', 33, async () => {
+const p = await open();
+// An accent saved once: what the form goes back to.
+await go(p, 'forms'); await p.fill('#a-name', 'sea'); await p.fill('#a-light', '#1a6680'); await p.click('#a-save'); await until(p, async () => (await toast(p)).startsWith('Accent “sea” applied'), 15000);
 await p.click('#view-open'); await p.waitForTimeout(400);
 const closeBtn = await p.evaluate(() => { const r = document.querySelector('#view-sheet .rk-sheet-close').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), label: document.querySelector('#view-sheet .rk-sheet-close').getAttribute('aria-label') }; });
 ok(closeBtn.w === closeBtn.h && closeBtn.w >= 32 && closeBtn.label === 'close', 'the sheet has a visible way out: a square icon button with a name', JSON.stringify(closeBtn));
@@ -3714,8 +3862,11 @@ await go(p, 'forms');
 await p.click('#a-save'); await p.waitForTimeout(1200);
 ok((await text(p, '.rk-errors > p')).startsWith('Could not apply: maintenance'), 'the server says no to the whole form', await text(p, '.rk-errors > p'));
 await go(p, 'feedback'); await p.uncheck('#s-readonly'); await p.waitForTimeout(600);
+});
 
 // Inputs: build a tile with a select, a stepper, segments and a toggle; a combobox; the text size; a date; files.
+block('inputs', 28, async () => {
+const p = await open();
 await go(p, 'inputs');
 await p.selectOption('#b-status', 'error'); await p.waitForTimeout(100);
 ok((await p.getAttribute('#built', 'data-status')) === 'error' && (await text(p, '#built .rk-tile-word')) === 'failed', 'a select sets the tile');
@@ -3793,8 +3944,34 @@ ok((await p.evaluate(() => [...document.querySelectorAll('#files li .rk-tag')].m
 await p.waitForTimeout(1500);
 ok((await p.evaluate(() => [...document.querySelectorAll('#files li .rk-tag')].map((t) => t.textContent).sort().join())) === 'done,failed', 'and the upload finishes');
 await p.screenshot({ path: join(shots, 'inputs.png') });
+});
 
+const startLayout = (pg) => pg.evaluate(async () => {
+  const out = {};
+  for (const dir of ['ltr', 'rtl']) for (const mark of ['drawn', 'none']) {
+    const box = document.createElement('div'); box.dir = dir; box.style.cssText = 'position:fixed;left:0;top:0;width:500px;height:600px;z-index:-1';
+    box.innerHTML = '<div class="rk-busy-large rk-busy-large--start" role="progressbar" aria-labelledby="t-bs-w"><span class="rk-busy-large-mark" aria-hidden="true" style="height:200px">' + (mark === 'drawn' ? '<i style="display:block;width:40px;height:40px;margin:100px auto 0;background:currentColor"></i>' : '') + '</span><span class="rk-busy-large-word" id="t-bs-w">starting up</span></div>';
+    document.body.append(box);
+    const line = box.firstElementChild, area = line.firstElementChild, word = line.lastElementChild, pseudo = getComputedStyle(line, '::before');
+    const anim = line.getAnimations({ subtree: true }).find((a) => a.animationName === 'rk-busy'); anim.pause();
+    const at = (n) => { anim.currentTime = n; return parseFloat(getComputedStyle(line, '::before').backgroundPositionX); };
+    const br = box.getBoundingClientRect(), ar = area.getBoundingClientRect(), wr = word.getBoundingClientRect(), rng = document.createRange();
+    rng.selectNodeContents(word); const tr = rng.getBoundingClientRect();
+    const rows = getComputedStyle(line).gridTemplateRows.split(' ').map(parseFloat);
+    out[dir + ' ' + mark] = { pad: Math.round(br.bottom - wr.bottom), wordCentred: Math.abs(tr.left + tr.width / 2 - (br.left + br.width / 2)) <= 1,
+      areaTop: Math.round(ar.top - br.top), areaHeight: Math.round(ar.height), areaWide: Math.round(ar.width),
+      rowAboveLine: rows[0], rowOfLine: Math.round(rows[1]), freeBetween: Math.round(wr.top - ar.bottom), centred: pseudo.alignSelf === 'center' && pseudo.gridRowStart === '2' && pseudo.position === 'static',
+      height: pseudo.height, track: pseudo.width, left: Math.round(parseFloat(pseudo.marginLeft)), size: pseudo.backgroundSize.split(' ')[0], dirOk: at(100) < at(1000), curve: anim.effect.getTiming().easing, role: line.getAttribute('role') };
+    box.remove();
+  }
+  return out;
+});
+const startOk = (s, pad) => Object.values(s).length === 4 && Object.values(s).every((x) => x.pad === pad && x.wordCentred && x.areaTop === 0 && x.areaHeight === 200 && x.areaWide === 500 && x.rowAboveLine === 200 && x.rowOfLine === x.freeBetween && x.centred
+  && x.height === '8px' && x.track === '400px' && x.left === 50 && x.size === '30%' && x.dirOk && x.curve === 'linear' && x.role === 'progressbar')
+  && ['ltr', 'rtl'].every((d) => JSON.stringify({ ...s[d + ' drawn'] }) === JSON.stringify({ ...s[d + ' none'] }));
 // Data: charts in ink and grey, a tooltip at each point, a table; meters; progress; the dots.
+block('data', 16, async () => {
+const p = await open();
 await go(p, 'data');
 ok(await p.evaluate(() => document.querySelectorAll('#chart-line .rk-line').length === 2 && document.querySelectorAll('#chart-bars .rk-bar').length === 7), 'a line chart with two series, a bar chart with seven bars');
 ok(await p.evaluate(() => { const s = getComputedStyle(document.querySelector('#chart-line .rk-line.rk-s0')).stroke, probe = document.createElement('i'); probe.style.color = 'var(--rk-text-primary)'; document.body.appendChild(probe); const c = getComputedStyle(probe).color; probe.remove(); return s === c; }), 'the first series is ink');
@@ -3833,26 +4010,6 @@ ok(/^calc\(30%\)$|^30%/.test(waits.size) && waits.dots === '0.168s cubic-bezier(
 // not; the word stands centred at the bottom edge, the page padding above it; the line runs between the area's lower edge
 // and the word's upper edge, centred in the space between, left to right in both directions. A pseudo-element has no box
 // to measure: its row's resolved size and its centring in that row place it. `pad` is the viewport's page padding.
-const startLayout = (pg) => pg.evaluate(async () => {
-  const out = {};
-  for (const dir of ['ltr', 'rtl']) for (const mark of ['drawn', 'none']) {
-    const box = document.createElement('div'); box.dir = dir; box.style.cssText = 'position:fixed;left:0;top:0;width:500px;height:600px;z-index:-1';
-    box.innerHTML = '<div class="rk-busy-large rk-busy-large--start" role="progressbar" aria-labelledby="t-bs-w"><span class="rk-busy-large-mark" aria-hidden="true" style="height:200px">' + (mark === 'drawn' ? '<i style="display:block;width:40px;height:40px;margin:100px auto 0;background:currentColor"></i>' : '') + '</span><span class="rk-busy-large-word" id="t-bs-w">starting up</span></div>';
-    document.body.append(box);
-    const line = box.firstElementChild, area = line.firstElementChild, word = line.lastElementChild, pseudo = getComputedStyle(line, '::before');
-    const anim = line.getAnimations({ subtree: true }).find((a) => a.animationName === 'rk-busy'); anim.pause();
-    const at = (n) => { anim.currentTime = n; return parseFloat(getComputedStyle(line, '::before').backgroundPositionX); };
-    const br = box.getBoundingClientRect(), ar = area.getBoundingClientRect(), wr = word.getBoundingClientRect(), rng = document.createRange();
-    rng.selectNodeContents(word); const tr = rng.getBoundingClientRect();
-    const rows = getComputedStyle(line).gridTemplateRows.split(' ').map(parseFloat);
-    out[dir + ' ' + mark] = { pad: Math.round(br.bottom - wr.bottom), wordCentred: Math.abs(tr.left + tr.width / 2 - (br.left + br.width / 2)) <= 1,
-      areaTop: Math.round(ar.top - br.top), areaHeight: Math.round(ar.height), areaWide: Math.round(ar.width),
-      rowAboveLine: rows[0], rowOfLine: Math.round(rows[1]), freeBetween: Math.round(wr.top - ar.bottom), centred: pseudo.alignSelf === 'center' && pseudo.gridRowStart === '2' && pseudo.position === 'static',
-      height: pseudo.height, track: pseudo.width, left: Math.round(parseFloat(pseudo.marginLeft)), size: pseudo.backgroundSize.split(' ')[0], dirOk: at(100) < at(1000), curve: anim.effect.getTiming().easing, role: line.getAttribute('role') };
-    box.remove();
-  }
-  return out;
-});
 
 // The large busy line (data.md "Progress"): a line busy-large-track of the width, space-s thick, the word space-l above it
 // in the size of a navigation title, the busy line's segment passing from the left to the right, also in a right-to-left host.
@@ -3876,9 +4033,6 @@ const large = await p.evaluate(async () => {
 ok(['ltr', 'rtl'].every((d) => large[d].height === '8px' && large[d].track === '400px' && large[d].size === '30%' && large[d].gap === 32 && large[d].centred && large[d].flat && large[d].role === 'progressbar' && large[d].name === 'starting up' && large[d].nav && large[d].light === '300' && large[d].to > large[d].from && large[d].curve === 'linear' && large[d].duration === 1200),
   'the large busy line is a progressbar named by its word, 8px thick over 0.8 of the width, the word 32px above, its text centred, in nav size, and the line runs left to right without any mirroring in both directions', JSON.stringify(large));
 
-const startOk = (s, pad) => Object.values(s).length === 4 && Object.values(s).every((x) => x.pad === pad && x.wordCentred && x.areaTop === 0 && x.areaHeight === 200 && x.areaWide === 500 && x.rowAboveLine === 200 && x.rowOfLine === x.freeBetween && x.centred
-  && x.height === '8px' && x.track === '400px' && x.left === 50 && x.size === '30%' && x.dirOk && x.curve === 'linear' && x.role === 'progressbar')
-  && ['ltr', 'rtl'].every((d) => JSON.stringify({ ...s[d + ' drawn'] }) === JSON.stringify({ ...s[d + ' none'] }));
 const startSound = await startLayout(p);
 ok(startOk(startSound, 48), 'the large busy line at the start of a device: the mark\'s area keeps its place and height drawn or empty, the word stands centred with space-xl above the bottom edge, the line is centred between the area and the word, 8px thick over 0.8 of the width, running left to right in both directions, and nothing differs without a mark', JSON.stringify(startSound));
 
@@ -3901,8 +4055,11 @@ ok(await p.evaluate(() => {
   box.remove();
   return out;
 }), 'the deprecated radio of .rk-switch still draws its ring and dot');
+});
 
 // Look: prefs, density, motion, the accent slot.
+block('look', 27, async () => {
+const p = await open();
 await go(p, 'look');
 await p.check('input[name=theme][value=dark]'); await p.selectOption('#accent-select', 'teal');
 await p.waitForFunction(() => document.documentElement.dataset.theme === 'dark' && getComputedStyle(document.documentElement).getPropertyValue('--rk-accent').trim() === '#00aba9', null, { timeout: 5000 }).catch(() => {});
@@ -3996,8 +4153,11 @@ const fade = await p.evaluate(async () => {           /* Rekta's view-transition
 ok(!fade.vt || (fade.during && !fade.after), 'the root carries data-rk-crossfade only while Rekta cross-fades', JSON.stringify(fade));
 await p.check('input[name=density][value=auto]'); await p.check('input[name=theme][value=system]'); await p.selectOption('#accent-select', 'product');
 ok((await p.evaluate(() => JSON.parse(localStorage.getItem('rekta-prefs')).theme)) === 'system', 'prefs remembered');
+});
 
 // Sheet: the shading cancels; reset.
+block('sheet-answers', 18, async () => {
+const p = await open();
 await p.click('#reset'); await p.waitForTimeout(300);
 ok((await p.evaluate(() => getComputedStyle(document.documentElement).overflow)) === 'hidden', 'the page behind a sheet does not scroll');
 await p.mouse.click(700, 850);
@@ -4038,9 +4198,13 @@ const dirtyLeave = await p.evaluate(async () => {
   return out;
 });
 ok(dirtyLeave.leaving && !dirtyLeave.asked && !dirtyLeave.open && dirtyLeave.value === 'save', 'a close request while a dirty sheet leaves asks nothing and keeps its answer', JSON.stringify(dirtyLeave));
+});
 
 // Tokens: a table in a split; the current token in the address; selection; filters in the address; the divider.
 // (Places in the app bar, as a phone app has them: the router marks the place you are at.)
+block('token-table', 10, async () => {
+const p = await open();
+const count = await p.evaluate(() => JSON.parse(document.querySelector('#tokens-data').textContent).length);
 await p.evaluate(() => { const n = document.createElement('nav'); n.className = 'rk-ab-places'; n.id = 'probe-places'; n.innerHTML = `<a class="rk-ab" href="${location.pathname}" aria-current="page">home</a><a class="rk-ab" href="#tokens">tokens</a>`; document.querySelector('#bar').append(n); });
 await p.evaluate(() => window.site.router.navigate('tokens')); await p.waitForTimeout(TURN);
 ok(await p.evaluate(() => { const [h, t] = document.querySelectorAll('#probe-places a'); const r = t.getAttribute('aria-current') === 'page' && !h.hasAttribute('aria-current'); document.querySelector('#probe-places').remove(); return r; }), 'places in the app bar: the router marks the one you are at');
@@ -4072,9 +4236,10 @@ ok(restDivider === 'rgba(0, 0, 0, 0)', 'at rest the divider draws nothing: the p
 const w0 = await p.evaluate(() => document.querySelector('#tokens-list').getBoundingClientRect().width);
 await p.focus('#tokens-split .rk-split-handle'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(100);
 ok(Math.round((await p.evaluate(() => document.querySelector('#tokens-list').getBoundingClientRect().width)) - w0) === 16, 'the divider moves with the keyboard');
-await p.close();
+});
 
 // Deep links: the place, its list and the token underneath; filters in the address.
+block('deep-links', 4, async () => {
 const d = await open({}, '#tokens/space-m');
 ok((await text(d, '#token-title')) === '--rk-space-m' && (await d.evaluate(() => history.state.rk.index)) === 2, 'a deep link to a token puts home and the list underneath', await d.evaluate(() => JSON.stringify(history.state)));
 await d.keyboard.press('Escape'); await d.waitForTimeout(600);
@@ -4083,8 +4248,10 @@ await d.close();
 const d2 = await open({}, '#tokens?group=radius');
 ok(await d2.evaluate(() => [...document.querySelectorAll('#tok-body tr')].filter((r) => !r.hidden).every((r) => r.dataset.group === 'radius')) && (await text(d2, '#tok-group')) === 'group: radius', 'a filtered address opens filtered', await text(d2, '#tok-group'));
 await d2.close();
+});
 
 // Icons and the app shell: the sprite, the gallery, the title bar, installable, offline.
+block('icons-and-shell', 10, async () => {
 const sh = await open();
 ok((await sh.evaluate(() => document.querySelectorAll('symbol[id^="rk-i-"]').length)) === 63 && (await sh.evaluate(() => document.querySelectorAll('.icon-gallery li').length)) === 63, 'sixty-three icons in the sprite and the gallery');
 ok(await sh.evaluate(() => { const u = document.querySelector('.icon-gallery use'); const b = u.closest('svg').getBBox(); return b.width > 4 && b.height > 4; }), 'an icon draws from the sprite');
@@ -4106,8 +4273,10 @@ await sh.evaluate(() => window.dispatchEvent(new Event('offline'))); await sh.wa
 ok((await text(sh, '.rk-banner-word')) === 'offline', 'offline, the banner says so');
 await sh.context().setOffline(false);
 await sh.close();
+});
 
 // Phone: stacked panorama, sticky strip, toasts from the app bar, overflow, the split one pane at a time.
+block('phone', 17, async () => {
 const m = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 ok((await m.evaluate(() => getComputedStyle(document.querySelector('#pan')).display)) !== 'flex', 'phone: the panorama stacks');
 const startPhone = await startLayout(m);
@@ -4211,10 +4380,11 @@ await m.screenshot({ path: join(shots, 'phone-token.png') });
 await m.goBack(); await m.waitForTimeout(TURN);
 ok(await m.evaluate(() => !document.querySelector('#tokens-list').hidden), 'phone: back returns to the list', await focused(m));
 await m.close();
+});
 
 // A sheet with classic scrollbars (Playwright hides them by default, so this browser shows them): it spans a phone,
 // sits in the middle of a wide window, and nothing behind it shifts.
-{
+block('sheet-classic-scrollbars', 11, async () => {
   const sb = await chromium.launch({ ignoreDefaultArgs: ['--hide-scrollbars'] });
   for (const w of [375, 1000]) {
     const n = await outlast(await sb.newPage({ viewport: { width: w, height: 700 } }));
@@ -4229,11 +4399,11 @@ await m.close();
     await n.close();
   }
   await sb.close();
-}
+});
 
 // The thin scrollbar: its two sizes are tokens, every scroller asks for the native thin bar in text-contrast-low (the
 // strip and the recent stack hide theirs), and the name --rk-scrollbar stays the sheet's hook.
-{
+block('thin-scrollbar', 5, async () => {
   const n = await open();
   const r = await n.evaluate(() => {
     const px = (v) => Rekta.tokens.px(v), root = getComputedStyle(document.documentElement);
@@ -4265,12 +4435,14 @@ await m.close();
   ok(thin.every((k) => r.seen[k] && r.seen[k][0] === 'thin' && r.seen[k][1]), 'the thin scrollbar: every scroller asks for thin in text-contrast-low', JSON.stringify(r.seen));
   ok(hidden.every((k) => r.seen[k] && r.seen[k][0] === 'none'), 'the thin scrollbar: the section strip and the recent stack hide theirs', JSON.stringify(r.seen));
   await n.close();
-}
+});
 
+const setSize = (pg, v) => pg.evaluate((x) => { const r = document.querySelector(`input[name=b-size][value="${x}"]`); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+const filterComp = (pg, v) => pg.evaluate((x) => { const i = document.querySelector('#comp-q'); i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); }, v);
 // Motion that follows a change of content: tiles re-flow, flip and peek; rows come and go; a sheet leaves.
+block('content-motion', 14, async () => {
 const q = await open();
 const anims = (sel) => q.evaluate((s) => [...document.querySelectorAll(s)].reduce((n, el) => n + el.getAnimations().length, 0), sel);
-const setSize = (pg, v) => pg.evaluate((x) => { const r = document.querySelector(`input[name=b-size][value="${x}"]`); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }, v);
 // the change and the look in one step, so a slow runner cannot miss the 250ms slide
 const resized = await q.evaluate(() => {
   const r = document.querySelector('input[name=b-size][value="h2"]'); r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true }));
@@ -4291,7 +4463,6 @@ ok(await q.evaluate(() => { document.querySelector('#tile-pin').click(); const t
 await until(q, () => q.evaluate(() => document.querySelector('#live-tiles [data-pinned]').getAnimations().length === 0), 4000);
 await q.evaluate(() => document.querySelector('#tile-unpin').click());
 ok(await until(q, () => q.evaluate(() => !document.querySelector('#live-tiles [data-pinned]') && document.querySelector('#tile-seen').nextElementSibling.dataset.live === 'moves'), 4000), 'unpinned, it leaves and the tiles close up');
-const filterComp = (pg, v) => pg.evaluate((x) => { const i = document.querySelector('#comp-q'); i.value = x; i.dispatchEvent(new Event('input', { bubbles: true })); }, v);
 ok(await q.evaluate(() => { const i = document.querySelector('#comp-q'); i.value = 'spark'; i.dispatchEvent(new Event('input', { bubbles: true })); const rows = [...document.querySelectorAll('#comp-body tr')]; return rows.every((r) => !r.hidden) && rows.some((r) => r.getAnimations().length); }), 'filtered rows leave before they hide');
 await until(q, async () => (await q.evaluate(() => document.querySelectorAll('#comp-body tr:not([hidden])').length)) === 1, 4000);
 ok((await q.evaluate(() => document.querySelectorAll('#comp-body tr:not([hidden])').length)) === 1, 'then only the matching row stays', await q.evaluate(() => document.querySelectorAll('#comp-body tr:not([hidden])').length));
@@ -4317,10 +4488,12 @@ ok(bends > 2 && (await q.evaluate(() => document.querySelectorAll('#chart-line p
 await q.evaluate(() => window.site.files.expandAll(false)); await q.waitForTimeout(600);
 ok(await q.evaluate(() => { window.site.files.expandAll(true); return [...document.querySelectorAll('#tree [role=group]')].some((u) => u.getAnimations().length); }), 'a tree branch opens to its height');
 await q.close();
+});
 
 // Shell patterns (#89 to #98): a side panel from the trailing edge with a list chosen in place, a level indicator,
 // entries removed by Delete, a button or a drag, a launch tile, the title bar's window buttons and inactive name, and
 // running things in an app bar without a live state.
+block('side-panel-and-level', 13, async () => {
 const sp = await open();
 // The face's disambiguation set (typography.md): the I has serifs and the l a tail, so they are wider than the plain strokes,
 // in running text and beside tabular figures, which still make every digit one width.
@@ -4391,7 +4564,11 @@ const lv2 = await sp.evaluate(async () => {
 ok(lv2.n === 1 && lv2.same && lv2.fig === '60%' && !lv2.leaving, 'pressed again, it stays and only its value changes; its time starts again', JSON.stringify(lv2));
 ok(await until(sp, async () => (await sp.evaluate(() => document.querySelectorAll('#t-toasts .rk-toast').length)) === 0, 3500), 'it goes timing.level after the last change');
 await sp.evaluate(() => { window.tToasts.destroy(); document.querySelector('#t-toasts').remove(); });
+});
+
 // Removing entries: Delete moves focus on, a button, a drag past half; a short drag glides back and clicks nothing.
+block('removing-entries', 12, async () => {
+const sp = await open();
 await sp.evaluate(() => {
   const ul = document.createElement('ul'); ul.className = 'rk-rows'; ul.id = 't-rem'; ul.style.cssText = 'position:fixed;left:200px;top:200px;width:300px;background:var(--rk-bg);z-index:5;margin:0';
   ul.innerHTML = ['a', 'b', 'c', 'd'].map((x) => `<li id="t-r-${x}" tabindex="0"><span>${x}</span><button class="rk-btn rk-btn--icon rk-btn--quiet" type="button" data-rk-remove aria-label="dismiss">×</button></li>`).join('');
@@ -4597,7 +4774,11 @@ const nested = await sp.evaluate(() => {
   const at = document.activeElement.id; box.remove(); return at;
 });
 ok(nested === 't-n-g2', 'the last entry of a list nested in a list gone: focus goes to the surrounding entry, where Shift+Tab goes', nested);
+});
+
 // A launch tile: icon at the top leading corner, the count at the trailing one, the name at the foot; peek only when wide.
+block('title-bar-and-running', 6, async () => {
+const sp = await open();
 const launch = await sp.evaluate(() => {
   const g = document.createElement('div'); g.className = 'rk-tiles'; g.style.cssText = 'width:700px';
   const pic = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8" fill="%23c33"/></svg>');
@@ -4711,11 +4892,15 @@ ok(/^0[01]1$/.test(recent.narrow.moved) && Math.abs(recent.narrow.off) <= 1 && !
 ok(recent.cut.moved !== '000' && Math.abs(recent.cut.off) <= 1, 'a leading side that needs more than its half gives a running thing away before the unit leaves the middle', JSON.stringify(recent.cut));
 ok(recent.aside.moved === '000' && recent.aside.off > 1 && Math.abs(recent.aside.flush) <= 1 && recent.aside.clear >= 0, 'a clock marked data-rk-give="aside" moves the unit towards the trailing side instead, overlapping nothing', JSON.stringify(recent.aside));
 ok(Math.abs(recent.back.off) <= 1 && recent.back.moved === '000', 'with room again the unit is back in the middle', JSON.stringify(recent.back));
+});
+
 // The running things and the clock are one unit, and the unit stands in the middle of the bar: the clock alone with
 // none, the unit's centre (±1 px) with one, two and three, in both writing directions; the clock glides with the
 // running things' own motion when the first arrives and when the last leaves, from where it stood and never with a
 // jump (the animation is read at its start and stepped through); under reduced motion it moves at once; and the bar
 // does not lay itself out again while it is idle.
+block('running-and-clock', 43, async () => {
+const sp = await open();
 const unitScenario = (page, dir) => page.evaluate(async (dir) => {
   const wait = (t) => new Promise((res) => setTimeout(res, t));
   const frames = (n) => new Promise((res) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : res()); f(); });
@@ -5024,6 +5209,7 @@ const leadingEdges = await sp.evaluate(async () => {
 ok(leadingEdges.inserted.order === 'o-st,o-mid,o-1,o-2,o-clock,o-cmd,o-late' && leadingEdges.inserted.focus === 'o-2', 'without Element.moveBefore() the sort inserts the parts again, leaves a part written after the clock where it is, and the focused one gets the keyboard back', JSON.stringify(leadingEdges.inserted));
 ok(leadingEdges.plain.order === 'o-1,o-2,o-mid,o-st,o-clock,o-cmd,o-late', 'a bar with no centred control keeps its parts as written', JSON.stringify(leadingEdges.plain));
 await sp.close();
+});
 
 // The showcase shows what the reports on 0.5.0 added, each demo where it belongs and working: a status region, a
 // field disabled with its reason, the beads, tags that fade in place, the facets' first paint, the carried titles,
@@ -5031,6 +5217,7 @@ await sp.close();
 // buttons, running things, a clock with its month, the level in a toast or the bar, programs in the background, a
 // disabled bar control, notifications from other programs in a centre, quick settings chosen in place, the session,
 // the lock screen and the recent stack.
+block('showcase-tiles', 11, async () => {
 const sy = await open();
 {
   // Tiles: a status region runs; cancelling asks with the destructive answer, then a control that could not act can.
@@ -5073,6 +5260,10 @@ const sy = await open();
   ok(edge.inside && edge.room >= edge.xl - 1, 'panorama: the window\'s edge falls inside a section, never flush', JSON.stringify(edge));
   ok(await sy.evaluate(() => { const f = document.querySelector('#panorama .rk-facets > div'); return !!f && f.contains(document.querySelector('#facet-0')) && f.hasAttribute('data-rk-narrow'); }), 'panorama: the facets sit in .rk-facets, and pivot() decides narrow there');
 }
+});
+
+block('showcase-shell', 39, async () => {
+const sy = await open();
 {
   // A whole system: the desktop's window buttons, the running things, the inactive name.
   await sy.evaluate(() => window.site.home.goTo('system')); await sy.waitForTimeout(700);
@@ -5301,6 +5492,10 @@ const sy = await open();
   await sy.keyboard.press('Enter'); await sy.waitForTimeout(300);
   ok(await sy.evaluate((f) => !document.querySelector('#recent').open && window.site.desk().front === f, rec.focus), 'Enter brings it to the front');
 }
+});
+
+block('showcase-phone', 33, async () => {
+const sy = await open();
 {
   // Opener tiles and their levels in a panel of its own: the tiles as low as what they show, one height for all the
   // levels, each grown from its tile and ending at the panel's foot, scrolling inside, a press beside a level, a double
@@ -5441,6 +5636,10 @@ const sy = await open();
   ok(moving === 0 && rma.shown && Math.abs(rma.height - rmb.height) < 0.5 && Math.abs(rma.top - rma.tileTop) < 0.5 && rma.end < rma.bottom - 20, 'levels: under reduced motion the level stands at once at the shared height, at its tile', JSON.stringify({ rma, rmb, moving }));
   await rm.close();
 }
+});
+
+block('showcase-desk', 60, async () => {
+const sy = await open();
 {
   // More opener-level cases in a panel of several tiles: a press on another tile beside the level, the wheel at the end of a
   // level, the second press of a double click taking no focus, destroy(), a later press, ordinary tile grids, the focus ring
@@ -5543,6 +5742,10 @@ const sy = await open();
   ok(hh.h < 250, 'levels: the level of a hidden tile does not count towards the shared height', JSON.stringify(hh));
   await h.close();
 }
+});
+
+block('showcase-recent', 17, async () => {
+const sy = await open();
 {
   // All apps: a called place on its accent surface; launch tiles one to four units wide, content fills, the grid's
   // arrows and letters; a launch tile opens its program on the desktop.
@@ -5586,11 +5789,11 @@ const sy = await open();
   const kept = await sy.evaluate(() => { const f = document.activeElement; return { app: f.dataset.app, first: document.querySelector('#screen-bar .rk-ab-run') === f, ring: f.matches(':focus-visible') }; });
   ok(chosen === 'files' && kept.app === 'files' && kept.first && kept.ring, 'Enter on a running thing brings it to the front of the bar with the focus and its ring still on it', JSON.stringify({ chosen, ...kept }));
 }
-await sy.close();
+});
 
 // A place called up where the router calls it (all apps): its parts rise with no title carried in, and nothing turns on
 // either side; two called places change sideways; turned round midway, no place shows in between; reduced motion is at once.
-{
+block('called-place', 24, async () => {
   const r = await open();
   // The parts of a place at each change of theirs, as "kind way", with the delays.
   const watch = () => r.evaluate(() => {
@@ -5680,12 +5883,12 @@ await sy.close();
   });
   ok(now.set.length === 3 && now.set.every((x) => x === 'rise,0ms,0ms') && now.took < 100 && now.left === 0 && now.gone && now.went < 100, 'reduced motion: a place called up stands at once, every part with no delay and no time, and is gone at once', JSON.stringify(now));
   await rm.close();
-}
+});
 
 // The desktop's ground (docs/shell.md): plain by default, the picture "sky" or one of yours. The browser measures the
 // picture as --check has it (site/sky.json); no word stands on it bare; glass blurs it, and black, more contrast and
 // less transparency make the glass opaque while the picture stays. A ground the advice speaks against gets a hint.
-{
+block('ground', 224, async () => {
   const g = await open();
   await g.evaluate(() => window.site.home.goTo('system')); await g.waitForTimeout(700);
   const ground = () => g.evaluate(() => getComputedStyle(document.querySelector('#screen')).backgroundImage);
@@ -5849,9 +6052,10 @@ await sy.close();
   await f.click('label:has(> input[name=desk-ground][value=sky])'); await f.waitForTimeout(300);
   ok(await f.evaluate(() => getComputedStyle(document.querySelector('#screen')).backgroundImage) === 'none', 'forced colours: the system\'s ground, no picture');
   await f.close();
-}
+});
 
 // Reduced motion: a place change is instant, never skipped.
+block('reduced-motion', 14, async () => {
 const r = await open({ reducedMotion: 'reduce' });
 await r.click('#tile-notes'); await r.waitForTimeout(150);
 ok(await visible(r, 'notes') && !(await visible(r, 'home')), 'reduced motion: the place changes at once');
@@ -5903,10 +6107,12 @@ ok(await r.evaluate(async () => {
   return still;
 }), 'reduced motion: no gesture hint');
 await r.close();
+});
 
 // The type scale (typography.md): the showcase lists the nine sizes in order and none that left; one thing takes the
 // hero size, twice the title, light, in primary text, inside its section. No text of the page is under 12px, and every
 // text has one of the four weights. Light and dark, a phone and a desktop.
+block('type-scale', 19, async () => {
 for (const [w, h] of [[1440, 900], [375, 812]]) for (const scheme of ['light', 'dark']) {
   const t = await open({ viewport: { width: w, height: h }, colorScheme: scheme });
   await t.evaluate(() => document.querySelector('#typography').scrollIntoView({ block: 'start', behavior: 'instant' }));
@@ -5938,10 +6144,12 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const scheme of ['light', '
   await (await t.$('#typography')).screenshot({ path: join(shots, `typography-${w}-${scheme}.png`) });
   await t.close();
 }
+});
 
 // An element of a product's own (own-elements.md): the run's timeline is a toolbar named for the run, one Tab stop; ← →
 // move and stop at the ends, Home End go there, Enter shows the step below; every segment says its step, its words, a
 // state where it has one and its time. The panorama never takes the arrows from it.
+block('run-timeline', 17, async () => {
 for (const scheme of ['light', 'dark']) {
   const p = await open({ colorScheme: scheme });
   await go(p, 'live-undo');
@@ -5986,8 +6194,10 @@ for (const scheme of ['light', 'dark']) {
   await (await p.$('#run-strip')).screenshot({ path: join(shots, `run-timeline-${scheme}.png`) });
   await p.close();
 }
+});
+
 // Under forced colours every segment, the failed and the running one too, is drawn in the text colour.
-{
+block('run-timeline-forced-colours', 4, async () => {
   const p = await open({ forcedColors: 'active' });
   const seg = await p.evaluate(() => {
     const probe = document.body.appendChild(document.createElement('i')); probe.style.color = 'CanvasText';
@@ -5996,9 +6206,10 @@ for (const scheme of ['light', 'dark']) {
   });
   ok(seg.marks.length === 6 && seg.marks.every((c) => c === seg.text), 'forced colours: every segment of the run\'s timeline is drawn in the text colour', JSON.stringify(seg));
   await p.close();
-}
+});
+
 // A finger tap on a segment shows its step, and each segment's target is the touch target wide.
-{
+block('run-timeline-touch', 2, async () => {
   const p = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   await p.evaluate(() => document.querySelector('#run-strip').scrollIntoView({ block: 'center', behavior: 'instant' }));
   await p.tap('#run-strip [data-step="3"]');
@@ -6006,12 +6217,14 @@ for (const scheme of ['light', 'dark']) {
   ok(tapped.said === 'step 3 · 2 s', 'touch: a tap on a segment shows its step', tapped.said);
   ok(tapped.narrowest >= tapped.target - 0.5, 'touch: every segment is at least the touch target wide', JSON.stringify(tapped));
   await p.close();
-}
+});
+
 // Lines, corners and surfaces (layout.md, tiles.md, colour.md): a hairline parts only a table's rows and a menu's
 // groups, never a list's rows; stacked sections stand space-xl apart with no line; nothing is rounded but a tile (and a radio's dot); a sheet
 // has no edge and square corners; the neutral banner is its surface alone; a tag in running text is its square and word;
 // the app bar has a hairline toward the page only where glass is the ground (more contrast and black here).
 // Light, dark, black and more contrast, a desktop and a phone.
+block('lines-and-surfaces', 46, async () => {
 for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'dark', 'black', 'more']) {
   const t = await open({ viewport: { width: w, height: h }, colorScheme: look === 'light' || look === 'more' ? 'light' : 'dark', ...(look === 'more' ? { contrast: 'more' } : {}) });
   if (look === 'black') await t.evaluate(() => { document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.ground = 'black'; });
@@ -6075,11 +6288,12 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await (await t.$('#lists')).screenshot({ path: join(shots, `surfaces-${w}-${look}.png`) });
   await t.close();
 }
+});
 
 // Buttons are their words (docs/forms.md#buttons): each kind and state at rest, under more contrast and under forced
 // colours; the hover tint, the sink and the pointer; key names written, not boxed; the focus ring on every ground; and
 // 44px under a coarse pointer whatever the density.
-{
+block('buttons', 83, async () => {
   const FIX = '<p class="rk-actions"><button class="rk-btn" type="button">plain</button><button class="rk-btn rk-btn--quiet" type="button">quiet</button>'
     + '<button class="rk-btn rk-btn--primary" type="button">primary</button><button class="rk-btn" type="button" data-status="error">danger</button>'
     + '<button class="rk-btn" type="button" aria-pressed="true">pressed</button><button class="rk-btn" type="button" data-bk="off">disabled</button>'
@@ -6255,11 +6469,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   }, FIX);
   ok(tall.coarse && tall.control === 32 && tall.heights.every((h) => h >= 44), 'a coarse pointer: every button stays 44px high under the compact density', JSON.stringify(tall));
   await m.close();
-}
+});
 
 // When the focus ring shows (accessibility.md): it comes with the key that moves the focus and goes with the next press,
 // whatever draws it; a field that takes text always shows it; it never marks the chosen entry.
-{
+block('focus-ring', 18, async () => {
   const p = await open();
   await p.evaluate(() => {
     const host = document.createElement('div'); host.className = 'rk'; host.id = 'hr'; host.style.cssText = 'position:fixed;left:0;top:0;width:420px;padding:16px;display:grid;gap:8px;z-index:99;background:var(--rk-bg)';
@@ -6313,10 +6527,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const clicked = await row(); await p.keyboard.press('ArrowDown'); const moved = await row();
   ok(!clicked && moved, 'a long list: a clicked row wears no ring, a key brings it to the active one', JSON.stringify({ clicked, moved }));
   await p.close();
-}
+});
+
 // The ring's hand where the page does not hear the key: focus that comes back out of a frame shows its ring, start() on a
 // part of the page never leaves the rest without one, and forced colours, which drop the tint, keep it on the active entry.
-{
+block('focus-ring-back', 45, async () => {
   const p = await open(), ringOn = (sel) => p.evaluate((s) => { const e = document.querySelector(s), cs = getComputedStyle(e); return cs.outlineStyle === 'solid' && parseFloat(cs.outlineWidth) >= 2; }, sel);
   await p.evaluate(() => {
     const host = document.createElement('div'); host.className = 'rk'; host.id = 'fr'; host.style.cssText = 'position:fixed;left:0;top:0;width:220px;z-index:99;background:var(--rk-bg)';
@@ -6360,10 +6575,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await s.click('#y'); const running = await mark(); await s.evaluate(() => window.started.destroy()); const stopped = await mark(); await s.click('#y');
   ok(running && !stopped && !(await mark()), 'stopped, it takes its mark off the page and hears no further press');
   await ctx.close();
-}
+});
+
 // A wide pivot whose row scrolls downwards too: Tab glides it down and the wheel stops that glide. A sideways scroll by hand
 // still chooses the facet it leads to.
-{
+block('wide-pivot-scroll', 2, async () => {
   const c = await browser.newContext({ viewport: { width: 1900, height: 800 } }), s = await outlast(await c.newPage()), five = [0, 1, 2, 3, 4];
   s.on('pageerror', (e) => errors.push(`a pivot's stopped glide: ${e.message}`));
   await s.goto(base + 'none');
@@ -6379,10 +6595,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const chosen = await until(s, () => s.evaluate(() => window.pv.wide && window.told.length > 0 && document.querySelector('[aria-selected=true]').id === `t${window.told.at(-1)}`), 15000);
   ok(glides && stands && was < 500 && chosen, 'a wide pivot whose downward glide the wheel has stopped still follows a sideways scroll', JSON.stringify({ glides, stands, was, told: await s.evaluate(() => window.told) }));
   await c.close();
-}
+});
+
 // Work with progress (sound.md): its toast comes without a sound, its end too, and only its failure sounds, as a refusal.
 // Every tone and every toast's words are noted in the page as they come, so the machine's speed does not matter.
-{
+block('work-with-progress', 10, async () => {
   const c = await browser.newContext({ viewport: { width: 1440, height: 900 } }), s = await outlast(await c.newPage()), { base: tone, partials, figures } = JSON.parse(readFileSync(join(root, 'tokens/rekta.sound.json'), 'utf8')).sound;
   s.on('pageerror', (e) => errors.push(`work with progress: ${e.message}`));
   await s.addInitScript(() => {
@@ -6408,10 +6625,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(JSON.stringify(alerts.filter((a) => /cop/i.test(a))) === JSON.stringify(['null|undefined|Copying 3 photos.', 'alert|error|3 photos were not copied: the disk is full.', 'null|undefined|Copied 3 photos.']), 'only a copy that fails ends in an error toast, announced at once', JSON.stringify(alerts));
   ok(!failed.verbs && !done.verbs, 'the toast of a copy never carries an action, not while it runs, not when it ends or fails', JSON.stringify({ failed, done }));
   await c.close();
-}
+});
+
 // Alt+Tab away after a click and back: the shortcut's own key brings no ring, on a select least of all, to which a browser
 // gives one after a click; the next Tab does. The window's leaving is told as the browser tells it, the keys are real.
-{
+block('alt-tab', 6, async () => {
   const p = await open();
   await p.evaluate(() => {
     const host = document.createElement('div'); host.className = 'rk'; host.style.cssText = 'position:fixed;left:0;top:0;z-index:99;background:var(--rk-bg)';
@@ -6428,11 +6646,12 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     ok(next.on === 'at-next' && next.ring, `Tab after coming back from ${shortcut}+Tab shows the ring`, JSON.stringify(next));
   }
   await p.close();
-}
+});
+
 // Turning round (motion.md), several times: each run of a level takes the time of what is left of the whole way, read
 // from the box it stands on, and the whole time again once it stood, or for another tile's level. The page is told how
 // far each run is, all in one go, so no machine is too slow for it. Each part of the content has one fade at a time.
-{
+block('turning-round-times', 4, async () => {
   const p = await open();
   await p.evaluate(() => {
     const d = document.createElement('dialog'), tile = (id) => `<button class="rk-tile rk-opener" type="button" id="${id}" data-rk-in="${id}-level"><span class="rk-opener-name">${id}</span></button>`;
@@ -6467,9 +6686,10 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   for (const t of turns.out) ok(Math.abs(t.took - t.want) < 2 && t.runs === 1 && Math.abs((t.starts ?? 0) - (t.was ?? 0)) < 0.5, `turning round, ${t.what}: from where it stands, in the time of what is left of the whole way`, JSON.stringify(t));
   ok(turns.out.every((t) => t.fades === 1), 'turning round: what it holds fades in once, never twice over', JSON.stringify(turns.out.map((t) => t.fades)));
   await p.close();
-}
+});
+
 // Three heights (forms.md): the row at the density's control height, the bar's 48px, the tile.
-{
+block('three-heights', 8, async () => {
   const p = await open();
   const heights = await p.evaluate(() => {
     const out = {}, off = [];
@@ -6498,11 +6718,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await p.mouse.click(at.x, at.y); await until(p, async () => /light/.test(await state())); const off = await state();
   ok(at.wide && at.tall && at.above && at.end && on === 'true,dark,none' && off === 'false,light,none', 'a single state above the tiles is a row with its switch at the end, and a press in the middle of the row switches it', JSON.stringify({ at, on, off }));
   await p.close();
-}
+});
 
 // A sheet in a compact window stands at the bottom edge and comes from there; a finger draws it away, never the only
 // way (motion.md "From the edge", states.md "Layers"). Real touches, so the browser's own scrolling takes part.
-{
+block('sheet-phone', 193, async () => {
   const make = (p, { rows = 0, dirty = false } = {}) => p.evaluate(async ({ rows, dirty }) => {
     document.querySelectorAll('#bs, #bs-open').forEach((el) => el.remove());
     const opener = document.createElement('button'); opener.id = 'bs-open'; opener.textContent = 'open';
@@ -6672,10 +6892,10 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await finger(q, await at(q, '#bs-text'), Math.round(b0.height * 0.7));
   ok(await q.evaluate(() => !document.querySelector('#bs').open), 'reduced motion: drawn away it is gone at once');
   await q.close();
-}
+});
 
 // A person is a name, with a square picture or a quiet sign beside it (collections.md, "A person").
-{
+block('person', 17, async () => {
   for (const [scheme, contrast] of [['light', 'no-preference'], ['dark', 'no-preference'], ['light', 'more'], ['dark', 'more']]) {
     const p = await open({ colorScheme: scheme, contrast, viewport: scheme === 'light' ? { width: 390, height: 844 } : { width: 1440, height: 900 }, hasTouch: scheme === 'light', isMobile: scheme === 'light' });
     const r = await p.evaluate(async () => {
@@ -6716,11 +6936,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(await q.evaluate(() => { const line = document.querySelector('#people-line'), d = document.querySelector('#people-sheet'); return d.open && d.querySelectorAll('li').length === line.querySelectorAll('.rk-person').length + Number(document.querySelector('#people-all').textContent); }), 'the number of the others opens the list of all');
   ok(!/img/.test(people) && ['Ana Ruiz', 'Jon Weber', 'Tomas Ek'].every((name) => people.split(name).length === 2), 'and assistive technology hears each name once, and no picture', people);
   await q.close();
-}
+});
 
 // A conversation (live.md): rows at one edge; an answer grows and holds still for whoever reads further up; "send"
 // becomes "stop" in the same place.
-{
+block('conversation', 107, async () => {
   const LINE = 'A line of the answer that is long enough to wrap on a narrow window, twice even.\n';
   const make = (p) => p.evaluate((line) => {
     window.ch?.destroy(); document.querySelector('#ch')?.remove();
@@ -7023,11 +7243,81 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     ok([typed, sent].every(([follows, gap]) => follows && gap <= 1), `without field-sizing, typing and sending ${lines} line(s) stays at the end`, JSON.stringify([typed, sent]));
     await q.close();
   }
+});
+
+// Parts of about equal time: the longest block first, each to the part with the least so far.
+function shareOut(count) {
+  const parts = Array.from({ length: count }, () => ({ seconds: 0, names: [] }));
+  for (const b of [...blocks].sort((x, y) => y.seconds - x.seconds)) {
+    const part = parts.reduce((least, x) => (x.seconds < least.seconds ? x : least));
+    part.names.push(b.name); part.seconds += b.seconds;
+  }
+  return parts;
+}
+const notOnce = (names) => blocks.map((b) => b.name).filter((name) => names.filter((n) => n === name).length !== 1);
+
+// The parts the workflow runs: 1 to n of n, and together every block exactly once.
+function list() {
+  const workflow = readFileSync(join(root, '.github/workflows/check.yml'), 'utf8');
+  const asked = [...workflow.matchAll(/^ +- node test\/smoke\.mjs --part (\S+)$/gm)].map((m) => m[1]);
+  const parts = shareOut(asked.length), wrong = notOnce(parts.flatMap((x) => x.names));
+  parts.forEach((x, i) => console.log(`${i + 1}/${parts.length}, about ${Math.round(x.seconds)} s: ${x.names.join(' ')}`));
+  if (wrong.length) console.log(`NOT EXACTLY ONCE: ${wrong.join(' ')}`);
+  const complete = asked.length > 0 && asked.every((part, i) => part === `${i + 1}/${asked.length}`);
+  if (!complete) console.log(`THE WORKFLOW'S PARTS ARE NOT 1 TO n OF n: ${asked.join(' ')}`);
+  return complete && !wrong.length;
 }
 
-await browser.close();
+async function runBlocks(names) {
+  const chosen = names.map((name) => blocks.find((b) => b.name === name) || (() => { throw new Error(`no block is called ${name}`); })());
+  ({ chromium } = await import(process.env.PLAYWRIGHT || 'playwright'));
+  browser = await chromium.launch();
+  const took = [];
+  for (const b of chosen) {
+    const start = Date.now(), before = passed + failures.length;
+    running = b.name;
+    try { await b.run(); } catch (e) { failures.push(`${b.name}: BROKEN OFF: ${e.message}`); console.error(e); }
+    if (passed + failures.length === before) failures.push(`${b.name}: checked nothing`);
+    await Promise.all(browser.contexts().map((c) => c.close()));
+    took.push(`${b.name} ${((Date.now() - start) / 1000).toFixed(1)}`);
+  }
+  await browser.close();
+  console.log(`seconds: ${took.join(', ')}`);
+  return { passed, failures, errors, ran: names };
+}
+
+// Each part in a process of its own. One that ends without its report broke off, and what it said stands above.
+async function runParts(count) {
+  const reports = await Promise.all(Array.from({ length: count }, (_, i) => new Promise((done) => {
+    const part = `${i + 1}/${count}`, child = fork(fileURLToPath(import.meta.url), ['--part', part]);
+    let report = { passed: 0, failures: [`part ${part} BROKE OFF`], errors: [], ran: [] };
+    child.on('message', (m) => { report = m; });
+    child.on('exit', () => done(report));
+  })));
+  const all = { passed: reports.reduce((n, r) => n + r.passed, 0), failures: reports.flatMap((r) => r.failures), errors: reports.flatMap((r) => r.errors), ran: reports.flatMap((r) => r.ran) };
+  const wrong = notOnce(all.ran);
+  if (wrong.length) all.failures.push(`not run exactly once: ${wrong.join(' ')}`);
+  return all;
+}
+
+function finish({ passed: good, failures: failed, errors: thrown }) {
+  console.log(`${good} checks passed`);
+  if (failed.length) console.log(`FAILED:\n  ${failed.join('\n  ')}`);
+  console.log(thrown.length ? `PAGE ERRORS:\n  ${thrown.join('\n  ')}` : 'no page errors');
+  return !failed.length && !thrown.length;
+}
+
+async function main([how, what = '']) {
+  if (how === '--list') return list();
+  if (how === '--jobs' && +what > 0) return finish(await runParts(+what));
+  const [part, count] = what.split('/').map(Number);
+  if (how === '--part' && !(part >= 1 && part <= count)) throw new Error(`no such part: ${what}`);
+  if (how && !['--part', '--only'].includes(how)) throw new Error(`unknown: ${how} ${what}`);
+  const names = how === '--part' ? shareOut(count)[part - 1].names : how === '--only' ? what.split(',') : blocks.map((b) => b.name);
+  const report = await runBlocks(names);
+  if (process.send) await new Promise((sent) => process.send(report, sent));
+  return finish(report);
+}
+const good = await main(process.argv.slice(2));
 server.close();
-console.log(`${passed} checks passed`);
-if (failures.length) console.log(`FAILED:\n  ${failures.join('\n  ')}`);
-console.log(errors.length ? `PAGE ERRORS:\n  ${errors.join('\n  ')}` : 'no page errors');
-process.exit(failures.length || errors.length ? 1 : 0);
+process.exit(good ? 0 : 1);
