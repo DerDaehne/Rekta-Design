@@ -5027,8 +5027,9 @@ const onPictureError = (e) => noPicture(e.target);
 // Scrolling (docs/motion.md#scrolling) --------------------------------------------------------------------------------
 // elastic(root): while someone scrolls a box fast, what the hand pushes ahead of it stays as close as at rest, and the
 // gaps behind the hand stretch; the item under it stays under it. Wheeled on at its end, the content gives and comes
-// back. Only a scroll by wheel or touch answers, not one by script. The scroll itself stays the browser's: the answer is a `translate` over it, taken away
-// at rest, when nothing runs. Where the platform answers a finger at the end itself (a bounce, a stretch), that stands.
+// back. Only a scroll by wheel or touch answers, not one by script. The scroll itself stays the browser's: the answer is
+// a `translate` over it, taken away at rest, when nothing runs. Where the platform answers a finger at the end itself (a
+// bounce, a stretch), that stands.
 const ITEMS = '.rk-rows > *, .rk-tiles > *, tbody > tr, .rk-virtual-row';
 // What moves apart: sideways the box's own parts (a panorama's sections), down it every item and whatever stands between
 // the items (a heading), or an item would slide over it. What sticks stays.
@@ -5057,16 +5058,26 @@ function elasticBox(box) {
   // none closes, however unequal they are.
   const measure = () => {
     settle();
-    const b = box.getBoundingClientRect(), before = left ? items : null, back = axis === 'x' && getComputedStyle(box).direction === 'rtl';
+    const b = box.getBoundingClientRect(), before = left > 0.001 ? items : null, back = axis === 'x' && getComputedStyle(box).direction === 'rtl';
     first = back ? -room(axis) : 0; end = back ? 0 : room(axis);
     items = itemsOf(box, axis).map((el) => {
       const r = el.getBoundingClientRect(), half = (axis === 'x' ? r.width : r.height) / 2;
       return { el, half, mid: half + (axis === 'x' ? r.left - b.left + box.scrollLeft : r.top - b.top + box.scrollTop), was: 0 };
     });
-    if (before && before.length) for (const it of items) it.was = before.reduce((a, b) => (Math.abs(b.mid - it.mid) < Math.abs(a.mid - it.mid) ? b : a)).was;
+    // An item made anew goes on from where the nearest one before it stood: both are walked once, in the order they lie.
+    if (before && before.length) {
+      const along = (list) => [...list].sort((a, b) => a.mid - b.mid), old = along(before);
+      let i = 0;
+      for (const it of along(items)) {
+        while (i + 1 < old.length && Math.abs(old[i + 1].mid - it.mid) <= Math.abs(old[i].mid - it.mid)) i += 1;
+        it.was = old[i].was;
+      }
+    }
     const apart = items.slice(1).map((it, i) => Math.abs(it.mid - items[i].mid) - it.half - items[i].half);
     pitch = apart.length ? Math.max(1, 2 * Math.max(...items.map((it) => it.half)) + Math.max(0, ...apart)) : Infinity;
   };
+  // Content that grew during the scroll (a picture that loaded, an item that opened) has moved the end on: seen there.
+  const grown = () => { const now = way(axis); if ((now >= end - 1 || now <= first + 1) && room(axis) > end - first + 1) measure(); };
   // A list that makes its rows anew as it scrolls (virtual()) puts them in after this frame's answer: they get theirs
   // before they are painted.
   const news = new MutationObserver((list) => {
@@ -5075,21 +5086,23 @@ function elasticBox(box) {
   });
   const rest = () => { cancelAnimationFrame(raf); raf = 0; news.disconnect(); settle(); items = null; gap = 0; left = 0; over = 0; give = 0; };
   // How far an item stands from its place: nought up to the hand, then farther with every item that follows. Never by
-  // more than there is still to scroll, so the last item arrives where it rests.
-  const moved = ({ mid, half, was }, from = anchor()) => {
+  // more than there is still to scroll, so the last item arrives where it rests. The place of the box is read once for all
+  // items: read between two of them, it would lay the page out anew for each.
+  const moved = ({ mid, half, was }, from, now) => {
     const behind = gap > 0 ? Math.max(0, mid - half - from) : Math.max(0, from - mid - half);
-    return within((behind / pitch) * gap + was * left, Math.min(0, first - way(axis)), Math.max(0, end - way(axis)));
+    return within((behind / pitch) * gap + was * left, Math.min(0, first - now), Math.max(0, end - now));
   };
   const lay = () => {
-    const view = length(), middle = way(axis) + view / 2, from = anchor();
+    const view = length(), now = way(axis), middle = now + view / 2, from = anchor();
     for (const it of items) {
       const { el, mid, half } = it;
       if (Math.abs(mid - middle) - half > view) { if (el.style.translate) el.style.translate = ''; continue; }
-      const by = moved(it, from) - give;
+      const by = moved(it, from, now) - give;
       el.style.translate = axis === 'x' ? `${by.toFixed(2)}px` : `0 ${by.toFixed(2)}px`;
     }
   };
   const frame = (now) => {
+    grown();
     const dt = Math.max(1, now - last), speed = (place() - at) / dt, near = 1 - Math.exp(-dt / num('--rk-scroll-settle'));
     last = now; at = place();
     left *= 1 - near;
@@ -5107,10 +5120,10 @@ function elasticBox(box) {
     const b = box.getBoundingClientRect(), to = axis === 'x' ? point.clientX - b.left : point.clientY - b.top;
     if (!finger && !held && Math.abs(to - hand) < 1) return;
     if (items && items.length) {
-      const from = anchor(), shown = items.map((it) => moved(it, from));
+      const from = anchor(), old = way(axis), shown = items.map((it) => moved(it, from, old));
       let kept = 0;
       if (finger) {
-        const off = items.map((it, i) => Math.abs(it.mid + shown[i] - give - way(axis) - to) - it.half), old = way(axis);
+        const off = items.map((it, i) => Math.abs(it.mid + shown[i] - give - old - to) - it.half);
         box.scrollTo({ [axis === 'x' ? 'left' : 'top']: old - shown[off.indexOf(Math.min(...off))], behavior: 'instant' });
         kept = old - way(axis); at = place();
       }
@@ -5118,7 +5131,7 @@ function elasticBox(box) {
       left = 1; gap = 0;
     }
     held = finger; hand = finger ? to + way(axis) : to;
-    if (items) lay();
+    if (items && finger) lay();
   };
   return {
     rest,
@@ -5132,6 +5145,7 @@ function elasticBox(box) {
       if (!finger || !held) grip(point, finger);
       if (!raf) { measure(); news.observe(box, { childList: true, subtree: true }); at = place(); last = performance.now(); raf = requestAnimationFrame(frame); }
       asked = performance.now();
+      grown();
       if (delta > 0 ? way(axis) >= end - 1 : way(axis) <= first + 1) over += delta;
     },
   };
@@ -5139,25 +5153,33 @@ function elasticBox(box) {
 export function elastic(root = document) {
   const boxes = new Map();
   const scrolls = (el, axis) => { const s = getComputedStyle(el); return axis === 'x' ? el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(s.overflowX) : el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(s.overflowY); };
-  const boxAt = (target, axis) => { for (let n = target; n && n !== document.body && n.nodeType === 1; n = n.parentElement) if (scrolls(n, axis)) return n; return null; };
-  const answer = (target, dx, dy, point, finger) => {
-    let axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y', el = boxAt(target, axis);
-    if (!el && axis === 'y') { axis = 'x'; el = boxAt(target, axis); }                      // the wheel over a panorama
+  const above = (target) => { const path = []; for (let n = target; n && n !== document.body && n.nodeType === 1; n = n.parentElement) path.push(n); return path; };
+  const answer = (path, dx, dy, point, finger) => {
+    const boxAt = (axis) => path.find((n) => scrolls(n, axis));
+    let axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y', el = boxAt(axis);
+    if (!el && axis === 'y') { axis = 'x'; el = boxAt(axis); }                              // the wheel over a panorama
     if (!el) return;
     if (!boxes.has(el)) boxes.set(el, elasticBox(el));
     boxes.get(el).scrolled(axis, dx || dy, point, finger);
   };
   const unit = (e) => (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-  const wheel = (e) => { if (!e.ctrlKey) answer(e.target, (e.shiftKey ? e.deltaY : e.deltaX) * unit(e), e.shiftKey ? 0 : e.deltaY * unit(e), e, false); };
-  let touch = null;
-  const down = (e) => { touch = e.touches.length === 1 ? e.touches[0] : null; if (touch) boxes.forEach((b, el) => { if (el.contains(e.target)) b.caught(touch); }); };
-  const move = (e) => { const t = e.touches[0]; if (touch) answer(e.target, touch.clientX - t.clientX, touch.clientY - t.clientY, touch, true); touch = t; };
-  const up = (e) => { if (!e.touches.length) boxes.forEach((b) => b.lifted()); };
-  const heard = { wheel, touchstart: down, touchmove: move, touchend: up, touchcancel: up };
-  for (const [type, hear] of Object.entries(heard)) root.addEventListener(type, hear, { passive: true });
+  const wheel = (e) => { if (!e.ctrlKey) answer(above(e.target), (e.shiftKey ? e.deltaY : e.deltaX) * unit(e), e.shiftKey ? 0 : e.deltaY * unit(e), e, false); };
+  // A finger's events go to what it came down on, also once a list that makes its rows anew has taken that row away: so
+  // they are heard there, and the boxes around it are those of the moment it came down.
+  let touch = null, path = [];
+  const pressed = new Set(), finger = { touchmove: (e) => move(e), touchend: (e) => up(e), touchcancel: (e) => up(e) };
+  const down = (e) => {
+    pressed.add(e.target); for (const [type, hear] of Object.entries(finger)) e.target.addEventListener(type, hear, { passive: true });
+    path = above(e.target); touch = e.touches.length === 1 ? e.touches[0] : null;
+    if (touch) boxes.forEach((b, el) => { if (path.includes(el)) b.caught(touch); });
+  };
+  const move = (e) => { const t = e.touches[0]; if (touch) answer(path, touch.clientX - t.clientX, touch.clientY - t.clientY, touch, true); touch = t; };
+  const off = () => { pressed.forEach((el) => { for (const [type, hear] of Object.entries(finger)) el.removeEventListener(type, hear); }); pressed.clear(); };
+  const up = (e) => { if (!e.touches.length) { off(); boxes.forEach((b) => b.lifted()); } };
+  root.addEventListener('wheel', wheel, { passive: true }); root.addEventListener('touchstart', down, { passive: true });
   return {
     destroy() {
-      for (const [type, hear] of Object.entries(heard)) root.removeEventListener(type, hear);
+      root.removeEventListener('wheel', wheel); root.removeEventListener('touchstart', down); off();
       boxes.forEach((b) => b.rest()); boxes.clear();
     },
   };
