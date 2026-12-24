@@ -2339,6 +2339,31 @@ static void test_split(void) {
   done(w);
 }
 
+/* Compact, the panes of a split go as places do: forward to the detail, the other way round back to the list; asked back
+   while one still leaves, the running change finishes first and the list is what shows in the end. */
+static void test_split_compact_change(void) {
+  rk_window *w = window(560, 560);
+  rk_view *list = col(16, 0), *detail = col(16, 0);
+  rk_view *row = rk_add(list, rk_label("runs", RK_TEXT_BODY)), *line = rk_add(detail, rk_label("Run 4182", RK_TEXT_BODY));
+  rk_view *sp = rk_split(list, detail, "runs");
+  rk_window_show(w, rk_controller_create_with_view(sp, "runs"));
+  rk_app_run_for(600);
+  rk_split_set_detail_shown(sp, true);
+  rk_app_run_for(60);
+  CHECK(row->ptransform.translate_x < 0, "to the detail, the list leaves towards the leading edge (%g)", row->ptransform.translate_x);
+  rk_app_run_for(1200);
+  rk_split_set_detail_shown(sp, false);
+  rk_app_run_for(60);
+  CHECK(line->ptransform.translate_x > 0, "back, the detail leaves towards the trailing edge (%g)", line->ptransform.translate_x);
+  rk_app_run_for(1200);
+  rk_split_set_detail_shown(sp, true);
+  rk_app_run_for(60);
+  rk_split_set_detail_shown(sp, false);
+  rk_app_run_for(1200);
+  CHECK(!rk_split_is_detail_shown(sp) && !list->hidden, "asked back while the list leaves, the list shows");
+  done(w);
+}
+
 /* The detail's next item slides in from the side of travel, only after a real advance (docs/motion.md, next item). */
 static void test_split_reveal(void) {
   rk_window *w = window(1100, 560);
@@ -4540,6 +4565,7 @@ static void launch(void *user) {
   test_side_pivot();
   test_tree();
   test_split();
+  test_split_compact_change();
   test_split_reveal();
   test_sort();
   test_drop();

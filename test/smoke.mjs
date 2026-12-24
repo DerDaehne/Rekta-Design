@@ -360,6 +360,29 @@ async function noSidewaysScroll(p) {
   });
   for (const [name, x] of Object.entries(r)) ok(x.seen > 0 && !x.offered.length && x.kept, `a ${name} that scrolls downwards offers no sideways scrolling in any frame of a change, and is as before after it`, JSON.stringify(x));
 }
+// A title stands where it is seen for itself alone, and a place called up carries none.
+async function titlesOfTheirOwn(p) {
+  const r = await p.evaluate(async () => {
+    const make = (html) => { const m = document.createElement('main'); m.className = 'rk-place'; m.style.cssText = 'position:absolute;inset:0;z-index:50;background:var(--rk-bg);padding:0'; m.innerHTML = html; document.body.append(m); return m; };
+    const home = make('<p><b>Garden</b></p>'), next = make('<h1 class="rk-title">Garden</h1><p style="margin-top:200px">Shed</p>'); next.hidden = true;
+    const carried = home.querySelector('b'), title = next.querySelector('h1'), other = next.querySelector('p');
+    const copies = () => [...document.body.children].filter((c) => c.getAttribute('aria-hidden') === 'true' && c.style.position === 'fixed');
+    const top = (el) => Math.round(el.getBoundingClientRect().top);
+    await Rekta.turn.leave(home, { carry: carried });
+    const coming = Rekta.turn.enter(next, { carry: title });
+    copies().forEach((c) => c.getAnimations().forEach((a) => { a.pause(); a.currentTime = 200; }));
+    const rests = top(other), going = Rekta.turn.leave(next, { back: true, carry: other }), stands = copies().map(top);
+    await Promise.all([coming, going]);
+    home.hidden = false;
+    const called = Rekta.turn.leave(home, { called: true, carry: carried });
+    await called;
+    const lifted = [copies().length, carried.style.opacity].join();
+    home.remove(); next.remove();
+    return { rests, stands, lifted };
+  });
+  ok(r.stands.length === 1 && Math.abs(r.stands[0] - r.rests) <= 1, 'another title than the one on its way stands where it rests itself', JSON.stringify(r));
+  ok(r.lifted === '0,', 'towards a place called up no title is lifted out of the one that goes', JSON.stringify(r));
+}
 const sheetTitle = (p) => p.evaluate(() => { const d = [...document.querySelectorAll('dialog')].find((x) => x.open); return d ? d.querySelector('h2').textContent : null; });
 const go = async (p, id) => { await p.click(`#nav a[href="#${id}"]`); await p.waitForTimeout(900); };
 const TURN = 1300;
@@ -1247,11 +1270,14 @@ const chosen = await p.evaluate(async () => {
   slow.focus();
   const flip = Rekta.tileUpdate(tile, () => { tile.firstChild.textContent = 'failed'; }, { kind: 'flip' });
   const during = state(), copied = tile.querySelectorAll(':scope > [aria-hidden] input').length;
-  await flip;
+  // a second status while the first still moves: its copy takes no copy along
+  const again = Rekta.tileUpdate(tile, () => { tile.firstChild.textContent = 'fine'; }, { kind: 'flip' });
+  const nested = tile.querySelectorAll(':scope > [aria-hidden] [aria-hidden]').length;
+  await Promise.all([flip, again]);
   const after = state(); grid.remove();
-  return { during, after, copied };
+  return { during, after, copied, nested };
 });
-ok(chosen.copied === 2 && chosen.during === 'true,false,true,true' && chosen.after === chosen.during, 'a new status leaves a tile\'s choice, ids and focus as they were, while it moves and after', JSON.stringify(chosen));
+ok(chosen.copied === 2 && chosen.nested === 0 && chosen.during === 'true,false,true,true' && chosen.after === chosen.during, 'a new status leaves a tile\'s choice, ids and focus as they were, while it moves and after', JSON.stringify(chosen));
 // News on several tiles at once comes one after another in reading order, duration-greet apart, four steps at most.
 // The showcase's live feed has news every 1.5s too, which would join the batch: it is off while this is measured, and
 // the check waits until any news it had is past duration-moderate.
@@ -3011,6 +3037,7 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   await calledRound(p);
   await goingPlaces(p);
   await noSidewaysScroll(p);
+  await titlesOfTheirOwn(p);
   ok(Math.abs(display.size - display.nav) < 1 && display.weight === '300' && display.nums === 'tabular-nums', '.rk-display: twice nav, light, tabular figures', JSON.stringify(display));
   // A month to look at (#127): day-cell squares, seven wide, today framed 2px inside its cell.
   const month = await p.evaluate(() => {
