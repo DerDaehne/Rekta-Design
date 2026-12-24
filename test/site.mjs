@@ -258,6 +258,8 @@ async function inTheBrowser() {
     ok(await until(p, () => location.pathname.endsWith('/de/example/') && location.search === '?q=tile' && location.hash === '#tokens/accent'), 'a place inside a page and its query are kept across the languages', p.url());
     await p.goto(`${base}de/shell/`);
     const [tab] = await Promise.all([p.context().waitForEvent('page'), p.click('a[hreflang=en]', { button: 'middle' })]);
+    // The new tab starts on about:blank, whose load has long happened.
+    await tab.waitForURL((u) => u.href !== 'about:blank');
     await tab.waitForLoadState('load');
     ok(tab.url() === `${base}shell/`, 'a language link opened in a new tab stays in its language', tab.url());
     await p.close();

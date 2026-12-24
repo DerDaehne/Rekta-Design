@@ -57,7 +57,7 @@ function groupTopics(sections, strip) {
   })).filter((g) => g.topics.length);
 }
 
-const FOOT = `<footer class="site-foot"><p class="rk-facts">Code, tokens and script: MIT. Docs and pictures: CC BY 4.0. Figtree: SIL Open Font License 1.1. <a href="${SOURCE}/blob/main/NOTICE" target="_blank" rel="noopener">NOTICE</a></p></footer>`;
+const FOOT = `<footer class="site-foot"><p class="rk-facts">Code, tokens and script: MIT. Documentation: CC BY 4.0. Figtree: SIL Open Font License 1.1. <a href="${SOURCE}/blob/main/NOTICE" target="_blank" rel="noopener">NOTICE</a></p></footer>`;
 
 // One page of the site: `up` is the way from it to the site's root, `at` the entry of the head it belongs to.
 function frame({ title, description, at, here = 'page', up, main, topic = '', head = '', styles = [], scripts = [], inside = '', before = '' }) {
