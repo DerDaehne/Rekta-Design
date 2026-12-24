@@ -1634,9 +1634,9 @@ const cased = await p.evaluate(() => {
 });
 ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s text-transform and letter-spacing', JSON.stringify(cased));
 
-// rekta.js in German (?lang=de): its words from the catalogue, its numbers in the locale; none of its English shows.
+// rekta.js in German (the German example): its words from the catalogue, its numbers in the locale; none of its English shows.
 {
-  const de = await open({}, '?lang=de');
+  const de = await open({}, '../de/example/');
   await de.waitForTimeout(800);
   const seen = await de.evaluate(() => {
     // What rekta.js itself writes: live ages, a table's column handles, a chart's table of numbers, sortable grips.

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Checks the site in _site/ as GitHub Pages serves it, under a subpath: the cut of site/index.html into pages (every
-// section on exactly one topic page, every old address leading to a page, no dead link inside), and with Playwright every
-// page at three widths in both themes (nothing sideways, no error, one h1, headings in order, a name on every control),
-// the film's start, the size of a page, and that the examples work on the page of their topic.
+// section on exactly one topic page, every old address leading to a page, no dead link inside), its two languages (every
+// text in both, no English left on a German page, every language link there and back), and with Playwright every page at
+// three widths in both themes (nothing sideways, no error, one h1, headings in order, a name on every control), the
+// film's start, the size of a page, the remembered language, and that the examples work on the page of their topic.
 //   node scripts/build-site.mjs && node test/site.mjs           the cut alone, no dependency
 //   PLAYWRIGHT=/path/to/playwright/index.mjs node test/site.mjs --browser [--shots DIR]
 import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -10,6 +11,8 @@ import { createServer } from 'node:http';
 import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cut } from '../scripts/lib/site-pages.mjs';
+import { textsInScript, textsOf } from '../scripts/lib/site-language.mjs';
+import { de, same } from '../site/de.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..'), out = join(root, '_site');
 const failures = [];
@@ -18,7 +21,8 @@ function ok(cond, what, detail = '') { if (cond) passed += 1; else failures.push
 
 const pages = readdirSync(out, { recursive: true }).filter((f) => f.endsWith('index.html'));
 const read = (f) => readFileSync(join(out, f), 'utf8');
-const reading = pages.filter((f) => f !== 'example/index.html');
+const isGerman = (f) => f.startsWith('de/'), english = pages.filter((f) => !isGerman(f)), german = pages.filter(isGerman);
+const reading = english.filter((f) => f !== 'example/index.html'), toRead = pages.filter((f) => !f.endsWith('example/index.html'));
 const SECTION = /<section class="rk-sec\b[^"]*" id="([\w-]+)"/g;
 const sectionsOf = (html) => [...html.matchAll(SECTION)].map((m) => m[1]);
 
@@ -31,7 +35,7 @@ ok(sectionsOf(read('example/index.html')).join() === source.join(), 'the example
 {
   // A section nobody told the cut about: it gets a page, a link beside every topic and its address.
   const planted = read('example/index.html').replaceAll('../', '').replace(/( {6}<section class="rk-sec\b[^"]*" id="forms")/, '      <section class="rk-sec" id="planted" aria-labelledby="planted-title">\n<h2 class="rk-group" id="planted-title">New here.</h2><section>inside</section></section>\n$1').replace('<a href="#forms">', '<a href="#planted">planted words</a><a href="#forms">');
-  const made = cut(planted, { home: '', shell: '', icons: '', origin: '' });
+  const made = cut(planted, { home: '', shell: '', icons: '' }).pages;
   ok(/<h1[^>]*>Planted words<\/h1>[\s\S]*<section>inside<\/section><\/section><\/article>/.test(made['reference/planted/index.html']) && made['reference/tiles/index.html'].includes('href="../../reference/planted/"') && made['site-moved.js'].includes('"planted":"reference/planted/"'), 'a new section of the source gets its page, its link and its address by itself');
 }
 
@@ -47,21 +51,62 @@ for (const f of pages) {
     if (id && !there.includes(` id="${id}"`) && !there.includes(`data-rk-place="${id}"`)) dead.push(to);
   }
   ok(!dead.length, `${f}: every link inside the site leads somewhere`, dead.join(' '));
-  const foreign = [...html.matchAll(/<(?:link|script|img|video|source)\b[^>]*?(?:href|src|poster)="(https?:)?\/\/[^"]*"/g)].map((m) => m[0]);
+  const foreign = [...html.matchAll(/<(?:link(?! rel="(?:canonical|alternate)")|script|img|video|source)\b[^>]*?(?:href|src|poster)="(https?:)?\/\/[^"]*"/g)].map((m) => m[0]);
   ok(!foreign.length, `${f}: takes nothing from another server`, foreign.join(' '));
 }
 
 // The addresses of the single page the site was until 0.7.1.
 const OLD = ['roots', 'principles', 'colour', 'typography', 'tiles', 'panorama', 'motion', 'sound', 'lists', 'desktop', 'feedback', 'live-undo', 'navigation', 'forms', 'inputs', 'data', 'look', 'accessibility', 'icons', 'shell', 'system', 'platforms', 'start'];
-const leadsTo = (hash) => {
+const leadsTo = (hash, at = '') => {
   let to = null;
-  new Function('location', 'addEventListener', read('site-moved.js'))({ hash, replace: (x) => { to = x; } }, () => {});
+  new Function('location', 'addEventListener', read(`${at}site-moved.js`))({ hash, replace: (x) => { to = x; } }, () => {});
   return to;
 };
+ok(leadsTo('#tiles') === leadsTo('#tiles', 'de/') && leadsTo('#tokens/accent', 'de/') === 'example/#tokens/accent', 'and on the German home page to the German ones');
 for (const id of OLD) ok(leadsTo(`#${id}`) === `reference/${id}/` && existsSync(join(out, 'reference', id, 'index.html')), `the old address #${id} leads to its page`, leadsTo(`#${id}`));
 ok(leadsTo('#tokens/accent') === 'example/#tokens/accent' && leadsTo('#notes') === 'example/#notes' && leadsTo('#apps') === 'example/#apps', 'the old addresses of the places lead into the example');
 ok(['', '#', '#overview', '#begin', '#constructor'].every((h) => leadsTo(h) === null), 'what the home page has, or nobody knows, stays there');
 ok(!OLD.concat(PLACES).some((id) => read('index.html').includes(` id="${id}"`)), 'no part of the home page takes an old address');
+
+// Two languages: the same pages in both, no text in one alone, no English on a German page.
+// Everyday English no German sentence holds. ("in", "was", "so", "an", "die", "war" are German too.)
+const ENGLISH = /\b(the|and|with|your|you|this|that|from|which|its|are|has|have|when|what|they|into|every|nothing|something|copied|shown|opens|press|selected)\b/i;
+const isSame = (text) => /^[\d.,× ]+(ms|px)?$/.test(text) || same.some((s) => (s instanceof RegExp ? s.test(text) : s.toLowerCase() === text.toLowerCase()));
+const wordsOf = (f) => [...new Set(textsOf(read(f).replace(/<a class="go"[^>]*hreflang[\s\S]*?<\/a>/g, '')))].map((text) => text.replace(/ · Rekta Design$/, '')).filter((text) => !isSame(text));
+ok(german.length === english.length && english.every((f) => existsSync(join(out, 'de', f)) && sectionsOf(read(`de/${f}`)).join() === sectionsOf(read(f)).join()), 'every page stands in both languages, with the same sections', `${english.length} ${german.length}`);
+for (const f of english) {
+  const before = new Set(wordsOf(f)), after = wordsOf(`de/${f}`);
+  const left = after.filter((text) => before.has(text) || ENGLISH.test(text.replace(/\((docs\/|segment)[^)]*\)/g, '')));
+  ok(after.length > 5 && !left.length, `de/${f}: no English is left in its texts`, left.slice(0, 5).join(' | '));
+}
+{
+  // A German text nobody shows has lost its English: its longest stretch of plain words must stand somewhere in de/.
+  const shown = readdirSync(join(out, 'de'), { recursive: true }).filter((f) => /\.(html|js|webmanifest)$/.test(f)).map((f) => read(`de/${f}`)).join('\n').replaceAll('\\', '');
+  const plain = (text) => text.split(/<\/?\d+\/?>|\{+[^}]*\}+/).sort((a, b) => b.length - a.length)[0];
+  const lost = Object.values(de).filter((text) => !shown.toLowerCase().includes(plain(text).toLowerCase()));
+  ok(!lost.length, 'every German text in site/de.mjs is shown somewhere', lost.slice(0, 5).join(' | '));
+  const words = JSON.parse(/window\.siteWords = (.*);/.exec(read('de/site-words.js'))[1]);
+  const unsaid = ['site.js', 'pages.js'].flatMap((f) => textsInScript(readFileSync(join(root, 'site', f), 'utf8'))).filter((text) => !words[text] && !isSame(text));
+  ok(Object.keys(words).length > 300 && !unsaid.length, 'every text a script shows has its German', unsaid.slice(0, 5).join(' | '));
+}
+{
+  // A sentence in a script that does not go through tx`…` would stay English.
+  const sentence = /(?<![a-z])'[A-Za-z][a-z]*,?( [A-Za-z“][\w“”’]*[,:]?){2,}[.?…]?'/g;
+  const bare = ['site.js', 'pages.js'].flatMap((f) => [...readFileSync(join(root, 'site', f), 'utf8').replace(/^\s*\/\/.*$/gm, '').matchAll(sentence)].map(([text]) => text));
+  ok(!bare.length, 'no script shows a sentence past the translation', bare.join(' | '));
+}
+for (const f of pages) {
+  const html = read(f), links = [...html.matchAll(/<a\b[^>]*href="([^"]*)" hreflang="(\w\w)" lang="(\w\w)">(\w+)<\/a>/g)], [, to, lang, spoken, word] = links[0] ?? [];
+  const other = isGerman(f) ? f.slice(3) : `de/${f}`, there = to && join(out, dirname(f), to, 'index.html');
+  ok(links.length === 1 && there === join(out, other) && existsSync(there) && lang === spoken && word === (isGerman(f) ? 'english' : 'deutsch') && lang === (isGerman(f) ? 'en' : 'de'), `${f}: one link to the same page in the other language`, `${links.length} ${to}`);
+  const address = (page) => `https://rekta.design/${page.replace(/index\.html$/, '')}`, plain = isGerman(f) ? other : f;
+  const told = [...html.matchAll(/<link rel="alternate" hreflang="([\w-]+)" href="([^"]*)">/g)].map((m) => `${m[1]} ${m[2]}`).join();
+  ok(html.includes(`<html lang="${isGerman(f) ? 'de' : 'en'}"`) && html.includes(`<link rel="canonical" href="${address(f)}">`) && told === `en ${address(plain)},de ${address(`de/${plain}`)},x-default ${address(plain)}`, `${f}: says its language and where the other one is`, told);
+}
+for (const f of german) {
+  const silent = [...read(f).matchAll(/<a\b[^>]*href="https:\/\/github\.com\/[^"]*(?:#|\/blob\/|\/tree\/)[^"]*"[^>]*>([\s\S]*?)<\/a>/g)].filter(([, words]) => !words.includes('englisch'));
+  ok(!silent.length, `${f}: a link to a document in English says so`, silent.map((m) => m[1]).join(' | '));
+}
 
 if (process.argv.includes('--browser')) await inTheBrowser();
 console.log(`${passed} checks passed`);
@@ -113,7 +158,15 @@ async function inTheBrowser() {
     const over = [...document.querySelectorAll('.ref article *, .thought *, .open *, .site-top *')].filter(shown).filter((el) => el.getBoundingClientRect().right > innerWidth + 1 && !el.closest('.rk-table-wrap, pre, .rk-pivot, [role=region], .rk-chart, .rk-facets, .screen, .rk-virtual, .phone')).map((el) => el.outerHTML.slice(0, 70));
     return { h1: levels.filter((l) => l === 1).length, skips: levels.some((l, i) => i && l > levels[i - 1] + 1) ? levels.join('') : '', unnamed, wide, over: over.slice(0, 3), dark: getComputedStyle(document.body).backgroundColor, reached: document.documentElement.scrollHeight > innerHeight };
   };
-  for (const f of reading) {
+  // The texts a German page shows once its scripts have run, code and names apart.
+  const englishLeft = (english) => {
+    const found = [], pattern = new RegExp(english, 'i'), closed = 'code, pre, kbd, script, style, [lang=en]';
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) if (!walk.currentNode.parentElement.closest(closed)) found.push(walk.currentNode.data);
+    for (const el of document.querySelectorAll('[aria-label], [title], [alt], [placeholder], [data-rk-tip]')) for (const name of ['aria-label', 'title', 'alt', 'placeholder', 'data-rk-tip']) found.push(el.getAttribute(name) || '');
+    return found.filter((text) => pattern.test(text)).map((text) => text.trim().slice(0, 90));
+  };
+  for (const f of toRead) {
     const path = f.replace(/index\.html$/, ''), name = path.replaceAll('/', '-').replace(/-$/, '') || 'home';
     for (const width of [390, 768, 1440]) {
       for (const colorScheme of ['light', 'dark']) {
@@ -124,6 +177,7 @@ async function inTheBrowser() {
         ok(r.wide <= 0 && !r.over.length, `${at}: nothing stands out sideways`, `${r.wide} ${r.over.join(' ')}`);
         ok(r.dark === (colorScheme === 'dark' ? 'rgb(27, 25, 22)' : 'rgb(250, 248, 244)'), `${at}: the theme is the system's`, r.dark);
         if (colorScheme === 'light') ok(r.h1 === 1 && !r.skips && !r.unnamed.length, `${at}: one h1, headings in order, a name on every control`, JSON.stringify(r));
+        if (isGerman(f)) ok(!(await p.evaluate(englishLeft, ENGLISH.source)).length, `${at}: shows no English`, (await p.evaluate(englishLeft, ENGLISH.source)).slice(0, 5).join(' | '));
         if (shots) await p.screenshot({ path: join(shots, `${name}-${width}-${colorScheme}.png`), fullPage: true });
         await p.close();
       }
@@ -136,7 +190,7 @@ async function inTheBrowser() {
 
   // What a visit to a page brings over the wire, compressed as the host does, without the film.
   const { gzipSync } = await import('node:zlib');
-  for (const path of ['', 'shell/', 'reference/', 'reference/system/', 'reference/icons/']) {
+  for (const path of ['', 'shell/', 'reference/', 'reference/system/', 'reference/icons/', 'de/', 'de/shell/', 'de/reference/', 'de/reference/system/']) {
     const requests = [], p = await open(path, { requests, reducedMotion: 'reduce' });
     await p.waitForTimeout(400);
     for (let y = 0; y < 8000; y += 700) { await p.evaluate((to) => scrollTo(0, to), y); await p.waitForTimeout(40); }
@@ -166,6 +220,30 @@ async function inTheBrowser() {
     await s.focus('[data-play]'); await s.keyboard.press('Enter');
     ok(await until(s, () => !document.querySelector('video').paused), 'and Enter on its button plays it');
     await s.close();
+  }
+
+  // The film speaks the page's language.
+  for (const [path, end] of [['shell/', 'en'], ['de/shell/', 'de']]) {
+    const p = await open(path, { reducedMotion: 'reduce' }), film = await p.evaluate(() => { const v = document.querySelector('video'); return `${v.poster} ${v.src || v.querySelector('source').src}`; });
+    ok(new RegExp(`poster-${end}\\.webp .*rekta-film-${end}\\.mp4$`).test(film), `${path}: the film and its still picture are in the page's language`, film);
+    await p.close();
+  }
+
+  // The language: nobody is sent anywhere on a first visit; a choice is kept, on the same page and place.
+  {
+    const p = await open('reference/tiles/', { locale: 'de-DE' });
+    ok(p.url() === `${base}reference/tiles/`, 'a first visit stays where it was sent, whatever the browser speaks', p.url());
+    await p.click('a[hreflang=de]');
+    ok(await until(p, () => location.pathname.endsWith('/de/reference/tiles/') && document.documentElement.lang === 'de'), 'the link leads to the same page in German', p.url());
+    await p.goto(`${base}shell/`);
+    ok(await until(p, () => location.pathname.endsWith('/de/shell/')), 'from then on an English address opens in German', p.url());
+    await p.click('a[hreflang=en]');
+    ok(await until(p, () => /Design\/shell\/$/.test(location.pathname)), 'and back', p.url());
+    await p.goto(`${base}de/`);
+    ok(await until(p, () => location.pathname === '/Rekta-Design/'), 'which is kept too', p.url());
+    await p.goto(`${base}example/#tokens/accent`); await p.evaluate(() => document.querySelector('a[hreflang=de]').click());
+    ok(await until(p, () => location.pathname.endsWith('/de/example/') && location.hash === '#tokens/accent'), 'a place inside a page is kept across the languages', p.url());
+    await p.close();
   }
 
   // Old addresses, in a real browser.
@@ -227,11 +305,17 @@ async function inTheBrowser() {
     await system.keyboard.press('Control+k'); await system.keyboard.type('sparkl'); await system.keyboard.press('Escape'); await system.keyboard.press('Escape');
     await system.keyboard.press('Control+k'); await system.keyboard.type('forms'); await system.keyboard.press('Enter');
     ok(await until(system, () => location.pathname.endsWith('/reference/forms/')), 'Ctrl+K goes from topic to topic', system.url());
+    const listen = await open('de/reference/lists/', { errors });
+    await listen.click('#comp-body tr:nth-child(1)'); await listen.click('#comp-body tr:nth-child(2)', { modifiers: ['Control'] }); await listen.click('#sel-archive');
+    ok(await until(listen, () => /2 archiviert/.test(document.querySelector('#comp-facts').textContent) && /archiviert.*rückgängig/s.test(document.querySelector('.rk-toast')?.textContent)), 'in German, lists answer in German', await listen.textContent('#comp-facts'));
+    ok(!(await listen.evaluate(englishLeft, ENGLISH.source)).length, 'and leave no English behind', (await listen.evaluate(englishLeft, ENGLISH.source)).join(' | '));
     const shell = await topic('shell', { serviceWorkers: 'allow' });
     ok(await until(shell, () => document.querySelector('#pwa-offline').textContent === 'yes'), 'an installed app: the site is ready for offline', await shell.textContent('#pwa-offline'));
     await shell.context().setOffline(true);
     await shell.goto(`${base}reference/tiles/`); await shell.goto(`${base}example/`);
     ok(await until(shell, () => document.querySelector('#pan .rk-sec')), 'and its pages open without a connection');
+    await shell.goto(`${base}de/reference/tiles/`);
+    ok(await until(shell, () => document.documentElement.lang === 'de' && document.querySelector('#tiles')), 'the German ones too');
     ok(!errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e)).length, 'none of it makes an error', errors.slice(0, 4).join(' | '));
   }
   await browser.close();

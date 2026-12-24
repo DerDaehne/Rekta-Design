@@ -131,6 +131,14 @@ gets its page in the reference, its link and its old address from the build
 `data-in="reading"` only in the reference. All addresses are relative, so
 the site works under any path. Numbers in the copy come from the tokens at
 build time.
+
+The site stands in English and, under `/de/`, in German. The English page
+is the one source of the structure; `site/de.mjs` holds the German by the
+English text it stands for, and scripts name what they show as
+`tx\`…\``. The build names every text that lacks its German, and
+`test/site.mjs` fails on it, on a German text nobody uses any more and on
+a language link that leads nowhere. The documents in `docs/` are English.
+
 `.github/workflows/pages.yml` builds it and deploys it to GitHub Pages
 on every push to `main` (and by hand).
 

@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)];
-  const root = document.documentElement;
-  Rekta.start();
+  const root = document.documentElement, tx = window.siteText;
+  if (root.lang === 'de') Rekta.start({ locale: 'de', strings: RektaStrings.de }); else Rekta.start();
 
   // Values as they are in the theme on screen.
   function paintValues() {
@@ -20,8 +20,8 @@
   function film(figure) {
     const video = $('video', figure), play = $('[data-play]', figure), sound = $('[data-sound]', figure);
     let started = false;
-    const word = () => (!video.paused ? 'pause' : video.currentTime > 0 && !video.ended ? 'go on' : started ? 'play again' : 'play the film');
-    const paint = () => { play.textContent = word(); sound.textContent = video.muted ? 'sound on' : 'sound off'; };
+    const word = () => (!video.paused ? tx`pause` : video.currentTime > 0 && !video.ended ? tx`go on` : started ? tx`play again` : tx`play the film`);
+    const paint = () => { play.textContent = word(); sound.textContent = video.muted ? tx`sound on` : tx`sound off`; };
     const go = () => { started = true; video.play().catch(paint); };
     play.addEventListener('click', () => { if (video.paused) go(); else video.pause(); });
     sound.addEventListener('click', () => { video.muted = !video.muted; if (!video.muted && video.paused) go(); });
@@ -68,7 +68,7 @@
     Rekta.tileUpdate(tile, () => { count.textContent = +count.textContent + 1; });
   }));
   // A row that arrives.
-  const LINES = ['The first ship leaves at ten.', 'The cabin is booked.', 'Snow until Friday.', 'Pack the tea.'];
+  const LINES = [tx`The first ship leaves at ten.`, tx`The cabin is booked.`, tx`Snow until Friday.`, tx`Pack the tea.`];
   let next = 0;
   $$('[data-arrive]').forEach((b) => b.addEventListener('click', () => {
     const list = $('#arrivals'), li = document.createElement('li');

@@ -6,12 +6,14 @@
 // data-in="reading" only in the topic pages. Addresses in the source are relative to the site's root; toRoot() makes
 // them relative to the page they land on, so the site works under any path.
 
+import { LANGUAGE_LINK } from './site-language.mjs';
+
 const SOURCE = 'https://github.com/DerDaehne/Rekta-Design';
 
 // The topics in reading order, by the section they show. A section that is not named here follows the one before it in
 // the source, under its name in the strip.
 const GROUPS = [
-  ['basics', { principles: 'principles', roots: 'origins', colour: 'colour', typography: 'type', look: 'themes', accessibility: 'accessibility' }],
+  ['basics', { principles: 'principles', roots: 'reasons', colour: 'colour', typography: 'type', look: 'themes', accessibility: 'accessibility' }],
   ['structure', { tiles: 'tiles', panorama: 'panorama and pivot', navigation: 'navigation', lists: 'lists', data: 'data' }],
   ['input', { forms: 'forms', inputs: 'fields', feedback: 'messages', 'live-undo': 'live and undo' }],
   ['motion and sound', { motion: 'motion', sound: 'sound' }],
@@ -55,11 +57,10 @@ function groupTopics(sections, strip) {
   })).filter((g) => g.topics.length);
 }
 
-const foot = (origin) => `<footer class="site-foot"><p class="rk-facts">Code, tokens and script: MIT. Docs and pictures: CC BY 4.0. Figtree: SIL Open Font License 1.1.</p>
-<p class="rk-facts">${origin}</p></footer>`;
+const FOOT = `<footer class="site-foot"><p class="rk-facts">Code, tokens and script: MIT. Docs and pictures: CC BY 4.0. Figtree: SIL Open Font License 1.1. <a href="${SOURCE}/blob/main/NOTICE" target="_blank" rel="noopener">NOTICE</a></p></footer>`;
 
 // One page of the site: `up` is the way from it to the site's root, `at` the entry of the head it belongs to.
-function frame({ origin, title, description, at, here = 'page', up, main, topic = '', head = '', styles = [], scripts = [], inside = '', before = '' }) {
+function frame({ title, description, at, here = 'page', up, main, topic = '', head = '', styles = [], scripts = [], inside = '', before = '' }) {
   const link = (href, name) => `<a class="go" href="${href}"${at === name ? ` aria-current="${here}"` : ''}>${name}</a>`;
   return toRoot(`<!doctype html>
 <html lang="en"${topic ? ` data-topic="${topic}"` : ''}>
@@ -80,9 +81,9 @@ ${['rekta.global.js', ...scripts, 'site-head.js'].map((f) => `<script src="${f}"
 </head>
 <body>
 ${before}<div class="rk site rk-place" id="app">
-<header class="site-top">${link('./', 'rekta')}${link('shell/', 'desktop')}${link('reference/', 'reference')}<a class="go" href="${SOURCE}" target="_blank" rel="noopener">source</a></header>
+<header class="site-top">${link('./', 'rekta')}${link('shell/', 'desktop')}${link('reference/', 'reference')}<a class="go" href="${SOURCE}" target="_blank" rel="noopener">source</a>${LANGUAGE_LINK}</header>
 ${main}
-${foot(origin)}
+${FOOT}
 ${inside}</div>
 <script src="${topic ? 'site.js' : 'pages.js'}"></script>
 </body>
@@ -90,10 +91,10 @@ ${inside}</div>
 `, up);
 }
 
-function indexPage(groups, origin) {
+function indexPage(groups) {
   const rows = (list) => `<ul class="rk-rows topics">${list.map(([href, name, says]) => `<li><a class="go" href="${href}">${name}</a><span class="quiet">${says}</span></li>`).join('\n')}</ul>`;
   return frame({
-    origin, title: 'Reference · Rekta Design', description: 'Every part of Rekta, explained and there to try.', at: 'reference', up: '../',
+    title: 'Reference · Rekta Design', description: 'Every part of Rekta, explained and there to try.', at: 'reference', up: '../',
     main: `<main><div class="ref"><article><h1 class="rk-title">Reference</h1>
 <p>Every part of Rekta, explained and there to try. For the full rules, read the <a href="${SOURCE}/tree/main/docs" target="_blank" rel="noopener">docs</a>.</p>
 ${groups.map((g) => `<h2 class="rk-group">${g.name}</h2>\n${rows(g.topics.map((t) => [`reference/${t.id}/`, t.name, t.says]))}`).join('\n')}
@@ -116,9 +117,9 @@ function topicPage(topic, groups, source) {
   });
   const nav = groups.map((g) => `<h2>${g.name}</h2><ul>${g.topics.map((t) => `<li><a class="go" href="reference/${t.id}/"${t === topic ? ' aria-current="page"' : ''}>${t.name}</a></li>`).join('')}</ul>`).join('\n');
   return frame({
-    origin: source.origin, title: `${sentence(topic.name)} · Rekta Design`, description: topic.says, at: 'reference', here: 'true', up: '../../', topic: topic.id,
+    title: `${sentence(topic.name)} · Rekta Design`, description: topic.says, at: 'reference', here: 'true', up: '../../', topic: topic.id,
     head: topic.html.includes('id="pwa-') ? '<link rel="manifest" href="manifest.webmanifest">\n' : '',
-    styles: ['site.css'], scripts: ['rekta.strings.de.global.js', 'rekta.color.global.js', 'site-rest.js'],
+    styles: ['site.css'], scripts: ['rekta.color.global.js', 'site-rest.js'],
     before: `${source.icons}\n`,
     main: `${relink(source.above)}<main class="rk-place" data-rk-place="home" aria-labelledby="topic-title"><div class="ref"><article><h1 class="rk-title" id="topic-title">${sentence(topic.name)}</h1>
 ${relink(topic.html)}</article>
@@ -128,8 +129,9 @@ ${along.map((p) => relink(p.html)).join('\n')}`,
   });
 }
 
-// Returns every page and script the cut makes, by its path in the site.
-export function cut(rendered, { home, shell, icons, origin }) {
+// Returns every page and script the cut makes, by its path in the site, and the whole example place as `rest`: site.js feeds
+// every example at once, and finds those that are not on a topic's page there, outside the document (restScript).
+export function cut(rendered, { home, shell, icons }) {
   const html = only(rendered, 'reading');
   const places = elements(html, /<main class="rk-place[^"]*" data-rk-place="([\w-]+)"/g), [panorama, ...others] = places;
   const [intro, ...sections] = elements(panorama.html, /<section class="rk-sec\b[^"]*" id="([\w-]+)"/g);
@@ -137,12 +139,12 @@ export function cut(rendered, { home, shell, icons, origin }) {
   const app = elementAt(html, html.indexOf('<div class="rk app"')), inner = app.slice(app.indexOf('>') + 1, app.lastIndexOf('</div>'));
   const last = others.at(-1).html;
   const above = inner.slice(0, inner.indexOf(panorama.html)).replace(/<header class="rk-titlebar"[\s\S]*?<\/header>/, '').replace(/<!--[\s\S]*?-->/g, '').trim();
-  const source = { origin, places: others, icons, above: `${above}\n`, below: `${inner.slice(inner.indexOf(last) + last.length).replace(/<!--[\s\S]*?-->/g, '').trim()}\n` };
+  const source = { places: others, icons, above: `${above}\n`, below: `${inner.slice(inner.indexOf(last) + last.length).replace(/<!--[\s\S]*?-->/g, '').trim()}\n` };
   const groups = groupTopics(sections, /<nav[^>]* id="nav"[\s\S]*?<\/nav>/.exec(html)[0]), topics = groups.flatMap((g) => g.topics);
   const pages = {
-    'index.html': frame({ origin, title: 'Rekta Design', description: 'Rekta is a design framework for calm software: principles, values, parts, motion, sound and a native core.', at: 'rekta', up: '', main: `<main>${home}</main>`, scripts: ['site-moved.js'] }),
-    'shell/index.html': frame({ origin, title: 'rekta-shell · Rekta Design', description: 'rekta-shell is a desktop for KDE Plasma 6, built with Rekta.', at: 'desktop', up: '../', main: `<main>${shell}</main>` }),
-    'reference/index.html': indexPage(groups, origin),
+    'index.html': frame({ title: 'Rekta Design', description: 'Rekta is a design framework for calm software: principles, values, parts, motion, sound and a native core.', at: 'rekta', up: '', main: `<main>${home}</main>`, scripts: ['site-moved.js'] }),
+    'shell/index.html': frame({ title: 'rekta-shell · Rekta Design', description: 'rekta-shell is a desktop for KDE Plasma 6, built with Rekta.', at: 'desktop', up: '../', main: `<main>${shell}</main>` }),
+    'reference/index.html': indexPage(groups),
   };
   for (const t of topics) pages[`reference/${t.id}/index.html`] = topicPage(t, groups, source);
   // The site was one page until 0.7.1: the addresses of its sections and places lead on from the home page.
@@ -159,9 +161,8 @@ export function cut(rendered, { home, shell, icons, origin }) {
   addEventListener('hashchange', lead);
 }());
 `;
-  // site.js feeds every example at once; those that are not on a topic's page it finds here, outside the document.
-  pages['site-rest.js'] = `/* Written by build-site.mjs: the whole example place, for the parts of it a topic's page does not show. */
-window.siteRest = ${JSON.stringify(html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('<script src="site.js">')).replace(icons, '')).replace(/<\//g, '<\\/')};
-`;
-  return pages;
+  return { pages, rest: html.slice(html.indexOf('<body>') + 6, html.lastIndexOf('<script src="site.js">')).replace(icons, '') };
 }
+export const restScript = (rest) => `/* Written by build-site.mjs: the whole example place, for the parts of it a topic's page does not show. */
+window.siteRest = ${JSON.stringify(rest).replace(/<\//g, '<\\/')};
+`;

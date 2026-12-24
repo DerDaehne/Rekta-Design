@@ -12,5 +12,5 @@ self.addEventListener('message', (e) => { if (e.data === 'skip-waiting') self.sk
 self.addEventListener('fetch', (e) => {
   const r = e.request;
   if (r.method !== 'GET' || new URL(r.url).origin !== self.location.origin) return;
-  e.respondWith(caches.match(r, { ignoreSearch: r.mode === 'navigate' }).then((hit) => hit || fetch(r).catch(() => (r.mode === 'navigate' ? caches.match('./') : Response.error()))));
+  e.respondWith(caches.match(r, { ignoreSearch: r.mode === 'navigate' }).then((hit) => hit || fetch(r).catch(() => (r.mode === 'navigate' ? caches.match(r.url.includes('/de/') ? './de/' : './') : Response.error()))));
 });
