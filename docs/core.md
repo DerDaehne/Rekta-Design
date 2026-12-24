@@ -34,7 +34,7 @@ app code ──────────────── rekta.h (the ABI)
   declared UI   rk_ui descriptors and macros · reconciler (keys, bound and given values, motion per change)
   controllers   window · controller · places · panorama · pivot · sheet
   views         view tree · layout · built-in views (tile, rows, label, button, icon, toast)
-  motion        implicit animations · transitions (peek, flip, turn) · press
+  motion        implicit animations · transitions (peek, cross-fade) · press
   render        display tree → software rasterizer (RGBA, premultiplied) · text · icons
   platform      win32.c · cocoa.m · x11.c · headless.c
 ```
@@ -64,7 +64,7 @@ machine.
 ### Why a software renderer
 
 Rekta draws flat fills, hairlines, small icons and text; the expensive parts are
-cached: a view that is moving or turning is drawn once into a layer and only
+cached: a view that is moving or fading is drawn once into a layer and only
 composited while it moves. A CPU rasterizer keeps the core free of three GPU
 APIs, makes every platform pixel-identical (so one set of reference images
 checks all three), and fits in a few hundred lines. Only changed regions are
@@ -136,8 +136,8 @@ static void today(void *user) {
   call. A controller's parts (sections, pages, columns, tree items) come, go
   and move in place.
 - **Motion per change.** What goes leaves first (`RK_MOTION_LEAVE`), then what
-  comes enters or the rest reflow, then navigation turns or slides; a tile's
-  new value peeks in, a new status flips it. `.change` picks another
+  comes enters or the rest reflow, then navigation goes or slides; a tile's
+  new value peeks in, with a new status all it says. `.change` picks another
   transition, `RK_UI_IN_PLACE` none.
 - **Values.** Bound by a pointer (`.on`, `.chosen`, `.number`, `.day`,
   `.buffer`, `.open`): the view shows what the app holds after every build,
@@ -159,14 +159,14 @@ hand into a build, `rk_ui_view` puts a declared view into a tree made by hand.
 root controller, as `UIWindow.rootViewController`. A window may draw its own Rekta
 title bar (the default) or keep the system's frame.
 
-**Controller.** A controller owns one root view, created lazily by its
-`load` callback, and receives `appear` and `disappear` as it comes and goes.
+**Controller.** A controller owns one root view, created lazily by its `load`
+callback, and receives `appear` and `disappear` as it comes and goes.
 Controllers contain controllers: `rk_places` is a navigation stack (a place
-change turns; a view marked with `rk_view_set_carry` is its part's title and
-travels into the new place's first `RK_TEXT_TITLE` label, and back),
-`rk_panorama` lays sections sideways under a pivot strip, `rk_pivot` shows
-facets of one place. `rk_controller_present` shows a sheet
-from the top edge; `rk_controller_dismiss` lets it leave the way it came.
+change goes sideways, part by part; a view marked with `rk_view_set_carry` is
+its part's title and travels into the new place's first `RK_TEXT_TITLE` label,
+and back), `rk_panorama` lays sections sideways under a pivot strip, `rk_pivot`
+shows facets of one place. `rk_controller_present` shows a sheet from the top
+edge; `rk_controller_dismiss` lets it leave the way it came.
 
 **View.** A view has a frame in its parent, a fill from the theme (a role, so
 dark mode needs no work), a radius, an opacity, a transform with perspective,
@@ -202,14 +202,14 @@ leaves by the fade alone, and entering, it waits until the rest of its row
 has glided apart to make room for it. Its content does not fade when it
 grows.
 
-`rk_view_transition(view, RK_TRANSITION_PEEK | FLIP | CROSSFADE)`, called
-before a change, animates from the old look to the new: a tile's new number
-peeks in, a new status flips it. Tiles of one window that peek or flip within
-duration-moderate go one after another in reading order, duration-greet
-apart, four steps at most. `rk_view_nudge(view, dx, dy)` is the gesture
-hint: a view that answers a gesture nobody can see moves `nudge-distance`
-its way and back when it is only tapped. Reduced motion zeroes every
-duration; the end state is always reached.
+`rk_view_transition(view, RK_TRANSITION_PEEK | FLIP | CROSSFADE)`, called before
+a change, animates from the old look to the new: a tile's new number peeks in,
+with a new status (`FLIP`) all the tile says. Tiles of one window with news
+within duration-moderate go one after another in reading order, duration-greet
+apart, four steps at most. `rk_view_nudge(view, dx, dy)` is the gesture hint: a
+view that answers a gesture nobody can see moves `nudge-distance` its way and
+back when it is only tapped. Reduced motion zeroes every duration; the end state
+is always reached.
 
 ## Accessibility
 
@@ -230,9 +230,9 @@ Cocoa are built and tested in CI.
 
 ## Stages
 
-1. **Foundation.** Tokens for C, the renderer, views, controllers, motion,
-   the headless platform and X11; a demo with a panorama of tiles that press,
-   turn, flip and peek, a toast and a sheet. Win32 and Cocoa compile in CI.
+1. **Foundation.** Tokens for C, the renderer, views, controllers, motion, the
+   headless platform and X11; a demo with a panorama of tiles that press, open a
+   place and peek, a toast and a sheet. Win32 and Cocoa compile in CI.
 2. **Tools.** Text fields (selection, clipboard, IME), menus, tables with
    selection, long lists, focus everywhere, live tiles, undo, Win32 and Cocoa
    complete.

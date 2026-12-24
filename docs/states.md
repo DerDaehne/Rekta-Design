@@ -335,7 +335,7 @@ in the panel.
   (`size.tile-icon`), its name at the foot and its state word under the
   name ("bluetooth" over "off", "wi-fi" over "Home"), each one line, cut
   with an ellipsis. No chevron: its press and its growing say that it
-  opens, as a tile's press and turn do. Its name is read first, then
+  opens, as a tile's press and its place do. Its name is read first, then
   its state: a button named "bluetooth, off".
 - **Sizes:** one tile unit (half the panel's width) or two units wide
   (its whole width), the wider for an area that says more. A tile is

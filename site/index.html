@@ -183,7 +183,7 @@
           </div>
         </div>
         <p class="rk-actions"><button class="rk-btn" type="button" id="tile-pin">pin a tile</button><button class="rk-btn" type="button" id="tile-unpin" aria-disabled="true" data-rk-tip="nothing pinned yet">unpin it</button></p>
-        <p class="note">The waiting tile is a button: it opens a sheet. The release notes tile is a link: it turns this place and carries its figure into the new place's title. Finished tiles drop their sparkline: stillness means done. Every chart has a text equivalent.</p>
+        <p class="note">The waiting tile is a button: it opens a sheet. The release notes tile is a link: it goes to its place and carries its figure into the new place's title. Finished tiles drop their sparkline: stillness means done. Every chart has a text equivalent.</p>
         <p class="rk-kicker group-label">figures with their own controls</p>
         <section class="rk-region rk-status-region" id="job" aria-labelledby="job-kicker">
           <p class="rk-kicker" id="job-kicker">nightly build · <span class="rk-tag" data-status="info" id="job-tag">active</span></p>
@@ -235,9 +235,9 @@
             <tr><th scope="row">arrive, leave</th><td>a row or tile</td><td>{{duration-moderate}}, a tile {{duration-long}}; leaving {{duration-quick}}</td><td>this one is new; that one is gone</td></tr>
             <tr><th scope="row">arrive, leave</th><td>toast</td><td>{{duration-moderate}}, leaving {{duration-quick}}</td><td>something happened</td></tr>
             <tr><th scope="row">step sideways</th><td>facet change</td><td>0.75 × {{duration-moderate}}, {{slide-distance}} slide</td><td>same place, other facet</td></tr>
-            <tr><th scope="row">turn</th><td>place change</td><td>{{duration-moderate}}, turnstile {{turnstile-out-angle}}</td><td>you are somewhere else</td></tr>
-            <tr><th scope="row">turn</th><td>carried title</td><td>{{duration-moderate}}, to the new title</td><td>and you went into this one</td></tr>
-            <tr><th scope="row">arrive, leave</th><td>place called up</td><td>its sections rise in waves, {{duration-greet}} apart, each over {{duration-long}}; it leaves at once over {{duration-quick}}, downwards; its pages change sideways</td><td>here is your tool, and away again</td></tr>
+            <tr><th scope="row">go</th><td>place change</td><td>this one goes {{arrive-distance}} aside at once over {{duration-quick}}; the next comes from the other side in waves, {{duration-greet}} apart, each part over {{duration-long}}</td><td>you are somewhere else</td></tr>
+            <tr><th scope="row">go</th><td>carried title</td><td>{{duration-moderate}}, to the new title</td><td>and you went into this one</td></tr>
+            <tr><th scope="row">arrive, leave</th><td>place called up</td><td>its sections rise in waves, {{duration-greet}} apart, each over {{duration-long}}; it leaves at once over {{duration-quick}}, downwards</td><td>here is your tool, and away again</td></tr>
             <tr><th scope="row">step back</th><td>the windows behind a full-screen place</td><td>{{duration-moderate}}, to {{step-back-scale}}</td><td>this takes all your attention</td></tr>
             <tr><th scope="row">glide</th><td>reorder</td><td>{{duration-moderate}}</td><td>this moved because of you</td></tr>
             <tr><th scope="row">glide</th><td>resize, re-flow</td><td>{{duration-moderate}}</td><td>this grew; the rest made room</td></tr>
@@ -247,7 +247,7 @@
             <tr><th scope="row">from the edge</th><td>side panel</td><td>{{duration-long}}, whole from the side; leaving {{duration-short}}</td><td>settings for everything, from the side</td></tr>
             <tr><th scope="row">float</th><td>floating list</td><td>{{duration-short}}, from its control's edge</td><td>options for this control</td></tr>
             <tr><th scope="row">press</th><td>refusal</td><td>the field {{nudge-distance}} aside in {{duration-press}}, back in {{duration-short}}, once</td><td>not this; here</td></tr>
-            <tr><th scope="row">news</th><td>live tile news</td><td>{{duration-moderate}}: peek, or flip</td><td>a new number; a new status</td></tr>
+            <tr><th scope="row">news</th><td>live tile news</td><td>{{duration-moderate}}: the number peeks, or all the tile says</td><td>a new number; a new status</td></tr>
             <tr><th scope="row">draw</th><td>live drawing</td><td>{{duration-long}}</td><td>updating right now</td></tr>
             <tr><th scope="row">wait</th><td>loading</td><td>after {{duration-busy-delay}}, a line every {{duration-busy}}</td><td>working on it</td></tr>
             <tr><th scope="row">state</th><td>state change</td><td>{{duration-short}}</td><td>the same thing, in another state</td></tr>
@@ -268,7 +268,7 @@
             <label class="rk-switch"><input type="checkbox" id="m-off"> reduce motion</label>
           </div>
         </div>
-        <p class="note">A place you call up many times an hour, like all apps, does not turn: it rises at once, from the front to the back, and leaves all together, downwards. A sheet answers as it starts to leave and goes the way it came; press the shading again meanwhile and it only goes sooner. Reduced motion zeroes every duration: transitions become instant, never skipped, and live values keep updating. Wall-clock timings, like a toast's undo window, stay.</p>
+        <p class="note">A place you call up many times an hour, like all apps, does not come from the side: it rises at once, from the front to the back, and leaves all together, downwards. A sheet answers as it starts to leave and goes the way it came; press the shading again meanwhile and it only goes sooner. Reduced motion zeroes every duration: transitions become instant, never skipped, and live values keep updating. Wall-clock timings, like a toast's undo window, stay.</p>
       </section>
 
       <section class="rk-sec" id="sound" aria-labelledby="sound-title">
@@ -935,7 +935,7 @@ links to a heading  pass</code></pre></div></div>
     </div>
   </main>
 
-  <!-- Release notes: a plain place, for the turnstile -->
+  <!-- Release notes: a plain place, for the place change -->
   <main class="rk-place place-detail" data-rk-place="notes" data-rk-parent="home" aria-labelledby="notes-title" hidden>
     <header class="top">
       <a class="rk-crumb" href="#" data-rk-back><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 4 5 10l6 6M5 10h11"/></svg>Rekta Design</a>
@@ -952,7 +952,7 @@ links to a heading  pass</code></pre></div></div>
       <p class="rk-kicker group-label">new</p>
       <ul class="rk-rows defs">
         <li><b>tokens</b><span>One DTCG source; CSS with theme, density and reduced motion; resolved JSON for other platforms.</span></li>
-        <li><b>behaviour</b><span>rekta.js: press, the turnstile, places and back, panorama, pivot, toasts, the banner, menus, tables, splits, the palette, forms.</span></li>
+        <li><b>behaviour</b><span>rekta.js: press, places and back, panorama, pivot, toasts, the banner, menus, tables, splits, the palette, forms.</span></li>
         <li><b>window-size classes</b><span>Sideways or compact, decided by the place and the window's height.</span></li>
         <li><b>density</b><span>Compact with a mouse, comfortable with touch, yours to choose.</span></li>
         <li><b>lists</b><span>Tables that sort and stack, selection with a press, splits, search and filters in the address.</span></li>
@@ -972,7 +972,7 @@ links to a heading  pass</code></pre></div></div>
   </main>
 
   <!-- All apps: a start surface. It is called up and left many times an hour (data-rk-called), so it rises and leaves instead of
-       turning; its header is the place's one accent surface. -->
+       going sideways; its header is the place's one accent surface. -->
   <main class="rk-place place-detail" data-rk-place="apps" data-rk-parent="home" data-rk-called aria-labelledby="apps-title" hidden>
     <header class="top rk-accent-surface apps-head">
       <a class="rk-crumb" href="#" data-rk-back><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M11 4 5 10l6 6M5 10h11"/></svg>Rekta Design</a>

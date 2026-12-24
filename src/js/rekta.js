@@ -9,7 +9,7 @@
                 remembered per user
      keys       one layered keyboard dispatcher: the innermost thing that owns a key gets it (Escape, Ctrl/Cmd+Z)
      press      tiles nudge back where they are pressed; dragging or selecting text never activates them
-     turn       the place change (turnstile) as two primitives, leave() and enter(), any router can call
+     turn       the place change as two primitives, leave() and enter(), any router can call
      places     a small router for places mounted in the page: URLs, history, back, titles, focus
      panorama   sideways sections: one wheel gesture latches to one scroller, keyboard jumps, the pivot follows
      pivot      facets of a place: fixed order, glide, keyboard
@@ -43,7 +43,7 @@
      pwa        installable and offline: the service worker, the update toast, install()
      reflow     FLIP: what a change moves or resizes glides there (a tile resized, a grid re-flowed)
      enter, leave, presence   things arrive in and leave a list or a grid; the rest close the gap
-     tileUpdate a live tile has news: the new number peeks up, a new status flips the tile
+     tileUpdate a live tile has news: the new number peeks up, a new status peeks with all the tile says
      nudge      a part whose gesture nobody can see (a swipe) hints at it when it is only tapped
      sparkTo    a live line moves to its new points
      crossfade  a change of the whole look fades instead of flipping
@@ -407,16 +407,14 @@ export function press(scope = document) {
   };
 }
 
-// Turn ---------------------------------------------------------------------------------------------------------------
-// The place change as two primitives. leave(place) turns the visible units of a place away, light ones first, the
-// pressed tile last from its pressed pose, then hides the place. enter(place) shows it and turns its units in, light
-// ones first. A router (this one, or any other) calls leave, swaps what it renders, then calls enter. finish() ends a
-// running turn in its end state: a navigation is never refused.
-// The units are the parts a place shows: a plain layout box lets its children turn one by one. Each turns in a time
-// that follows its size (heft): a small part turns quicker than a large one, as something light starts and stops
-// sooner than something heavy.
+// Go to a place -------------------------------------------------------------------------------------------------------
+// The place change as two primitives (motion.md, "Go"). leave(place) sends the parts in view away all at once, the
+// pressed one last, then hides the place. enter(place) shows it and brings its parts in, in waves from the front to the
+// back. A router (this one, or any other) calls leave, swaps what it renders, then calls enter. finish() ends a running
+// change in its end state: a navigation is never refused. The parts are what a place shows: a plain layout box lets its
+// children go one by one.
 let turning = null;
-const TURN_PROPS = ['--_rk-turn-origin', '--_rk-turn-oy', '--_rk-turn-delay', '--_rk-turn-duration', '--_rk-turn-fade', '--_rk-turn-way', '--_rk-turn-from', '--_rk-turn-opacity', '--_rk-turn-perspective', '--_rk-turn-snap', '--_rk-tint'];
+const TURN_PROPS = ['--_rk-turn-delay', '--_rk-turn-duration', '--_rk-turn-fade', '--_rk-turn-way', '--_rk-turn-from', '--_rk-turn-opacity', '--_rk-tint'];
 const TURN_WHOLE = '.rk-pivot, a, button, input, select, textarea, label, li, tr, p, h1, h2, h3, h4, h5, h6, table, figure, img, svg, canvas, video, pre, blockquote, hr, [role]:not([role=list], [role=group], [role=region], [role=tabpanel], [role=presentation], [role=none])';
 const clear = (c) => c === 'transparent' || /^rgba\(.*,\s*0\)$/.test(c);
 // a fill, a border or a shadow of its own
@@ -424,9 +422,9 @@ const paints = (el) => {
   const s = getComputedStyle(el);
   return !clear(s.backgroundColor) || s.backgroundImage !== 'none' || s.boxShadow !== 'none' || ['Top', 'Right', 'Bottom', 'Left'].some((e) => parseFloat(s[`border${e}Width`]));
 };
-// A part turns as one when it is a tile, a strip, a control, a line of text or anything that shows something of its
-// own (a fill, a border, a shadow); a plain layout box does not, nor a scroller: its parts turn from its edge.
-function turnsWhole(el) {
+// A part goes as one when it is a tile, a strip, a control, a line of text or anything that shows something of its
+// own (a fill, a border, a shadow); a plain layout box does not, nor a scroller.
+function goesWhole(el) {
   if (el.classList.contains('rk-tile') || !el.children.length || el.matches(TURN_WHOLE)) return true;
   const s = getComputedStyle(el);
   if (!/^(block|flex|grid|flow-root)$/.test(s.display)) return true;
@@ -434,86 +432,31 @@ function turnsWhole(el) {
   for (const n of el.childNodes) if (n.nodeType === 3 && n.textContent.trim()) return true;
   return false;
 }
-// A part's time against the token's grows with its area, against a tile's (heft-reference², 150 × 150):
-// heft-tile × (area / tile)^heft-exponent, held between heft-min and heft-max: a line of text about 0.6, a tile 0.8,
-// a wide tile 1.0, a table 1.4.
-function heftOf() {
-  const tile = num('--rk-heft-tile'), side = num('--rk-heft-reference'), exp = num('--rk-heft-exponent'), lo = num('--rk-heft-min'), hi = num('--rk-heft-max');
-  return (r) => Math.min(hi, Math.max(lo, tile * Math.pow(Math.max(1, r.width * r.height) / (side * side), exp)));
-}
-// Heft sets when a part starts as well as how long it takes: light parts first, heavy ones later, (heft - heft-min) ×
-// heft-spread × duration-stagger after the turn begins. Parts of one size (heft within 0.05) follow one another in
-// reading order, half a duration-stagger apart, six steps at most: the size leads, the order only sorts what weighs
-// the same.
-function turnStarts(list, at, held) {
-  const step = ms('--rk-duration-stagger'), seen = new Map(), heft = heftOf(), lo = num('--rk-heft-min'), spread = num('--rk-heft-spread');
-  return list.map((el) => {
-    const h = heft(at.get(el));
-    if (el === held) return { h, at: 0 };
-    const key = Math.round(h * 20), n = seen.get(key) || 0;
-    seen.set(key, n + 1);
-    return { h, at: (h - lo) * spread * step + Math.min(n, 6) * step / 2 };
-  });
-}
-function turnUnits(place, last) {
+function partsIn(place) {
   const list = [], vh = innerHeight, vw = innerWidth;
   const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < vh && r.right > 0 && r.left < vw; };
   (function walk(el) {
     for (const c of el.children) {
       if (c.hidden || !shown(c)) continue;
-      if (turnsWhole(c)) list.push(c); else walk(c);
+      if (goesWhole(c)) list.push(c); else walk(c);
     }
   })(place);
-  const at = new Map(list.map((u) => [u, u.getBoundingClientRect()])), row = num('--rk-turnstile-row') || 8;
-  list.sort((a, b) => { const p = at.get(a), q = at.get(b); return (Math.round(p.top / row) - Math.round(q.top / row)) || (p.left - q.left); });
-  if (last && at.has(last)) { list.splice(list.indexOf(last), 1); list.push(last); }
-  return { list, at };
+  return list;
 }
-// Each unit turns around the leading edge of the box that clips it, so that edge never cuts it; a unit flush with that
-// box's top (within turnstile-flush) turns from its top. A row (top edges rounded to turnstile-row) shares a
-// perspective; the pressed tile has the last slot to itself.
-// A turning part is a layer, and the compositor rasterises a turned layer from its own top left, rounding within it;
-// the page at rest rounds where things lie on the screen. The two agree only when the layer starts on a whole pixel.
-// A part with a fill or a line of its own is moved onto the pixels its edges will rest on (--_rk-turn-snap). A part
-// that shows only text keeps its text exactly where it is and grows its box up and left to the pixel instead: a
-// negative margin and as much padding, so nothing it holds moves, and its glyphs come out the same either way.
-function alignLayer(el, r) {
-  const dpr = devicePixelRatio || 1, snap = (v) => (Math.round(v * dpr) / dpr - v).toFixed(3);
-  const s = getComputedStyle(el);
-  if (paints(el) || s.display === 'inline') { el.style.setProperty('--_rk-turn-snap', `${snap(r.left)}px, ${snap(r.top)}px`); return [0, 0]; }
-  const fx = r.left - Math.floor(r.left * dpr) / dpr, fy = r.top - Math.floor(r.top * dpr) / dpr;
-  el._rkGrow = [el.style.marginLeft, el.style.paddingLeft, el.style.marginTop, el.style.paddingTop];
-  el.style.marginLeft = `${parseFloat(s.marginLeft) - fx}px`; el.style.paddingLeft = `${parseFloat(s.paddingLeft) + fx}px`;
-  el.style.marginTop = `${parseFloat(s.marginTop) - fy}px`; el.style.paddingTop = `${parseFloat(s.paddingTop) + fy}px`;
-  return [fx, fy];                                                   // how far its box grew up and left
+// Parts on their way past the place's side make nothing to scroll to: the place clips them, and a box around them that
+// scrolls only downwards takes no sideways scrolling meanwhile. Returns what ends it.
+function clipSides(place, parts) {
+  const boxes = new Set([place]), held = [];
+  for (const part of parts) for (let el = part.parentElement; el && el !== place; el = el.parentElement) boxes.add(el);
+  const hold = (el, value) => { held.push([el, el.style.overflowX]); el.style.overflowX = value; };
+  if (getComputedStyle(place).overflowX === 'visible') hold(place, 'clip');
+  // All are read before the first is written.
+  const downOnly = [...boxes].filter((el) => getComputedStyle(el).overflowX === 'auto' && el.scrollWidth <= el.clientWidth);
+  downOnly.forEach((el) => hold(el, 'hidden'));
+  return () => held.forEach(([el, was]) => { el.style.overflowX = was; });
 }
-function unalignLayer(el) {
-  if (!el._rkGrow) return;
-  [el.style.marginLeft, el.style.paddingLeft, el.style.marginTop, el.style.paddingTop] = el._rkGrow;
-  el._rkGrow = null;
-}
-function turnRows(u, place, held) {
-  let slot = -1, key;
-  const slots = [], far = [], row = num('--rk-turnstile-row') || 8, flush = num('--rk-turnstile-flush');
-  u.list.forEach((el, n) => {
-    const r = u.at.get(el);
-    let c = el.parentElement;
-    while (c && c !== place && getComputedStyle(c).overflowX === 'visible') c = c.parentElement;
-    const cr = (c || place).getBoundingClientRect(), k = el === held ? 'P' : Math.round(r.top / row);
-    if (k !== key) { slot += 1; key = k; far[slot] = 0; }
-    slots.push(slot);
-    far[slot] = Math.max(far[slot], r.right - cr.left);
-    const [gx, gy] = alignLayer(el, r), left = r.left - gx, top = r.top - gy;
-    el.style.setProperty('--_rk-turn-origin', `${cr.left - left}px`);
-    if (Math.abs(top - cr.top) < flush) el.style.setProperty('--_rk-turn-oy', '0px');
-  });
-  u.list.forEach((el, i) => el.style.setProperty('--_rk-turn-perspective', perspective(far[slots[i]])));
-  return { slots };
-}
-// A row's perspective grows with its reach from the edge it turns about, so a wide row turns as flat as a narrow one.
-function perspective(far) { return Math.round((num('--rk-turnstile-perspective') || 800) + num('--rk-turnstile-reach') * Math.max(0, far)) + 'px'; }
-// A place that is called up and left again many times an hour (a launcher, a start surface; data-rk-called) does not
-// turn, and neither does the place on the other side of the change: see leaveParts() and risePlan().
+// A place that is called up and left again many times an hour (a launcher, a start surface; data-rk-called) comes from
+// below and goes downwards, and the place on the other side of the change stays where it stands.
 const calledUp = (p) => !!(p && p.hasAttribute && p.hasAttribute('data-rk-called'));
 // What a change from one place to another is: called, when either is called up; page, when both are (two pages of it).
 const changeOf = (from, to) => ({ called: calledUp(from) || calledUp(to), page: calledUp(from) && calledUp(to) });
@@ -526,12 +469,12 @@ export function arrive(el) {
   clearTimeout(el._rkArrive);
   el._rkArrive = setTimeout(() => el.removeAttribute('data-rk-arriving'), wait);
 }
-// The title a part carries into the place it opens (motion.md): it does not turn away with its part. Leaving, a copy
-// stands where it was (the title itself turns transparent, keeping its room, and can still take focus) while the rest
-// of the place turns away. Arriving, it travels over duration-moderate on ease-pivot-glide to where the new place
-// rests its title: a copy of that title
-// travels from the old one's place and size to its own, under the old copy, which fades over the first half, so the
-// same words never change and other words cross over. The new place's parts arrive from the middle of the travel on.
+// The title a part carries into the place it opens (motion.md): it does not go with its part. Leaving, a copy stands
+// where it was (the title itself turns transparent, keeping its room, and can still take focus) while the rest of the
+// place goes. Arriving, it travels over duration-moderate on ease-pivot-glide to where the new place rests its title: a
+// copy of that title travels from the old one's place and size to its own, under the old copy, which fades over the
+// first half, so the same words never change and other words cross over. The new place's waves start from the middle of
+// the travel on. Sent back on its way, it stands where it is seen and travels on from there.
 // The copies stand in the body, fixed (a place is a container, which would hold a fixed box), with the look
 // they had where they stood. Back runs it the other way.
 let lifted = null;
@@ -545,10 +488,12 @@ function copyOf(el, r) {
   c.style.cssText = `${COPIED.map((k) => `${k}:${s.getPropertyValue(k)}`).join(';')};position:fixed;left:${r.left}px;top:${r.top}px;width:${w}px;height:${r.height}px;margin:0;border:0;box-sizing:border-box;display:block;overflow:visible;visibility:visible;pointer-events:none;transform-origin:0 0;z-index:var(--rk-layer-sticky)`;
   return c;
 }
-function liftTitle(el) {
-  const r = el.getBoundingClientRect(), copy = copyOf(el, r);
+// seen: where a copy of it was on its way, or null when it rests.
+function liftTitle(el, seen) {
+  const r = el.getBoundingClientRect(), copy = copyOf(el, r), { left, top, scale } = seen || { left: r.left, top: r.top, scale: 1 };
+  copy.style.left = `${left}px`; copy.style.top = `${top}px`; copy.style.scale = scale;
   document.body.appendChild(copy);
-  lifted = { el, copy, r, size: parseFloat(getComputedStyle(el).fontSize) || 1, was: el.style.opacity };
+  lifted = { el, copy, left, top, scale, size: scale * (parseFloat(getComputedStyle(el).fontSize) || 1), was: el.style.opacity };
   el.style.opacity = '0';
 }
 function dropTitle() {
@@ -557,107 +502,74 @@ function dropTitle() {
   lifted = null;
 }
 function flyTitle(to, d) {
-  const from = lifted, r = to.getBoundingClientRect(), copy = copyOf(to, r), was = to.style.opacity;
+  const from = lifted, r = to.getBoundingClientRect(), copy = copyOf(to, r);
   lifted = null;
+  from.el.style.opacity = from.was;                       /* its place has gone, or it is the title it goes back to */
+  const was = to.style.opacity;
   from.copy.before(copy);
   to.style.opacity = '0';
-  const k = from.size / (parseFloat(getComputedStyle(to).fontSize) || from.size), dx = from.r.left - r.left, dy = from.r.top - r.top, ease = css('--rk-ease-pivot-glide');
+  const k = from.size / (parseFloat(getComputedStyle(to).fontSize) || from.size), dx = from.left - r.left, dy = from.top - r.top, ease = css('--rk-ease-pivot-glide');
   const anims = [
     copy.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${k})` }, { transform: 'none' }], { duration: d, easing: ease, fill: 'forwards' }),
-    from.copy.animate([{ transform: 'none' }, { transform: `translate(${-dx}px, ${-dy}px) scale(${1 / k})` }], { duration: d, easing: ease, fill: 'forwards' }),
+    from.copy.animate([{ transform: 'none' }, { transform: `translate(${-dx / from.scale}px, ${-dy / from.scale}px) scale(${1 / k})` }], { duration: d, easing: ease, fill: 'forwards' }),
     from.copy.animate([{ opacity: 1 }, { opacity: 0, offset: 0.5 }, { opacity: 0 }], { duration: d, fill: 'forwards' }),
   ];
   let over = false;
   const f = {
     d, host: null, flown: false, held: false,
+    seen() { const at = copy.getBoundingClientRect(); return { el: to, left: at.left, top: at.top, scale: new DOMMatrix(getComputedStyle(copy).transform).a }; },
     // The title shows itself when it has arrived and the part that holds it has come to rest, in the same frame.
     end() {
       if (over) return;
       over = true;
       anims.forEach((a) => a.cancel()); copy.remove(); from.copy.remove();
-      from.el.style.opacity = from.was; to.style.opacity = was;
+      to.style.opacity = was;
     },
     landed() { f.held = false; if (f.flown) f.end(); },
   };
   f.finished = finished(anims).then(() => { f.flown = true; if (!f.held) f.end(); });
   return f;
 }
-// The turn in: each part by its weight, light ones first; after a carried title's flight, from the middle of its travel on.
-function turnInPlan(place, u, d0, flight) {
-  turnRows(u, place, null);
-  const starts = turnStarts(u.list, u.at, null);
-  return u.list.map((el, i) => {
-    const d = d0 * starts[i].h;
-    return { d, at: !flight ? starts[i].at : el === flight.host ? Math.max(0, flight.d - d) : starts[i].at + flight.d / 2 };
-  });
-}
-// The turn out. Returns when the place can go: its last part turn-overlap (75%) through, fading, so the next one swings
-// in without a gap.
-function turnAway(place, u, { held, hold, back, carry, timers }) {
-  const out = ms('--rk-duration-short'), overlap = num('--rk-turn-overlap'), kind = back ? 'back-out' : 'out';
-  // A title carried into the next place stands: it is lifted when the part that holds it starts to turn, at once
-  // when it is a part of its own.
-  const title = carry && ms('--rk-duration-moderate') && carry.getClientRects().length ? carry : null;
-  if (title && u.list.includes(title)) { u.list.splice(u.list.indexOf(title), 1); liftTitle(title); }
-  const titleHost = title && !lifted ? u.list.find((el) => el.contains(title)) : null;
-  turnRows(u, place, held);
-  // the pressed tile goes when the last of the others does, or later
-  const starts = turnStarts(u.list, u.at, held), lastStart = Math.max(0, ...starts.filter((x, i) => u.list[i] !== held).map((x) => x.at));
-  let end = 0;
-  u.list.forEach((el, i) => {
-    const d = out * starts[i].h;
-    let at = el === held ? lastStart : starts[i].at;
-    el.style.setProperty('--_rk-turn-duration', `${Math.round(d)}ms`);
-    if (el === titleHost) timers.push(later(() => liftTitle(title), el === held ? Math.max(at, hold) : at));
-    if (el === held) {
-      at = Math.max(at, hold);
-      timers.push(later(() => { keepTint(el); el.setAttribute('data-rk-turn', 'pressed'); }, at));
-    } else {
-      el.style.setProperty('--_rk-turn-delay', `${at}ms`);
-      el.setAttribute('data-rk-turn', kind);
-    }
-    end = Math.max(end, at + overlap * d);
-  });
-  return end;
-}
 function letGo(el) {
   TURN_PROPS.forEach((p) => el.style.removeProperty(p));
   el.removeAttribute('data-rk-turn');
-  unalignLayer(el);
 }
 // A leaving part takes no pointer, so its hover would end: it keeps its tint.
 function keepTint(el) { if (el.matches(':hover')) el.style.setProperty('--_rk-tint', 'var(--rk-hover)'); }
-// Where the parts of a place stood when a change with a place called up was broken off, for the next one to go on from
-// (motion.md, "Turning round"): only what the change itself did, as `translate` is what elastic() gives a scrolled
+// Where the parts of a place, and a title on its way, stood when a change was broken off, for the next one to go on
+// from (motion.md, "Turning round"): only what the change itself did, as `translate` is what elastic() gives a scrolled
 // row. It holds until the frame is drawn: the change that broke it off follows at once.
 let stood = null;
-function remember(place, parts) {
-  const mine = stood = { place, at: new Map(parts.map((el) => {
+function remember({ place, parts, flight }) {
+  const mine = stood = { place, title: flight && flight.seen(), at: new Map(parts.map((el) => {
     const s = getComputedStyle(el), m = new DOMMatrix(s.transform);
     return [el, { x: m.m41, y: m.m42, opacity: +s.opacity }];
   })) };
   setTimeout(() => { if (stood === mine) stood = null; }, 0);
 }
 function stoodIn(place) {
-  const at = stood && stood.place === place ? stood.at : null;
+  const was = stood && stood.place === place ? stood : null;
   stood = null;
-  return at;
+  return was;
 }
-// The way a page of a place called up goes, sideways: 1 to the right, -1 to the left. Forward, towards the leading edge.
-const pageWay = (place, back) => (back ? 1 : -1) * (getComputedStyle(place).direction === 'rtl' ? -1 : 1);
-// A place called up leaves (motion.md): every part at once, over duration-quick on ease-out, fading out and going
-// nudge-distance down; as a page of such a place, arrive-distance to its side. The place it was called from gives way
-// where it stands, by the fade alone. The pressed part sinks first and goes a beat after the rest.
-function leaveParts(place, u, { held, hold, back, page, from }) {
-  const [dx, dy] = page ? [pageWay(place, back) * num('--rk-arrive-distance'), 0] : [0, calledUp(place) ? num('--rk-nudge-distance') : 0];
-  const seen = from ? Math.max(0, ...[...from.values()].map((s) => s.opacity)) : 1;
-  const d = timeFor(ms('--rk-duration-quick'), seen);
+// The way a place goes, sideways: 1 to the right, -1 to the left. Forward, towards the leading edge.
+const sideWay = (place, back) => (back ? 1 : -1) * (getComputedStyle(place).direction === 'rtl' ? -1 : 1);
+// A place leaves (motion.md): every part at once, over duration-quick on ease-out, fading out and going arrive-distance
+// to its side; a place called up nudge-distance down, and the place it was called from gives way where it stands, by
+// the fade alone. The pressed part sinks first and goes a beat after the rest. A carried title is lifted as its part
+// goes, at once when it is a part of its own or on its way. Returns when all have gone.
+function leaveParts(place, list, { held, hold, back, sideways, from, title, timers }) {
+  const [dx, dy] = sideways ? [sideWay(place, back) * num('--rk-arrive-distance'), 0] : [0, calledUp(place) ? num('--rk-nudge-distance') : 0];
+  const d = timeFor(ms('--rk-duration-quick'), from ? Math.max(0, ...[...from.at.values()].map((s) => s.opacity)) : 1);
+  const seen = from && from.title && from.title.el === title ? from.title : null;
+  if (title && (seen || list.includes(title))) { liftTitle(title, seen); if (list.includes(title)) list.splice(list.indexOf(title), 1); }
   let end = 0;
-  for (const el of u.list) {
-    const at = el === held ? Math.max(hold, ms('--rk-duration-greet')) : 0, s = (from && from.get(el)) || { x: 0, y: 0, opacity: 1 };
+  for (const el of list) {
+    const at = el === held ? Math.max(hold, ms('--rk-duration-greet')) : 0, s = (from && from.at.get(el)) || { x: 0, y: 0, opacity: 1 };
+    if (title && !lifted && el.contains(title)) timers.push(later(() => liftTitle(title), at));
+    if (el === held) keepTint(el);
     el.style.setProperty('--_rk-turn-from', `${s.x}px, ${s.y}px`);
     el.style.setProperty('--_rk-turn-opacity', s.opacity);
-    if (el === held) keepTint(el);
     el.style.setProperty('--_rk-turn-way', `${s.x + dx}px, ${s.y + dy}px`);
     el.style.setProperty('--_rk-turn-duration', `${Math.round(d)}ms`);
     el.style.setProperty('--_rk-turn-delay', `${at}ms`);
@@ -666,7 +578,7 @@ function leaveParts(place, u, { held, hold, back, page, from }) {
   }
   return end;
 }
-// The wave each part of a place called up comes with: the title with the first section, then section by section, the
+// The wave each part of a place comes with: the title with the first section, then section by section, the
 // fourth with all that follow; a search field and a strip of the sections outside them with the third, but in a stacked
 // place, where the field stands above the content, the field with the title. A section is a <section>, or what follows
 // a heading (.rk-group, h2); content before the first one (tiles, rows, a table, a form, value pairs, folds, a block of
@@ -687,31 +599,33 @@ function wavesOf(place, list) {
   const order = [...new Set(after)].filter((n) => n).sort((a, b) => a - b);
   return list.map((el, i) => (tool[i] ? (stacked && field[i] ? 0 : 2) : after[i] ? Math.min(order.indexOf(after[i]) + (early ? 1 : 0), 3) : 0));
 }
-// A place called up comes (motion.md): each part travels arrive-distance over duration-long on ease-landing, from below,
-// or from the side as a page of such a place, and is whole after duration-short, in waves duration-greet apart. The
-// place it was called from comes back where it stood, by the fade alone. Broken off on its way out, all turn round at
-// once, each from where it stands.
-function risePlan(place, u, { back, page, from }) {
+// A place comes (motion.md): each part travels arrive-distance over duration-long on ease-landing, from the other side,
+// a place called up from below, and is whole after duration-short, in waves duration-greet apart; with a title on its
+// way, from the middle of that travel on, but the part that holds the title at once. The place a called one was called
+// from comes back where it stood, by the fade alone. Broken off on its way out, all turn round at once, each from where
+// it stands.
+function enterPlan(place, list, { back, sideways, from, flight }) {
   const d = ms('--rk-duration-long'), fade = ms('--rk-duration-short'), reach = num('--rk-arrive-distance');
   if (from) {
     const still = { x: 0, y: 0, opacity: 0 };
-    return u.list.map((el) => { const s = from.get(el) || still, left = 1 - s.opacity; return { at: 0, d: timeFor(d, left), fade: timeFor(fade, left), way: `${s.x}px, ${s.y}px`, opacity: s.opacity }; });
+    return list.map((el) => { const s = from.at.get(el) || still, left = 1 - s.opacity; return { at: 0, d: timeFor(d, left), fade: timeFor(fade, left), way: `${s.x}px, ${s.y}px`, opacity: s.opacity }; });
   }
-  if (!calledUp(place)) return u.list.map(() => ({ at: 0, d: fade, fade, way: '0px, 0px', opacity: 0 }));
-  const waves = wavesOf(place, u.list), step = ms('--rk-duration-greet'), way = page ? `${-pageWay(place, back) * reach}px, 0px` : `0px, ${reach}px`;
-  return u.list.map((el, i) => ({ at: waves[i] * step, d, fade, way, opacity: 0 }));
+  if (!sideways && !calledUp(place)) return list.map(() => ({ at: 0, d: fade, fade, way: '0px, 0px', opacity: 0 }));
+  const waves = wavesOf(place, list), step = ms('--rk-duration-greet'), way = sideways ? `${-sideWay(place, back) * reach}px, 0px` : `0px, ${reach}px`;
+  return list.map((el, i) => ({ at: flight && el === flight.host ? 0 : waves[i] * step + (flight ? flight.d / 2 : 0), d, fade, way, opacity: 0 }));
 }
 export const turn = {
   get running() { return !!turning; },
   finish() {
-    if (turning && turning.parts) remember(turning.place, turning.parts);
-    if (turning) turning.finish();
+    if (!turning) return;
+    remember(turning);
+    turning.finish();
   },
   leave(place, { pressed = null, back = false, called = calledUp(place), page = false, carry = null } = {}) {
     turn.finish();
     const from = stoodIn(place);
     dropTitle();
-    // A place still building in leaves from its end state: the turn wins over the arrival.
+    // A place still building in leaves from its end state: the change wins over the arrival.
     for (const el of [place, docEl()]) { clearTimeout(el._rkArrive); el.removeAttribute('data-rk-arriving'); }
     return new Promise((resolve) => {
       const timers = [];
@@ -726,18 +640,19 @@ export const turn = {
       }
       releasePress(true);
       if (held) held.setAttribute('data-rk-pressed', '');
-      const u = turnUnits(place, held);
-      const end = called ? leaveParts(place, u, { held, hold, back, page, from }) : turnAway(place, u, { held, hold, back, carry, timers });
+      const list = partsIn(place), unclip = clipSides(place, list), title = !called && carry && ms('--rk-duration-moderate') && carry.getClientRects().length ? carry : null;
+      const end = leaveParts(place, list, { held, hold, back, sideways: page || !called, from, title, timers });
       const done = () => {
         timers.forEach(clearTimeout);
         place.hidden = true;
         if (held) held.removeAttribute('data-rk-pressed');
-        u.list.forEach(letGo);
+        list.forEach(letGo);
+        unclip();
         turning = null;
         resolve();
       };
-      turning = { finish: done, place, parts: called ? u.list : null };
-      timers.push(later(done, u.list.length ? end : 0));
+      turning = { finish: done, place, parts: list };
+      timers.push(later(done, end));
     });
   },
   enter(place, { back = false, focus = null, arriving = !back, called = calledUp(place), page = false, carry = null } = {}) {
@@ -745,32 +660,30 @@ export const turn = {
     const from = stoodIn(place);
     return new Promise((resolve) => {
       place.hidden = false;
-      // A place you return to comes back as you left it: no second build-in, no redraw.
+      // A place you return to comes back as you left it: no second build-in, no redraw, and no tile still easing out of
+      // the way it left, from which its title would be measured.
       if (arriving) arrive(place);
-      else place.getAnimations({ subtree: true }).forEach((a) => { if (['rk-build-in', 'rk-build-in-fade', 'rk-draw', 'rk-wipe'].includes(a.animationName)) a.finish(); });
-      // Its units turn in from the other side, light ones first, each in its own time; with a place called up they rise.
-      const d0 = ms('--rk-duration-moderate'), u = turnUnits(place, null), kind = called ? 'rise' : back ? 'back-in' : 'in';
-      // The carried title travels in; the part that holds it lands with it, the others arrive from its middle on.
+      else place.getAnimations({ subtree: true }).forEach((a) => { if (a.transitionProperty === 'transform' || ['rk-build-in', 'rk-build-in-fade', 'rk-draw', 'rk-wipe'].includes(a.animationName)) a.finish(); });
+      const d0 = ms('--rk-duration-moderate'), list = partsIn(place), unclip = clipSides(place, list);
+      // The carried title travels in; the part that holds it comes with it, the others from the middle of its way on.
       const flight = !called && lifted && carry && d0 && carry.getClientRects().length ? flyTitle(carry, d0) : null;
       if (!flight) dropTitle();
-      else if (u.list.includes(carry)) u.list.splice(u.list.indexOf(carry), 1);
-      else if ((flight.host = u.list.find((el) => el.contains(carry)) || null)) flight.held = true;
+      else if (list.includes(carry)) list.splice(list.indexOf(carry), 1);
+      else if ((flight.host = list.find((el) => el.contains(carry)) || null)) flight.held = true;
       let end = flight ? d0 : 0;
-      const plan = called ? risePlan(place, u, { back, page, from }) : turnInPlan(place, u, d0, flight);
-      u.list.forEach((el, i) => {
+      const plan = enterPlan(place, list, { back, sideways: page || !called, from, flight });
+      list.forEach((el, i) => {
         const { at, d, fade, way, opacity } = plan[i];
         el.style.setProperty('--_rk-turn-delay', `${at}ms`);
         el.style.setProperty('--_rk-turn-duration', `${Math.round(d)}ms`);
-        if (called) {
-          el.style.setProperty('--_rk-turn-fade', `${Math.round(fade)}ms`);
-          el.style.setProperty('--_rk-turn-way', way);
-          el.style.setProperty('--_rk-turn-opacity', opacity);
-        }
-        el.setAttribute('data-rk-turn', kind);
+        el.style.setProperty('--_rk-turn-fade', `${Math.round(fade)}ms`);
+        el.style.setProperty('--_rk-turn-way', way);
+        el.style.setProperty('--_rk-turn-opacity', opacity);
+        el.setAttribute('data-rk-turn', 'rise');
         end = Math.max(end, at + d);
       });
-      // Its parts turned in: that is the build-in, so its tiles do not rise again when the turn lets go of them.
-      if (arriving && u.list.length) place.setAttribute('data-rk-arriving', 'turned');
+      // Its parts came in: that is the build-in, so its tiles do not rise again when the change lets go of them.
+      if (arriving && list.length) place.setAttribute('data-rk-arriving', 'turned');
       if (focus) focus.focus({ preventScroll: true });
       // Each part is let go when its own motion has really ended, not when a timer or the heaviest part thinks so:
       // one let go a frame early would jump, one held after it stopped would keep its layer and sharpen a moment
@@ -781,14 +694,15 @@ export const turn = {
         if (over) return;
         over = true;
         clearTimeout(timer);
-        u.list.forEach(release);
+        list.forEach(release);
+        unclip();
         if (flight) flight.end();
         turning = null;
         resolve();
       };
-      turning = { finish: done, place, parts: called ? u.list : null };
-      Promise.all([...u.list.map((el) => {
-        const own = el.getAnimations().filter((a) => /^rk-(turn-(back-)?in|rise(-fade)?)$/.test(a.animationName));
+      turning = { finish: done, place, parts: list, flight };
+      Promise.all([...list.map((el) => {
+        const own = el.getAnimations().filter((a) => /^rk-rise(-fade)?$/.test(a.animationName));
         return Promise.all(own.map((a) => a.finished)).then(() => { if (!over) release(el); }, () => {});
       }), flight && flight.finished]).then(done);
       const timer = later(done, end + 250);                      // a part that never animates (hidden meanwhile)
@@ -800,11 +714,11 @@ export const turn = {
 // A small router for places mounted in the page as <main class="rk-place" data-rk-place="name" data-rk-parent="…">.
 // Every place has an address (#name in hash mode, base/name in path mode). Only a place change pushes a history
 // entry: facets and section jumps replace nothing and push nothing. Back (the app bar's back, Escape, the browser's
-// or the system's back) is history.back() and plays the back turnstile. A crumb links up to the parent place: it is
+// or the system's back) is history.back() and runs the change backwards. A crumb links up to the parent place: it is
 // back when the parent is the place below, otherwise a step forward to the parent. A cold entry (a deep link, a
-// reload) puts the parent place underneath, so back stays in the app. Plain primary clicks on links to places turn
-// the place; Ctrl/Cmd/Shift/Alt and middle clicks are the browser's. A navigation is never refused: one that comes
-// while a turn runs finishes that turn first.
+// reload) puts the parent place underneath, so back stays in the app. Plain primary clicks on links to places go
+// there; Ctrl/Cmd/Shift/Alt and middle clicks are the browser's. A navigation is never refused: one that comes
+// while a change runs finishes that change first.
 // A place can show one item at a time (the run a split shows): #name/item. onItem(place, fn, { push }) hears it.
 // Choosing an item replaces the address, unless push() says it should be a step of its own (a split in the compact
 // class, where the item replaces the list); then back returns to the list. Search and filters are parameters of the
@@ -850,7 +764,7 @@ export function places({ root = document, mode = 'hash', base = '', home, title 
       if (here) links.forEach((a) => { if (a === here) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     }
   };
-  navTurn = turn;                                         /* a pivot that picks the place turns it */
+  navTurn = turn;                                         /* a pivot that picks the place goes there */
   const strips = [...document.querySelectorAll('.rk-pivot--nav:not([role=tablist])')].filter((n) => placeLinks(n).length).map((n) => strip(n));
   const rk = () => (history.state && history.state.rk) || {};
   function snapshot(opener) {
@@ -894,10 +808,10 @@ export function places({ root = document, mode = 'hash', base = '', home, title 
     const run = async () => {
       const [lifts, lands] = from && from !== to && !instant ? carryOf(from, to, state, back, pressed) : [null, null];
       // Called back while it still leaves, a place turns round where it stands: the one that was to come never shows.
-      const change = changeOf(from, to), turnsRound = change.called && !!stood && stood.place === to;
+      const change = changeOf(from, to), turnsRound = !!stood && stood.place === to;
       if (from && from !== to) {
         if (instant || turnsRound) { turn.finish(); from.hidden = true; } else await turn.leave(from, { back, pressed, ...change, carry: lifts });
-        if (change.called && current === prev) instant = true;
+        if (current === prev) instant = true;
       }
       to.hidden = false;
       setItem(state && state.item, { back, place: true });
@@ -957,7 +871,7 @@ export function places({ root = document, mode = 'hash', base = '', home, title 
     }
     if (target && target !== below) { navigate(target); return true; }
     if (index > 0) {
-      history.replaceState(snapshot(), '');              /* pop() ends a turn that still runs */
+      history.replaceState(snapshot(), '');              /* pop() ends a change that still runs */
       if (target && pushedItem && index > 1) history.go(-2); else history.back();
       return true;
     }
@@ -1367,7 +1281,7 @@ function pivotScale(strip) {
   void strip.offsetWidth;
   for (const el of titles) el.style.transition = '';
 }
-// Measured in layout, not on screen: a place that is turning in is rotated, and its titles' boxes on screen are narrower.
+// Measured in layout, not on screen: a place on its way in is moved, and its titles' boxes on screen with it.
 function pivotFit(strip) {
   if (!strip.querySelector(':scope > a, :scope > button')) return;
   strip.toggleAttribute('data-rk-fit', strip.scrollWidth <= strip.clientWidth + 1);
@@ -1394,11 +1308,11 @@ function pivotGlide(strip, item) {
   const to = Math.min(max, Math.max(0, left + width - room, Math.min(by, i ? prev : left)));
   animateScroll(strip, to, ms('--rk-duration-moderate'), bezier('--rk-ease-pivot-glide'));
 }
-// A pivot that picks the place (rk-pivot--nav) turns it: the panel in sight turns away, then the next turns in, the
-// way back when its title is earlier in the order. Any other pivot picks a facet: the panel slides in from its side.
-// Down the side (rk-pivot--side) Up and Down pick a title; along the top Left and Right.
-// The place turn a pivot that picks the place (rk-pivot--nav) uses: places() registers it, or pivot(el, { turn }) takes
-// it. A facet pivot never references the turn, so a bundle that only uses facets leaves it out.
+// A pivot that picks the place (rk-pivot--nav) goes there: the panel in sight leaves, then the next comes, the way back
+// when its title is earlier in the order. Any other pivot picks a facet: the panel slides in from its side. Down the
+// side (rk-pivot--side) Up and Down pick a title; along the top Left and Right. The place change a pivot that picks the
+// place (rk-pivot--nav) uses: places() registers it, or pivot(el, { turn }) takes it. A facet pivot never references
+// it, so a bundle that only uses facets leaves it out.
 let navTurn = null;
 export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } = {}) {
   const tabs = () => [...el.querySelectorAll('[role=tab]')];
@@ -2995,7 +2909,7 @@ export function table(el, { onSort, select: selectable = null, onShow = null, on
 // split(el, { key }): a .rk-split of .rk-split-list, .rk-split-handle and .rk-split-detail. Sideways both panes show;
 // the handle drags the list's width (--rk-split-w), ← → move it by space-m (Shift: four times), Home End to the
 // limits, a double click resets it; the width is remembered under key. Compact, one pane shows at a time:
-// show('detail') turns to the detail, show('list') back to the list, with the turnstile. sideways says which.
+// show('detail') goes to the detail, show('list') back to the list, as between places. sideways says which.
 export function split(el, { key = null } = {}) {
   const list = el.querySelector(':scope > .rk-split-list'), detail = el.querySelector(':scope > .rk-split-detail');
   const handle = el.querySelector(':scope > .rk-split-handle');
@@ -3017,14 +2931,18 @@ export function split(el, { key = null } = {}) {
     if (now) { list.hidden = false; detail.hidden = false; }
     else { list.hidden = showing !== 'list'; detail.hidden = showing !== 'detail'; }
   }
-  // show(which, { focus }): compact, turns to that pane (the list comes back as a back turn); sideways, nothing moves.
+  // show(which, { focus }): compact, goes to that pane as to a place, and back to the list; sideways, nothing moves.
+  let gen = 0;
   async function show(which, { focus = null, animate = true } = {}) {
     if (which === showing) return;
     showing = which;
     if (isSideways()) return;
     const from = which === 'detail' ? list : detail, to = which === 'detail' ? detail : list, back = which === 'list';
-    if (animate && !from.hidden) { await turn.leave(from, { back }); await turn.enter(to, { back, focus, arriving: false }); }
-    else { from.hidden = true; to.hidden = false; if (focus) focus.focus({ preventScroll: true }); }
+    const mine = ++gen;
+    turn.finish();                                          /* a pane still leaving is hidden now, and called back from where it stood */
+    if (!animate) { from.hidden = true; to.hidden = false; if (focus) focus.focus({ preventScroll: true }); return; }
+    if (!from.hidden) await turn.leave(from, { back });
+    if (mine === gen) await turn.enter(to, { back, focus, arriving: false });
   }
   // reveal(dir): sideways, the detail's new item slides in from its side, as a facet does.
   function reveal(dir = 1) {
@@ -5162,11 +5080,11 @@ function greet(tile, anims) {
     }
   });
 }
-// indicate(control, content): a short indicator (a volume or a brightness being set) stands in place of a control:
-// the control turns away as a live tile does for a new status, and the indicator turns in; timing.level after the
-// last call it turns back. A call while it stands changes it in place: a reading that keeps changing is no news. The
-// control's own children are hidden meanwhile, and data-rk-indicating is on it. The words to hear go through a live
-// region, not through this.
+// indicate(control, content): a short indicator (a volume or a brightness being set) stands in place of a control: what
+// the control says peeks away as a live tile's words do for a new status, and the indicator rises; timing.level after
+// the last call it comes back the same way. A call while it stands changes it in place: a reading that keeps changing
+// is no news. The control's own children are hidden meanwhile, and data-rk-indicating is on it. The words to hear go
+// through a live region, not through this.
 const indicating = new WeakMap();
 export function indicate(control, content) {
   let s = indicating.get(control);
@@ -5192,39 +5110,33 @@ export function indicate(control, content) {
   s.timer = setTimeout(back, ms('--rk-duration-level'));
 }
 // tileUpdate(tile, change, { kind }): a live tile has news. 'peek' (a new number or line): the new content rises
-// from peek-travel of its height below while the old one leaves upwards by as much, over duration-moderate. 'flip' (a
-// new status): the tile turns flip-angle away around its horizontal axis, changes, and turns back. What peeks is the
-// tile's .rk-stat, or the part a page marks data-rk-peek (a count in an app-bar control). A continuous reading
-// (frames a second) is no news: it updates in place. Inside a live region (live()) the change already waits while the
-// region is held. News on several tiles at once comes one after another (greet).
+// from peek-travel of its height below while the old one leaves upwards by as much, over duration-moderate. What peeks
+// is the tile's .rk-stat, or the part a page marks data-rk-peek (a count in an app-bar control). 'flip' (a new status):
+// everything the tile says peeks together, while its fill changes as a state does. A continuous reading (frames a
+// second) is no news: it updates in place. Inside a live region (live()) the change already waits while the region is
+// held. News on several tiles at once comes one after another (greet).
 export function tileUpdate(tile, change, { kind = 'peek' } = {}) {
   const d = ms('--rk-duration-moderate');
   if (!d || !shown(tile)) { change(); return Promise.resolve(); }
-  if (kind === 'flip') {
-    const p = num('--rk-turnstile-perspective') || 800, turn = num('--rk-flip-angle');
-    const a = tile.animate([{ transform: `perspective(${p}px) rotateX(0deg)` }, { transform: `perspective(${p}px) rotateX(${-turn}deg)` }], { duration: d / 2, easing: css('--rk-ease-out'), fill: 'forwards' });
-    greet(tile, [a]);
-    return a.finished.catch(() => {}).then(() => {
-      change();
-      a.cancel();
-      return tile.animate([{ transform: `perspective(${p}px) rotateX(${turn}deg)` }, { transform: `perspective(${p}px) rotateX(0deg)` }], { duration: d / 2, easing: css('--rk-ease-in') }).finished.catch(() => {});
-    });
-  }
-  const target = tile.querySelector('.rk-stat, [data-rk-peek]') || tile;
-  const was = target.textContent;
+  const whole = kind === 'flip', target = (!whole && tile.querySelector('.rk-stat, [data-rk-peek]')) || tile, was = target.textContent;
+  const old = (el) => el.matches('[aria-hidden][inert]');
   const ghost = target.cloneNode(true);
   const tr = tile.getBoundingClientRect(), r = target.getBoundingClientRect();
   change();
-  if (target.textContent === was || target === tile) return Promise.resolve();
-  ghost.setAttribute('aria-hidden', 'true'); ghost.removeAttribute('id'); ghost.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
-  ghost.style.cssText = `position:absolute;left:${r.left - tr.left}px;top:${r.top - tr.top}px;width:${r.width}px;margin:0;pointer-events:none`;
+  const rising = whole ? [...tile.children].filter((el) => !el.hidden && !old(el)) : [target];
+  if (whole ? !rising.length : target.textContent === was || target === tile) return Promise.resolve();
+  ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+  [...ghost.children].filter(old).forEach((x) => x.remove());
+  // Ids and names stay with the originals: a second checked radio button of a group would clear the first.
+  for (const x of [ghost, ...ghost.querySelectorAll('[id], [name]')]) { x.removeAttribute('id'); x.removeAttribute('name'); }
+  ghost.style.cssText = `position:absolute;left:${r.left - tr.left}px;top:${r.top - tr.top}px;width:${r.width}px;margin:0;pointer-events:none${whole ? `;height:${r.height}px;box-sizing:border-box;background:none;animation:none` : ''}`;
   tile.appendChild(ghost);
   tile.style.overflow = 'hidden';                                                    // the old number leaves through the edge
-  const travel = num('--rk-peek-travel') * 100;
+  const travel = num('--rk-peek-travel') * 100, below = whole ? `${travel / 100 * r.height}px` : `${travel}%`;
   const out = ghost.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateY(${-travel}%)` }], { duration: d * 0.6, easing: css('--rk-ease-out'), fill: 'forwards' });
-  const inn = target.animate([{ opacity: 0, transform: `translateY(${travel}%)` }, { opacity: 1, transform: 'none' }], { duration: d * 0.8, delay: d * 0.2, easing: css('--rk-ease-in'), fill: 'backwards' });
-  greet(tile, [out, inn]);
-  return finished([out, inn]).then(() => { ghost.remove(); if (!tile.querySelector('.rk-stat[aria-hidden]')) tile.style.overflow = ''; });
+  const inn = rising.map((el) => el.animate([{ opacity: 0, transform: `translateY(${below})` }, { opacity: 1, transform: 'none' }], { duration: d * 0.8, delay: d * 0.2, easing: css('--rk-ease-in'), fill: 'backwards' }));
+  greet(tile, [out, ...inn]);
+  return finished([out, ...inn]).then(() => { ghost.remove(); if (![...tile.children].some(old)) tile.style.overflow = ''; });
 }
 // roll(el, text): a clock's or a countdown's figures change: only the characters that changed roll, as news peeks. The
 // element's text is the new one from the first frame, whole, for whoever reads it.

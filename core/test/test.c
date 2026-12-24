@@ -260,7 +260,28 @@ static void test_panorama_edge(void) {
   done(w);
 }
 
-/* A carried title (motion.md): the opened part's title stands while its place turns away, travels into the new place's
+/* Sent back while its title still travels: the title stands where it is seen, at the size it has there, and goes home. */
+static void test_carry_sent_back(rk_window *w, rk_controller *pc, rk_view *part) {
+  places *pl = pc->impl;
+  rk_view *there = col(16, 0);
+  rk_add(there, rk_label("Another title", RK_TEXT_TITLE));
+  rk_add(there, rk_label("A line of its own.", RK_TEXT_BODY));
+  w->activated = part;
+  rk_window_focus(w, part);
+  rk_places_go(pc, rk_controller_create_with_view(there, "another"));
+  double t0 = rk_app_now();
+  while (!(pl->carry && pl->carry->b) && rk_app_now() - t0 < 2000) rk_app_run_for(8);
+  rk_app_run_for(150);
+  rk_rect seen = carry_at(pl->carry, pl->carry->layer->pvalue), start = pl->carry->ra, end = pl->carry->rb;
+  CHECK(seen.h > start.h + 1 && seen.h < end.h - 1, "the title is on its way (%g between %g and %g)", seen.h, start.h, end.h);
+  rk_places_back(pc);
+  carry *cr = pl->carry;
+  CHECK(cr && !cr->b && cr->ra.x == seen.x && cr->ra.y == seen.y && fabsf(cr->sa * end.h - seen.h) < 0.01f, "sent back, it stands where it was seen, no larger (%g, %g px)", cr ? cr->ra.y : -1, cr ? cr->sa * end.h : -1);
+  rk_app_run_for(1800);
+  CHECK(!pl->carry && w->carries->nkids == 0 && rk_places_depth(pc) == 1, "and is home again, nothing left");
+}
+
+/* A carried title (motion.md): the opened part's title stands while its place leaves, travels into the new place's
    title and lands on it, the rest of the new place arriving from the middle of the travel; back, the other way. */
 static void test_carry(void) {
   rk_window *w = window(800, 600);
@@ -282,14 +303,14 @@ static void test_carry(void) {
   rk_places_go(pc, rk_controller_create_with_view(there, "nightly"));
   places *pl = pc->impl;
   rk_app_run_for(30);
-  CHECK(pl->carry && name->popacity == 0 && !pl->carry->to, "leaving, the title stands as a picture while its place turns away");
+  CHECK(pl->carry && name->popacity == 0 && !pl->carry->to, "leaving, the title stands as a picture while its place leaves");
   double t0 = rk_app_now();
   while (pl->carry && !pl->carry->to && rk_app_now() - t0 < 2000) rk_app_run_for(8);
   CHECK(pl->carry && pl->carry->to == title && title->popacity == 0, "then it travels to the new place's title");
   rk_app_run_for(100);
   float t = pl->carry ? pl->carry->layer->pvalue : -1;
-  rk_view *row = rows->nkids ? rows->kids[0] : rows;              /* a unit: the rows turn one by one */
-  CHECK(t > 0.1f && t < 0.5f && fabsf(row->ptransform.rotate_y) > RK_TOK_TURNSTILE_IN_ANGLE - 1, "the rest wait for the middle of the travel (%g, %g)", t, row->ptransform.rotate_y);
+  rk_view *row = rows->nkids ? rows->kids[0] : rows;              /* a part: the rows come one by one */
+  CHECK(t > 0.1f && t < 0.5f && row->popacity == 0 && row->ptransform.translate_x == RK_TOK_ARRIVE_DISTANCE, "the rest wait for the middle of the travel (%g, %g)", t, row->ptransform.translate_x);
   rk_app_run_for(1500);
   rk_rect to = rk__window_rect(title);
   CHECK(!pl->carry && title->popacity == 1 && name->popacity == 1 && w->carries->nkids == 0, "it lands, and the title is the place's own; nothing is left");
@@ -299,6 +320,7 @@ static void test_carry(void) {
   CHECK(pl->carry && title->popacity == 0, "back, the place's title stands");
   rk_app_run_for(1800);
   CHECK(!pl->carry && name->popacity == 1 && w->carries->nkids == 0, "and travels into the part that opened it");   /* the place it left is gone, title and all */
+  test_carry_sent_back(w, pc, part);
   rk_app_set_motion(RK_MOTION_PREF_OFF);
   w->activated = part;
   rk_places_go(pc, rk_controller_create_with_view(col(16, 0), "plain"));
@@ -2239,7 +2261,7 @@ static void test_tree(void) {
   done(w);
 }
 
-/* A split: side by side with a handle that drags the list's width; compact, one pane at a time that turns. */
+/* A split: side by side with a handle that drags the list's width; compact, one pane at a time, as places. */
 static float split_told = -1;
 static void split_resized(rk_view *sp, float width, void *u) { (void)sp; (void)u; split_told = width; }
 static void split_item(int index, rk_list_item *out, void *user) {
@@ -2298,22 +2320,47 @@ static void test_split(void) {
   rk_window_focus(w, NULL);                                    /* the handle lets go of the focus: a hairline again */
   rk_app_run_for(600);
   shot(w, "split");
-  /* compact: one pane, a turn each way, the crumb and Escape go back */
+  /* compact: one pane at a time, the crumb and Escape go back */
   rk__window_resized(w, 560, 560, 1);
   rk_app_run_for(100);
   CHECK(!rk_split_is_sideways(sp) && rk_split_is_detail_shown(sp) && rk_view_child(sp, 0)->hidden, "compact: the detail shown before stays");
   key(w, RK_KEY_ESCAPE, 0);
   rk_app_run_for(1200);
-  CHECK(!rk_split_is_detail_shown(sp) && rk_view_child(sp, 1)->hidden, "nothing focused, Escape still turns back to the list");
+  CHECK(!rk_split_is_detail_shown(sp) && rk_view_child(sp, 1)->hidden, "nothing focused, Escape still goes back to the list");
   rk_split_set_detail_shown(sp, true);
   rk_app_run_for(120);
-  CHECK(!rk_split_is_detail_shown(sp) && !rk_view_child(sp, 0)->hidden, "the list turns away first");
+  CHECK(!rk_split_is_detail_shown(sp) && !rk_view_child(sp, 0)->hidden, "the list leaves first");
   rk_app_run_for(1200);
   CHECK(rk_split_is_detail_shown(sp) && rk_window_focused(w) == rk_view_child(sp, 2), "then the detail, the crumb focused");
   shot(w, "split-compact");
   key(w, RK_KEY_ESCAPE, 0);
   rk_app_run_for(1200);
-  CHECK(!rk_split_is_detail_shown(sp), "Escape turns back to the list");
+  CHECK(!rk_split_is_detail_shown(sp), "Escape goes back to the list");
+  done(w);
+}
+
+/* Compact, the panes of a split go as places do: forward to the detail, the other way round back to the list; asked back
+   while one still leaves, the running change finishes first and the list is what shows in the end. */
+static void test_split_compact_change(void) {
+  rk_window *w = window(560, 560);
+  rk_view *list = col(16, 0), *detail = col(16, 0);
+  rk_view *row = rk_add(list, rk_label("runs", RK_TEXT_BODY)), *line = rk_add(detail, rk_label("Run 4182", RK_TEXT_BODY));
+  rk_view *sp = rk_split(list, detail, "runs");
+  rk_window_show(w, rk_controller_create_with_view(sp, "runs"));
+  rk_app_run_for(600);
+  rk_split_set_detail_shown(sp, true);
+  rk_app_run_for(60);
+  CHECK(row->ptransform.translate_x < 0, "to the detail, the list leaves towards the leading edge (%g)", row->ptransform.translate_x);
+  rk_app_run_for(1200);
+  rk_split_set_detail_shown(sp, false);
+  rk_app_run_for(60);
+  CHECK(line->ptransform.translate_x > 0, "back, the detail leaves towards the trailing edge (%g)", line->ptransform.translate_x);
+  rk_app_run_for(1200);
+  rk_split_set_detail_shown(sp, true);
+  rk_app_run_for(60);
+  rk_split_set_detail_shown(sp, false);
+  rk_app_run_for(1200);
+  CHECK(!rk_split_is_detail_shown(sp) && !list->hidden, "asked back while the list leaves, the list shows");
   done(w);
 }
 
@@ -2347,14 +2394,14 @@ static void test_split_reveal(void) {
   rk_app_run_for(30);
   CHECK(detail->ptransform.translate_x > 0, "the next item from the trailing side (%g)", detail->ptransform.translate_x);
   rk_app_run_for(600);
-  /* compact: the panes turn instead, and a detail in sight stays still */
+  /* compact: the panes come and go instead, and a detail in sight stays still */
   rk__window_resized(w, 560, 560, 1);
   rk_split_set_detail_shown(sp, false);
   rk_app_run_for(1200);
   CHECK(!rk_split_is_sideways(sp) && !rk_split_is_detail_shown(sp), "compact, the list");
   rk_split_reveal(sp, 1);
   rk_app_run_for(1200);
-  CHECK(rk_split_is_detail_shown(sp) && !rk_view_child(sp, 1)->hidden && rk_view_child(sp, 0)->hidden, "compact: the next item turns the detail in");
+  CHECK(rk_split_is_detail_shown(sp) && !rk_view_child(sp, 1)->hidden && rk_view_child(sp, 0)->hidden, "compact: the next item brings the detail");
   rk_split_reveal(sp, -1);
   rk_app_run_for(30);
   CHECK(rk_split_is_detail_shown(sp) && detail->ptransform.translate_x == 0 && !detail->anims, "compact, the detail in sight: still");
@@ -2476,7 +2523,7 @@ static void test_notify(void) {
   CHECK(!rk_app_notify("", "lost") && !rk_app_notify(NULL, "lost") && !strcmp(rk__headless_note, "Synced: "), "no title: nothing");
 }
 
-/* A pivot down the side: its titles in a list, Up and Down pick, the one in sight steps in; a top pivot turns the place. */
+/* A pivot down the side: its titles in a list, Up and Down pick, the one in sight steps in; a top pivot goes to the place. */
 static void test_side_pivot(void) {
   rk_window *w = window(900, 500);
   rk_controller *nav = rk_pivot();
@@ -2500,11 +2547,11 @@ static void test_side_pivot(void) {
   key(w, RK_KEY_DOWN, 0);
   CHECK(rk_pivot_selected(nav) == 1, "Down picks the next title");
   rk_app_run_for(120);
-  CHECK(rk_view_window(pages[0]) == w && rk_view_window(pages[1]) != w, "the place in sight turns away first");
+  CHECK(rk_view_window(pages[0]) == w && rk_view_window(pages[1]) != w, "the place in sight leaves first");
   rk_app_run_for(1200);
   CHECK(rk_view_window(pages[1]) == w && rk_view_window(pages[0]) != w, "then the next one is there");
   rk_view *row = rk_view_child(rk_view_child(pages[1], 1), 1);
-  CHECK(row->popacity == 1 && row->ptransform.rotate_y == 0, "every part has turned in");
+  CHECK(row->popacity == 1 && row->ptransform.translate_x == 0, "every part has come to rest");
   shot(w, "pivot-side");
   key(w, RK_KEY_UP, 0);
   rk_app_run_for(1200);
@@ -2545,10 +2592,10 @@ static void test_navigation(void) {
   rk_rect r = rk__window_rect(t);
   click(w, (rk_point){ r.x + r.w / 2, r.y + r.h / 2 }, 60);
   CHECK(rk_places_depth(places_for_test) == 2, "a tile goes to a place");
-  rk_app_run_for(140);
-  shot(w, "motion-turn-out");
-  rk_app_run_for(400);
-  shot(w, "motion-turn-in");
+  rk_app_run_for(60);
+  shot(w, "motion-go-out");
+  rk_app_run_for(245);
+  shot(w, "motion-go-in");
   rk_app_run_for(800);
   const char *title = rk__controller_shown_title(places_for_test);   /* what the title bar names */
   CHECK(title && !strcmp(title, "a place"), "title of the place: %s", title ? title : "(none)");
@@ -2583,7 +2630,7 @@ static void test_navigation(void) {
   done(w);
 }
 
-/* A place called up (motion.md) does not turn, and neither does the place on the other side of the change. It rises in
+/* A place called up (motion.md) rises in
    waves, section after section, and leaves all at once, downwards; between two such places the change goes sideways.
    The plan is read from the animations as they start; the frames after it show that every part comes to rest, and
    whether any turned. */
@@ -2750,23 +2797,25 @@ static void test_called_leaves(void) {
   float y = l.units[0]->ptransform.translate_y, a = l.units[0]->popacity;
   rk_places_back(l.pl);
   o = leaving_of(l.units, PARTS);
-  CHECK(y > 1 && a < 1 && o.from_y[0] == y && o.from_o[0] == a && o.from_o[7] == 0 && o.y[0] == RK_TOK_NUDGE_DISTANCE, "sent away on its way in, each part goes from where it stands (%g px at %g, part 8 at %g)", o.from_y[0], o.from_o[0], o.from_o[7]);
+  CHECK(y > 1 && a < 1 && o.all && o.from_y[0] == y && o.from_o[0] == a && o.from_o[7] == 0 && o.y[0] == RK_TOK_NUDGE_DISTANCE, "sent away on its way in, each part goes from where it stands (%g px at %g, part 8 at %g)", o.from_y[0], o.from_o[0], o.from_o[7]);
   CHECK(o.dur[0] < quick && o.dur[0] >= rk_duration_of(RK_DURATION_PRESS), "in the share of the time that is left (%g ms)", o.dur[0]);
   done(l.w);
 }
 
-/* Between two places called up: the page that goes slides to the side it goes to, the next comes from the other side */
-static void test_called_pages(void) {
+/* Between two places, both called up or neither: the one that goes slides to the side it goes to, the next comes from
+   the other side */
+static void test_sideways(bool called) {
   double beat = RK_TOK_DURATION_GREET;
   float far = RK_TOK_ARRIVE_DISTANCE;
-  launcher l = launcher_make(true);
+  launcher l = launcher_make(called);
+  rk_controller_set_called(l.place, called);
   rk_places_go(l.pl, l.place);
   leaving o = leaving_of(l.homes, 2);
   CHECK(o.all && o.out && !o.turned && o.x[0] == -far && o.y[0] == 0 && o.dur[0] == RK_TOK_DURATION_QUICK && o.at[0] == 0, "forward, the page goes arrive-distance towards the leading edge over duration-quick (%g, %g px)", o.x[0], o.y[0]);
   watch r;
   watch_places(l.w, l.units, PARTS, &r);
   CHECK(r.entered && r.rested && r.turn == 0 && r.x0[0] == far && r.x0[7] == far && r.y0[0] == 0, "the next comes from the trailing side (%g, %g px)", r.x0[0], r.y0[0]);
-  CHECK(r.begin[0] == 0 && r.begin[3] == beat && r.begin[7] == 3 * beat && r.dur[0] == rk_duration_of(RK_DURATION_LONG), "in the waves and the time of a place called up (%g, %g, %g ms)", r.begin[3], r.begin[7], r.dur[0]);
+  CHECK(r.begin[0] == 0 && r.begin[3] == beat && r.begin[7] == 3 * beat && r.dur[0] == rk_duration_of(RK_DURATION_LONG), "in waves, over duration-long (%g, %g, %g ms)", r.begin[3], r.begin[7], r.dur[0]);
   rk_places_back(l.pl);
   o = leaving_of(l.units, PARTS);
   CHECK(o.all && o.x[0] == far && o.x[7] == far && o.y[0] == 0, "back, it goes the other way (%g px)", o.x[0]);
@@ -3004,11 +3053,13 @@ static void scene_flip(void) {
   rk_view *t = add_tile(rk_add(root, rk_tile_grid()), RK_STATUS_INFO, "3", "runners", 1, 1);
   show(w, root, "flip");
   rk_view_transition(t, RK_TRANSITION_FLIP);
+  rk_color before = t->pfill;
   rk_tile_set_status(t, RK_STATUS_ERROR, NULL);
   rk_app_run_for(100);
-  shot(w, "motion-flip-out");
+  CHECK(t->pfill != before && t->pfill != rk__resolve_fill(t), "with a new status the fill glides from one colour to the other");
+  shot(w, "motion-status-out");
   rk_app_run_for(200);
-  shot(w, "motion-flip-in");
+  shot(w, "motion-status-in");
   rk_app_run_for(400);
   done(w);
 }
@@ -3089,7 +3140,7 @@ static void test_declare(void) {
   CHECK(s.builds == b0 + 1 && rk_view_find(page, "count") == t && kid(rows, 1) == r2 && rk__live_views == views && rk__anim_count() == 0,
         "built again with nothing new: the same views, nothing made, nothing moving (%d views, %u moving)", rk__live_views - views, rk__anim_count());
 
-  /* a new value peeks in, a new status flips, a new span glides */
+  /* a new value peeks in, so does a new status with all the tile says, a new span glides */
   s.count = 5;
   rk_ui_update(page);
   CHECK(t->transition == RK_TRANSITION_PEEK + 1 && !strcmp(((tile *)t->state)->value, "5") && !strcmp(((tile *)t->state)->old_value, "0"),
@@ -3097,7 +3148,7 @@ static void test_declare(void) {
   rk_app_run_for(600);
   s.done = true;
   rk_ui_update(page);
-  CHECK(t->transition == RK_TRANSITION_FLIP + 1 && ((tile *)t->state)->status == RK_STATUS_SUCCESS, "a new status flips the tile over");
+  CHECK(t->transition == RK_TRANSITION_FLIP + 1 && ((tile *)t->state)->status == RK_STATUS_SUCCESS, "a new status is news");
   rk_app_run_for(600);
   float narrow = t->frame.w;
   s.big = true;
@@ -3376,7 +3427,7 @@ static void test_declared_navigation(void) {
   CHECK(pv && pv->controller && ((strip *)((pivot *)pv->controller->impl)->strip->state)->nav, "a pivot alone in a place is the place: its titles take the nav level");
   rk_view_tap(in_window(w, "open"));
   rk_app_run_for(1500);
-  CHECK(n.opens == 1 && rk_places_depth(places) == 2 && in_window(w, "detail") && rk__view_visible(in_window(w, "detail")), "a place opened by the state turns in");
+  CHECK(n.opens == 1 && rk_places_depth(places) == 2 && in_window(w, "detail") && rk__view_visible(in_window(w, "detail")), "a place opened by the state comes");
   key(w, RK_KEY_ESCAPE, 0);
   rk_app_run_for(1500);
   CHECK(!n.detail && n.closes == 1 && rk_places_depth(places) == 1, "Escape goes back: the binding is written false and on_close told");
@@ -3393,7 +3444,7 @@ static void test_declared_navigation(void) {
   n.detail = false;
   rk_ui_update(NULL);
   rk_app_run_for(1500);
-  CHECK(rk_places_depth(places) == 1 && n.closes == 1, "the app closes a place: it turns back, and on_close is not told");
+  CHECK(rk_places_depth(places) == 1 && n.closes == 1, "the app closes a place: it goes back, and on_close is not told");
   n.tab = 1;
   rk_ui_update(NULL);
   rk_app_run_for(1500);
@@ -3534,7 +3585,7 @@ static void test_declared_skip(void) {
   rk_view *t = rk_view_find(v, "tile");
   s.pulse = 1; s.version = 3;
   rk_ui_update(v);
-  CHECK(t->transition == RK_TRANSITION_FLIP + 1, "a new pulse turns a tile over with nothing else new");
+  CHECK(t->transition == RK_TRANSITION_FLIP + 1, "a new pulse shows as news with nothing else new");
   rk_app_run_for(600);
   done(w);
 }
@@ -3575,7 +3626,7 @@ static void test_declared_more(void) {
   m.detail = true;
   rk_ui_update(NULL);
   rk_app_run_for(1500);
-  CHECK(rk_split_is_detail_shown(split), "a bound detail turns in");
+  CHECK(rk_split_is_detail_shown(split), "a bound detail comes");
   key(w, RK_KEY_ESCAPE, 0);
   rk_app_run_for(1500);
   CHECK(!m.detail && m.closes == 1 && !rk_split_is_detail_shown(split), "Escape back to the list writes the binding and tells on_close");
@@ -4502,7 +4553,8 @@ static void launch(void *user) {
   test_navigation();
   test_rise();
   test_called_leaves();
-  test_called_pages();
+  test_sideways(true);
+  test_sideways(false);
   test_rise_pivot();
   test_rise_panorama();
   test_rise_strip_third();
@@ -4513,6 +4565,7 @@ static void launch(void *user) {
   test_side_pivot();
   test_tree();
   test_split();
+  test_split_compact_change();
   test_split_reveal();
   test_sort();
   test_drop();

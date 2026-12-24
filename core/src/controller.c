@@ -1,5 +1,5 @@
 /* controller.c: controllers own views and come and go; places, panoramas and pivots contain them; sheets are
-   presented over them. The motions follow motion.md: a place change turns, a facet change slides, a sheet comes
+   presented over them. The motions follow motion.md: a place goes sideways, a facet change slides, a sheet comes
    from the top edge. */
 #include "rk_internal.h"
 #include "rk_tokens.h"
@@ -19,7 +19,7 @@ struct rk_controller {
   rk_controller **embedded; int nembedded, embed_cap;      /* what it holds in its own views (rk_controller_embed) */
   bool appeared;
   bool transparent;                                        /* only holds embedded[0]: it stands for it */
-  bool called;                                             /* called up and left many times an hour: it rises and leaves, it does not turn */
+  bool called;                                             /* called up and left many times an hour: it rises and leaves, it does not go sideways */
   void (*told)(void); void *told_user;                     /* places, a pivot, a sheet: hears what the user did */
 };
 
@@ -62,7 +62,7 @@ void rk__controller_unembed(rk_controller *child) {
   }
 }
 static rk_controller *stands_for(rk_controller *c) { return c->transparent && c->nembedded == 1 ? c->embedded[0] : NULL; }
-/* What turns: a host's own view is only a box around the one it stands for, whose parts turn each by itself */
+/* What goes: a host's own view is only a box around the one it stands for, whose parts go each by itself */
 static rk_view *turning_view(rk_controller *c) { while (stands_for(c)) c = stands_for(c); return rk_controller_view(c); }
 static rk_controller *holder(rk_controller *c) {           /* the parent, looking through a transparent host */
   rk_controller *up = c->parent;
@@ -174,7 +174,7 @@ rk_view *rk_controller_embed(rk_controller *owner, rk_controller *child) {
 
 /* Places ---------------------------------------------------------------------------------------------------------- */
 
-typedef struct turn { rk_view **units; int n, cap; } turn;   /* the units of a place turning */
+typedef struct turn { rk_view **units; int n, cap; } turn;   /* the units of a place on its way */
 static void turn_release(turn *t) { for (int i = 0; i < t->n; i++) rk_release(t->units[i]); t->n = 0; }
 
 typedef struct places {
@@ -182,12 +182,12 @@ typedef struct places {
   rk_controller **stack; int n, cap;
   rk_view **focus_return; int fcap;                        /* where focus was on each place, for coming back to it */
   turn out;                                                /* the units of the place leaving */
-  rk_controller *leaving;                                  /* owned while it turns away after back */
+  rk_controller *leaving;                                  /* owned while it leaves after back */
   bool leaving_owned;
   uint32_t timer;
   struct swap *pending;
   struct carry *carry;                                     /* a title carried into the next place */
-  rk_view *lift; uint32_t lift_timer;                      /* that title, until its part starts to turn */
+  rk_view *lift; uint32_t lift_timer;                      /* that title, until its part starts to go */
 } places;
 
 static void carry_end(struct carry *cr);
@@ -253,13 +253,11 @@ rk_controller *rk_places(rk_controller *home) {
 
 int rk_places_depth(rk_controller *c) { return c->kind == K_PLACES ? ((places *)c->impl)->n : 0; }
 
-/* The turn: a place change (motion.md). Its units are the parts a place shows, in reading order. Each turns around
-   the leading edge of the box that clips it, in a time that follows its size: a small unit turns quicker than a large
-   one, as something light starts and stops sooner than something heavy. */
+/* Going to a place (motion.md). Its units are the parts a place shows. */
 
-/* A view turns as one when it is a tile or shows something of its own (a class that draws, a fill, a rule); a plain
-   layout box lets its children turn one by one, so each row, label and button keeps its heft, and so does one that
-   clips: its parts turn from its edge. Parts out of the window's sight stand still. */
+/* A view goes as one when it is a tile or shows something of its own (a class that draws, a fill, a rule); a plain
+   layout box lets its children go one by one, so each row, label and button is a part, and so does one that clips.
+   Parts out of the window's sight stand still. */
 static bool turns_whole(rk_view *k) {
   if (rk__is_tile(k) || !k->nkids || k->rule_top || k->rule_bottom || k->fill_role || (k->fill[0] & 0xff)) return true;
   return k->cls && k->cls->pub.draw;
@@ -268,7 +266,7 @@ static bool turns_whole(rk_view *k) {
 static void collect_units(rk_view *v, turn *t) {
   for (int i = 0; i < v->nkids; i++) {
     rk_view *k = v->kids[i];
-    if (k->hidden || !rk__view_visible(k)) continue;
+    if (k->hidden || k->opacity <= 0.001f) continue;       /* one whose wave has not come yet is a part too */
     rk_window *w = rk__view_window(k);
     rk_rect r = rk__window_rect(k);
     if (w && (r.x >= w->size.w || r.y >= w->size.h || r.x + r.w <= 0 || r.y + r.h <= 0)) continue;
@@ -277,118 +275,6 @@ static void collect_units(rk_view *v, turn *t) {
       t->units[t->n++] = rk_retain(k);
     } else collect_units(k, t);
   }
-}
-
-static int unit_order(const void *a, const void *b) {
-  rk_rect p = rk__window_rect(*(rk_view *const *)a), q = rk__window_rect(*(rk_view *const *)b);
-  int rp = (int)lroundf(p.y / RK_TOK_TURNSTILE_ROW), rq = (int)lroundf(q.y / RK_TOK_TURNSTILE_ROW);
-  if (rp != rq) return rp - rq;
-  return p.x < q.x ? -1 : p.x > q.x;
-}
-
-static rk_view *clip_box(rk_view *u, rk_view *place) {
-  for (rk_view *p = u->parent; p; p = p->parent) if (p->clip || p == place) return p;
-  return place;
-}
-
-/* a row's perspective grows with its reach from the edge it turns about, so a wide row turns as flat as a narrow one */
-static float turn_perspective(float reach) { return roundf(RK_TOK_TURNSTILE_PERSPECTIVE + RK_TOK_TURNSTILE_REACH * RK_MAX(0.0f, reach)); }
-
-/* A unit's time against the token's grows with its area, against a tile's (heft-reference squared, 150 x 150):
-   heft-tile x (area / tile)^heft-exponent, held between heft-min and heft-max: a line of text about 0.6, a tile 0.8,
-   a wide tile 1.0, a table 1.4. */
-static double heft(rk_rect r) {
-  float k = RK_TOK_HEFT_TILE * powf(RK_MAX(1.0f, r.w * r.h) / (RK_TOK_HEFT_REFERENCE * RK_TOK_HEFT_REFERENCE), RK_TOK_HEFT_EXPONENT);
-  return RK_CLAMP(k, RK_TOK_HEFT_MIN, RK_TOK_HEFT_MAX);
-}
-
-/* The turn as rekta.css has it: leaving parts swing turnstile-out-angle, gathering speed (ease-turn-out), whole for
-   turn-out-whole of their time; arriving parts swing in from turnstile-in-angle, quick at first, and land with a
-   trace of speed left (ease-turn-in), so the motion ends when the animation does. Heft also sets when a part starts:
-   (heft - heft-min) x heft-spread x duration-stagger after the turn begins, light parts first, heavy ones later.
-   Parts of one size (heft within 0.05) follow one another in reading order, half a duration-stagger apart, six steps
-   at most: the size leads, the order only sorts what weighs the same. */
-#define TURN_CLASSES 32                                    /* heft x 20, up to 1.4 x 20 = 28 */
-static void turn_starts(turn *t, int n, rk_view *pressed, double *hs, double *at) {
-  int seen[TURN_CLASSES] = { 0 };
-  double step = rk_duration_of(RK_DURATION_STAGGER);
-  for (int i = 0; i < n; i++) {
-    hs[i] = heft(rk__window_rect(t->units[i]));
-    if (t->units[i] == pressed) { at[i] = 0; continue; }
-    int key = RK_CLAMP((int)lround(hs[i] * 20), 0, TURN_CLASSES - 1), k = seen[key]++;
-    at[i] = (hs[i] - RK_TOK_HEFT_MIN) * RK_TOK_HEFT_SPREAD * step + RK_MIN(k, 6) * step / 2;
-  }
-}
-static const float turn_ease_out[4] = RK_TOK_EASE_TURN_OUT, turn_ease_in[4] = RK_TOK_EASE_TURN_IN;
-
-/* The units of a place in turning order, the pressed one last, and for each its row slot, how far that row reaches
-   from its clip box's leading edge (the farther, the flatter the perspective), its heft and when it starts. */
-typedef struct plan { int n; int *slots; float *reach; double *hs, *starts; } plan;
-static void plan_free(plan *p) { free(p->slots); free(p->reach); free(p->hs); free(p->starts); }
-
-static plan turn_gather(turn *t, rk_view *place, rk_view *pressed) {
-  turn_release(t);
-  collect_units(place, t);
-  if (t->n > 1) qsort(t->units, (size_t)t->n, sizeof *t->units, unit_order);
-  for (int i = 0; i < t->n; i++) if (t->units[i] == pressed) {
-    memmove(t->units + i, t->units + i + 1, (size_t)(t->n - i - 1) * sizeof *t->units);
-    t->units[t->n - 1] = pressed;
-    break;
-  }
-  int slot = -1, key = INT32_MIN, n = t->n;
-  size_t m = (size_t)RK_MAX(n, 1);
-  plan p = { n, rk__alloc(m * sizeof(int)), rk__alloc(m * sizeof(float)), rk__alloc(m * sizeof(double)), rk__alloc(m * sizeof(double)) };
-  for (int i = 0; i < n; i++) {
-    rk_view *u = t->units[i];
-    rk_rect r = rk__window_rect(u), cr = rk__window_rect(clip_box(u, place));
-    int k = u == pressed ? INT32_MAX : (int)lroundf(r.y / RK_TOK_TURNSTILE_ROW);
-    if (k != key) { slot++; key = k; p.reach[slot] = 0; }
-    p.slots[i] = slot;
-    p.reach[slot] = RK_MAX(p.reach[slot], r.x + r.w - cr.x);
-  }
-  turn_starts(t, n, pressed, p.hs, p.starts);
-  return p;
-}
-
-/* where a unit turns from: the leading edge of its clip box, at its own middle, or its top when flush with the box's */
-static void turn_pivot(rk_transform *t, rk_view *u, rk_view *place, float reach) {
-  rk_rect r = rk__window_rect(u), cr = rk__window_rect(clip_box(u, place));
-  t->origin_x = r.w > 0 ? (cr.x - r.x) / r.w : 0;
-  t->origin_y = fabsf(r.y - cr.y) < RK_TOK_TURNSTILE_FLUSH ? 0 : 0.5f;
-  t->perspective = turn_perspective(reach);
-}
-
-/* Leaving: each unit swings toward the viewer, then fades, light ones first, over
-   duration-short by its heft; the pressed tile keeps its press and goes last, once its press has sunk in
-   (duration-press), and the press gives way along its turn. Returns when the place can go: its last unit turn-overlap
-   through, fading, so the next swings in without a gap. */
-static double turn_out(turn *t, rk_view *place, rk_view *pressed, bool back, rk_view *lift, double *lift_at) {
-  plan pl = turn_gather(t, place, pressed);
-  int n = pl.n;
-  double *hs = pl.hs, *starts = pl.starts;
-  double out = rk_duration_of(RK_DURATION_SHORT), end = 0;
-  float angle = back ? RK_TOK_TURNSTILE_OUT_ANGLE : -RK_TOK_TURNSTILE_OUT_ANGLE;
-  double last = 0;                                         /* the pressed tile goes when the last other does */
-  for (int i = 0; i < n; i++) if (t->units[i] != pressed) last = RK_MAX(last, starts[i]);
-  for (int i = 0; i < n; i++) {
-    rk_view *u = t->units[i];
-    double h = hs[i], at = u == pressed ? last : starts[i], d = out * h;
-    if (u == pressed) at = RK_MAX(at, rk_duration_of(RK_DURATION_PRESS) - (rk_app_now() - u->press_since));
-    /* a carried title stands: at once when it is a part of its own, else when its part starts to turn */
-    if (lift && u == lift) { *lift_at = 0; continue; }
-    if (lift && rk__view_within(lift, u)) *lift_at = at;
-    rk_transform from = u->ptransform, to = u->transform;
-    turn_pivot(&to, u, place, pl.reach[pl.slots[i]]);
-    to.rotate_y = angle; to.rotate_x = 0; to.scale_x = to.scale_y = 1;
-    if (u != pressed) { from = u->transform; from.origin_x = to.origin_x; from.origin_y = to.origin_y; from.perspective = to.perspective; }
-    float o0 = u->popacity, o1 = 0;
-    rk__animate_transform(u, &from, &to, d, at, turn_ease_out);
-    rk__animate(u, RK_PROP_OPACITY, &o0, &o1, 1, (1 - RK_TOK_TURN_OUT_WHOLE) * d, at + RK_TOK_TURN_OUT_WHOLE * d, rk__ease_base);
-    u->pressed = 0;
-    end = RK_MAX(end, at + RK_TOK_TURN_OVERLAP * d);
-  }
-  plan_free(&pl);
-  return end;
 }
 
 /* The place is gone: its units stand as they were, for when it comes back. */
@@ -402,17 +288,18 @@ static void turn_reset(turn *t) {
 }
 
 /* The carried title (motion.md): a view marked rk_view_set_carry in the part that opens a place is its title. It does
-   not turn away with its part: when the part starts to turn, a picture of it stands where it was (the view itself
-   goes transparent) while the rest of the place turns away. Then it travels over duration-moderate on
-   ease-pivot-glide to the new place's title (its first RK_TEXT_TITLE label) and lands on it: the new title's picture
-   grows from the old one's place and size to its own, under the old picture, which fades over the first half, so the
-   same words never change. The new place's parts arrive from the middle of the travel on; the part that holds a title
-   carried back lands with it. Back runs it the other way, from the place's title into the part that opened it. The
-   pictures stand in the window's carries, above the content. */
+   not go with its part: when the part starts to go, a picture of it stands where it was (the view itself goes
+   transparent) while the rest of the place goes. Then it travels over duration-moderate on ease-pivot-glide to the new
+   place's title (its first RK_TEXT_TITLE label) and lands on it: the new title's picture grows from the old one's place
+   and size to its own, under the old picture, which fades over the first half, so the same words never change. The new
+   place's waves start from the middle of the travel on; the part that holds a title carried back comes with it. Back
+   runs it the other way, from the place's title into the part that opened it. Sent back on its way, it stands where it
+   is seen and travels on from there. The pictures stand in the window's carries, above the content. */
 typedef struct carry {
   places *pl;
   rk_view *layer, *from, *to;                              /* to: NULL while the title stands */
   rk_bitmap *a, *b; rk_rect ra, rb;
+  float sa;                                                /* the size a stands in, against its own */
   bool flown, held;
   bool over, ending; int calls;                            /* ended; callbacks still to come: freed after the last */
 } carry;
@@ -425,14 +312,20 @@ static void carry_picture(rk_canvas *c, rk_bitmap *b, float x, float y, float s,
   rk__composite(c->target, rk__canvas_clip(c), b, q, alpha * c->alpha);
 }
 
+/* where the picture is on its way, t of the travel through */
+static rk_rect carry_at(const carry *cr, float t) {
+  float e = rk__ease(ease_glide, t), k0 = cr->rb.h > 0 ? cr->ra.h / cr->rb.h : 1, s = k0 + (1 - k0) * e;
+  return (rk_rect){ cr->ra.x + (cr->rb.x - cr->ra.x) * e, cr->ra.y + (cr->rb.y - cr->ra.y) * e, cr->rb.w * s, cr->rb.h * s };
+}
+
 static void carry_draw(rk_view *v, rk_canvas *c, void *st) {
   carry *cr = st;
   if (!cr->a) return;
-  if (!cr->b) { carry_picture(c, cr->a, cr->ra.x, cr->ra.y, 1, 1); return; }   /* standing */
-  float t = RK_CLAMP(v->pvalue, 0.0f, 1.0f), e = rk__ease(ease_glide, t), k0 = cr->rb.h > 0 ? cr->ra.h / cr->rb.h : 1;
-  float s = k0 + (1 - k0) * e, x = cr->ra.x + (cr->rb.x - cr->ra.x) * e, y = cr->ra.y + (cr->rb.y - cr->ra.y) * e;
-  carry_picture(c, cr->b, x, y, s, 1);
-  if (t < 0.5f) carry_picture(c, cr->a, x, y, s / k0, 1 - t / 0.5f);
+  if (!cr->b) { carry_picture(c, cr->a, cr->ra.x, cr->ra.y, cr->sa, 1); return; }   /* standing */
+  float t = RK_CLAMP(v->pvalue, 0.0f, 1.0f);
+  rk_rect at = carry_at(cr, t);
+  carry_picture(c, cr->b, at.x, at.y, cr->rb.h > 0 ? at.h / cr->rb.h : 1, 1);
+  if (t < 0.5f) carry_picture(c, cr->a, at.x, at.y, cr->ra.h > 0 ? cr->sa * at.h / cr->ra.h : 1, 1 - t / 0.5f);
 }
 static const rk_class carry_class = { { sizeof(rk_view_class), "rk_carry", carry_draw, NULL, NULL, NULL, NULL }, NULL, NULL };
 
@@ -460,12 +353,13 @@ static bool carry_called(carry *cr) {
   return true;
 }
 
-/* the title leaves its part: its picture stands where it was */
-static void carry_lift(places *pl, rk_view *from) {
+/* the title leaves its part: its picture stands where it was, or where it is seen on its way (seen, or NULL) */
+static void carry_lift(places *pl, rk_view *from, const rk_rect *seen) {
   rk_window *w = rk__view_window(from);
   if (!w || !w->carries || !rk__view_visible(from)) return;
   carry *cr = rk__alloc(sizeof *cr);
-  cr->pl = pl; cr->from = rk_retain(from); cr->ra = rk__window_rect(from); cr->a = rk__snapshot(from, true);
+  cr->pl = pl; cr->from = rk_retain(from); cr->ra = rk__window_rect(from); cr->a = rk__snapshot(from, true); cr->sa = 1;
+  if (seen) { cr->sa = cr->ra.h > 0 ? seen->h / cr->ra.h : 1; cr->ra = *seen; }
   cr->layer = rk__view_create(&carry_class, cr); cr->layer->passthrough = true;
   rk__view_add(w->carries, cr->layer); rk_release(cr->layer);
   rk__set_frame(cr->layer, (rk_rect){ 0, 0, w->size.w, w->size.h });
@@ -476,7 +370,7 @@ static void carry_lift(places *pl, rk_view *from) {
 static void carry_lift_now(void *user) {
   places *pl = user;
   pl->lift_timer = 0;
-  if (pl->lift) carry_lift(pl, pl->lift);
+  if (pl->lift) carry_lift(pl, pl->lift, NULL);
   rk_release(pl->lift); pl->lift = NULL;
 }
 
@@ -505,28 +399,30 @@ static rk_view *find_mark(rk_view *v) {
   return NULL;
 }
 
-/* What a change with a place called up on either side is (motion.md): neither place turns. page: both are called up,
-   the change goes sideways. */
-typedef struct change { bool called, page; } change;
+/* What a change between two places is (motion.md): called, when either is called up; sideways, but between a place
+   called up and one that is not. */
+typedef struct change { bool called, sideways; } change;
 static change change_of(rk_controller *from, rk_controller *to) {
   bool a = from && from->called, b = to && to->called;
-  return (change){ a || b, a && b };
+  return (change){ a || b, a == b };
 }
 static double beat(void) { return rk__reduced() ? 0 : RK_TOK_DURATION_GREET; }
 
-/* A place called up leaves: every part at once, over duration-quick on ease-out, fading out and going nudge-distance
-   down; as a page of such a place, arrive-distance towards the leading edge, back the other way. The place it was called
-   from gives way where it stands, by the fade alone. Each goes from what shows. The pressed part sinks first and goes a
-   beat after the rest. Returns when all have gone. */
-static double leave_out(turn *t, rk_view *place, rk_view *pressed, bool back, bool page, bool own) {
+/* A place leaves: every part at once, over duration-quick on ease-out, fading out and going arrive-distance towards the
+   leading edge, back the other way; a place called up (own) nudge-distance down, and the place it was called from gives
+   way where it stands, by the fade alone. Each goes from what shows. The pressed part sinks first and goes a beat after
+   the rest. A title to carry (lift) stands: lift_at says from when. Returns when all have gone. */
+static double leave_out(turn *t, rk_view *place, rk_view *pressed, bool back, bool sideways, bool own, rk_view *lift, double *lift_at) {
   turn_release(t);
   collect_units(place, t);
-  float seen = 0, dx = page ? (back ? 1 : -1) * RK_TOK_ARRIVE_DISTANCE : 0, dy = own && !page ? RK_TOK_NUDGE_DISTANCE : 0;
+  float seen = 0, dx = sideways ? (back ? 1 : -1) * RK_TOK_ARRIVE_DISTANCE : 0, dy = own && !sideways ? RK_TOK_NUDGE_DISTANCE : 0;
   for (int i = 0; i < t->n; i++) seen = RK_MAX(seen, t->units[i]->popacity);
   double quick = rk__reduced() ? 0 : RK_TOK_DURATION_QUICK, d = RK_MAX(quick * seen, rk_duration_of(RK_DURATION_PRESS)), end = 0;
   for (int i = 0; i < t->n; i++) {
     rk_view *u = t->units[i];
+    if (lift && u == lift) { *lift_at = 0; continue; }     /* a part of its own */
     double at = u == pressed ? RK_MAX(beat(), rk_duration_of(RK_DURATION_PRESS) - (rk_app_now() - u->press_since)) : 0;
+    if (lift && rk__view_within(lift, u)) *lift_at = at;
     rk_transform from = u->ptransform, to = u->transform;
     to.translate_x = from.translate_x + dx; to.translate_y = from.translate_y + dy;
     float o0 = u->popacity, o1 = 0;
@@ -580,23 +476,33 @@ static int *waves_of(turn *t, rk_view *place) {
   return of;
 }
 
-/* A place called up comes: each part travels arrive-distance over duration-long on ease-landing, from below, or from
-   the side as a page of such a place, and is whole after duration-short, in waves duration-greet apart (waves_of). The
-   place it was called from comes back where it stood, by the fade alone. */
-static void rise_in(rk_view *place, bool back, bool page, bool own) {
+/* A place comes: each part travels arrive-distance over duration-long on ease-landing, from the other side, a place
+   called up (own) from below, and is whole after duration-short, in waves duration-greet apart (waves_of). A carried
+   title travels in, the waves from the middle of its travel on, the part that holds the title at once. The place a
+   called one was called from comes back where it stood, by the fade alone. */
+static void rise_in(rk_view *place, bool back, bool sideways, bool own, carry *cr) {
   turn t = { 0 };
   rk__layout_pending();
   collect_units(place, &t);
+  bool comes = own || sideways;
   int *wave = waves_of(&t, place);
-  double fade = rk_duration_of(RK_DURATION_SHORT), d = own ? rk_duration_of(RK_DURATION_LONG) : fade;
-  float dx = page ? (back ? -1 : 1) * RK_TOK_ARRIVE_DISTANCE : 0, dy = own && !page ? RK_TOK_ARRIVE_DISTANCE : 0;
+  double fade = rk_duration_of(RK_DURATION_SHORT), d = comes ? rk_duration_of(RK_DURATION_LONG) : fade, flight = rk_duration_of(RK_DURATION_MODERATE);
+  float dx = sideways ? (back ? -1 : 1) * RK_TOK_ARRIVE_DISTANCE : 0, dy = own && !sideways ? RK_TOK_ARRIVE_DISTANCE : 0;
+  rk_view *host = NULL;
+  if (cr) {
+    for (int i = 0; i < t.n; i++) if (t.units[i] != cr->to && rk__view_within(cr->to, t.units[i])) host = t.units[i];
+    cr->held = host != NULL;
+    if (!carry_fly(cr, flight)) { cr = NULL; host = NULL; }
+  }
   for (int i = 0; i < t.n; i++) {
     rk_view *u = t.units[i];
+    if (cr && u == cr->to) continue;                       /* it stands, transparent, while its picture travels */
     rk_transform from = u->transform, to = u->transform;
     from.translate_x += dx; from.translate_y += dy;
     float o0 = 0, o1 = u->opacity;
-    double at = own ? wave[i] * beat() : 0;
-    rk__animate_transform(u, &from, &to, d, at, rise_ease);
+    double at = !comes || u == host ? 0 : wave[i] * beat() + (cr ? flight / 2 : 0);
+    if (u == host) { cr->calls++; rk__animate_transform_cb(u, &from, &to, d, at, rise_ease, carry_landed, cr); }
+    else rk__animate_transform(u, &from, &to, d, at, rise_ease);
     rk__animate(u, RK_PROP_OPACITY, &o0, &o1, 1, fade, at, rise_ease);
   }
   free(wave);
@@ -604,56 +510,12 @@ static void rise_in(rk_view *place, bool back, bool page, bool own) {
   free(t.units);
 }
 
-/* Arriving: each unit swings in from the other side, fading in over turn-in-whole, light ones first, over
-   duration-moderate by its heft. The place assembles itself; nothing builds in after it. Back runs it the other
-   way round. A carried title travels in, the rest from the middle of its travel on, the part that holds the title at
-   once so as to land with it. */
-static void turn_in(rk_view *place, bool back, carry *cr) {
-  turn t = { 0 };
-  rk__layout_pending();
-  plan pl = turn_gather(&t, place, NULL);
-  int n = pl.n;
-  double in = rk_duration_of(RK_DURATION_MODERATE);
-  rk_view *host = NULL;
-  if (cr) {
-    for (int i = 0; i < n; i++) if (t.units[i] != cr->to && rk__view_within(cr->to, t.units[i])) host = t.units[i];
-    cr->held = host != NULL;
-    if (!carry_fly(cr, in)) { cr = NULL; host = NULL; }
-  }
-  for (int i = 0; i < n; i++) {
-    rk_view *u = t.units[i];
-    if (cr && u == cr->to) continue;                       /* it stands, transparent, while its picture travels */
-    double d = in * pl.hs[i], at = !cr ? pl.starts[i] : u == host ? RK_MAX(0.0, in - d) : pl.starts[i] + in / 2;
-    rk_transform from = u->transform, to = u->transform;
-    turn_pivot(&from, u, place, pl.reach[pl.slots[i]]);
-    to.origin_x = from.origin_x; to.origin_y = from.origin_y; to.perspective = from.perspective;
-    from.rotate_y = back ? -RK_TOK_TURNSTILE_IN_ANGLE : RK_TOK_TURNSTILE_IN_ANGLE;
-    float o0 = 0, o1 = u->opacity;
-    if (u == host) { cr->calls++; rk__animate_transform_cb(u, &from, &to, d, at, turn_ease_in, carry_landed, cr); }
-    else rk__animate_transform(u, &from, &to, d, at, turn_ease_in);
-    rk__animate(u, RK_PROP_OPACITY, &o0, &o1, 1, RK_TOK_TURN_IN_WHOLE * d, at, rk__ease_base);
-  }
-  plan_free(&pl);
-  turn_release(&t);
-  free(t.units);
-}
-
-/* The two halves of a change between places: the turn, or with a place called up what that one does. */
-static double place_out(turn *t, rk_controller *old, rk_controller *to, rk_view *pressed, bool back, rk_view *lift, double *lift_at) {
-  change ch = change_of(old, to);
-  return ch.called ? leave_out(t, turning_view(old), pressed, back, ch.page, old->called) : turn_out(t, turning_view(old), pressed, back, lift, lift_at);
-}
-static void place_in(change ch, rk_controller *to, bool back, carry *cr) {
-  if (ch.called) rise_in(turning_view(to), back, ch.page, to->called);
-  else turn_in(turning_view(to), back, cr);
-}
-
-/* The turn for what is not a controller: the panes of a split, which turn as places do. */
+/* The same for what is not a controller: the panes of a split, which come and go as places do. */
 struct turn *rk__turn_new(void) { return rk__alloc(sizeof(turn)); }
 void rk__turn_free(struct turn *t) { if (t) { turn_reset(t); free(t->units); free(t); } }
-double rk__turn_away(struct turn *t, rk_view *place, bool back) { return turn_out(t, place, NULL, back, NULL, NULL); }
+double rk__turn_away(struct turn *t, rk_view *place, bool back) { return leave_out(t, place, NULL, back, true, false, NULL, NULL); }
 void rk__turn_settle(struct turn *t) { turn_reset(t); }
-void rk__turn_arrive(rk_view *place, bool back) { turn_in(place, back, NULL); }
+void rk__turn_arrive(rk_view *place, bool back) { rise_in(place, back, true, false, NULL); }
 
 /* the first view in v marked to carry, or the first place title */
 static rk_view *find_view(rk_view *v, bool title) {
@@ -667,7 +529,7 @@ void rk_controller_set_called(rk_controller *c, bool called) { if (c) c->called 
 
 typedef struct swap { rk_controller *places, *to; bool back; change change; } swap;
 
-/* The leaving place is gone: the next one turns in. */
+/* The leaving place is gone: the next one comes. */
 static void swap_now(void *user) {
   swap *s = user;
   rk_controller *c = s->places;
@@ -691,7 +553,7 @@ static void swap_now(void *user) {
     rk_view *to = s->back ? find_view(opener, false) : find_view(turning_view(s->to), true);
     if (to && rk__view_visible(to) && rk_duration_of(RK_DURATION_MODERATE) > 0) cr->to = rk_retain(to); else { carry_end(cr); cr = NULL; }
   }
-  place_in(s->change, s->to, s->back, cr);
+  rise_in(turning_view(s->to), s->back, s->change.sideways, s->to->called, cr);
   if (c->appeared) rk__controller_appear(s->to, true);
   rk_window *w = c->window;
   if (w) {
@@ -705,23 +567,27 @@ static void swap_now(void *user) {
 
 static void start_turn(rk_controller *c, rk_controller *old, bool owned, rk_controller *to, bool back, rk_view *pressed) {
   places *pl = c->impl;
-  if (pl->pending) { rk_app_cancel(pl->timer); swap_now(pl->pending); }   /* a turn still running finishes at once */
+  if (pl->pending) { rk_app_cancel(pl->timer); swap_now(pl->pending); }   /* a change still running finishes at once */
+  carry *flying = pl->carry && pl->carry->b ? pl->carry : NULL;
+  rk_view *landing = flying ? flying->to : NULL;           /* a title on its way goes on from where it is seen */
+  rk_rect seen = flying ? carry_at(flying, RK_CLAMP(flying->layer->pvalue, 0.0f, 1.0f)) : (rk_rect){ 0 };
   if (pl->carry) carry_end(pl->carry);
   pl->leaving = old; pl->leaving_owned = owned;
   swap *s = rk__alloc(sizeof *s);
   s->places = c; s->to = to; s->back = back; s->change = change_of(old, to);
   /* a title to carry: forward the opened part's into the new place's title, back the place's into the part that
-     opened it; only when both are there (with a place called up, leave_out lifts none) */
+     opened it; only when both are there, and never with a place called up */
   rk_view *lift = NULL;
-  if (old && old->view && rk_duration_of(RK_DURATION_MODERATE) > 0) {
+  if (old && old->view && !s->change.called && rk_duration_of(RK_DURATION_MODERATE) > 0) {
     int at = pl->n - 1;
     rk_view *opener = back && at >= 0 && at < pl->fcap ? pl->focus_return[at] : NULL;
     lift = back ? find_view(turning_view(old), true) : find_view(pressed, false);
     if (lift && !(back ? find_view(opener, false) : find_view(turning_view(to), true))) lift = NULL;
   }
   double lift_at = -1;
-  double wait = old && old->view && rk__view_visible(old->view) ? place_out(&pl->out, old, to, pressed, back, lift, &lift_at) : 0;
-  if (lift_at == 0) carry_lift(pl, lift);
+  double wait = old && old->view && rk__view_visible(old->view) ? leave_out(&pl->out, turning_view(old), pressed, back, s->change.sideways, old->called, lift, &lift_at) : 0;
+  bool on = lift && lift == landing;
+  if (on || lift_at == 0) carry_lift(pl, lift, on ? &seen : NULL);
   else if (lift_at > 0) { pl->lift = rk_retain(lift); pl->lift_timer = rk_app_after(lift_at, carry_lift_now, pl); }
   if (wait <= 0) { swap_now(s); return; }
   pl->pending = s;
@@ -749,7 +615,7 @@ void rk_places_back(rk_controller *c) {
   if (c->kind != K_PLACES) return;
   places *pl = c->impl;
   if (pl->n <= 1) return;
-  rk_controller *old = pl->stack[--pl->n];               /* the reference moves to the turn */
+  rk_controller *old = pl->stack[--pl->n];               /* the reference moves to the change */
   start_turn(c, old, true, pl->stack[pl->n - 1], true, NULL);
 }
 
@@ -1393,7 +1259,7 @@ void rk__reveal_rect(rk_view *v, rk_rect r) {
 
 typedef struct pivot {
   rk_controller *self; rk_controller **facets; int n, cap, sel; rk_view *strip, *body;
-  turn out; rk_controller *leaving; uint32_t timer; bool back;   /* a place change: the facet turning away */
+  turn out; rk_controller *leaving; uint32_t timer; bool back;   /* a place change: the facet leaving */
   float wide_at;                                           /* rk_pivot_set_wide: 0 the app's width, below 0 never */
   bool wide, jump;                                         /* facets side by side; jump: the chosen one to the edge at once */
   double following;                                        /* until then a glide is under way, not a scroll to follow */
@@ -1687,7 +1553,7 @@ void rk_pivot_remove(rk_controller *c, int index) {
   if (!c || c->kind != K_PIVOT) { rk__error("rk_pivot_remove: not a pivot"); return; }
   pivot *p = c->impl;
   if (index < 0 || index >= p->n) return;
-  if (p->timer) { rk_app_cancel(p->timer); p->timer = 0; pivot_arrive(p); }   /* a turn under way ends first */
+  if (p->timer) { rk_app_cancel(p->timer); p->timer = 0; pivot_arrive(p); }   /* a change under way ends first */
   rk_controller *gone = p->facets[index];
   bool shown = index == p->sel;
   if (shown || p->wide) { rk__view_detach(rk_controller_view(gone)); rk__controller_appear(gone, false); }
@@ -1707,8 +1573,8 @@ void rk_pivot_remove(rk_controller *c, int index) {
   if (c->window && c->window->titlebar) rk__titlebar_update(c->window->titlebar);
 }
 
-/* A pivot that picks the place turns it: the facet in sight turns away, then the next one turns in. One later in
-   the order turns forward, one earlier the way back. */
+/* A pivot that picks the place goes there: the facet in sight leaves, then the next one comes. One later in the order
+   is the way forward, one earlier the way back. */
 static void pivot_arrive(void *user) {
   pivot *p = user;
   rk_controller *c = p->self, *old = p->leaving, *to = p->facets[p->sel];
@@ -1720,7 +1586,7 @@ static void pivot_arrive(void *user) {
   nv->ptransform = nv->transform; nv->popacity = nv->opacity;
   rk__view_add(p->body, nv);
   rk__controller_attach(to, c->window);
-  place_in(change_of(old, to), to, p->back, NULL);
+  rise_in(turning_view(to), p->back, change_of(old, to).sideways, to->called, NULL);
   if (c->appeared) rk__controller_appear(to, true);
   if (c->window && c->window->titlebar) rk__titlebar_update(c->window->titlebar);
 }
@@ -1738,14 +1604,14 @@ void rk_pivot_select(rk_controller *c, int index) {
     return;
   }
   if (index == p->sel) return;
-  if (p->timer) { rk_app_cancel(p->timer); pivot_arrive(p); }      /* a turn still running finishes at once */
+  if (p->timer) { rk_app_cancel(p->timer); pivot_arrive(p); }      /* a change still running finishes at once */
   rk_controller *old = p->facets[p->sel], *to = p->facets[index];
   int dir = index > p->sel ? 1 : -1;
   p->sel = index;
   strip_activate(p->strip, index);
   if (((strip *)p->strip->state)->nav) {
     p->leaving = old; p->back = dir < 0;
-    double wait = rk__view_visible(rk_controller_view(old)) ? place_out(&p->out, old, to, NULL, p->back, NULL, NULL) : 0;
+    double wait = rk__view_visible(rk_controller_view(old)) ? leave_out(&p->out, turning_view(old), NULL, p->back, change_of(old, to).sideways, old->called, NULL, NULL) : 0;
     if (wait > 0) p->timer = rk_app_after(wait, pivot_arrive, p); else pivot_arrive(p);
     return;
   }

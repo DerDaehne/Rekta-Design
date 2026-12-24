@@ -204,8 +204,8 @@ them:
 | Attribute | On | Meaning |
 |---|---|---|
 | `data-rk-pressed` | a tile, a `[data-rk-press]` item | Being pressed, or held for the rest of `duration-press` after a quick tap. |
-| `data-rk-turn` | units of a place, or the place | `out`, `back-out`, `pressed` while leaving; `in`, `back-in` while arriving. In a change with a place called up: `leave` and `rise`, on both sides. |
-| `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place turn or a place called up, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
+| `data-rk-turn` | parts of a place | `leave` while the place leaves, `rise` while it comes. |
+| `data-rk-arriving` | the root or a place | Arrival build-in: tiles build in and sparklines draw only under it; `turned` after a place change, where only sparklines draw. Removed once the build-in is over (3 × `duration-greet` + 2 × `duration-long` + 50ms), so a re-render never replays it. A page without the script may set and remove it itself, with the same value and window. |
 | `data-rk-phase` | a toast, the banner, a busy region or button | `leaving` while it goes; `clear` on the banner when no state stands; `done` while the busy line fades out after the work (`busy()`, `pending()`). |
 | `data-rk-from` | a toast | `edge`: a notification from another program; it enters whole from the window's edge and leaves back out (`toaster.show({ edge })`). |
 | `data-rk-ringless` | a control, or the part of it that shows its ring | The focus ring is on its way here (`ringTravels()`): the control's own is transparent until it arrives. |
@@ -220,7 +220,7 @@ them:
 | `data-rk-pending` | a button | Its action is running (`pending()`). |
 | `data-rk-side` | a floating surface | `below` or `above` its control (`place()`). |
 | `data-rk-called` | a place (written by the page) | It is called up and left again many times an hour (a launcher): it rises in waves, section by section, and leaves at once, downwards; the place on the other side fades where it stands (`turn`). |
-| `data-rk-carry` | an element inside a part that opens a place (written by the page) | The part's title: it travels into the new place's `.rk-title` instead of turning away, and back into the part, but never into a place called up or out of one ([motion.md](motion.md#place-change-in-detail)). |
+| `data-rk-carry` | an element inside a part that opens a place (written by the page) | The part's title: it travels into the new place's `.rk-title` instead of leaving with it, and back into the part, but never into a place called up or out of one ([motion.md](motion.md#place-change-in-detail)). |
 | `data-rk-align` | a control that opens a floating surface (written by the page) | `center`: the control stands in the middle of its container, and `place()` (so `menu()` and `combobox()`) centres the surface on it instead of starting at its leading edge. |
 | `data-rk-give` | the control in the middle of an app bar (written by the page) | `aside`: before a running thing moves into "more", it leaves the centre towards the trailing side by as much room as that side leaves free (`appbar()`, `docs/navigation.md`). |
 | `data-rk-runs` | the app bar (written by the page) | `recent`: it shows a few running things by last use, the one used last first; next to a control in the middle every running thing stands as one group against its leading edge, one unit with it in the middle of the bar (`docs/navigation.md`). |
@@ -455,10 +455,10 @@ The place change as two primitives that any router can call.
 
 | Member | Does |
 |---|---|
-| `turn.leave(place, { pressed, back, called, page, carry })` | Turns the visible units of `place` away, each by its weight ([motion.md](motion.md)), `pressed` last from its pressed pose once its press has sunk in; then hides `place`. Resolves when it is gone. `called`: a place called up is on either side, so nothing turns (by default, whether `place` is called up); `page`: on both sides. `carry` is a title that does not turn away: it stands for the next `turn.enter()`. |
-| `turn.enter(place, { back, focus, arriving, called, page, carry })` | Shows `place` and turns it in (with `called` it rises or fades in instead), then focuses `focus`. Its tiles build in unless `arriving` is false (the default for `back`). `carry` is where the title the leave kept lands (the place's `.rk-title` forward, the opening part's title back); the rest arrive from the middle of its travel. Without it, a kept title goes. |
-| `turn.finish()` | Ends a running turn in its end state. Call it before any navigation that does not wait: a navigation is never refused. |
-| `turn.running` | Whether a turn runs. |
+| `turn.leave(place, { pressed, back, called, page, carry })` | Sends the parts of `place` in sight away sideways, all at once ([motion.md](motion.md#go)), `pressed` last, out of its press once that has sunk in; then hides `place`. Resolves when it is gone. `called`: a place called up is on either side, so it does not go sideways (by default, whether `place` is called up); `page`: on both sides, so it does. `carry` is a title that does not go with its part: it stands for the next `turn.enter()`. |
+| `turn.enter(place, { back, focus, arriving, called, page, carry })` | Shows `place` and brings its parts in, in waves from the other side (with `called` they rise or fade in instead), then focuses `focus`. Its tiles build in unless `arriving` is false (the default for `back`). `carry` is where the title the leave kept lands (the place's `.rk-title` forward, the opening part's title back); the waves start from the middle of its travel. Without it, a kept title goes. |
+| `turn.finish()` | Ends a running change in its end state. Call it before any navigation that does not wait: a navigation is never refused. |
+| `turn.running` | Whether a change runs. |
 
 With a framework router: `await turn.leave(oldEl, { pressed })`, render
 the new route, then `await turn.enter(newEl, { focus: heading })`. To
@@ -466,16 +466,15 @@ carry the opened part's title, pass `carry: pressed.querySelector('[data-rk-carr
 to the leave and `carry: newEl.querySelector('.rk-title')` to the enter;
 `places()` does it by itself, both ways.
 
-A place that is called up and left again many times an hour (a
-launcher, a start screen) carries `data-rk-called`: a change to or
-from it does not turn ([motion.md](motion.md#a-place-called-up)). The
-place called up leaves all at once, downwards (`data-rk-turn="leave"`),
-and comes in waves (`rise`); the other place fades where it stands,
-under the same two values. Between two places called up both go
-sideways. `places()` and a pivot that picks the place see the attribute
-on either side; `called` defaults to whether `place` has it, so a router
-of its own passes `called: true` to both calls when the other side is the
-called place, and `page: true` as well when both are.
+A place that is called up and left again many times an hour (a launcher, a
+start screen) carries `data-rk-called`: a change to or from it does not go
+sideways ([motion.md](motion.md#a-place-called-up)). The place called up
+leaves all at once, downwards, and comes in waves from below; the other
+place fades where it stands. Between two places called up both go
+sideways, as between any two. `places()` and a pivot that picks the place
+see the attribute on either side; `called` defaults to whether `place` has
+it, so a router of its own passes `called: true` to both calls when the
+other side is the called place, and `page: true` as well when both are.
 
 A wave is a section of the place: a `<section>`, or what follows a
 heading (`.rk-group`, `h2`) up to the next. Content before the first
@@ -492,8 +491,9 @@ from where its parts stand: `turn.finish()` keeps that for a `leave()` or
 `places()` and the pivot do it by themselves, and the place that was to
 come in between never shows.
 
-A place that rose is marked `data-rk-arriving="turned"`, like a place
-that turned: its tiles do not build in again.
+A place whose parts came in is marked `data-rk-arriving="turned"`: its
+tiles do not build in again. While parts are on their way, `place` clips
+sideways (`overflow-x: clip`), so they give nothing to scroll to.
 
 ### `places({ mode, base, home, title, onChange })`
 
@@ -503,10 +503,10 @@ A small router for places mounted in the page as
 - Every place has an address: `#name` (`mode: 'hash'`, the default) or
   `base/name` (`mode: 'path'`, which needs the server to serve the page
   for every place path).
-- A plain primary click on a link to a place turns to it and pushes one
+- A plain primary click on a link to a place goes to it and pushes one
   history entry. Ctrl/Cmd/Shift/Alt and middle clicks are the
   browser's, so "open in new tab" works.
-- Back is `history.back()` and plays the back turnstile, restores every
+- Back is `history.back()`, goes the other way round, restores every
   scroll offset in the place and returns focus to the link that opened
   it. The browser's back and forward, the system back gesture and the
   mouse back button go through the same path.
@@ -624,10 +624,10 @@ history.
 - **Measuring.** The titles are measured when the strip resizes, when
   fonts load and when a title's words change (a count going from 2 to
   12); `layout()` measures again by hand.
-- **A pivot that picks the place** (`.rk-pivot--nav`) turns the place
-  with the turn `places()` registers, or the one passed as `turn`
+- **A pivot that picks the place** (`.rk-pivot--nav`) goes to the place
+  with the motion `places()` registers, or the one passed as `turn`
   (`pivot(el, { turn: Rekta.turn })`); without either it slides like a
-  facet pivot. A facet pivot never refers to the turn, so a bundle that
+  facet pivot. A facet pivot never refers to it, so a bundle that
   only uses facets leaves it out (about 2 KB gzip).
 
 Wide: when the panels share a parent at least `--rk-pivot-wide` wide
@@ -1057,12 +1057,13 @@ field stays open. A kept edit fires `rk:edit` (`{ row, cell, value }`).
 ### `split(el, { key })`
 
 `el` is a `.rk-split` of `.rk-split-list`, `.rk-split-handle` and
-`.rk-split-detail`. Sideways, the handle drags `--rk-split-w` (and
-moves with ← → Home End, resets on a double click, remembers the width
-under `key`). Compact, `show('detail' | 'list', { focus })` turns
-between the panes. `reveal(dir)` slides a new item into the detail
-sideways. Returns `{ show, reveal, sideways, showing, destroy }`. Pair
-it with `places().onItem(place, fn, { push: () => !split.sideways })`.
+`.rk-split-detail`. Sideways, the handle drags `--rk-split-w` (and moves
+with ← → Home End, resets on a double click, remembers the width under
+`key`). Compact, `show('detail' | 'list', { focus })` goes from one pane
+to the other as between places. `reveal(dir)` slides a new item into the
+detail sideways. Returns `{ show, reveal, sideways, showing, destroy }`.
+Pair it with `places().onItem(place, fn, { push: () => !split.sideways
+})`.
 
 ### `palette(el, { items, trigger, router, shortcut })`
 
@@ -1171,10 +1172,10 @@ Moves the app bar's controls that do not fit into the menu of `more` (a
 ### `indicate(control, content)`
 
 A short indicator (a volume or a brightness being set) stands in place
-of an app-bar control: the control turns away about its horizontal axis
-as a live tile does for a new status, and `content` (an element: an
-icon, a word, a meter) turns in. A call while it stands changes it in
-place; `timing.level` (1.5s) after the last call the control turns
+of an app-bar control: as with a live tile's new status, what the
+control says peeks out and `content` (an element: an icon, a word, a
+meter) comes in. A call while it stands changes it in place;
+`timing.level` (1.5s) after the last call the control's own words come
 back. Its own children are `hidden` meanwhile and `data-rk-indicating`
 is on it. The words to hear go through a live region
 (`.rk-status-region`), not through the control.
@@ -1512,15 +1513,15 @@ Surfaces and parts that come and go keep it.
   once the others have made room for it.
 - `tileUpdate(tile, change, { kind })`: a live tile has news. `'peek'` (a
   new number or line, the default) brings the new `.rk-stat` up from
-  below; `'flip'` (a new status) turns the tile over. A continuous reading
+  below; `'flip'` (a new status) does so with everything the tile says
+  (its child elements), the tile itself standing. A continuous reading
   needs neither: change it in place. Calls on several tiles within
   `duration-moderate` move one after another in document order,
   `duration-greet` apart, four steps at most; `change()` still runs at
-  once (for a flip, at the half as before).
+  once.
 - `roll(el, text)`: a clock's or a countdown's figures change: only the
-  characters that changed roll over `duration-moderate`, compared from
-  the end; the element's text is the new one at once. Give it tabular
-  figures.
+  characters that changed roll over `duration-moderate`, compared from the
+  end; the element's text is the new one at once. Give it tabular figures.
 - `nudge(el, direction)`: a part that answers a gesture nobody can see (a
   swipe) hints at it when someone only taps it: it moves
   `nudge-distance` the gesture's way (`'left'`, `'right'`, `'up'`,

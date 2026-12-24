@@ -327,7 +327,7 @@ static void transition_done(rk_view *v, void *user) {
 
 /* Live tile news (motion.md): tiles of one window that get news within duration-moderate show it one after another
    in reading order, duration-greet apart, four steps at most; the rest go with the fourth. The tiles that got news
-   since the last frame are sorted at the next one, and each one's peek or flip waits for its step. */
+   since the last frame are sorted at the next one, and each one's peek waits for its step. */
 static rk_view **news; static int nnews, news_cap;
 
 static int news_order(const void *x, const void *y) {
@@ -361,7 +361,7 @@ static void news_settle(void) {
 void rk_view_transition(rk_view *v, rk_transition kind) {
   if (!rk__view_visible(v) || rk__reduced()) return;
   rk__bitmap_free(v->snapshot);
-  v->snapshot = rk__snapshot(v, kind == RK_TRANSITION_FLIP);
+  v->snapshot = rk__snapshot(v, false);
   if (!v->snapshot) return;
   v->transition = (int)kind + 1;
   double d = kind == RK_TRANSITION_CROSSFADE ? rk_duration_of(RK_DURATION_SHORT) : rk_duration_of(RK_DURATION_MODERATE);

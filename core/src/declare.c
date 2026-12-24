@@ -5,8 +5,8 @@
    description is set on its view, with the setters an app would call. What comes, goes or moves is gathered while the
    build runs and done when it ends, so the design's motion tells the change: first what leaves (RK_MOTION_LEAVE: it
    fades, the rest close up after it), then what enters or moves (RK_MOTION_ENTER, or RK_MOTION_REFLOW when nothing is
-   new), then navigation - a place opened turns, a sheet comes down, a page slides. A change of content takes its
-   transition before its setter: a tile's new value peeks in, a new status turns it over.
+   new), then navigation - a place opened goes, a sheet comes down, a page slides. A change of content takes its
+   transition before its setter: a tile's new value peeks in, a new status with all the tile says.
 
    A node keeps a copy of what was declared last and never reads its view back. A value the app holds (.on, .chosen,
    .number, .day, .buffer, .open: a pointer) is what the view shows after every build; the user's change is written
@@ -664,7 +664,7 @@ static void ui_update(ui_node *n, const rk_ui *d, bool fresh) {
       bool stat = !fresh && (!ui_same(d->text, o->text) || !ui_same(d->label, o->label));
       bool status = CHANGED(status) || CHANGED_S(meta);
       if (!fresh) {
-        if (status && d->status != o->status) rk_view_transition(outer, RK_TRANSITION_FLIP);   /* a new status turns it over, always */
+        if (status && d->status != o->status) rk_view_transition(outer, RK_TRANSITION_FLIP);   /* a new status is news, always */
         else if (stat) ui_transition(n, d, RK_UI_PEEK, false);
         else if (pulse) rk_view_transition(outer, d->change == RK_UI_PEEK ? RK_TRANSITION_PEEK : d->change == RK_UI_CROSSFADE ? RK_TRANSITION_CROSSFADE : RK_TRANSITION_FLIP);
       }
@@ -1464,7 +1464,7 @@ static void ui_run(ui_root *r) {
   free(still);
   r->nholders = 0;
   r->reflow = false;
-  /* then navigation: places turn, pages slide, sheets come down */
+  /* then navigation: places go, pages slide, sheets come down */
   for (int i = 0; i < r->nnavs; i++) {
     ui_node *n = r->navs[i];
     if (n->last.kind == RK_UI_TREE) { if (!n->stale) ui_tree_add(n, n, -1); }

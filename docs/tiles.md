@@ -212,10 +212,10 @@ data.
 - **A tile that opens** is a link (to a place) or a button (that opens a
   sheet, or in a side panel the level it grows into:
   [states.md](states.md#opener-tiles)). It nudges back where it is
-  pressed, and a link turns the place (see [motion.md](motion.md)). A
+  pressed, and a link goes to its place (see [motion.md](motion.md#go)). A
   grid of them is one tab stop, the arrows moving to the nearest tile that way
   ([navigation.md](navigation.md#a-grid-of-tiles)). There is no arrow glyph on it: the press
-  and the turn say that it goes somewhere.
+  and the place that goes say that it leads somewhere.
 - **A tile that only informs** is not a control. It does not press and
   takes no focus.
 - **A tile never toggles, cycles or deletes.** A tile's status changes

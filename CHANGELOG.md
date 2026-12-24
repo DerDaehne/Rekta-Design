@@ -58,6 +58,44 @@ This becomes 0.8.0.
 
 ### Changed
 
+- **Nothing flips over any more: you go to a place sideways** (motion.md,
+  "Go"). The place you leave slides away towards the leading edge, all of
+  it at once; the next one comes in waves from the other side. Going back
+  runs the other way round. The panes of a split in a narrow window and a
+  pivot that picks the place do the same. **Your app looks different
+  without any change in it:** you update, and every place change, every
+  new status on a tile and every indicator in the app bar moves the new
+  way.
+  - A change takes about as long as before, whatever the size of its
+    parts: 150ms out, then up to 825ms in, most of it settling. The
+    title that travels along, the pressed part that goes last and
+    reduced motion stay as you know them.
+  - Go back while a place still comes, and it turns round from where it
+    is seen, the travelling title too. Until now it first jumped to its
+    end.
+  - **A tile's new status** no longer turns the tile over: everything the
+    tile says peeks, as a new number does, while its colour changes
+    (`tileUpdate` with `kind: 'flip'`, in rekta-core
+    `RK_TRANSITION_FLIP`). A short indicator in the app bar comes the
+    same way. A tile whose words stand in it without an element of their
+    own changes at once.
+  - On the web, `tileUpdate` with `kind: 'flip'` now calls your `change()`
+    at once, no longer after half the time. While the old words leave, the
+    tile holds a copy of itself, hidden from readers and without ids or
+    names: look at code that counts a tile's children or finds them by
+    class. `.rk-ab` is now `position: relative`.
+  - All names and options stay: `places()`, `turn.leave()`,
+    `turn.enter()`, `indicate()`, `tileUpdate()`.
+  - Look at your own styles and tests if they read `data-rk-turn`: it now
+    has two values, `leave` and `rise`. `out`, `in`, `back-out`,
+    `back-in` and `pressed` are gone, and so are the keyframes
+    `rk-turn-*`. While parts are on their way, the place has
+    `overflow-x: clip`, and a box around them that scrolls only downwards
+    has `overflow-x: hidden`.
+  - A desktop that moves whole workspaces lets their windows come in
+    reading order now, no longer the lightest first.
+  - rekta-core does the same. Called back while it leaves, a place there
+    first goes all the way, then comes again.
 - **A place called up is there at once** (motion.md, "A place called
   up"). Nothing waits any more: the title comes with the first section in
   the first frame, then section by section, 75ms apart, while the windows
@@ -71,14 +109,13 @@ This becomes 0.8.0.
   - Sent away while it comes, or called back while it leaves, it goes on
     from what shows.
   - The place it is called from in an app fades where it stands, there and
-    back. Neither side turns, and no title is carried between them.
+    back, and no title is carried between them.
   - You mark nothing new. Look once at each place with `data-rk-called`:
     its parts now come in the order of its sections (`<section>`,
     `.rk-group`, `h2`).
   - If you call `turn.leave()` or `turn.enter()` yourself: pass `page` for
     a change between two such places. The option `rise` is gone, and
-    `called` no longer means half the pace. `data-rk-turn` has the new
-    value `leave`.
+    `called` no longer means half the pace.
   - rekta-core does the same (`rk_controller_set_called`), with one
     exception: called back while it leaves, the place first goes all the
     way, then comes again.
@@ -100,6 +137,24 @@ This becomes 0.8.0.
   is no copy button" now holds for a block of values only. Code and output
   in a program's steps stand in a block of code (live.md), so long lines
   are no longer cut.
+
+### Deprecated since 0.8.0, removed with 0.9.0
+
+These still work in 0.8 but nothing in Rekta reads them any more.
+`rekta.tokens.json` lists them under `deprecated` with what to read
+instead.
+
+- **The turn of a place:** `motion.transform.turnstile-out-angle`,
+  `turnstile-in-angle`, `turnstile-reach`, `turnstile-row` and
+  `turnstile-flush`, `motion.proportion.turn-out-whole` and
+  `turn-in-whole`, `motion.easing.turn-out` and `turn-in`, all of
+  `motion.heft.*` → `arrive-distance`, `duration-quick` with `ease-out`,
+  `duration-long` with `ease-landing`, `duration-greet`.
+- **The tile that turned over:** `motion.transform.flip-angle` →
+  `peek-travel`.
+
+`turnstile-perspective` stays (a pressed tile tilts in it), and so does
+`turn-overlap` (the lock screen).
 
 ### Fixed
 

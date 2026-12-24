@@ -1,9 +1,9 @@
 /* demo.c: every feature of rekta-core in one window, as a panorama you move through sideways - declared: one build
  * says what the window shows from the app's state below, and the handlers only change that state.
  *
- *   rekta     tiles: the press, a tile that opens a place (the turn), a number that peeks in, a task whose status
- *             flips when it is done, tiles that come and go and a tile that grows (reflow)
- *   live      a live tile with a sparkline, a status that flips, events that arrive and leave
+ *   rekta     tiles: the press, a tile that opens a place, a number that peeks in, a task whose status
+ *             changes when it is done, tiles that come and go and a tile that grows (reflow)
+ *   live      a live tile with a sparkline, a status that changes, events that arrive and leave
  *   motion    a sheet from the top edge, toasts (one with undo), a cross-fade
  *   controls  every kind of button, a field, progress, hairline rows, and a custom view drawn with the canvas
  *   lists     a million rows, drawn only where they are in sight, selected with a press; a table
@@ -70,11 +70,11 @@ static rk_status status_named(const char *s) {
 
 /* rekta: tiles ------------------------------------------------------------------------------------------------- */
 
-static void open_notes(rk_view *v, void *u) { (void)v; (void)u; D.notes = true; }   /* the board turns away, the place turns in */
+static void open_notes(rk_view *v, void *u) { (void)v; (void)u; D.notes = true; }   /* the board leaves, the place comes */
 static void press_tile(rk_view *v, void *u) { (void)v; (void)u; D.presses++; }       /* the new number peeks in */
 
 static void task_tick(void) { if (D.task_done < 1) D.task_done = fminf(1, D.task_done + 0.125f); }
-static void restart_task(rk_view *v, void *u) { (void)v; (void)u; D.task_done = 0; D.restarts++; }   /* it turns over again */
+static void restart_task(rk_view *v, void *u) { (void)v; (void)u; D.task_done = 0; D.restarts++; }   /* its status is news again */
 
 static void pin(rk_view *v, void *u) {
   (void)v; (void)u;
@@ -102,7 +102,7 @@ static void rekta_section(void) {
   RK_LABEL("A tile's whole area is one fill, and the fill is its status. Press one: it nudges back where you press it. A tile that opens something presses; one that only informs does not.");
   RK_TILES() {
     RK_TILE(rk_ui_fmt("%d / 8", (int)lroundf(D.task_done * 8)), .key = "task", .label = "import steps", .status = done ? RK_STATUS_SUCCESS : RK_STATUS_INFO, .span = { 2, 2 },
-            .message = done ? "Imported. Stillness means done." : "Each step advances the bar; the last one flips the tile.",
+            .message = done ? "Imported. Stillness means done." : "Each step advances the bar; the last one changes its status.",
             .busy = !done, .progress = done ? 0 : D.task_done, .pulse = (uint32_t)D.restarts);
     for (int i = 0; i < D.npins; i++) RK_TILE(rk_ui_fmt("%d", D.pins[i]), RK_ID(D.pins[i]), .label = "pinned tile");
     RK_TILE("0.3", .key = "notes", .label = "release notes", .on_press = open_notes);
@@ -131,7 +131,7 @@ static void notes_place(void) {
   static const char *const activity[][2] = { { "Import retried", "02:14" }, { "Review requested", "01:20" }, { "Deploy finished", "yesterday 23:05" } };
   static const char *const files[][2] = { { "schema.sql", "4 kB" }, { "import.log", "18 kB" } };
   RK_LABEL("Release notes", .style = RK_TEXT_TITLE);
-  RK_LABEL("A place of its own. The facets slide from their side; Escape, the back button or Alt+Left turn back home.");
+  RK_LABEL("A place of its own. The facets slide from their side; Escape, the back button or Alt+Left go back home.");
   RK_PIVOT() {
     RK_PAGE("summary") facet(summary, 3);
     RK_PAGE("activity") facet(activity, 3);
@@ -161,7 +161,7 @@ static void live_tick(void *u) {
   D.queue = (D.queue + 3 + D.ticks * 7) % 40;                  /* a new count is news: it peeks in */
   if (D.nseries < 24) D.nseries++; else memmove(D.series, D.series + 1, 23 * sizeof(float));
   D.series[D.nseries - 1] = (float)D.queue;
-  if (D.ticks % 3 == 0) D.status = (D.status + 1) % 4;          /* a new status turns the tile over */
+  if (D.ticks % 3 == 0) D.status = (D.status + 1) % 4;          /* a new status is news */
   if (D.ticks % 2 == 0) push_event();
   task_tick();
 }
@@ -175,7 +175,7 @@ static void toggle_feed(rk_view *v, void *u) {
 static void live_section(void) {
   static const rk_status order[] = { RK_STATUS_INFO, RK_STATUS_WARNING, RK_STATUS_SUCCESS, RK_STATUS_ERROR };
   RK_LABEL("Live, and honest about it.", .style = RK_TEXT_GROUP);
-  RK_LABEL("Every two seconds the queue moves and its number peeks in; every six the runners' status flips. Events arrive at the top and the oldest leaves.");
+  RK_LABEL("Every two seconds the queue moves and its number peeks in; every six the runners' status changes. Events arrive at the top and the oldest leaves.");
   RK_TILES() {
     RK_TILE(rk_ui_fmt("%d", D.queue), .key = "live", .label = "jobs in the queue", .status = RK_STATUS_INFO, .span = { 2, 1 }, .series = D.series, .nseries = D.nseries);
     RK_TILE("3", .key = "runners", .label = "runners", .status = order[D.status]);
@@ -454,7 +454,7 @@ static void lists_section(void) {
 static const char *const FILES[] = { "src", "ui", "button.c", "field.c", "split.c", "tree.c", "core.c", "docs", "motion.md", "navigation.md", "README.md" };
 static const char *const STEPS[] = { "Check out", "Build", "Test", "Package" };
 
-/* compact: the detail turns in; sideways another file slides in from the side it lies on in the tree */
+/* compact: the detail comes in; sideways another file slides in from the side it lies on in the tree */
 static void desk_show(rk_view *tree, void *u) {
   (void)tree; (void)u;
   if (D.file != D.shown) { D.dir = D.file < D.shown ? -1 : 1; D.picks++; D.shown = D.file; }
@@ -645,12 +645,12 @@ static void tour(void) {
   rk_app_run_for(600);
   press("resize"); rk_app_run_for(160); shot("05-reflow");
   rk_app_run_for(600);
-  press("notes"); rk_app_run_for(150); shot("06-turn-out");
-  rk_app_run_for(260); shot("07-turn-in");
+  press("notes"); rk_app_run_for(150); shot("06-go-out");
+  rk_app_run_for(260); shot("07-go-in");
   rk_app_run_for(800); shot("08-place");
   key(RK_KEY_ESCAPE); rk_app_run_for(1200);
   key(RK_KEY_PAGE_DOWN); rk_app_run_for(700);
-  tick_now(); tick_now(); tick_now(); rk_app_run_for(110); shot("09-live-flip");
+  tick_now(); tick_now(); tick_now(); rk_app_run_for(110); shot("09-live-status");
   rk_app_run_for(800);
   key(RK_KEY_PAGE_DOWN); rk_app_run_for(700); shot("10-motion");
   press("archive"); rk_app_run_for(400); shot("11-toast");
@@ -730,7 +730,7 @@ static void perf(void) {
   rk_app_run_for(900);
   phase("scroll");
 
-  /* presses, pins, reflows, turns and section changes, faster than any of them finishes */
+  /* presses, pins, reflows, places and section changes, faster than any of them finishes */
   rk_stats before = stats(false);
   for (int i = 0; i < 78; i++) {
     const char *a = storm[i % 13];
