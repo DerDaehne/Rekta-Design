@@ -27,7 +27,8 @@ it; each entry says how.
   `rekta.js`: `chat()`, with the strings `you`, `send`, `stop`,
   `writing`, `isWriting`, `stopped` and `newBelow` (a catalogue of your
   own needs them too); new classes `.rk-chat`, `.rk-chat-log`,
-  `.rk-chat-line`.
+  `.rk-chat-line`; new token `timing.second-press`: for that long after
+  the word has turned, a press on the button does nothing.
 - **A person** (collections.md): a square picture beside the name, or
   the quiet `user` icon in the same box where there is none; no
   initials, no colour per person. `.rk-row-pic` in a row, `.rk-person` in a line of

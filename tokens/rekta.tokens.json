@@ -1710,6 +1710,11 @@
       "$value": "1000ms",
       "$description": "In a collection whose entries take focus, letters typed less than this apart form one prefix to jump to; after a pause a letter starts again. Wall time: reduced motion leaves it alone."
     },
+    "second-press": {
+      "$type": "duration",
+      "$value": "500ms",
+      "$description": "Where one control is two actions by turns (send becomes stop), a press that began sooner than this after it turned does nothing: it was meant for the action before. As long as the second half of a double click may take. Wall time: reduced motion leaves it alone."
+    },
     "level": {
       "$type": "duration",
       "$value": "1500ms",

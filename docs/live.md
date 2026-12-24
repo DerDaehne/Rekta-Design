@@ -98,11 +98,14 @@ or for the program ([collections.md](collections.md#a-person)).
   Shift+Enter starts a new line. What is sent is a post at once.
 - **"Send" becomes "stop"** while an answer grows: the same button, the
   same place and width, and it can be pressed the whole time. Escape
-  stops too. A press means the word it was aimed at: if the word changes
-  under it, and on the second half of a double click, it does nothing.
+  stops too. A press on the button means the word it began on: when the
+  word turns under it, and when it begins within `timing.second-press`
+  after the word turned (the second half of a double click, a double tap
+  or a key struck twice), it does nothing, by pointer, finger or key.
   A press let go beside the button is none, and a key held down presses
-  once.
-  The field takes text meanwhile; Enter waits for the answer.
+  once, in the field too.
+  The field takes text meanwhile; Enter there always means "send" and
+  waits for the answer.
 - **Stopped, the words stay,** and a last line in the meta tone says so:
   "stopped · the rest is missing". An answer that breaks off for another
   reason says that one there, with what to do.

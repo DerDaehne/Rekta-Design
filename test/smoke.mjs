@@ -5673,11 +5673,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   // Never from a control, never sideways, never upwards.
   await make(p); await p.evaluate(() => {
     const more = document.createElement('div');
-    more.innerHTML = '<details><summary id="bs-summary">more</summary>words</details><div id="bs-edit" contenteditable="true">edit me</div><div id="bs-option" role="option" tabindex="0">an entry</div><div id="bs-slider" role="slider" tabindex="0" aria-valuenow="1">1</div><div id="bs-role" role="button" tabindex="0">press</div>';
-    for (const el of more.querySelectorAll('[id]')) el.style.cssText = 'min-height: 44px';
+    more.innerHTML = '<details><summary id="bs-summary">more</summary>words</details><div id="bs-edit" contenteditable="true">edit me</div><div id="bs-option" role="option" tabindex="0">an entry</div><div id="bs-slider" role="slider" tabindex="0" aria-valuenow="1">1</div><div id="bs-role" role="button" tabindex="0">press</div><a id="bs-link" href="#x" style="display: block">a link</a><div id="bs-choose" data-rk-press tabindex="0">a row</div><div id="bs-split" role="separator" tabindex="0">an edge</div>';
+    for (const el of more.querySelectorAll('[id]')) el.style.cssText += '; min-height: 44px';
     document.querySelector('#bs form').after(more);
   }); await stand(p); b0 = await box(p);
-  const controls = [['a button', '#bs button[value=ok]'], ['a field', '#bs-f'], ['a line that unfolds', '#bs-summary'], ['text that can be edited', '#bs-edit'], ['an entry that can be chosen', '#bs-option'], ['a slider by role', '#bs-slider'], ['a button by role', '#bs-role']].map(([what, sel]) => [what, sel, 60, 0]);
+  const controls = [['a button', '#bs button[value=ok]'], ['a field', '#bs-f'], ['a line that unfolds', '#bs-summary'], ['text that can be edited', '#bs-edit'], ['an entry that can be chosen', '#bs-option'], ['a slider by role', '#bs-slider'], ['a button by role', '#bs-role'], ['a link', '#bs-link'], ['a row that can be chosen', '#bs-choose'], ['an edge that is drawn', '#bs-split']].map(([what, sel]) => [what, sel, 60, 0]);
   for (const [what, sel, dy, dx] of [...controls, ['words, sideways', '#bs-text', 10, 90], ['words, upwards', '#bs-text', -90, 0]]) {
     lift = await finger(p, await at(p, sel), dy, { end: false, dx }); b = await box(p); await lift(); await stand(p);
     ok(b.open && Math.abs(b.top - b0.top) < 1, `a finger on ${what} does not draw the sheet`, JSON.stringify([b0.top, b.top]));
@@ -5780,13 +5780,15 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
     document.body.append(el);
     window.sent = []; window.stops = 0;
     window.ch = Rekta.chat(el, { onSend: (t) => { window.sent.push(t); }, onStop: () => { window.stops += 1; } });
-    window.said = []; new MutationObserver(() => window.said.push(el.querySelector('[role=status]').textContent)).observe(el.querySelector('[role=status]'), { childList: true, characterData: true, subtree: true });
+    const status = el.querySelector('[role=status]'); window.said = []; new MutationObserver(() => { if (status.isConnected) window.said.push(status.textContent); }).observe(status, { childList: true, characterData: true, subtree: true });
     for (let i = 0; i < 6; i++) window.ch.add({ by: 'Ana', text: `post ${i}. ${line.repeat(2)}`.trim() });
   }, LINE);
   const see = (p) => p.evaluate(() => {
     const el = document.querySelector('#ch'), log = el.querySelector('.rk-chat-log'), button = el.querySelector('form button'), more = el.querySelector('.rk-live-more'), r = button.getBoundingClientRect(), all = [...log.children];
     return { gap: log.scrollHeight - log.clientHeight - log.scrollTop, top: log.scrollTop, more: !more.hidden, word: button.innerText.trim(), box: [r.left, r.top, r.width, r.height], posts: all.length, last: all[all.length - 1].innerText, busy: all[all.length - 1].getAttribute('aria-busy'), focus: all.indexOf(document.activeElement), first: Math.round(all[0].getBoundingClientRect().top), sent: window.sent, stops: window.stops, said: window.said, field: el.querySelector('textarea').value };
   });
+  // A press soon after the word has turned does nothing (below): this is long enough after it.
+  const settled = async (q) => q.waitForTimeout(await q.evaluate(() => Rekta.tokens.ms('--rk-duration-second-press')) + 100);
   const p = await open(); await make(p); await p.waitForTimeout(500);
   let a = await see(p);
   ok(a.gap <= 1 && a.word === 'send', 'a conversation opens at its end, with "send"', JSON.stringify(a));
@@ -5826,7 +5828,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(await p.evaluate(() => document.querySelectorAll('#ch .rk-chat-log, #ch .rk-chat-log *').length && [...document.querySelectorAll('#ch .rk-chat-log, #ch .rk-chat-log *')].filter((e) => e.tabIndex === 0).length === 1), 'the list is one tab stop');
 
   // Stopping.
-  await p.evaluate((line) => { window.ans.end(); window.ans = window.ch.begin({ by: 'Assistant' }); window.ans.write(line); }, LINE);
+  await p.evaluate((line) => { window.ans.end(); window.ans = window.ch.begin({ by: 'Assistant' }); window.ans.write(line); }, LINE); await settled(p);
   await p.locator('#ch form button').focus(); await p.keyboard.press('Enter'); a = await see(p); const kept = a.last;
   ok(a.stops === 1 && a.word === 'send' && /stopped · the rest is missing$/.test(a.last.trim()) && a.last.includes('A line of the answer') && !/writing/.test(a.last), 'stop keeps the words and says the rest is missing', JSON.stringify([a.stops, a.word, a.last.slice(-60)]));
   await p.evaluate(() => { window.ans.write('late words'); window.ans.end(); });
@@ -5837,31 +5839,68 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   ok(a.stops === 2 && a.word === 'send' && a.field === 'next', 'Escape stops the answer', JSON.stringify([a.stops, a.word]));
   // The word a press was aimed at.
   const spot = { x: a.box[0] + a.box[2] / 2, y: a.box[1] + a.box[3] / 2 };
-  await p.evaluate(() => { window.ans = window.ch.begin({ by: 'Assistant' }); }); await p.mouse.move(spot.x, spot.y); await p.mouse.down(); await p.evaluate(() => window.ans.end()); await p.mouse.up(); a = await see(p);
+  await p.evaluate(() => { window.ans = window.ch.begin({ by: 'Assistant' }); }); await settled(p); await p.mouse.move(spot.x, spot.y); await p.mouse.down(); await p.evaluate(() => window.ans.end()); await settled(p); await p.mouse.up(); a = await see(p);
   ok(a.sent.length === 1 && a.field === 'next', 'a press aimed at "stop" as the answer ends does not send', JSON.stringify(a.sent));
-  await p.evaluate(() => { document.querySelector('#ch form').addEventListener('submit', () => { window.ans = window.ch.begin({ by: 'Assistant' }); }, { once: true }); }); await p.mouse.dblclick(spot.x, spot.y); a = await see(p);
+  await p.evaluate(() => { document.querySelector('#ch form').addEventListener('submit', () => { window.ans = window.ch.begin({ by: 'Assistant' }); }, { once: true }); }); await settled(p); await p.mouse.dblclick(spot.x, spot.y); a = await see(p);
   ok(a.sent.length === 2 && a.stops === 2 && a.word === 'stop', 'a double click on "send" does not stop what it started', JSON.stringify([a.sent.length, a.stops, a.word]));
 
-  await p.evaluate(() => { window.ans.end(); window.sent.length = 0; window.stops = 0; window.ans = window.ch.begin({ by: 'Assistant' }); }); await field.fill('draft'); await p.waitForTimeout(600); await p.mouse.dblclick(spot.x, spot.y); a = await see(p);
+  await p.evaluate(() => { window.ans.end(); window.sent.length = 0; window.stops = 0; window.ans = window.ch.begin({ by: 'Assistant' }); }); await field.fill('draft'); await settled(p); await p.mouse.dblclick(spot.x, spot.y); a = await see(p);
   const spotNow = { x: a.box[0] + a.box[2] / 2, y: a.box[1] + a.box[3] / 2 };
   ok(a.stops === 1 && a.sent.length === 0 && a.field === 'draft', 'a double click on "stop" stops and does not send the draft', JSON.stringify([a.stops, a.sent, a.field]));
   // A press let go elsewhere leaves nothing behind; a key held down presses once; Space means the word it went down on.
   const letGoElsewhere = async () => { await p.mouse.move(spotNow.x, spotNow.y); await p.mouse.down(); await p.mouse.move(spotNow.x, spotNow.y - 200); await p.mouse.up(); };
   const button = p.locator('#ch form button'), begin = () => p.evaluate(() => { window.ans = window.ch.begin({ by: 'Assistant' }); });
-  await letGoElsewhere(); await begin(); await button.focus(); await p.keyboard.press('Enter'); a = await see(p);
+  await letGoElsewhere(); await begin(); await settled(p); await button.focus(); await p.keyboard.press('Enter'); a = await see(p);
   ok(a.stops === 2 && a.sent.length === 0, 'after a press on "send" let go elsewhere, a key on "stop" stops', JSON.stringify([a.stops, a.sent]));
-  await begin(); await letGoElsewhere(); await p.evaluate(() => window.ans.end()); await button.focus(); await p.keyboard.press('Enter'); a = await see(p);
+  await settled(p); await begin(); await letGoElsewhere(); await p.evaluate(() => window.ans.end()); await settled(p); await button.focus(); await p.keyboard.press('Enter'); a = await see(p);
   ok(a.sent.join() === 'draft' && a.stops === 2, 'after a press on "stop" let go elsewhere, a key on "send" sends', JSON.stringify([a.stops, a.sent]));
   await p.evaluate(() => { document.querySelector('#ch form').addEventListener('submit', () => { window.ans = window.ch.begin({ by: 'Assistant' }); }, { once: true }); }); await field.fill('held'); await button.focus();
   await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); a = await see(p);
   ok(a.sent.join() === 'draft,held' && a.stops === 2 && a.word === 'stop', 'Enter held on "send" sends once and does not stop the answer', JSON.stringify([a.stops, a.sent, a.word]));
-  await field.fill('kept'); await button.focus(); await p.keyboard.down(' '); await p.evaluate(() => window.ans.end()); await p.keyboard.up(' '); a = await see(p);
+  await field.fill('kept'); await settled(p); await button.focus(); await p.keyboard.down(' '); await p.evaluate(() => window.ans.end()); await p.keyboard.up(' '); a = await see(p);
   ok(a.sent.length === 2 && a.field === 'kept', 'Space that went down on "stop" does not send as the answer ends', JSON.stringify([a.sent, a.field]));
   await field.evaluate((f) => f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })));
   ok((await see(p)).sent.length === 2, 'Enter that ends an input method\'s word does not send');
+  // Two presses in a row on "stop": the second falls on "send" and does nothing, by pointer, touch or key, whatever the
+  // browser counts as a double click (each click here is a first one). The time after the turn is made long, so that a
+  // slow machine does not outlast it; after the time that ships, the next press sends.
+  const second = (q, time) => q.evaluate((t) => { const s = document.documentElement.style; if (t) s.setProperty('--rk-duration-second-press', t); else s.removeProperty('--rk-duration-second-press'); }, time);
+  const fresh = async (q) => { await second(q, ''); await make(q); await q.evaluate(() => { window.clicks = []; document.querySelector('#ch form button').addEventListener('click', (e) => window.clicks.push(e.detail)); window.ans = window.ch.begin({ by: 'Assistant' }); }); await q.fill('#ch textarea', 'draft'); await settled(q); await q.focus('#ch form button'); };
+  const middle = async (q) => { const [x, y, w, h] = (await see(q)).box; return [x + w / 2, y + h / 2]; };
+  const touching = await open({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  for (const [what, q, strike, detail] of [['clicks', p, async () => p.mouse.click(...await middle(p)), 1], ['taps', touching, async () => touching.touchscreen.tap(...await middle(touching)), 1], ['Enter', p, () => p.keyboard.press('Enter'), 0], ['Space', p, () => p.keyboard.press(' '), 0]]) {
+    await fresh(q); await strike(); const once = await see(q); await second(q, '60s'); await q.waitForTimeout(120); await strike(); a = await see(q);
+    const clicks = await q.evaluate(() => window.clicks); await second(q, ''); await settled(q); await strike(); const later = await see(q);
+    ok(once.stops === 1 && once.word === 'send' && clicks.length === 2 && (what === 'taps' || clicks.every((d) => d === detail)) && a.stops === 1 && a.sent.length === 0 && a.field === 'draft', `${what}, twice in a row on "stop", stop and keep the draft`, JSON.stringify([clicks, a.stops, a.sent, a.field]));
+    ok(later.sent.join() === 'draft', `${what}: a press after that time sends`, JSON.stringify(later.sent));
+  }
+  await touching.close();
+  // An answer that ends by itself turns the word too; one that follows another at once does not.
+  await fresh(p); await second(p, '60s'); await p.evaluate(() => window.ans.end()); await p.mouse.click(...await middle(p)); a = await see(p);
+  ok(a.word === 'send' && a.sent.length === 0 && a.field === 'draft', 'a press on "stop" that comes just after the answer has ended does not send', JSON.stringify([a.sent, a.field]));
+  await fresh(p); await begin(); await second(p, '300ms'); await p.keyboard.press('Enter'); a = await see(p);
+  ok(a.stops === 1, 'an answer that follows another at once leaves "stop" as it stood: it can be pressed', a.stops);
+  // The time is the press's own: a page too busy to hear it says nothing about when it came.
+  await fresh(p); await p.keyboard.press('Enter'); await p.evaluate(() => { const b = document.querySelector('#ch form button'), soon = performance.now() + 50, end = performance.now() + 700; while (performance.now() < end); for (const type of ['pointerdown', 'click']) { const e = new MouseEvent(type, { bubbles: true, cancelable: true, detail: 1 }); Object.defineProperty(e, 'timeStamp', { value: soon }); b.dispatchEvent(e); } }); a = await see(p);
+  ok(a.stops === 1 && a.sent.length === 0, 'a press heard late by a busy page counts from when it was made', JSON.stringify([a.stops, a.sent]));
+  // Held down, a key presses once, however long and whatever the word does meanwhile; in the field too.
+  for (const [what, key] of [['Enter', 'Enter'], ['Space', ' ']]) {
+    await fresh(p); await p.keyboard.down(key); await p.keyboard.down(key); await p.evaluate(() => window.ans.end()); await settled(p); await p.keyboard.down(key); await p.keyboard.up(key); a = await see(p);
+    ok(a.sent.length === 0 && a.field === 'draft' && a.stops === (key === 'Enter' ? 1 : 0), `${what} held on "stop" past the end of the answer sends nothing`, JSON.stringify([a.stops, a.sent, a.field]));
+    await fresh(p); await p.keyboard.down(key); await p.keyboard.down(key); await p.keyboard.down(key); await p.keyboard.up(key); a = await see(p);
+    ok(a.stops === 1 && a.sent.length === 0, `${what} held on "stop" stops once`, JSON.stringify([a.stops, a.sent]));
+  }
+  await fresh(p); await field.focus(); await p.keyboard.down('Enter'); await p.keyboard.down('Enter'); await p.evaluate(() => window.ans.end()); await settled(p); await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); a = await see(p);
+  ok(a.sent.length === 0 && a.field === 'draft', 'Enter held in the field as the answer ends sends nothing', JSON.stringify([a.sent, a.field]));
+  await p.keyboard.press('Enter');
+  ok((await see(p)).sent.join() === 'draft', 'and pressed again it sends');
+  // Space taken off the button leaves nothing behind for the next press.
+  await fresh(p); await p.keyboard.down(' '); await p.keyboard.press('Shift+Tab'); await p.keyboard.up(' '); await p.evaluate(() => window.ans.end()); await settled(p); await button.focus(); await p.keyboard.press('Enter'); a = await see(p);
+  ok(a.stops === 0 && a.sent.join() === 'draft', 'after Space went down on "stop" and the focus left it, a key on "send" sends', JSON.stringify([a.stops, a.sent]));
+  await make(p); await field.fill('kept');
   // Sending leads to the end from anywhere; a new answer ends the one before it.
   await p.evaluate(() => { document.querySelector('#ch .rk-chat-log').scrollTop = 0; }); await until(p, () => p.evaluate(() => !window.ch.following)); await field.focus(); await p.keyboard.press('Enter'); a = await see(p);
-  ok(a.sent.length === 3 && a.gap <= 1, 'sending leads to the end from further up', JSON.stringify([a.sent.length, a.gap]));
+  ok(a.sent.length === 1 && a.gap <= 1, 'sending leads to the end from further up', JSON.stringify([a.sent.length, a.gap]));
   const two = await p.evaluate(async () => { const one = window.ch.begin({ by: 'Assistant' }); one.write('one'); const next = window.ch.begin({ by: 'Assistant' }); next.write('two'); one.write(' late'); await new Promise((r) => setTimeout(r, 50)); const out = [one.post.getAttribute('aria-busy'), one.post.querySelector('.rk-post-text').textContent, next.post.getAttribute('aria-busy')]; next.end(); return out; });
   ok(two[0] !== 'true' && two[1] === 'one' && two[2] === 'true', 'a new answer ends the one before it', JSON.stringify(two));
   // Scrolled back to within a row, it follows again; the slowest scroll up stops it.
@@ -5872,6 +5911,10 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const slow = await see(p); await p.evaluate((line) => window.ch.add({ by: 'Ana', text: line }), LINE); a = await see(p);
   ok(slow.gap >= 3 && slow.gap <= 5 && a.top === slow.top && a.more, 'a scroll up of a pixel at a time stops following too', JSON.stringify([slow.gap, slow.top, a.top]));
   await gapTo(0);
+  // A platform that bounces at the end tells of places past it, and comes back: that is no scroll up.
+  await until(p, () => p.evaluate(() => window.ch.following));
+  const bounce = await p.evaluate(() => { const l = document.querySelector('#ch .rk-chat-log'), end = l.scrollHeight - l.clientHeight, out = []; let at = end; Object.defineProperty(l, 'scrollTop', { configurable: true, get: () => at, set: () => {} }); for (const past of [30, 12, 0]) { at = end + past; l.dispatchEvent(new Event('scroll')); out.push(window.ch.following); } delete l.scrollTop; return out; });
+  ok(bounce.join() === 'true,true,true', 'a list that bounces past its end and back still follows it', JSON.stringify(bounce));
 
   // What a screen reader hears: who writes, then the whole post once; never word by word.
   await p.waitForTimeout(100); await p.evaluate(async () => { window.said.length = 0; const n = window.ch.begin({ by: 'Assistant' }); await new Promise((r) => setTimeout(r, 20)); for (const w of ['The ', 'ferry ', 'leaves.\n', 'At ten.']) { n.write(w); await new Promise((r) => setTimeout(r, 20)); } n.end(); });
@@ -5880,8 +5923,10 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const hear = async (act) => { await p.evaluate(() => { window.said.length = 0; }); await p.evaluate(act); await p.waitForTimeout(150); return p.evaluate(() => window.said.filter(Boolean)); };
   const both = await hear(() => { window.ch.add({ by: 'Ana', text: 'one' }); window.ch.add({ by: 'Jon', text: 'two' }); });
   ok(both.join('|') === 'Ana: one\nJon: two', 'of two posts at once neither is lost', JSON.stringify(both));
+  const again = await p.evaluate(async () => { window.said.length = 0; for (let i = 0; i < 2; i++) { window.ch.add({ by: 'Ana', text: 'same' }); await new Promise((r) => setTimeout(r, 100)); } return window.said; });
+  ok(again.join('|').replace(/^\|/, '') === 'Ana: same||Ana: same', 'the same post twice is said twice: the status is emptied between', JSON.stringify(again));
   ok((await hear(() => window.ch.add({ by: 'you', text: 'mine' }))).length === 0, "the person's own post is not read out to them");
-  await begin(); await p.waitForTimeout(100); await p.evaluate(() => window.ans.write('Half')); await field.focus();
+  await begin(); await settled(p); await p.evaluate(() => window.ans.write('Half')); await field.focus();
   const cut = await hear(() => document.querySelector('#ch form button').click());
   ok(cut.length === 1 && cut[0] === 'Assistant: Half\nstopped · the rest is missing', 'a stopped answer is read with the line that says so', JSON.stringify(cut));
   await p.evaluate(() => window.ch.add({ by: 'Ana', text: '<img src=x onerror="window.pwned=1"><b>bold</b>' })); await p.waitForTimeout(100);
@@ -5906,6 +5951,18 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   // A list that gets taller moves up to its end by itself: that is no scroll of the person's.
   await s.evaluate(() => { document.querySelector('#ch').style.height = '600px'; }); await s.waitForTimeout(200); await s.evaluate((line) => window.ch.add({ by: 'Ana', text: line }), LINE); a = await see(s);
   ok(a.gap <= 1 && !a.more, 'a list that gets taller still follows its end', JSON.stringify([a.gap, a.more]));
+  // The browser tells late of a place the list was set to: that word does not let go of an earlier post with focus.
+  await s.evaluate(() => { document.querySelectorAll('#ch .rk-post').forEach((x) => x.remove()); for (const text of ['one', 'two']) window.ch.add({ by: 'Ana', text }); }); await s.focus('#ch .rk-chat-log'); await s.keyboard.press('Home');
+  const late = await s.evaluate(() => { document.querySelector('#ch .rk-chat-log').dispatchEvent(new Event('scroll')); return window.ch.following; });
+  ok(!late, 'a scroll event without a scroll does not let go of an earlier post with focus');
+  // The way back goes once a taller list shows everything, also where it does not scroll for it.
+  await s.evaluate((line) => { document.querySelector('#ch').style.height = '300px'; document.querySelectorAll('#ch .rk-post').forEach((x) => x.remove()); for (let i = 0; i < 5; i++) window.ch.add({ by: 'Ana', text: line }); }, LINE);
+  await s.focus('#ch .rk-chat-log'); await s.keyboard.press('Home'); await until(s, async () => (await see(s)).top === 0); await s.evaluate((line) => window.ch.add({ by: 'Ana', text: line }), LINE); const low = await see(s);
+  await s.evaluate(() => { document.querySelector('#ch').style.height = '800px'; }); await s.waitForTimeout(200); a = await see(s);
+  ok(low.more && low.top === 0 && low.gap > 1 && a.gap <= 1 && !a.more, 'once a taller list shows everything, "new · show" goes', JSON.stringify([low.more, low.top, low.gap, a.gap, a.more]));
+  // The window's leaving, told as the browser tells it, takes no focus from the earlier post: the list stays held.
+  await s.evaluate((line) => { document.hasFocus = () => false; document.activeElement.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: null })); delete document.hasFocus; window.ch.add({ by: 'Ana', text: line.repeat(12) }); }, LINE); const leftAlone = await see(s);
+  ok(a.focus === 0 && leftAlone.top === a.top && leftAlone.more, 'a window that is left while focus is on an earlier post leaves the list held', JSON.stringify([a.focus, a.top, leftAlone.top, leftAlone.more]));
   // In a sheet, Escape stops the answer first; held down it goes no further, pressed again it closes the sheet.
   await s.evaluate(() => { const d = document.createElement('dialog'); d.className = 'rk-sheet'; d.id = 'cs'; d.setAttribute('aria-label', 'c'); document.querySelector('.rk').append(d); d.append(document.querySelector('#ch')); document.querySelector('#ch').style.position = 'static'; Rekta.sheet(d); d.showModal(); window.ch.begin({ by: 'Assistant' }); });
   await s.focus('#cs textarea'); await s.keyboard.down('Escape'); await s.keyboard.down('Escape'); await s.keyboard.up('Escape'); await s.waitForTimeout(400);
@@ -5944,7 +6001,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const site = await open(); await site.evaluate(() => { document.querySelector('#talk textarea').focus({ preventScroll: true }); document.querySelector('#talk textarea').value = 'hello'; document.querySelector('#talk form').requestSubmit(); });
   const word = () => site.evaluate(() => { const b = document.querySelector('#talk form button'); return [...b.children].filter((s) => s.style.visibility !== 'hidden').map((s) => s.textContent).join(); });
   ok(await until(site, () => site.evaluate(() => document.querySelector('#talk .rk-post:last-child .rk-post-text').textContent.length > 20), 6000) && await word() === 'stop', 'the showcase answers in a growing post');
-  await site.evaluate(() => document.querySelector('#talk form button').click());
+  await settled(site); await site.evaluate(() => document.querySelector('#talk form button').click());
   ok(await word() === 'send' && await site.evaluate(() => /the rest is missing/.test(document.querySelector('#talk .rk-post:last-child').textContent)), 'and stops');
   await site.close();
 }

@@ -314,7 +314,7 @@ export const keys = {
 const TILE = 'a.rk-tile, button.rk-tile, [data-rk-press]';
 const CONTROL = 'button, input, select, textarea, label, summary';
 // What a finger works itself, so it draws no surface from there: those, links, players, grips and controls by role.
-const ACTS = `${CONTROL}, a, audio, video, .rk-grip, [role^='menuitem'], ${['button', 'link', 'checkbox', 'switch', 'radio', 'tab', 'option', 'slider', 'spinbutton', 'scrollbar', 'textbox', 'searchbox', 'combobox', 'treeitem'].map((r) => `[role='${r}']`).join(', ')}`;
+const ACTS = `${CONTROL}, a, audio, video, .rk-grip, [data-rk-press], [role^='menuitem'], ${['button', 'link', 'checkbox', 'switch', 'radio', 'tab', 'option', 'slider', 'separator', 'spinbutton', 'scrollbar', 'textbox', 'searchbox', 'combobox', 'treeitem'].map((r) => `[role='${r}']`).join(', ')}`;
 const pressState = { pressed: null, last: null, since: 0, letGo: 0, lettingGo: null };
 function setPressed(tile, x, y) {
   releasePress(true);
@@ -4393,18 +4393,21 @@ export function chat(el, opts = {}) {
   log.setAttribute('role', 'log'); log.setAttribute('aria-live', 'off');
   if (!log.hasAttribute('tabindex')) log.tabIndex = 0;
   posts().forEach((post) => { post.tabIndex = -1; });
-  let run = null, following = true, lastTop = 0, lastEnd = 0, unsaid = [];
+  let run = null, following = true, lastTop = 0, lastEnd = 0, unsaid = [], turned = -Infinity;
 
-  const showRunning = () => { sendWord.style.visibility = run ? 'hidden' : ''; stopWord.style.visibility = run ? '' : 'hidden'; };
-  const gap = () => log.scrollHeight - log.clientHeight - log.scrollTop;
+  const showRunning = (since = performance.now()) => { turned = since; sendWord.style.visibility = run ? 'hidden' : ''; stopWord.style.visibility = run ? '' : 'hidden'; };
+  const end = () => log.scrollHeight - log.clientHeight, gap = () => end() - log.scrollTop;
   const row = () => parseFloat(getComputedStyle(log).lineHeight) || 24;
-  function noted() { lastTop = log.scrollTop; lastEnd = log.scrollHeight - log.clientHeight; }
+  // A platform that bounces tells of places past the end; coming back from there is no scroll up.
+  const top = () => Math.min(log.scrollTop, end());
+  function noted() { lastTop = top(); lastEnd = end(); }
   function toEnd() { following = true; more.hidden = true; log.scrollTop = log.scrollHeight; noted(); }
   function grew() { if (following) toEnd(); else if (gap() > 1) more.hidden = false; }
   // Any scroll up stops following at once, so a growing answer never pulls against the hand. A list that got shorter or
-  // taller moves up by itself, to its end: that is no scroll.
+  // taller moves up by itself, to its end: that is no scroll. Nor is the late word of a place the script itself set.
   const scrolled = () => {
-    const left = gap(), clamped = left <= 1 && log.scrollHeight - log.clientHeight < lastEnd, up = log.scrollTop < lastTop && !clamped;
+    if (top() === lastTop) return;
+    const left = gap(), clamped = left <= 1 && end() < lastEnd, up = top() < lastTop && !clamped;
     noted();
     if (up) following = false; else if (left <= row()) toEnd();
   };
@@ -4447,6 +4450,7 @@ export function chat(el, opts = {}) {
     words.animate([{ opacity: 0 }, { opacity: 1 }], { duration: d, easing: css('--rk-ease-base') }).finished.then(() => { words.replaceWith(...words.childNodes); line.normalize(); }, () => {});
   }
   function begin({ by }) {
+    const since = run ? turned : performance.now();                         // one answer after another: still "stop"
     if (run) run.end();
     const post = addPost(by, tx('writing'));
     let line = null, finish;
@@ -4471,7 +4475,7 @@ export function chat(el, opts = {}) {
         tell([`${by}: ${text}`, note].filter(Boolean).join('\n'));
       },
     };
-    showRunning(); grew();
+    showRunning(since); grew();
     tell(tx('isWriting', by));
     return mineNow;
   }
@@ -4486,23 +4490,22 @@ export function chat(el, opts = {}) {
     add({ by: mine(), text });
     if (o.onSend) o.onSend(text);
   }
-  // A press means the word it was aimed at: when the word changes under it, or on the second half of a double click, it
-  // does nothing. Only a pointer's click (its detail counts them) looks at where the pointer went down, only Space, which
-  // presses as it comes up, at where the key did: a press let go elsewhere leaves nothing behind for the next one. A key
-  // held down presses once.
-  let aimed = null, spaced = null;
-  const aim = () => { aimed = !!run; };
-  const aimKey = (e) => { if (e.repeat && e.key === 'Enter') e.preventDefault(); else if (e.key === ' ' && !e.repeat) spaced = !!run; };
-  const dropKey = () => { spaced = null; };
+  // The button is "send" and "stop" by turns, so a press counts from the moment it began: one that began before the word
+  // turned, or within timing.second-press after it, was meant for the word before and does nothing. The time is the
+  // event's own, however late a busy page hears of it. Pointer and key are kept apart (only a pointer's click counts its
+  // clicks in detail), so a press let go elsewhere leaves nothing behind; a click that neither began, as assistive
+  // technology gives one, begins now. A key held down presses once.
+  let byPointer = null, byKey = null;
+  const pointed = (e) => { byPointer = e.timeStamp; };
+  const keyed = (e) => { if (e.key !== 'Enter' && e.key !== ' ') return; if (e.repeat) e.preventDefault(); else byKey = e.timeStamp; };
   const press = (e) => {
-    const again = e.detail > 1, stopping = (e.detail ? aimed : spaced) ?? !!run;
-    aimed = spaced = null;
-    if (!run && !stopping && !again) return;
-    e.preventDefault();
-    if (run && stopping && !again) stop();
+    const began = (e.detail ? byPointer : byKey) ?? e.timeStamp, meant = began >= turned + ms('--rk-duration-second-press');
+    byPointer = byKey = null;
+    if (run || !meant) e.preventDefault();
+    if (run && meant) stop();
   };
   const submit = (e) => { e.preventDefault(); send(); };
-  const typed = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+  const typed = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!e.repeat) send(); } };
   const key = (e) => {
     if (e.defaultPrevented || e.isComposing) return;
     // Held down, Escape does not go on from the answer to the sheet around it.
@@ -4516,9 +4519,9 @@ export function chat(el, opts = {}) {
   // The log gets lower as the field grows or the on-screen keyboard comes: whoever follows still sees the end.
   const resized = new ResizeObserver(() => { if (following) toEnd(); else if (gap() <= 1) more.hidden = true; });
   resized.observe(log);
-  const events = [[log, 'scroll', scrolled], [log, 'focusin', focused], [log, 'focusout', unfocused], [more, 'click', showNew], [button, 'pointerdown', aim], [button, 'keydown', aimKey], [button, 'blur', dropKey], [button, 'click', press], [form, 'submit', submit], [field, 'keydown', typed], [field, 'input', size], [el, 'keydown', key]];
+  const events = [[log, 'scroll', scrolled], [log, 'focusin', focused], [log, 'focusout', unfocused], [more, 'click', showNew], [button, 'pointerdown', pointed], [button, 'keydown', keyed], [button, 'click', press], [form, 'submit', submit], [field, 'keydown', typed], [field, 'input', size], [el, 'keydown', key]];
   events.forEach(([target, type, fn]) => target.addEventListener(type, fn));
-  showRunning(); toEnd();
+  showRunning(-Infinity); toEnd();
   return {
     add, begin,
     get following() { return following; },
