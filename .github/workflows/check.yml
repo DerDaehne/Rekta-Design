@@ -1,7 +1,7 @@
 # Checks every pull request and main, each state once: tokens and stylesheet, the build, and in Chromium the site, the
-# click-through of the demo in parts and the gallery, side by side; secrets and private details (scripts/scan-secrets.sh);
+# click-through of the demo in parts and the gallery, side by side;
 # rekta-core built and tested on Linux, macOS and Windows. A branch without a pull request is checked only when asked for
-# by hand (workflow_dispatch).
+# by hand (workflow_dispatch); scan.yml still reads every push.
 name: check
 
 on:
@@ -65,29 +65,6 @@ jobs:
         run: npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium
       - name: Check
         run: ${{ matrix.run }}
-
-  scan:
-    runs-on: ubuntu-latest
-    env:
-      # Kept by hand; the checksum is the linux_x64 line of the release's gitleaks_8.30.1_checksums.txt.
-      GITLEAKS_VERSION: '8.30.1'
-      GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0 # gitleaks reads the whole history, the scan every commit after origin/main
-          persist-credentials: false
-      - name: Install gitleaks (checksum checked)
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          echo "${GITLEAKS_SHA256}  gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | sha256sum -c -
-          tar -xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks
-          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
-      - name: Secrets, home paths, mail addresses, ticket ids and identities (the private patterns stay local)
-        run: sh scripts/scan-secrets.sh
-      - name: The scan fails on each planted case and passes clean
-        run: sh scripts/scan-secrets.test.sh
 
   core-linux:
     runs-on: ubuntu-latest
