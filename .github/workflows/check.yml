@@ -1,18 +1,20 @@
-# Checks every push and pull request: tokens and stylesheet, the build, and a click-through of the demo in Chromium;
-# secrets and private details (scripts/scan-secrets.sh); rekta-core built and tested on Linux, macOS and Windows.
+# Checks every pull request and main, each state once: tokens and stylesheet, the build, and in Chromium the site, the
+# click-through of the demo in parts and the gallery, side by side;
+# rekta-core built and tested on Linux, macOS and Windows. A branch without a pull request is checked only when asked for
+# by hand (workflow_dispatch); scan.yml still reads every push.
 name: check
 
 on:
   push:
+    branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   check:
-    # The image Playwright knows: on ubuntu-latest (26.04) Playwright 1.56.1 installs no Chromium, and the gallery's
-    # comparison was measured with this image's fonts.
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -27,37 +29,42 @@ jobs:
         run: node scripts/build-site.mjs
       - name: The cut of the site into pages, its links and its old addresses
         run: node test/site.mjs
-      - name: Install Playwright (test only, not a dependency)
-        run: npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium
-      - name: Every page of the site, at three widths in both themes
-        run: node test/site.mjs --browser
-      - name: Click through the demo
-        run: node test/smoke.mjs
-      - name: The reference gallery (rekta-core and rekta.css draw the same specimens alike)
-        run: make -C core gallery && node test/gallery.mjs core/build/gallery
+      - name: The parts below hold every block of the click-through exactly once
+        run: node test/smoke.mjs --list
 
-  scan:
-    runs-on: ubuntu-latest
-    env:
-      # Kept by hand; the checksum is the linux_x64 line of the release's gitleaks_8.30.1_checksums.txt.
-      GITLEAKS_VERSION: '8.30.1'
-      GITLEAKS_SHA256: '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb'
+  browser:
+    name: ${{ matrix.run }}
+    # The image Playwright knows: on ubuntu-latest (26.04) Playwright 1.56.1 installs no Chromium, and the gallery's
+    # comparison was measured with this image's fonts.
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false # every part names what failed in it
+      matrix:
+        run:
+          # Every page of the site, at three widths in both themes
+          - node test/site.mjs --browser
+          # The reference gallery (rekta-core and rekta.css draw the same specimens alike)
+          - make -C core gallery && node test/gallery.mjs core/build/gallery
+          # Click through the demo
+          - node test/smoke.mjs --part 1/6
+          - node test/smoke.mjs --part 2/6
+          - node test/smoke.mjs --part 3/6
+          - node test/smoke.mjs --part 4/6
+          - node test/smoke.mjs --part 5/6
+          - node test/smoke.mjs --part 6/6
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # gitleaks reads the whole history, the scan every commit after origin/main
           persist-credentials: false
-      - name: Install gitleaks (checksum checked)
-        working-directory: ${{ runner.temp }}
-        run: |
-          curl -fsSLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          echo "${GITLEAKS_SHA256}  gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | sha256sum -c -
-          tar -xzf "gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" gitleaks
-          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
-      - name: Secrets, home paths, mail addresses, ticket ids and identities (the private patterns stay local)
-        run: sh scripts/scan-secrets.sh
-      - name: The scan fails on each planted case and passes clean
-        run: sh scripts/scan-secrets.test.sh
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Build dist and the demo site
+        run: node scripts/build-site.mjs
+      - name: Install Playwright (test only, not a dependency)
+        run: npm install --no-save --no-package-lock playwright@1.56.1 && npx playwright install --with-deps chromium
+      - name: Check
+        run: ${{ matrix.run }}
 
   core-linux:
     runs-on: ubuntu-latest
