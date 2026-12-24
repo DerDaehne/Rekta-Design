@@ -1280,7 +1280,7 @@ const elastic = await stretched(p);
 ok(elastic.most > 0.5 && elastic.most <= 10.05 && elastic.order, 'scrolled fast, the gaps between items stretch by up to 10px and never close', JSON.stringify(elastic));
 ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end gives by up to 16px and comes back; at rest nothing is moved', JSON.stringify(elastic));
 // The gaps stretch behind the hand alone, down a list, across a panorama and where the rows are made anew. The page gets a
-// clock of the test's own, 16ms a frame, so the speed is what the test says however busy the machine is; nothing waits for
+// clock of the test's own, 16ms a frame unless it says otherwise, so the speed is what the test says however busy the machine is; nothing waits for
 // a real frame until the clock is given back.
 {
   const trail = await p.evaluate(async () => {
@@ -1289,7 +1289,7 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
     performance.now = () => clock;
     window.requestAnimationFrame = (f) => { const one = { f }; queue.push(one); one.id = -queue.length - clock; return one.id; };
     window.cancelAnimationFrame = (id) => { queue = queue.filter((one) => one.id !== id); if (id > 0) real.off.call(window, id); };
-    const next = async () => { clock += 16; const now = queue; queue = []; now.forEach((one) => one.f(clock)); await 0; }, out = {};
+    const next = async (ms = 16) => { clock += ms; const now = queue; queue = []; now.forEach((one) => one.f(clock)); await 0; }, out = {};
     const make = (html, css) => { stage.innerHTML = `<div style="width:300px;height:400px;${css}">${html}</div>`; return stage.firstChild; };
     const list = (style = () => 'height:40px', n = 200) => make(`<ul class="rk-rows">${Array.from({ length: n }, (_, i) => `<li style="box-sizing:border-box;${style(i)}">${i}</li>`).join('')}</ul>`, 'overflow-y:auto');
     const across = (dir) => make(Array.from({ length: 40 }, (_, i) => `<section style="flex:none;width:${i % 3 ? 90 : 140}px;height:200px">${i}</section>`).join(''), `display:flex;overflow-x:auto;direction:${dir}`);
@@ -1305,11 +1305,12 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
       const b = box.getBoundingClientRect(), at = (v) => ({ clientX: b.left + (x ? v : 90), clientY: b.top + (x ? 90 : v) });
       const go = (by) => { box.scrollBy({ [x ? 'left' : 'top']: by, behavior: 'instant' }); box.dispatchEvent(new Event('scroll')); };
       const seen = []; let y = 0, on = box;
-      const touch = (type) => { const t = new Touch({ identifier: 1, target: on, ...at(y) }); on.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t] })); };
+      const point = () => new Touch({ identifier: Number(box.dataset.finger || 1), target: on, ...at(y) }), lifts = (type) => /end|cancel/.test(type);
+      const touch = (type, others = []) => { on.dispatchEvent(new TouchEvent(type, { bubbles: true, touches: lifts(type) ? others : [...others, point()], changedTouches: [point()] })); };
       const turn = (v, by) => { y = v; box.dispatchEvent(new WheelEvent('wheel', { bubbles: true, [x ? 'deltaX' : 'deltaY']: by, ...at(v) })); go(by); };
       const frame = async () => { await next(); seen.push({ y, rows: look(box, x) }); };
-      return { seen, frame, go, turn,
-        down(v) { y = v; const c = at(v); on = [...box.querySelectorAll('li, section, .rk-virtual-row')].find((el) => { const r = el.getBoundingClientRect(); return x ? r.left <= c.clientX && r.right > c.clientX : r.top <= c.clientY && r.bottom > c.clientY; }) || box; touch('touchstart'); },
+      return { seen, frame, go, turn, touch, point,
+        down(v, others) { y = v; const c = at(v); on = [...box.querySelectorAll('li, section, .rk-virtual-row')].find((el) => { const r = el.getBoundingClientRect(); return x ? r.left <= c.clientX && r.right > c.clientX : r.top <= c.clientY && r.bottom > c.clientY; }) || box; touch('touchstart', others); return on; },
         up() { touch('touchend'); },
         async drag(by, frames) { for (let i = 0; i < frames; i += 1) { y += by; touch('touchmove'); go(-by); await frame(); } },
         async run(by, frames) { for (let i = 0; i < frames; i += 1) { go(by); await frame(); } },
@@ -1364,6 +1365,25 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
     box.scrollTop = end; await still(h); await h.wheel(20, 60, 30); let past = 90; Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => end + past }); h.seen.length = 0;
     for (; past > 0; past -= 10) await h.frame(); delete box.scrollTop; out.bounce = Math.max(...h.seen.map((s) => sum([s]).most));
     await still(h); box.scrollTop = 500; h.seen.length = 0; await h.wheel(380, -40, 13); out.start = { stretched: Math.max(...h.seen.flatMap((s) => s.rows.map((r) => Math.abs(r.by)))), at: box.scrollTop, first: Math.min(...h.seen.at(-1).rows.map((r) => r.by - h.seen.at(-1).rows.at(-1).by)) };
+    // Frames of any length, also uneven ones, take the gaps the same way: on their way and in full.
+    out.pace = [];
+    for (const lengths of [[17], [4], [34], [8, 40, 4, 16]]) {
+      box = list(); box.scrollTop = 2000; h = hand(box); const wide = [];
+      for (let ms = 0, i = 0; ms < 544; i += 1) { const d = lengths[i % lengths.length]; h.turn(40, d); await next(d); ms += d; if (ms === 68 || ms === 544) wide.push(sum([{ y: 40, rows: look(box) }], -1).most); }
+      out.pace.push(wide); await still(h);
+    }
+    // Two fingers: a tap of the second on another list takes nothing from the first, and the first lifted, the second draws its own.
+    {
+      stage.innerHTML = ['380', '200'].map((height, k) => `<div data-finger="${k + 1}" style="width:300px;height:${height}px;overflow-y:auto"><ul class="rk-rows">${'<li style="height:40px;box-sizing:border-box">x</li>'.repeat(200)}</ul></div>`).join('');
+      const [one, two] = [...stage.children], a = hand(one), b = hand(two), shifts = (el) => Math.max(...[...el.querySelectorAll('li')].map((li) => Math.abs(parseFloat((li.style.translate || '0 0').split(' ')[1]) || 0)));
+      one.scrollTop = 3000; let heard = 0; a.down(330); await a.drag(-14, 10); const wide = sum(a.seen.slice(-1), -1).most;
+      const count = (el) => { for (const [name, by] of [['addEventListener', 1], ['removeEventListener', -1]]) { const own = el[name]; el[name] = function (...args) { heard += by; return own.apply(this, args); }; } };
+      const other = two.querySelector('li'); count(other);
+      b.down(20, [a.point()]); b.touch('touchend', [a.point()]); a.seen.length = 0; await a.drag(-14, 8);
+      out.fingers = { first: sum(a.seen, -1), before: wide, least: Math.min(...a.seen.map((s) => sum([s]).most)), other: shifts(two) };
+      b.down(100, [a.point()]); a.touch('touchend', [b.point()]); await still(a); b.seen.length = 0; await b.drag(-6, 1); out.fingers.gives = shifts(two); await b.drag(-6, 10); out.fingers.second = sum(b.seen, -1).most; b.up(); out.fingers.heard = heard;
+      await still(b); one.scrollTop = 3000; a.down(300); await a.drag(-14, 14); a.touch('touchcancel'); a.seen.length = 0; await a.run(20, 14); out.fingers.cancelled = sum(a.seen, -1); await still(a);
+    }
     // Content that grows while it scrolls: the old end is none any more, for the wheel and for what runs on by itself.
     out.grown = [];
     for (const alone of [false, true]) {
@@ -1375,6 +1395,10 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
     }
     box = list(undefined, 30); h = hand(box); h.down(300); await h.drag(-14, 14); h.up(); box.insertAdjacentHTML('beforeend', Array.from({ length: 60 }, (_, i) => `<section style="height:40px">more ${i}</section>`).join('')); h.seen.length = 0; await h.run(40, 30);
     out.runsOn = Math.max(...h.seen.slice(-6).map((s) => sum([s]).most));
+    // At the old end everything stands close; from there it stretches as from any other place, in no jump.
+    box = list(undefined, 50); h = hand(box); box.scrollTop = 1100; h.seen.length = 0;
+    await h.wheel(20, 30, 8); box.insertAdjacentHTML('beforeend', Array.from({ length: 100 }, (_, i) => `<section style="height:40px">more ${i}</section>`).join('')); await h.wheel(20, 30, 9); h.seen.length = 0; await h.wheel(20, 30, 24);
+    out.onward = { from: Math.max(...h.seen[0].rows.map((r) => r.by)), step: Math.max(...h.seen.slice(1).flatMap((s, i) => s.rows.map((r) => { const was = h.seen[i].rows.find((q) => q.n === r.n); return was ? Math.abs(r.by - was.by) : 0; }))), limit: (400 / 40) * 10 * near, most: sum(h.seen.slice(-6)).most };
     // Sideways, both reading directions, and rows made anew while they scroll: the lift is heard though its row is gone.
     for (const dir of ['ltr', 'rtl']) { box = across(dir); h = hand(box, true); box.scrollLeft = dir === 'rtl' ? -1500 : 1500; h.down(250); await h.drag(-14, 12); out[dir] = sum(h.seen, -1); await h.drag(14, 20); out[`${dir}Back`] = sum(h.seen.slice(-6), 1); h.up(); await still(h); }
     box = anew(); h = hand(box); h.down(380); await h.drag(-20, 10); out.anew = sum(h.seen, -1); h.up(); h.seen.length = 0; await h.run(40, 24); out.lifted = sum(h.seen, -1);
@@ -1407,6 +1431,12 @@ ok(elastic.give < -1 && elastic.give >= -16.05 && elastic.left === 0, 'the end g
   ok(trail.giving.given < -1 && trail.giving.first && trail.giving.slips < 0.6, 'a finger on a list that still gives holds the row that shows under it', JSON.stringify(trail.giving));
   ok(trail.bounce < 0.05, 'a list that the platform brings back from past its end stretches nothing', trail.bounce);
   ok(trail.grown.every((g) => g.least > -0.05 && g.over > 200) && trail.runsOn > 2, 'content that grows while it scrolls does not give at its old end and stretches on past it', JSON.stringify([trail.grown, trail.runsOn]));
+  ok(trail.onward.from < trail.onward.limit && trail.onward.step <= trail.onward.limit && trail.onward.most > 5, 'past its old end, content that grew stretches from close on, in no jump', JSON.stringify(trail.onward));
+  ok(trail.pace.every((w) => w.length === 2 && w[0] > 2 && w[1] > 5 && w.every((v, i) => Math.abs(v - trail.pace[0][i]) < 0.1)), 'frames of 4 to 40ms, also uneven ones, stretch the gaps alike, on their way and in full', JSON.stringify(trail.pace));
+  ok(oneSided(trail.fingers.first) && trail.fingers.least >= trail.fingers.before && trail.fingers.other === 0, 'a second finger that taps another list takes nothing from the first and moves nothing in the other', JSON.stringify(trail.fingers));
+  ok(trail.fingers.gives < 1 && trail.fingers.second > 1, 'the first finger lifted, the second draws the list it is on, from where it is', JSON.stringify(trail.fingers));
+  ok(trail.fingers.heard === 0, 'no row keeps a listener once the last finger is lifted', trail.fingers.heard);
+  ok(oneSided(trail.fingers.cancelled), 'a touch the platform takes over leaves the list to run on from where the finger was', JSON.stringify(trail.fingers.cancelled));
   ok(trail.anew.kept > 0.8, 'rows made anew while a caught list closes go on from where the ones before stood', trail.anew.kept);
   ok([trail.ltr, trail.ltrBack, trail.rtl, trail.rtlBack, trail.anew].every(oneSided), 'the same across a panorama, in both reading directions, and where rows are made anew', JSON.stringify([trail.ltr, trail.ltrBack, trail.rtl, trail.rtlBack, trail.anew]));
   ok(oneSided(trail.lifted), 'where rows are made anew, a list runs on from where the finger lifted, though its row is gone', JSON.stringify(trail.lifted));
