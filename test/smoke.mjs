@@ -4923,7 +4923,7 @@ await sy.close();
     await new Promise((r) => { setTimeout(r, 1500); }); await window.site.ground();
     return { sky: document.querySelector('input[name=desk-ground][value=sky]').checked, ground: document.querySelector('#screen').style.getPropertyValue('--screen-ground') };
   });
-  ok(raced.sky && raced.ground === 'url("sky.webp")', 'sky chosen while a large file of yours is still read: sky stays', JSON.stringify(raced));
+  ok(raced.sky && raced.ground === `url("${site}sky.webp")`, 'sky chosen while a large file of yours is still read: sky stays', JSON.stringify(raced));
   await g.close();
   const f = await open({ forcedColors: 'active' });
   await f.evaluate(() => window.site.home.goTo('system')); await f.waitForTimeout(700);
