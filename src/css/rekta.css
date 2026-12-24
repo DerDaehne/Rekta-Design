@@ -883,7 +883,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   100% { left: calc(var(--rk-dots-to) * 100%); opacity: 0; }
 }
 /* deprecated: the beads, for one release. A long wait that holds the whole screen is the large busy line (below); the
-   beads and their tokens go with the next release. build.mjs --check lets only this block read the deprecated tokens. */
+   beads and their tokens go with 0.9.0. build.mjs --check lets only this block read the deprecated tokens. */
 /* The beads: three 6px squares cross the middle beads-track of the width, one after another, beads-spacing of the run
    apart, each on one even curve, fading in and out at the ends (motion.beads). */
 .rk-dots--beads { height: 6px; }

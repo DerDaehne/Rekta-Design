@@ -6872,13 +6872,11 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   const slow = await see(p); await p.evaluate((line) => window.ch.add({ by: 'Ana', text: line }), LINE); a = await see(p);
   ok(slow.gap >= 3 && slow.gap <= 5 && a.top === slow.top && a.more, 'a scroll up of a pixel at a time stops following too', JSON.stringify([slow.gap, slow.top, a.top]));
   await gapTo(0);
-  // The wheel against an answer that writes faster than the screen draws: WebKit drops a scroll while a script sets the place.
+  // WebKit drops a scroll while a script sets the place, so a list that stands at its end is not set there again. The
+  // other engines keep the scroll; here a write simply comes before the scroll's event, which every engine can show.
   await until(p, () => p.evaluate(() => window.ch.following));
-  await p.evaluate(() => { window.fast = window.ch.begin({ by: 'Assistant' }); window.writer = setInterval(() => window.fast.write('w '), 8); });
-  for (let i = 0; i < 20; i++) { await p.mouse.wheel(0, -4); await p.waitForTimeout(30); }
-  await p.waitForTimeout(200); const pushed = await see(p); await p.waitForTimeout(200); const stands = await see(p), follows = await p.evaluate(() => window.ch.following);
-  await p.evaluate(() => { clearInterval(window.writer); window.fast.end(); });
-  ok(!follows && pushed.gap > 10 && stands.top === pushed.top, 'the wheel reaches further up while an answer is written every 8 ms, and the list stands there', JSON.stringify([pushed.gap, pushed.top, stands.top, follows]));
+  const unheard = await p.evaluate(() => { const l = document.querySelector('#ch .rk-chat-log'), answer = window.ch.begin({ by: 'Assistant' }); answer.write('w '); const was = l.scrollTop; l.scrollTop -= 4; answer.write('w '); const out = [was, l.scrollTop, window.ch.following]; answer.end(); return out; });
+  ok(!unheard[2] && unheard[1] === unheard[0] - 4, 'a scroll up whose event is still to come holds the list against the next word', JSON.stringify(unheard));
   await gapTo(0);
   // A platform that bounces at the end tells of places past it, and comes back: that is no scroll up.
   await until(p, () => p.evaluate(() => window.ch.following));
@@ -6996,6 +6994,23 @@ for (const [w, h] of [[1440, 900], [375, 812]]) for (const look of ['light', 'da
   await settled(site); await site.evaluate(() => document.querySelector('#talk form button').click());
   ok(await word() === 'send' && await site.evaluate(() => /the rest is missing/.test(document.querySelector('#talk .rk-post:last-child').textContent)), 'and stops');
   await site.close();
+  // Without field-sizing the script measures the field. In Firefox and WebKit the list moves while the field is low for the
+  // measurement, and stays there. In Chromium the made-up scrollHeight does both: the field ends more than a row higher than it
+  // was measured at, and the list keeps the place it had then.
+  for (const lines of [1, 4]) {
+    const q = await open(); await make(q);
+    await q.evaluate(() => {
+      const supports = CSS.supports.bind(CSS); CSS.supports = (...a) => a[0] !== 'field-sizing' && supports(...a);
+      const field = document.querySelector('#ch textarea'), log = document.querySelector('#ch .rk-chat-log'), tall = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight');
+      field.style.fieldSizing = 'fixed';
+      Object.defineProperty(field, 'scrollHeight', { get() { const place = log.scrollTop; log.scrollTop = place - 1; log.scrollTop = place; return tall.get.call(this) + 120; } });
+    });
+    const at = async () => { const { gap } = await see(q); return [await q.evaluate(() => window.ch.following), gap]; };
+    await q.fill('#ch textarea', Array(lines).fill('line').join('\n')); await q.waitForTimeout(200); const typed = await at();
+    await q.press('#ch textarea', 'Enter'); await q.waitForTimeout(400); const sent = await at();
+    ok([typed, sent].every(([follows, gap]) => follows && gap <= 1), `without field-sizing, typing and sending ${lines} line(s) stays at the end`, JSON.stringify([typed, sent]));
+    await q.close();
+  }
 }
 
 await browser.close();

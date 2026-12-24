@@ -4631,12 +4631,12 @@ export function chat(el, opts = {}) {
   }
   function stop() { run.end(tx('stopped')); if (o.onStop) o.onStop(); }
 
-  function size() { if (CSS.supports('field-sizing', 'content')) return; field.style.height = 'auto'; field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`; }
+  function size() { if (CSS.supports('field-sizing', 'content')) return; field.style.height = 'auto'; field.style.height = `${field.scrollHeight + field.offsetHeight - field.clientHeight}px`; if (following) toEnd(); }
   function send() {
     const text = field.value.trim();
     if (run) return;
     if (!text) { field.focus(); return; }
-    field.value = ''; size(); following = true;
+    following = true; field.value = ''; size();
     add({ by: mine(), text });
     if (o.onSend) o.onSend(text);
   }

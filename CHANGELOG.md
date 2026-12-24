@@ -324,7 +324,7 @@ that:
 - **rekta-core:** relink, the soname is `librekta.so.0.7`. Content in an
   `rk_scroll` is narrower by 10px while it overflows.
 
-### Deprecated since 0.7.0, removed with 0.8.0
+### Deprecated since 0.7.0, removed with 0.9.0 (first announced for 0.8.0)
 
 These still work in 0.7. `rekta.tokens.json` lists the tokens under
 `deprecated` with what to read instead.
@@ -472,7 +472,8 @@ there: read `turnstile-out-angle` and `turnstile-in-angle`.
     `.rk-choices` stays the group of checkboxes.
   `node scripts/build.mjs --check` reports Rekta's own script and showcase
   when they use either (`deprecatedUses`), the way it reports a deprecated
-  token that Rekta reads; a product may keep both until 0.8.0. rekta-core
+  token that Rekta reads; a product may keep both until
+  0.9.0 (first announced for 0.8.0). rekta-core
   has no beads and no radios and changes nothing.
 - **Buttons are their words** (forms.md, navigation.md, accessibility.md,
   rekta.css, rekta-core): a control is known by its word, the hand
