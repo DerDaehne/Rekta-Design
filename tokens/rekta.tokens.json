@@ -55,7 +55,7 @@
         "info": {
           "full": {
             "$type": "color",
-            "$value": "#2762ec",
+            "$value": "#0a6eff",
             "$description": "Info (active / in progress). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes."
           },
           "soft": {
@@ -66,7 +66,7 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#7da1f4",
+            "$value": "#73a4f3",
             "$description": "Info (active / in progress). The only large fill (a tile's whole background); text-primary on it at AA in both themes."
           }
         },
@@ -91,7 +91,7 @@
         "warning": {
           "full": {
             "$type": "color",
-            "$value": "#a37e00",
+            "$value": "#9b8600",
             "$description": "Warning (waiting / paused). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Its light value is dark enough to hold 3:1."
           },
           "soft": {
@@ -102,14 +102,14 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#f8d866",
+            "$value": "#f2db67",
             "$description": "Warning (waiting / paused). The only large fill (a tile's whole background); text-primary on it at AA in both themes."
           }
         },
         "error": {
           "full": {
             "$type": "color",
-            "$value": "#aa0013",
+            "$value": "#ad0002",
             "$description": "Error (failed). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. In light it is the darkest status mark, so it parts from success by lightness too."
           },
           "soft": {
@@ -120,7 +120,7 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#cb6267",
+            "$value": "#cb6457",
             "$description": "Error (failed). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Always the darkest status fill in both themes: failed reads apart from done without hue."
           }
         }
@@ -159,17 +159,17 @@
       },
       "hover": {
         "$type": "color",
-        "$value": "rgba(148, 149, 152, 0.18)",
+        "$value": "rgba(31, 26, 20, 0.1)",
         "$description": "Translucent neutral overlay laid on top of any fill for pointer hover."
       },
       "disabled": {
         "$type": "color",
-        "$value": "#949598",
+        "$value": "#898681",
         "$description": "Flat grey for disabled text and borders. Never a fill."
       },
       "shading": {
         "$type": "color",
-        "$value": "rgba(31, 26, 20, 0.67)",
+        "$value": "rgba(31, 26, 20, 0.7)",
         "$description": "Backdrop behind a sheet or dialog."
       },
       "glass": {
@@ -231,7 +231,7 @@
         "info": {
           "full": {
             "$type": "color",
-            "$value": "#178bff",
+            "$value": "#3e87ff",
             "$description": "Info (active / in progress). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes."
           },
           "soft": {
@@ -242,7 +242,7 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#244592",
+            "$value": "#1a4792",
             "$description": "Info (active / in progress). The only large fill (a tile's whole background); text-primary on it at AA in both themes."
           }
         },
@@ -267,7 +267,7 @@
         "warning": {
           "full": {
             "$type": "color",
-            "$value": "#f7cb47",
+            "$value": "#fcda00",
             "$description": "Warning (waiting / paused). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Its light value is dark enough to hold 3:1."
           },
           "soft": {
@@ -278,14 +278,14 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#6e5900",
+            "$value": "#6a5b02",
             "$description": "Warning (waiting / paused). The only large fill (a tile's whole background); text-primary on it at AA in both themes."
           }
         },
         "error": {
           "full": {
             "$type": "color",
-            "$value": "#ff4d49",
+            "$value": "#ff5545",
             "$description": "Error (failed). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. In light it is the darkest status mark, so it parts from success by lightness too."
           },
           "soft": {
@@ -296,7 +296,7 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#76171f",
+            "$value": "#761912",
             "$description": "Error (failed). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Always the darkest status fill in both themes: failed reads apart from done without hue."
           }
         }
@@ -335,17 +335,17 @@
       },
       "hover": {
         "$type": "color",
-        "$value": "rgba(148, 149, 152, 0.18)",
+        "$value": "rgba(245, 241, 234, 0.1)",
         "$description": "Translucent neutral overlay laid on top of any fill for pointer hover."
       },
       "disabled": {
         "$type": "color",
-        "$value": "#7e7f82",
+        "$value": "#73706c",
         "$description": "Flat grey for disabled text and borders. Never a fill."
       },
       "shading": {
         "$type": "color",
-        "$value": "rgba(41, 38, 34, 0.67)",
+        "$value": "rgba(42, 39, 35, 0.7)",
         "$description": "Backdrop behind a sheet or dialog."
       },
       "glass": {
@@ -372,7 +372,7 @@
         "info": {
           "tile": {
             "$type": "color",
-            "$value": "#83a7fa",
+            "$value": "#7babfb",
             "$description": "Lightened until text-primary holds 7:1 on it, and a little past the error tile, which stays the darkest status fill."
           }
         },
@@ -386,7 +386,7 @@
         "error": {
           "tile": {
             "$type": "color",
-            "$value": "#ed8a89",
+            "$value": "#ed8c7e",
             "$description": "Lightened until text-primary holds 7:1 on it, its hue kept; still the darkest status fill."
           }
         }
@@ -449,14 +449,14 @@
         "warning": {
           "tile": {
             "$type": "color",
-            "$value": "#664d06",
+            "$value": "#5e5108",
             "$description": "Darkened until text-primary holds 7:1 on it."
           }
         },
         "error": {
           "tile": {
             "$type": "color",
-            "$value": "#690615",
+            "$value": "#690906",
             "$description": "Darkened so the darker success tile still parts from it by lightness."
           }
         }
@@ -543,7 +543,7 @@
       },
       "shading": {
         "$type": "color",
-        "$value": "rgba(16, 24, 28, 0.67)",
+        "$value": "rgba(16, 24, 28, 0.7)",
         "$description": "Behind a sheet: the theme's ink at 67%, as in light."
       },
       "glass": {
@@ -588,7 +588,7 @@
       },
       "shading": {
         "$type": "color",
-        "$value": "rgba(32, 39, 43, 0.67)",
+        "$value": "rgba(29, 41, 47, 0.7)",
         "$description": "Behind a sheet: a cool grey at 67%, as the dark theme's warm one."
       },
       "glass": {
@@ -1323,7 +1323,10 @@
     "scroll": {
       "gap": {
         "$type": "dimension",
-        "$value": { "value": 10, "unit": "px" },
+        "$value": {
+          "value": 10,
+          "unit": "px"
+        },
         "$description": "Fast scrolling: each gap behind the hand stretches by up to this much, so an item lies farther out the farther it follows behind; what the hand pushes ahead of it keeps its gaps. At rest, and under reduced motion, nothing stretches."
       },
       "speed": {
@@ -1333,7 +1336,10 @@
       },
       "give": {
         "$type": "dimension",
-        "$value": { "value": 16, "unit": "px" },
+        "$value": {
+          "value": 16,
+          "unit": "px"
+        },
         "$description": "How far the content gives at the end of a scroll at most, and comes back from, without overshoot. As much as nudge-distance."
       },
       "settle": {
