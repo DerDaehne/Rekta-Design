@@ -79,6 +79,39 @@ most three tile units wide. On the web: `.rk-shares`, each child's
 - **One bar per whole.** Two wholes to compare are two bars, one under
   the other, at the same width.
 
+## The facts of one thing
+
+The properties of a single thing (a backup's state, its duration, its
+size, where it goes) are pairs of a word and its value. Several things
+of one kind are a table ([collections.md](collections.md#table)); two or
+three facts that support a title are its fact line
+([typography.md](typography.md#three-level-title-hierarchy)).
+
+- **Two columns.** The words stand in one, a tile unit wide, the values
+  in the other, `space-m` beside it, so every value starts at the same
+  edge and the eye runs straight down. The room right of short values
+  stays free.
+- **The word is quiet:** `small`, `text-contrast-high`, lowercase. **The
+  value is what is read:** body size in `text-primary`, tabular figures;
+  a status is a tag, and a value there is none of says so in words ("none
+  yet"), it is never left empty.
+- **Rows, not a table:** `space-xs` above and below each pair and no line
+  between them ([layout.md](layout.md#lines-only-where-they-structure-data)).
+- **Narrow,** where fewer than three tile units fit (a phone, a side
+  panel), each value goes under its word. The box they stand in decides,
+  not the window.
+- **Long values wrap** and break anywhere, a path or an id too; nothing
+  is cut.
+- **Assistive technology** hears each value with its word. On the web:
+  a description list, each pair in a `div`.
+
+```html
+<dl class="rk-pairs">
+  <div><dt>state</dt><dd><span class="rk-tag" data-status="success">done</span></dd></div>
+  <div><dt>duration</dt><dd>4 min 12 s</dd></div>
+</dl>
+```
+
 ## Charts
 
 - **Colours:** the first series in `text-primary`, a second in

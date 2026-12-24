@@ -225,6 +225,47 @@ the crumb goes back (and plays the back turnstile); otherwise it goes
 forward to the parent. Sideways, the app bar has no back button, so the
 crumb is the visible way up.
 
+## The steps of a flow
+
+A flow that leads through a few steps (a setup, an import, an order)
+shows all of them as words in one row above the step at hand, so the
+person knows where they are and what is still to come.
+
+- **Each step is its name,** `space-l` from the next, in the flow's
+  order, in body size:
+  - behind: a check before the word, in `text-contrast-high`;
+  - at hand: in `text-primary`, semibold, no mark;
+  - to come: in `text-contrast-high`, no mark.
+
+  The check and the weight say it, never the grey alone. No circles, no
+  numbers, no line between them.
+- **Where the words do not fit on one line,** in a narrow box or with
+  many steps, two lines take the row's place: "step 2 of 4" as a kicker
+  and the next one's name under it ("next: Release", on the last one
+  "the last step"). The row never wraps and never scrolls.
+- **It shows, it is not pressed.** The flow's own buttons go on and
+  back. A check may go again when the person goes back.
+- **A step follows the last** as the next item in the same place
+  ([motion.md](motion.md#step-sideways)). In the row every word makes
+  room for the new check, the finished step's own too, and then it fades
+  in; going back, it fades first and the words close the gap
+  ([motion.md](motion.md#arrive-and-leave)). Focus goes to the new step's title,
+  as after a jump to a section
+  ([accessibility.md](accessibility.md#keyboard-first)).
+- **Assistive technology** hears a list with the step at hand marked and
+  "done" at each one behind; narrow, it hears the two lines.
+
+This is the person's way through a flow. What a program has done so far
+is its log ([live.md](live.md#a-programs-steps)).
+
+On the web: an `ol`, named, in a `.rk-steps`, one `li` per step, the one
+at hand `aria-current="step"`; `steps(el, { at })` draws it and
+`go(to)` moves it on ([behaviour.md](behaviour.md#stepsel--at-)).
+
+```html
+<div class="rk-steps"><ol aria-label="steps of the import"><li>choose the source</li><li aria-current="step">check</li><li>release</li><li>finish</li></ol></div>
+```
+
 ## App bar
 
 A fixed bar anchored to the **bottom** of the viewport, at every width
@@ -649,6 +690,8 @@ Every pointer action has a keyboard path.
 | A row, a file, a focused item | Shift+F10, the context-menu key | Its context menu |
 | A table row | F2 | Edits its first editable cell |
 | A tree | ← → ↑ ↓ Home End, * | Close or go up, open or go in, move, open the siblings |
+| A row or a heading that opens in place | Enter, Space; → ← | Opens and closes it; opens, closes ([collections.md](collections.md#opening-in-place)) |
+| A block to copy, a block of code | Ctrl/Cmd+C | Copies it whole, unless text in it is selected ([typography.md](typography.md#a-block-to-copy)) |
 | A grip | Space, ↑ ↓, Escape; Alt+↑ ↓ | Pick up, move, put back; move at once |
 | Anywhere | Ctrl/Cmd+K | Go to: the palette |
 | Anywhere but a text field | ? | The keyboard shortcuts |

@@ -133,9 +133,14 @@ export const strings = {
   keyMeta: (os) => (os === 'windows' ? 'Win' : 'Super'),
   cannotAct: (label, reason) => `${label} (${reason})`,
   back: 'back',
+  copy: 'copy',
   copied: 'copied',
   notCopied: 'not copied',
   copyHint: (keys) => `${keys} copies`,
+  stepOf: (at, of) => `step ${at} of ${of}`,
+  stepNext: (word) => `next: ${word}`,
+  stepLast: 'the last step',
+  stepDone: 'done',
 };
 // rk-strings-end
 const COUNT_ARG = { undoWindow: 0, selected: 0, guardText: 1, updatesWaiting: 0, needAttention: 0 };
@@ -291,7 +296,7 @@ export const keys = {
   escapeIsFree(e) {
     const t = e.target;
     if (isEditable(t)) return false;
-    if (t.closest && t.closest('[role=combobox], [role=listbox], [role=menu], [aria-expanded=true]')) return false;
+    if (t.closest && t.closest('[role=combobox], [role=listbox], [role=menu], [aria-expanded=true]:not(.rk-fold)')) return false;
     if (openLayer(':modal') || openLayer(':popover-open')) return false;
     return true;
   },
@@ -2261,7 +2266,7 @@ export function inPlace(scope) {
     if (!open.length || e.defaultPrevented || e.isComposing || isEditable(e.target)) return;
     const top = open[open.length - 1];
     if (!top.list.contains(e.target)) return;
-    if (e.key === 'Escape' || (e.key === 'ArrowLeft' && !e.target.closest('[role=slider], input[type=range], [role=tree], [role=tablist]'))) { e.preventDefault(); e.stopPropagation(); out(); }
+    if (e.key === 'Escape' || (e.key === 'ArrowLeft' && !e.target.closest('[role=slider], input[type=range], [role=tree], [role=tablist], .rk-fold[aria-expanded=true], .rk-code > pre'))) { e.preventDefault(); e.stopPropagation(); out(); }
   };
   scope.addEventListener('click', click);
   scope.addEventListener('keydown', key);
@@ -3716,6 +3721,44 @@ export function grid(el) {
   return ctl;
 }
 
+// Opening in place ---------------------------------------------------------------------------------------------------
+// unfold(head, part, open): head says it is open (aria-expanded), and part gives its height free or takes it back
+// (docs/motion.md, "Opening in place"); turned round halfway, it goes on from where it stands.
+function unfold(head, part, open) {
+  head.setAttribute('aria-expanded', String(open));
+  const d = ms('--rk-duration-moderate'), from = part.hidden ? { h: 0, o: 0 } : { h: part.getBoundingClientRect().height, o: +getComputedStyle(part).opacity };
+  part.getAnimations().forEach((a) => a.cancel());
+  if (!d) { part.hidden = !open; return; }
+  part.hidden = false;
+  const to = open ? { h: part.offsetHeight, o: 1 } : { h: 0, o: 0 };
+  const run = part.animate([from, to].map(({ h, o }) => ({ height: `${h}px`, opacity: o, overflow: 'hidden' })),
+    { duration: timeFor(open ? d : ms('--rk-duration-quick'), Math.abs(to.o - from.o)), easing: css(open ? '--rk-ease-landing' : '--rk-ease-out') });
+  if (!open) run.finished.then(() => { if (head.getAttribute('aria-expanded') === 'false') part.hidden = true; }, () => {});
+}
+// folds(scope): every row or heading in scope that opens what it holds right below it (docs/collections.md, "Opening
+// in place"): a button.rk-fold whose aria-controls names that part. A press, Enter or Space opens and closes it, →
+// opens, ← closes. One listener for the scope, so a row rendered later needs nothing; start() attaches it to the page.
+export function folds(scope = document) {
+  const partOf = (head) => document.getElementById(head.getAttribute('aria-controls')), isOpen = (head) => head.getAttribute('aria-expanded') === 'true';
+  function set(head, open) {
+    const part = partOf(head);
+    if (!part || isOpen(head) === open) return;
+    if (!open && part.contains(document.activeElement)) head.focus({ preventScroll: true });
+    unfold(head, part, open);
+  }
+  // What answers a press or a key marks it as handled, so a scope inside another that listens too, as the page does after
+  // start(), does not undo it. A row disabled with its reason (aria-disabled) answers neither.
+  const headOf = (e) => (e.defaultPrevented || !e.target.closest ? null : e.target.closest('.rk-fold:not([aria-disabled="true"])'));
+  const click = (e) => { const head = headOf(e); if (head) { e.preventDefault(); set(head, !isOpen(head)); } };
+  const key = (e) => {
+    const head = headOf(e), open = { ArrowRight: true, ArrowLeft: false }[e.key];
+    if (!head || open === undefined || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || isOpen(head) === open) return;
+    e.preventDefault(); set(head, open);
+  };
+  scope.addEventListener('click', click); scope.addEventListener('keydown', key);
+  return { set, destroy() { scope.removeEventListener('click', click); scope.removeEventListener('keydown', key); } };
+}
+
 // Tree -------------------------------------------------------------------------------------------------------------
 // tree(el, { onShow, onToggle }): a hierarchy (ul.rk-tree of li, each its row first, then a ul of children). A click
 // selects an item and shows it; the chevron or a double click opens and closes it. Keys: ↑ ↓, → opens or goes in,
@@ -3752,18 +3795,7 @@ export function tree(el, { onShow = null, onToggle = null } = {}) {
   function expand(li, open) {
     const sub = li.querySelector(':scope > ul');
     if (!sub || (li.getAttribute('aria-expanded') === 'true') === open) return;
-    li.setAttribute('aria-expanded', String(open));
-    const d = ms('--rk-duration-moderate'), from = sub.hidden ? { h: 0, o: 0 } : { h: sub.getBoundingClientRect().height, o: +getComputedStyle(sub).opacity };
-    sub.getAnimations().forEach((a) => a.cancel());
-    if (!d) sub.hidden = !open;
-    else if (open) {
-      sub.hidden = false;
-      const h = sub.offsetHeight;
-      sub.animate([{ height: `${from.h}px`, opacity: from.o, overflow: 'hidden' }, { height: `${h}px`, opacity: 1, overflow: 'hidden' }], { duration: timeFor(d, 1 - from.o), easing: css('--rk-ease-landing') });
-    } else {
-      sub.animate([{ height: `${from.h}px`, opacity: from.o, overflow: 'hidden' }, { height: '0px', opacity: 0, overflow: 'hidden' }], { duration: timeFor(ms('--rk-duration-quick'), from.o), easing: css('--rk-ease-out') })
-        .finished.then(() => { if (li.getAttribute('aria-expanded') === 'false') sub.hidden = true; }, () => {});
-    }
+    unfold(li, sub, open);
     if (onToggle) onToggle(li, open);
   }
   function choose(li, show = true) {
@@ -3904,67 +3936,179 @@ export function sortable(list, { items = ':scope > li', handle = '.rk-grip', onM
   };
 }
 
+// Steps ---------------------------------------------------------------------------------------------------------------
+// steps(el, { at }): the words of a flow's steps in one row (docs/navigation.md, "The steps of a flow"): el holds an
+// ol, one li per step. Those behind have a check and are read as done, the one at hand is aria-current="step". Where
+// the words do not fit on one line, two lines say it instead: "step 2 of 4", "next: Release". at counts from 0; the
+// number of steps says that all are done. The row shows where someone is; it takes no press.
+export function steps(el, { at = 0 } = {}) {
+  const row = el.querySelector(':scope > ol'), items = () => [...row.children], tickOf = (li) => li.querySelector(':scope > .rk-steps-tick');
+  const parts = () => items().flatMap((li) => [...li.children]);         // each word, and the checks: what glides
+  const short = document.createElement('div');
+  let run = 0, waiting = [];
+  short.className = 'rk-steps-short';
+  short.innerHTML = '<p class="rk-kicker"></p><p class="rk-meta"></p>';
+  el.append(short);
+  // The row keeps its place unseen while the two lines show, so its words are measured the same way either time. It is
+  // the row that is observed: the two lines change the height of el, and an observer that did so to its own would loop.
+  const fit = () => { const tops = new Set(items().map((li) => li.offsetTop)); el.toggleAttribute('data-rk-short', tops.size > 1); };
+  const ro = new ResizeObserver(fit);
+  ro.observe(row);
+  function newTick() {
+    const t = document.createElement('span');
+    t.className = 'rk-steps-tick'; t.setAttribute('role', 'img'); t.setAttribute('aria-label', tx('stepDone')); t.setAttribute('data-rk-motion', 'inline');
+    return t;
+  }
+  function wrapWord(li) {
+    if (li.querySelector(':scope > .rk-steps-word')) return;
+    const word = document.createElement('span');
+    word.className = 'rk-steps-word'; word.append(...li.childNodes); li.append(word);
+  }
+  // Draws the row as it is at this step; returns the checks that are new.
+  function draw() {
+    return items().flatMap((li, i) => {
+      wrapWord(li);
+      if (i === at) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      const old = tickOf(li);
+      if (i >= at && old) old.remove();
+      if (i >= at || old) return [];
+      li.prepend(newTick());
+      return [tickOf(li)];
+    });
+  }
+  function drawShort() {
+    const list = items(), next = list[at + 1];
+    short.firstChild.textContent = tx('stepOf', Math.min(at + 1, list.length), list.length);
+    short.lastChild.textContent = next ? tx('stepNext', next.textContent.replace(/\s+/g, ' ').trim()) : tx(at < list.length ? 'stepLast' : 'stepDone');
+  }
+  const fadesOf = (part) => part.getAnimations().filter((a) => a.effect.getKeyframes().some((k) => k.opacity !== undefined));
+  // A check that was leaving and stays after all comes back from where it stands, or goes on waiting for its room. Its
+  // leaving goes first in either case: it holds its end, unseen, for good.
+  function comeBack(tick) {
+    const fades = fadesOf(tick), stands = +getComputedStyle(tick).opacity;
+    fades.filter((a) => !waiting.includes(a)).forEach((a) => a.cancel());
+    if (stands === 1 || waiting.some((a) => a.effect.target === tick)) return;
+    tick.animate([{ opacity: stands }, { opacity: 1 }], { duration: timeFor(ms('--rk-duration-short'), 1 - stands), easing: css('--rk-ease-landing') });
+  }
+  // As in any one-line bar (motion.md, "Arriving, leaving"): a check that goes fades first, then the words close the gap;
+  // for one that comes they make room first, then it fades in.
+  async function move() {
+    const mine = ++run, going = items().slice(at).map(tickOf).filter(Boolean);
+    drawShort();
+    items().slice(0, at).map(tickOf).filter(Boolean).forEach(comeBack);
+    if (going.length && ms('--rk-duration-quick')) await Promise.all(going.map(leave));
+    if (mine !== run) return;
+    const settled = reflow(row, () => {
+      for (const tick of draw()) { const a = arrival(tick); if (a) { a.pause(); waiting.push(a); } }
+    }, { items: parts, size: false });
+    fit();
+    await settled;
+    if (mine !== run) return;
+    waiting.forEach((a) => a.play());
+    waiting = [];
+  }
+  draw(); drawShort(); fit();
+  return {
+    get at() { return at; },
+    go(to) {
+      const n = Math.max(0, Math.min(items().length, to));
+      if (n === at) return;
+      at = n;
+      move();
+    },
+    destroy() {
+      run += 1; ro.disconnect(); short.remove(); el.removeAttribute('data-rk-short');
+      items().forEach((li) => { const word = li.querySelector(':scope > .rk-steps-word'); if (word) li.replaceChildren(...word.childNodes); });
+    },
+  };
+}
+
 // Copyable -----------------------------------------------------------------------------------------------------------
 // copyable(el, { toaster, text }): a statement block of values meant to be copied, such as versions, ids or
-// diagnostics (docs/typography.md). It takes focus as one stop and is named by its own text, so it is read as it
-// stands; a hint at its end says the key. Ctrl/Cmd+C copies it whole as plain lines (text, else one per line it shows),
-// and the toaster says "copied". A refusal is said at the block, which is still on screen (states.md): the hint turns
-// into "not copied" in a field error's tone (forms.md) for as long as a toast would stand (timing.toast), said once in
-// a live region after the block. A selection in it is the platform's to copy. Each line stays one line, cut with an
-// ellipsis, and shows the overflow tip while it is cut.
+// diagnostics, or a block of code (.rk-code) (docs/typography.md). It takes focus as one stop and is named by its own
+// text, so it is read as it stands; a hint at its end says the key. Ctrl/Cmd+C copies it whole as plain lines (text,
+// else one per line it shows), and the toaster says "copied". A refusal is said at the block, which is still on screen
+// (states.md): the hint turns into "not copied" in a field error's tone (forms.md) for as long as a toast would stand
+// (timing.toast), said once in a live region after the block. A selection in it is the platform's to copy. Each line
+// stays one line, cut with an ellipsis, and shows the overflow tip while it is cut.
+// Code keeps its lines and scrolls sideways instead: the pre is the focus stop, named by the kicker, and a quiet button
+// "copy" stands beside the kicker. Pressed, its word says "copied" for timing.level; no hint tells the key.
 export function copyable(el, { toaster = null, text = null } = {}) {
+  const pre = el.matches('.rk-code') ? el.querySelector(':scope > pre') : null, stop = pre || el;
   const hint = document.createElement('p');
   hint.className = 'rk-hint';
   const live = document.createElement('span');
   live.className = 'rk-sr'; live.setAttribute('role', 'status');
-  const tipped = [...el.children].filter((c) => !c.hasAttribute('data-rk-tip'));
+  const tipped = pre ? [] : [...el.children].filter((c) => !c.hasAttribute('data-rk-tip'));
   tipped.forEach((c) => c.setAttribute('data-rk-tip', 'overflow'));
   el.append(hint);
   el.after(live);
   el.setAttribute('data-rk-copyable', '');
-  if (!el.hasAttribute('tabindex')) el.tabIndex = 0;
-  if (!el.hasAttribute('role')) el.setAttribute('role', 'group');
-  if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) {
-    if (!el.id) el.id = uid('rk-copy');
-    el.setAttribute('aria-labelledby', el.id);
+  if (!stop.hasAttribute('tabindex')) stop.tabIndex = 0;
+  if (!stop.hasAttribute('role')) stop.setAttribute('role', 'group');
+  const kicker = pre && el.querySelector(':scope > .rk-kicker'), name = kicker || stop;
+  if (!stop.hasAttribute('aria-label') && !stop.hasAttribute('aria-labelledby')) {
+    if (!name.id) name.id = uid('rk-copy');
+    stop.setAttribute('aria-labelledby', name.id);
   }
+  const button = pre ? copyButton(kicker) : null;
+  if (button) { pre.before(button); button.addEventListener('click', () => copy(true)); }
   let back = 0;
   function rest() {
     clearTimeout(back);
-    hint.textContent = tx('copyHint', keysText('Control+C Meta+C'));
+    hint.textContent = pre ? '' : tx('copyHint', keysText('Control+C Meta+C'));
     delete hint.dataset.status;
     live.textContent = '';
+    if (button) button.removeAttribute('data-rk-copied');
   }
   function refused() {
     clearTimeout(back);
+    if (button) button.removeAttribute('data-rk-copied');
     hint.textContent = tx('notCopied');
     hint.dataset.status = 'error';
     speak(live, tx('notCopied'));
     back = setTimeout(rest, ms('--rk-duration-toast'));
   }
+  function said() {
+    button.setAttribute('data-rk-copied', '');
+    speak(live, tx('copied'));
+    back = setTimeout(rest, ms('--rk-duration-level'));
+  }
   rest();
-  const lines = () => [...el.children].filter((c) => c !== hint && !c.hidden).map((c) => c.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n');
-  async function copy() {
+  // A line end after the last line would run a command as it is pasted into a terminal.
+  const lines = () => (pre ? pre.textContent.replace(/\r?\n$/, '') : [...el.children].filter((c) => c !== hint && !c.hidden).map((c) => c.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n'));
+  async function copy(pressed) {
     try { await navigator.clipboard.writeText(typeof text === 'function' ? text() : text || lines()); }
     catch { refused(); return; }                                    // no clipboard here: not a secure page, or refused
     rest();
-    if (toaster) toaster.show(tx('copied'), { key: 'rk-copy', from: el });
+    if (button && (pressed || !toaster)) said();
+    else if (toaster) toaster.show(tx('copied'), { key: 'rk-copy', from: el });
   }
   const key = (e) => {
     if (e.defaultPrevented || e.altKey || e.shiftKey || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'c') return;
     const sel = getSelection();
     if (sel && !sel.isCollapsed && sel.containsNode(el, true)) return;
     e.preventDefault();
-    copy();
+    copy(false);
   };
   el.addEventListener('keydown', key);
   return {
     destroy() {
       clearTimeout(back);
       el.removeEventListener('keydown', key); hint.remove(); live.remove(); el.removeAttribute('data-rk-copyable');
+      if (button) button.remove();
       tipped.forEach((c) => c.removeAttribute('data-rk-tip'));
     },
   };
+}
+// The button of a block of code. Both its words lie in one place, one of them hidden, so it never changes its width; it is
+// named with the block ("copy, set up"), since a page may hold several.
+function copyButton(kicker) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'rk-btn rk-btn--quiet rk-code-copy'; b.id = uid('rk-copy');
+  for (const word of ['copy', 'copied']) { const w = document.createElement('span'); w.textContent = tx(word); b.append(w); }
+  if (kicker) b.setAttribute('aria-labelledby', `${b.id} ${kicker.id}`);
+  return b;
 }
 
 // Removable ----------------------------------------------------------------------------------------------------------
@@ -4571,25 +4715,51 @@ const INLINE = '.rk-appbar > *, .rk-actions > *, [data-rk-motion="inline"]';
 // reflow(scope, change, { items, size }): FLIP. Whatever change() moves or resizes among the items (scope's children
 // by default) glides from where it was to where it is, over duration-moderate. A box that changes size scales from
 // its old size and fades its content back in near the end, so text is never seen stretched: a tile resized, a grid
-// re-flowed around it. A bar control only glides: it takes its new size at once and its content stands. Resolves
-// with change()'s result once everything has settled.
+// re-flowed around it. A bar control only glides: it takes its new size at once and its content stands. What still
+// glides from an earlier call goes on from where it is seen, and undisturbed where its place stays the same
+// (docs/motion.md#turning-round), in the share of the time that is left of its way. Under reduced motion it stands at
+// once. Resolves with change()'s result once everything has settled.
+const box = (el) => el.getBoundingClientRect();
+const way = (a, b) => Math.max(...['left', 'top', 'width', 'height'].map((k) => Math.abs(a[k] - b[k])));
+const sameBox = (a, b) => way(a, b) < 0.5;
+const animationsOf = (el, id) => el.getAnimations().filter((a) => a.id === id);
+const glidesOf = (el) => animationsOf(el, 'rk-reflow');
+const contentFadesOf = (el) => [...el.children].flatMap((c) => animationsOf(c, 'rk-reflow-fade'));
+const stopGlide = (el) => [...glidesOf(el), ...contentFadesOf(el)].forEach((a) => a.cancel());
+// A run that a shorter one replaces would show again once that one is over, so it loses its frames. It runs on to its
+// own end all the same: whoever waits for it is answered then.
+function empty(a) { a.id = ''; a.effect.setKeyframes([]); }
+// The boxes of els as they are once the glides (a Map of element to its running ones) are over: a new glide replaces
+// the running one, so a place measured with that one's shift in it would be off by the shift.
+function restingBoxes(els, glides) {
+  const aim = (at) => glides.forEach((list, el) => list.forEach((a) => { a.effect.target = at(el); }));
+  aim(() => null);
+  const boxes = new Map(els.map((el) => [el, box(el)]));
+  aim((el) => el);
+  return boxes;
+}
 export function reflow(scope, change, { items = null, size = true } = {}) {
   const list = () => (items ? [...(typeof items === 'function' ? items() : items)] : [...scope.children]);
-  const before = new Map(list().filter(shown).map((el) => [el, el.getBoundingClientRect()]));
+  const els = list().filter(shown), before = new Map(els.map((el) => [el, box(el)]));
+  const glides = new Map(els.map((el) => [el, glidesOf(el)]).filter(([, running]) => running.length));
+  const bound = restingBoxes([...glides.keys()], glides);
   const out = change();
   const d = ms('--rk-duration-moderate');
-  if (!d) return Promise.resolve(out);
+  if (!d) { els.forEach(stopGlide); return Promise.resolve(out); }
   const anims = [], ease = css('--rk-ease-base');
-  for (const el of list()) {
-    const a = before.get(el);
-    if (!a || !shown(el)) continue;
-    const b = el.getBoundingClientRect();
+  for (const [el, b] of restingBoxes(list().filter((el) => before.has(el) && shown(el)), glides)) {
+    const a = before.get(el), gliding = glides.has(el);
+    if (gliding && sameBox(bound.get(el), b)) { anims.push(...glides.get(el)); continue; }
     const scale = size && !el.matches(INLINE);
     const dx = a.left - b.left, dy = a.top - b.top, sx = scale && b.width ? a.width / b.width : 1, sy = scale && b.height ? a.height / b.height : 1;
     const resized = Math.abs(sx - 1) > 0.01 || Math.abs(sy - 1) > 0.01;
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && !resized) continue;
-    anims.push(el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: d, easing: ease }));
-    if (resized) for (const c of el.children) anims.push(c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: d, easing: 'linear' }));
+    if (!gliding && Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && !resized) continue;
+    // Of the whole way, from the old resting place to the new one, not of the run broken off: a third turn is no
+    // more hurried than the first.
+    const time = gliding ? timeFor(d, way(a, b) / way(bound.get(el), b)) : d;
+    if (gliding) [...glides.get(el), ...contentFadesOf(el)].forEach(empty);
+    anims.push(el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: time, easing: ease, id: 'rk-reflow' }));
+    if (resized) for (const c of el.children) anims.push(c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: time, easing: 'linear', id: 'rk-reflow-fade' }));
   }
   return finished(anims).then(() => out);
 }
@@ -4633,7 +4803,7 @@ export async function presence(scope, { items = () => [...scope.children], show 
   const run = { finish() { waiting.forEach((a) => a.finish()); waiting = []; if (done) return; done = true; leaving.forEach((a) => a && a.cancel()); apply(); } };
   presenceRuns.set(scope, run);
   if (!going.length && !coming.length) { done = true; return; }
-  if (!ms('--rk-duration-short') || going.length + coming.length > 60) { run.finish(); return; }
+  if (!ms('--rk-duration-short') || going.length + coming.length > 60) { all.forEach(stopGlide); run.finish(); return; }
   leaving = await Promise.all(going.map(leave));
   if (done) return;
   done = true;
@@ -5124,7 +5294,7 @@ export function elastic(root = document) {
 // eye follows it; between groups, while a key is held, and where no key led there, it is simply there. The control has
 // focus from the first frame, so Enter acts on it at once: only the ring's picture is on its way. Where Tab brings a
 // control in from outside the view, the scroller glides there over duration-short instead, and the ring comes with it.
-const RING_GROUPS = '[role=menu], [role=tablist], [role=radiogroup], [role=toolbar], [role=listbox], [role=tree], [role=grid], .rk-tiles, .rk-rows, .rk-pivot, .rk-appbar, .rk-actions, tbody';
+const RING_GROUPS = '[role=menu], [role=tablist], [role=radiogroup], [role=toolbar], [role=listbox], [role=tree], [role=grid], .rk-tiles, .rk-rows, .rk-folds, .rk-pivot, .rk-appbar, .rk-actions, tbody';
 export function ringTravels(root = document) {
   let pressed = false, tab = false, last = null, ring = null, byKey = false, gone = false, left = null;
   // The ring is the keyboard's: a press of the pointer takes it away (data-rk-pointer, read by the stylesheet) until a key
@@ -5201,7 +5371,7 @@ export function start({ root = document, restore = true, locale: tag = '', strin
   if (focusFallback) fallbackFocus = focusFallback;
   if (words) setStrings(words);
   if (restore) prefs.restore();
-  const parts = [press(root)];
+  const parts = [press(root), folds(root)];
   root.querySelectorAll('dialog.rk-sheet').forEach((d) => parts.push(sheet(d)));
   root.querySelectorAll('.rk-stepper').forEach((s) => parts.push(stepper(s)));
   root.querySelectorAll('.rk-tiles').forEach((g) => { if (!g.hasAttribute('data-rk-select') && g.querySelector(OPENS)) parts.push(grid(g)); });

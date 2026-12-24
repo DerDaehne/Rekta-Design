@@ -394,8 +394,17 @@ export declare function sortable(list: HTMLElement, options?: {
   onMove?: ((from: number, to: number, item: HTMLElement) => void) | null;
 }): Destroyable & { move(item: HTMLElement, to: number): boolean; refresh(): void };
 
+/** Rows and headings that open what they hold right below them (`button.rk-fold` with `aria-controls`): a press, Enter,
+ * Space, → and ←. `start()` attaches it to the page. */
+export declare function folds(scope?: ParentNode & EventTarget): Destroyable & { set(head: HTMLElement, open: boolean): void };
+
+/** The words of a flow's steps in one row (`.rk-steps` around an `ol`): done, at hand (`at`, from 0; the number of steps:
+ * all done) and to come; two lines where the row does not fit. */
+export declare function steps(el: HTMLElement, options?: { at?: number }): Destroyable & { readonly at: number; go(to: number): void };
+
 /** A statement block of values to copy: one focus stop, Ctrl/Cmd+C copies it whole as lines (`text`, else the lines it
- * shows) and the toaster says "copied"; a refusal is said in the block's hint. */
+ * shows) and the toaster says "copied"; a refusal is said in the block's hint. A block of code (`.rk-code`) keeps its
+ * lines, scrolls sideways and gets a button that copies it. */
 export declare function copyable(el: HTMLElement, options?: {
   toaster?: Toaster | null;
   text?: string | (() => string) | null;

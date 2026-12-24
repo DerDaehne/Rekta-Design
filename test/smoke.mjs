@@ -1489,6 +1489,116 @@ const optionSinks = await p.evaluate(() => {
   const out = [...h.querySelectorAll('[role=option]')].map((o) => sel.some((s) => o.matches(s))); h.remove(); return out;
 });
 ok(optionSinks.every(Boolean), 'an entry of a combobox list and of the palette sinks when pressed', JSON.stringify(optionSinks));
+// A re-flow called again amid its glide (motion.md, "Turning round"): places are read right before and right after the
+// call, and the glide is held at a given time where the test needs one, so no frame has to come on time.
+{
+  const p = await open();
+  const again = await p.evaluate(async () => {
+    const out = {}, host = document.querySelector('.rk'), frame = () => new Promise((r) => requestAnimationFrame(r));
+    const block = (ms) => { const t = performance.now(); while (performance.now() - t < ms); };
+    const near = (a, b) => Math.abs(a - b) < 1;
+    const make = (html, css) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:0;top:0;${css}`; d.innerHTML = html; host.append(d); return d; };
+    const goOn = (el) => el.getAnimations().forEach((a) => a.play());
+    const x = (el) => el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left;
+    const hold = (el, at) => el.getAnimations().forEach((a) => { a.pause(); a.currentTime = at; });
+    const row = make('<i style="flex:none;width:0"></i><b style="flex:none;width:80px">x</b>', 'display:flex;width:900px'), [gap, b] = row.children;
+    const to = (w) => Rekta.reflow(row, () => { gap.style.width = `${w}px`; }, { items: [b] });
+    const callAt = (time, w) => { hold(b, time); const from = x(b); to(w); const jump = x(b) - from; goOn(b); return { from, jump }; };
+    to(300); out.on = callAt(150, 600); await window.outlast(400); out.onEnd = x(b);
+    to(300); out.back = callAt(150, 600); await window.outlast(400); out.backEnd = x(b);
+    // Turned round before it has left: it stays, and the way it gave up does not take it along.
+    to(0); out.atOnce = callAt(0, 600); await frame(); block(120); await frame(); out.atOnceStays = near(x(b), 600); await window.outlast(400);
+    // A third call amid the second glide.
+    to(0); callAt(150, 600); out.third = callAt(150, 300); await window.outlast(400); out.thirdEnd = x(b);
+    // Frames of uneven length: after the turn it only ever nears its place.
+    to(600); b.getAnimations().forEach((a) => { a.currentTime = 150; }); let last = x(b); out.uneven = last > 301 && last < 599; const turned = to(300); out.onlyBack = near(x(b), last);
+    for (const late of [0, 90, 10, 60, 0, 120]) { block(late); await frame(); out.onlyBack &&= x(b) <= last + 0.5 && x(b) >= 299.5; last = x(b); }
+    await turned; out.settled = near(x(b), 300) && !b.getAnimations().length; row.remove();
+    // One item's place changes, its neighbour's stays: that one's glide goes on as it was.
+    const list = make('<p>a</p><p>b</p><p>c</p>', 'width:200px'), kids = [...list.children]; kids.forEach((k) => { k.style.cssText = 'position:absolute;margin:0;left:0;width:40px'; });
+    Rekta.reflow(list, () => kids.forEach((k) => { k.style.left = '100px'; })); kids.forEach((k) => hold(k, 150));
+    const [own] = kids[0].getAnimations(), stood = kids.map(x); Rekta.reflow(list, () => { kids[2].style.left = '0px'; });
+    out.undisturbed = kids[0].getAnimations().length === 1 && kids[0].getAnimations()[0] === own && own.currentTime === 150 && kids.every((k, i) => near(x(k), stood[i])); list.remove();
+    // A tile resized again while it still grows.
+    const grid = make('<div style="width:100px;height:50px"><span>t</span></div>', 'width:400px'), tile = grid.firstChild, size = () => tile.getBoundingClientRect().width;
+    const resize = (w) => Rekta.reflow(grid, () => { tile.style.width = `${w}px`; });
+    resize(300); hold(tile, 150); const grown = size(); resize(100); out.resized = [grown, size()]; goOn(tile); await window.outlast(400); out.resizedEnd = size(); grid.remove();
+    // A list filtered, and the filter cleared while its rows still close up.
+    const rows = make(Array.from({ length: 6 }, () => '<div style="height:40px">r</div>').join(''), 'width:200px'), end = rows.lastElementChild, y = () => end.getBoundingClientRect().top - rows.getBoundingClientRect().top;
+    let gone = [...rows.children].slice(0, 3); const show = (el) => !gone.includes(el);
+    Rekta.presence(rows, { show }); for (let i = 0; i < 300 && !end.getAnimations().length; i += 1) await frame();
+    hold(end, 150); const wasAt = y(); gone = []; Rekta.presence(rows, { show }); await Promise.resolve(); await Promise.resolve();
+    out.list = [wasAt, y()]; goOn(end); await window.outlast(400); out.listEnd = y(); rows.remove();
+    return out;
+  });
+  const smooth = (c, lo, hi) => c.from > lo + 1 && c.from < hi - 1 && Math.abs(c.jump) < 1, said = JSON.stringify(again);
+  ok(smooth(again.on, 0, 300) && again.onEnd === 600 && smooth(again.back, 300, 600) && again.backEnd === 600 && smooth(again.third, 0, 600) && again.thirdEnd === 300, 'a re-flow called again amid its glide goes on from where the item is seen, onward and back', said);
+  ok(Math.abs(again.atOnce.jump) < 1 && again.atOnceStays, 'an item called back before it has left stays where it is', said);
+  ok(again.uneven && again.onlyBack && again.settled, 'after a turn it only nears its place, however uneven the frames, and ends at rest', said);
+  ok(again.undisturbed, 'an item whose place a second re-flow leaves alone keeps its running glide', said);
+  ok(again.resized[0] > 101 && again.resized[0] < 299 && Math.abs(again.resized[1] - again.resized[0]) < 1 && again.resizedEnd === 100, 'a tile resized again while it grows goes on from the size it is seen at', said);
+  ok(again.list[0] > 81 && again.list[0] < 199 && Math.abs(again.list[1] - again.list[0]) < 1 && again.listEnd === 200, 'a list whose filter is cleared while its rows close up turns round where they are', said);
+  // What a turn leaves behind is read at held clocks: every animation is paused and then moved on by the same time.
+  const shorter = await p.evaluate(async () => {
+    const host = document.querySelector('.rk'), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), frame = () => new Promise((r) => requestAnimationFrame(r));
+    const make = (html, css) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:0;top:0;${css}`; d.innerHTML = html; host.append(d); return d; };
+    const all = (el) => el.getAnimations({ subtree: true });
+    const hold = (el, at) => all(el).forEach((a) => { a.pause(); a.currentTime = at; });
+    const passes = (el, ms) => all(el).forEach((a) => { a.pause(); a.currentTime += ms; });
+    const timeOf = (el) => el.getAnimations().filter((a) => a.id === 'rk-reflow').at(-1).effect.getTiming().duration;
+    const out = {};
+    const row = make('<i style="flex:none;width:0"></i><b style="flex:none;width:80px">x</b>', 'display:flex;width:900px'), [gap, b] = row.children;
+    const x = () => b.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    const to = (w) => Rekta.reflow(row, () => { gap.style.width = `${w}px`; }, { items: [b] });
+    out.turns = [40, 250].map((at) => {
+      to(0); hold(row, 400); to(300); hold(row, at); const seen = x(); to(0); hold(row, 0); const time = timeOf(b);
+      passes(row, time + 1); const rests = x(); b.getAnimations().forEach((a) => a.cancel()); return { seen, time, rests };
+    });
+    // Turned twice: the third run is measured by the whole way, not by the short one it breaks off.
+    to(300); hold(row, 150); to(0); hold(row, 50); const seen = x(); to(300); hold(row, 0); const time = timeOf(b);
+    passes(row, time + 1); out.third = { seen, time, rests: x() }; row.remove();
+    const grid = make('<div style="width:100px;height:50px"><span style="display:block">t</span></div>', 'width:400px'), tile = grid.firstChild;
+    const resize = (w) => Rekta.reflow(grid, () => { tile.style.width = `${w}px`; });
+    resize(300); hold(grid, 40); resize(100); hold(grid, 0); const short = timeOf(tile);
+    passes(grid, short + 1); out.text = { short, width: tile.getBoundingClientRect().width, opacity: +getComputedStyle(tile.firstChild).opacity }; grid.remove();
+    // A second re-flow that changes nothing is answered when the glide it keeps has ended.
+    const kept = make('<b style="display:block;width:80px">x</b>', 'width:900px'), k = kept.firstChild;
+    Rekta.reflow(kept, () => { k.style.marginLeft = '300px'; }); hold(kept, 150);
+    let answered = false; Rekta.reflow(kept, () => {}).then(() => { answered = true; }); await sleep(50); out.early = answered;
+    all(kept).forEach((a) => a.finish()); await sleep(50); out.late = answered; kept.remove();
+    // A tag that comes while the others still close up.
+    const tags = make(['a', 'b', 'c', 'd'].map((t) => `<span data-rk-motion="inline" style="flex:none;width:60px">${t}</span>`).join(''), 'display:flex;width:900px'), [a, m, , d] = tags.children;
+    d.hidden = true; const show = (el) => el !== a;
+    Rekta.presence(tags, { show: (el) => show(el) && el !== d });
+    for (let i = 0; i < 300 && !m.getAnimations().some((g) => g.id === 'rk-reflow'); i += 1) await frame();
+    hold(m.parentElement, 100); Rekta.presence(tags, { show }); await sleep(50);
+    out.tag = { gliding: m.getAnimations().length, waits: d.getAnimations().map((g) => g.playState).join() }; tags.remove();
+    // Left gliding for reduced motion to be switched on.
+    const still = make('<i style="flex:none;width:0"></i><div style="flex:none;width:80px"><span style="display:block">t</span></div>', 'display:flex;width:900px');
+    const list = make(Array.from({ length: 4 }, () => '<div style="height:40px">r</div>').join(''), 'width:200px;top:200px');
+    Rekta.reflow(still, () => { still.firstChild.style.width = '300px'; still.lastChild.style.width = '200px'; });
+    Rekta.reflow(list, () => list.firstChild.remove(), { items: () => [...list.children] });
+    hold(still, 150); hold(list, 150); window.gliding = { still, list };
+    return out;
+  });
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  const atOnce = await p.evaluate(async () => {
+    const { still, list } = window.gliding, b = still.lastChild, end = list.lastChild;
+    const left = () => b.getBoundingClientRect().left - still.getBoundingClientRect().left, top = () => end.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    Rekta.reflow(still, () => { still.firstChild.style.width = '600px'; });
+    const out = { left: left(), words: b.getAnimations({ subtree: true }).length };
+    Rekta.presence(list, { show: (el) => el !== list.firstChild });
+    Object.assign(out, { top: top(), rows: end.getAnimations().length }); still.remove(); list.remove();
+    return out;
+  });
+  const turned = JSON.stringify(shorter), share = (way, time) => Math.abs(time - Math.max(100, 400 * way / 300)) < 1;
+  ok(atOnce.left === 600 && atOnce.words === 0 && atOnce.top === 40 && atOnce.rows === 0, 'reduced motion switched on amid a glide puts everything at its place at once', JSON.stringify(atOnce));
+  ok(shorter.turns.every((t) => share(t.seen, t.time) && t.rests === 0) && shorter.turns[0].time < shorter.turns[1].time && share(300 - shorter.third.seen, shorter.third.time) && shorter.third.rests === 300 && shorter.text.short < 400 && shorter.text.width === 100 && shorter.text.opacity === 1,
+    'a turn takes only the share of the time that is left of the whole way, and nothing of the run it replaces shows again', turned);
+  ok(!shorter.early && shorter.late, 'a re-flow resolves only once the glides it keeps have ended', turned);
+  ok(shorter.tag.gliding === 1 && shorter.tag.waits === 'paused', 'a tag that comes while the others close up waits unseen until they stand', turned);
+  await p.close();
+}
 // Turning round in the parts a finger or a click calls back: each takes the share of the time that is left of its way.
 const turnsBack = await p.evaluate(async () => {
   const out = {}, host = document.querySelector('.rk'), near = (a, b) => Math.abs(a - b) < 2;
@@ -1633,6 +1743,326 @@ const cased = await p.evaluate(() => {
   return out;
 });
 ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s text-transform and letter-spacing', JSON.stringify(cased));
+
+// The facts of one thing (data.md), wide and in a narrow box: every value on one edge, or under its word; nothing cut.
+{
+  const p = await open();
+  const facts = (width) => p.evaluate((w) => {
+    const dl = document.querySelector('#backup-facts'); dl.style.width = w;
+    const box = (e) => e.getBoundingClientRect(), left = box(dl).left;
+    const rows = [...dl.children].map((r) => { const [dt, dd] = r.children; return { at: Math.round(box(dd).left - left), under: box(dd).top >= box(dt).bottom - 1 }; });
+    const px = (n) => Rekta.tokens.px(n);
+    return { rows, column: px('--rk-tile-unit') + px('--rk-space-m'), cut: dl.scrollWidth > dl.clientWidth, line: getComputedStyle(dl.children[1]).borderTopWidth };
+  }, width);
+  const wide = await facts('450px'), narrow = await facts('440px'), tiny = await facts('120px');
+  ok(wide.rows.every((r) => r.at === wide.column && !r.under), 'the values of one thing\'s facts all start a tile unit and space-m in', JSON.stringify(wide));
+  ok(narrow.rows.every((r) => r.at === 0 && r.under), 'where fewer than three tile units fit, each value stands under its word', JSON.stringify(narrow));
+  ok(!wide.cut && !narrow.cut && !tiny.cut && wide.line === '0px', 'a long value wraps in every width, and no line parts the pairs', JSON.stringify([wide.cut, narrow.cut, tiny.cut, wide.line]));
+  const set = await p.evaluate(() => {
+    const [dt, dd] = document.querySelector('#backup-facts > div').children, at = (e) => getComputedStyle(e), hint = document.createElement('p');
+    hint.style.cssText = 'font-size:var(--rk-font-size-small);color:var(--rk-text-contrast-high)'; document.querySelector('.rk').append(hint);
+    const small = at(hint).fontSize, grey = at(hint).color; hint.remove();
+    return { word: at(dt).fontSize === small && at(dt).color === grey, value: at(dd).fontSize !== small && at(dd).color !== grey, figures: at(dd).fontVariantNumeric };
+  });
+  ok(set.word && set.value && set.figures === 'tabular-nums', 'the word is small and grey, the value full size in ink with figures of one width', JSON.stringify(set));
+  const read = await p.locator('#backup-facts').ariaSnapshot();
+  ok(/term: duration\n\s*- definition: 4 min 12 s/.test(read), 'a reader hears each value with its word', read);
+  await p.close();
+}
+
+// Opening in place (collections.md): the whole row by pointer and keys, several at once, closed parts out of reach.
+{
+  const p = await open();
+  const row = (n) => p.locator(`[aria-controls=fold-${n}]`);
+  const isOpen = (n) => until(p, () => p.evaluate((i) => { const h = document.querySelector(`[aria-controls=fold-${i}]`), b = document.getElementById(`fold-${i}`); return h.getAttribute('aria-expanded') === 'true' && !b.hidden && b.offsetHeight > 0; }, n));
+  const isShut = (n) => until(p, () => p.evaluate((i) => document.querySelector(`[aria-controls=fold-${i}]`).getAttribute('aria-expanded') === 'false' && document.getElementById(`fold-${i}`).hidden, n));
+  const look = await p.evaluate(() => {
+    const h = document.querySelector('[aria-controls=fold-1]'), r = h.firstElementChild, box = (e) => e.getBoundingClientRect();
+    return { whole: Math.abs(box(h).width - box(h.closest('ol')).width) < 1, height: box(h).height === Rekta.tokens.px('--rk-control-height'), front: r.firstElementChild.matches('.rk-tree-twisty') && getComputedStyle(r.firstElementChild, '::before').content !== 'none' };
+  });
+  ok(look.whole && look.height && look.front, 'what opens in place is a whole row at the density\'s height, its chevron in front', JSON.stringify(look));
+  await row(1).scrollIntoViewIfNeeded(); await p.waitForTimeout(600);
+  const b1 = await row(1).boundingBox();
+  await p.mouse.click(b1.x + b1.width - 4, b1.y + b1.height / 2);
+  ok(await isOpen(1), 'a press at the row\'s far end opens it');
+  await row(2).focus();
+  await p.keyboard.press('ArrowRight');
+  ok(await isOpen(2) && await isOpen(1), '→ opens a row, and the one that was open stays open');
+  await p.keyboard.press('ArrowRight');
+  const kept = await p.evaluate(() => document.activeElement.getAttribute('aria-controls'));
+  await p.waitForTimeout(500);
+  const place = await p.evaluate(() => {
+    const words = document.querySelector('[aria-controls=fold-2] .rk-meta').getBoundingClientRect(), body = document.querySelector('#fold-2 > p').getBoundingClientRect();
+    return { under: Math.abs(words.left - body.left), below: body.top - document.querySelector('[aria-controls=fold-2]').getBoundingClientRect().bottom, xs: Rekta.tokens.px('--rk-space-xs') };
+  });
+  ok(kept === 'fold-2' && place.under < 1 && Math.abs(place.below - place.xs) < 1, 'focus stays on the row, and what it opens starts under its words', JSON.stringify([kept, place]));
+  await p.keyboard.press('Tab');
+  ok(await p.evaluate(() => !!document.activeElement.closest('#fold-2')), 'Tab goes on into what the row opened');
+  await row(2).focus(); await p.keyboard.press('ArrowLeft');
+  ok(await isShut(2), '← closes it');
+  await p.keyboard.press('Enter'); const byEnter = await isOpen(2);
+  await p.keyboard.press('Space'); const bySpace = await isShut(2);
+  ok(byEnter && bySpace, 'Enter and Space open and close it', `${byEnter} ${bySpace}`);
+  await p.keyboard.press('Tab');
+  ok(await p.evaluate(() => document.activeElement.getAttribute('aria-controls')) === 'fold-adv', 'Tab passes over what is closed');
+  const head = await p.locator('#lists h3:has(> .rk-fold)').ariaSnapshot();
+  ok(/heading "advanced" \[level=3\]/.test(head) && /button "advanced"/.test(head) && !/\[expanded\]/.test(head), 'a section\'s heading holds the button and says it is closed', head);
+  await p.keyboard.press('Enter');
+  ok(/button "advanced" \[expanded\]/.test(await p.locator('#lists h3:has(> .rk-fold)').ariaSnapshot()), 'open, it says so');
+
+  // Whoever else answers keys still gets those that are not the row's: with a modifier held, or with nothing to change.
+  const passed = await p.evaluate(() => {
+    const h = document.querySelector('[aria-controls=fold-1]'), state = () => h.getAttribute('aria-expanded');
+    const press = (key, more = {}) => h.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more }));
+    if (state() === 'false') h.click();
+    const out = { nothing: press('ArrowRight'), held: ['altKey', 'ctrlKey', 'metaKey', 'shiftKey'].every((k) => press('ArrowLeft', { [k]: true }) && state() === 'true') };
+    out.own = !press('ArrowLeft') && state() === 'false';
+    return out;
+  });
+  ok(passed.nothing && passed.held && passed.own, 'an arrow with a modifier, or with nothing to change, goes on to whoever else wants it', JSON.stringify(passed));
+  await p.evaluate(() => document.querySelector('[aria-controls=fold-adv]').setAttribute('aria-disabled', 'true'));
+  const shutStill = () => p.evaluate(() => document.querySelector('[aria-controls=fold-adv]').getAttribute('aria-expanded'));
+  const wasOpen = await shutStill(); await p.focus('[aria-controls=fold-adv]');
+  for (const k of ['Enter', 'Space', 'ArrowLeft']) await p.keyboard.press(k);
+  await p.evaluate(() => document.querySelector('[aria-controls=fold-adv]').click());
+  const stillOpen = await shutStill();
+  await p.evaluate(() => { const h = document.querySelector('[aria-controls=fold-adv]'); h.removeAttribute('aria-disabled'); h.click(); h.setAttribute('aria-disabled', 'true'); });
+  for (const k of ['Enter', 'Space', 'Space', 'ArrowRight']) await p.keyboard.press(k);
+  const stillShut = await shutStill();
+  await p.evaluate(() => document.querySelector('[aria-controls=fold-adv]').removeAttribute('aria-disabled'));
+  ok(wasOpen === 'true' && stillOpen === 'true' && stillShut === 'false', 'a disabled row answers no press, no Enter, no Space and no arrow, open or closed', [wasOpen, stillOpen, stillShut].join());
+  const twice = await p.evaluate(() => { const more = Rekta.folds(), h = document.querySelector('[aria-controls=fold-adv]'); h.click(); const a = h.getAttribute('aria-expanded'); h.click(); more.destroy(); return `${a},${h.getAttribute('aria-expanded')}`; });
+  ok(twice === 'true,false', 'with folds() called beside start(), one press still opens and the next closes', twice);
+  const below = await p.evaluate(async () => {
+    const folds = Rekta.folds(document.createElement('div')), out = [];
+    for (const n of [1, 2]) { folds.set(document.querySelector(`[aria-controls=fold-${n}]`), true); await window.outlast(500); }
+    const box = (e) => e.getBoundingClientRect(), gap = (last, part) => Math.round(box(document.querySelector(part)).bottom - box(document.querySelector(last)).bottom);
+    out.push(gap('#fold-1 > p', '#fold-1'), gap('#fold-code', '#fold-2'), Rekta.tokens.px('--rk-space-m'));
+    return out;
+  });
+  ok(below[0] === below[2] && below[1] === below[2], 'space-m stands below what is open, a block of code at its end too', below.join());
+  await p.evaluate(() => { for (const n of [1, 2]) document.querySelector(`[aria-controls=fold-${n}]`).click(); });
+  await isShut(1); await isShut(2);
+  await row(1).focus(); await p.evaluate(() => document.documentElement.style.setProperty('--rk-duration-press', '20000ms')); await p.keyboard.press('Tab');
+  ok(await p.evaluate(() => !!document.querySelector('.rk-ring')), 'the focus ring glides from one row to the next');
+  await p.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-press'); document.querySelector('.rk-ring')?.getAnimations()[0].finish(); });
+
+  // The motion: opening runs moderate on landing, closing quick on out, both from where it stands.
+  const runs = await p.evaluate(async () => {
+    const folds = Rekta.folds(document.createElement('div')), h = document.querySelector('[aria-controls=fold-2]'), b = document.getElementById('fold-2');
+    const run = () => { const a = b.getAnimations()[0], t = a && a.effect.getTiming(); return a && { d: t.duration, ease: t.easing, from: parseFloat(a.effect.getKeyframes()[0].height), a }; };
+    folds.set(h, true); const up = run(), full = b.offsetHeight; up.a.finish(); b.querySelector('a').focus();
+    folds.set(h, false); const down = run(), focus = document.activeElement === h; down.a.pause(); down.a.currentTime = 149.99; const shut = b.getBoundingClientRect().height < 1; down.a.currentTime = 60; const mid = b.getBoundingClientRect().height;
+    folds.set(h, true); const back = run(); back.a.finish(); folds.set(h, false); b.getAnimations()[0].finish();
+    const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim().replace(/\s+/g, '');
+    return { up: up.d === 400 && up.from === 0 && up.ease.replace(/\s+/g, '') === css('--rk-ease-landing'), down: down.d === 150 && shut, focus, turned: Math.abs(back.from - mid) < 1 && back.d < 400, full };
+  });
+  ok(runs.up && runs.down && runs.turned, 'opening takes moderate, closing quick and all the way to nothing, and turned round it goes on from where it stands', JSON.stringify(runs));
+  ok(runs.focus, 'closing what holds the focus hands it to the row');
+
+  // An open row is no open layer, and ← closes it before it leaves a level chosen in place.
+  const nested = await p.evaluate(() => {
+    const d = document.createElement('div');
+    d.innerHTML = '<div data-rk-group><button data-rk-in="fl" data-rk-in-name="x">x</button></div><div id="fl" hidden><button class="rk-fold" aria-expanded="true" aria-controls="fb"><span class="rk-tree-row"><span class="rk-tree-twisty"></span><span>row</span></span></button><div class="rk-fold-body" id="fb">text</div><div class="rk-code"><pre tabindex="0"><code>a line</code></pre></div></div>';
+    document.querySelector('.rk').append(d);
+    const ip = Rekta.inPlace(d), h = d.querySelector('.rk-fold'); d.querySelector('[data-rk-in]').click(); h.focus();
+    const press = () => h.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    d.querySelector('pre').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true })); const code = !d.querySelector('#fl').hidden;
+    press(); const first = [h.getAttribute('aria-expanded'), d.querySelector('#fl').hidden];
+    press(); const second = d.querySelector('#fl').hidden;
+    const free = Rekta.keys.escapeIsFree({ target: document.querySelector('[aria-controls=fold-adv]') });
+    ip.destroy(); d.remove();
+    return { code, first: String(first), second, free };
+  });
+  ok(nested.first === 'false,false' && nested.second, '← closes the row first, and only then leaves the level it stands in', JSON.stringify(nested));
+  ok(nested.code, '← in a block of code scrolls it and does not leave the level', JSON.stringify(nested));
+  ok(nested.free, 'an open row keeps Escape free to go back');
+  await p.close();
+
+  const still = await open({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  const now = await still.evaluate(() => { const h = document.querySelector('[aria-controls=fold-1]'), b = document.getElementById('fold-1'); h.click(); const a = [b.hidden, b.getAnimations().length]; h.click(); return `${a},${b.hidden}`; });
+  ok(now === 'false,0,true', 'under reduced motion a row opens and closes at once', now);
+  await still.close();
+}
+
+// The steps of a flow (navigation.md): words in one row, or two lines where they do not fit; light, dark, German.
+{
+  for (const colorScheme of ['light', 'dark']) {
+    const p = await open({ colorScheme });
+    await p.click('#flow-next'); await p.waitForTimeout(700);
+    const row = await p.evaluate(() => {
+      const probe = document.createElement('i'); document.querySelector('.rk').append(probe);
+      const tone = (n) => { probe.style.color = `var(--rk-${n})`; return getComputedStyle(probe).color; };
+      const li = [...document.querySelectorAll('#flow-steps li')], ink = tone('text-primary'), grey = tone('text-contrast-high'); probe.remove();
+      return { tones: li.map((l) => (getComputedStyle(l).color === ink ? 'ink' : getComputedStyle(l).color === grey ? 'grey' : '?')).join(), bold: li.map((l) => getComputedStyle(l).fontWeight).join(), ticks: li.map((l) => l.querySelectorAll('.rk-steps-tick').length).join(''), focus: document.activeElement.id, one: new Set(li.map((l) => l.offsetTop)).size };
+    });
+    ok(row.tones === 'grey,ink,grey,grey' && row.bold === '400,600,400,400' && row.ticks === '1000' && row.one === 1, `${colorScheme}: a check behind, the step at hand in semibold ink, the rest grey, in one row`, JSON.stringify(row));
+    ok(row.focus === 'flow-title', 'the next step takes the focus', row.focus);
+    await p.close();
+  }
+  const p = await open();
+  // Every painted frame can be stopped at: where the words stand and how much of the check shows.
+  await p.evaluate(() => {
+    window.words = () => [...document.querySelectorAll('#flow-steps li')].map((l) => { const r = document.createRange(), w = document.createTreeWalker(l, 4).nextNode(); r.selectNode(w); return r.getBoundingClientRect().left; });
+    window.wordRuns = () => document.querySelector('#flow-steps ol').getAnimations({ subtree: true }).filter((a) => a.effect.getKeyframes().some((k) => k.transform !== undefined));
+    window.tick = (n) => document.querySelectorAll('#flow-steps li')[n].querySelector('.rk-steps-tick');
+    window.near = (a, b) => a.every((x, i) => Math.abs(x - b[i]) < 0.6);
+  });
+  const moved = await p.evaluate(async () => {
+    const before = window.words(); document.querySelector('#flow-next').click();
+    const runs = window.wordRuns(); runs.forEach((a) => { a.pause(); a.currentTime = 0; });
+    const start = window.near(window.words(), before), seen = +getComputedStyle(window.tick(0)).opacity, waits = window.tick(0).getAnimations().every((a) => a.playState === 'paused');
+    const whole = runs.every((a) => a.effect.getKeyframes().every((k) => k.transform === 'none' || /scale\(1, 1\)|^translate\([^)]*\)$/.test(k.transform)));
+    runs.forEach((a) => { a.currentTime = 200; }); const half = +getComputedStyle(window.tick(0)).opacity;
+    runs.forEach((a) => a.finish()); const end = window.words();
+    await new Promise((r) => setTimeout(r)); const fade = window.tick(0).getAnimations().find((a) => a.playState === 'running');
+    return { start, seen, half, waits, whole, all: end.every((x, i) => x > before[i] + 5), fades: !!fade };
+  });
+  ok(moved.start && moved.all && moved.whole, 'on to the next step every word glides from where it stood, the finished one too, and none is stretched', JSON.stringify(moved));
+  ok(moved.seen === 0 && moved.half === 0 && moved.waits && moved.fades, 'the check fades in only once they have made room', JSON.stringify(moved));
+  const returned = await p.evaluate(async () => {
+    await window.outlast(400); const before = window.words(); document.querySelector('#flow-back').click();
+    const t = window.tick(0), fade = t.getAnimations().at(-1), first = window.near(window.words(), before) && window.wordRuns().length === 0;
+    fade.finish(); await new Promise((r) => setTimeout(r));
+    const runs = window.wordRuns(); runs.forEach((a) => { a.pause(); a.currentTime = 0; });
+    const start = window.near(window.words(), before), gone = !window.tick(0); runs.forEach((a) => a.finish());
+    return { first, start, gone, closed: window.words()[0] < before[0] - 5 };
+  });
+  ok(returned.first && returned.start && returned.gone && returned.closed, 'back a step the check fades first, then the words close the gap from where they stood', JSON.stringify(returned));
+  const turned = await p.evaluate(async () => {
+    document.querySelector('#flow-next').click(); window.wordRuns().forEach((a) => { a.pause(); a.currentTime = 150; });
+    const amid = window.words(); document.querySelector('#flow-next').click();
+    const on = window.near(window.words(), amid);
+    window.wordRuns().forEach((a) => a.finish()); await window.outlast(500); const both = [0, 1].map((n) => +getComputedStyle(window.tick(n)).opacity).join();
+    document.querySelector('#flow-back').click(); const t = window.tick(1), a = t.getAnimations().at(-1); a.pause(); a.currentTime = 60; const o = +getComputedStyle(t).opacity;
+    document.querySelector('#flow-next').click(); const back = t.getAnimations().find((x) => x.playState === 'running'); back.pause(); const from = +getComputedStyle(t).opacity; back.play();
+    await window.outlast(500); const end = [!!window.tick(1), +getComputedStyle(t).opacity].join();
+    document.querySelector('#flow-back').click(); await window.outlast(700);
+    return { on, both, held: o > 0 && o < 1 && Math.abs(from - o) < 0.05, end };
+  });
+  ok(turned.on && turned.both === '1,1' && turned.held && turned.end === 'true,1', 'pressed again amid a step, words and check go on from where they stand', JSON.stringify(turned));
+  await p.waitForTimeout(600);
+  const wide = await p.locator('#flow-steps').ariaSnapshot();
+  ok(/list "steps of the import"/.test(wide) && /img "done"/.test(wide) && !/step 2 of 4/.test(wide), 'a reader hears the list, and "done" at a step behind', wide);
+  ok(await p.evaluate(() => [...document.querySelectorAll('#flow-steps [aria-current]')].map((l) => l.textContent).join()) === 'check', 'only the step at hand is marked as the current one');
+  const width = (w) => p.evaluate((x) => { document.querySelector('#flow-steps').style.width = x; }, w);
+  // Back and on again before the check has left: it must not stay unseen, whether it stood or still waited for its room.
+  const again = await p.evaluate(async () => {
+    const d = document.createElement('div'), out = {}; d.className = 'rk-steps'; d.innerHTML = '<ol><li>source</li><li>check</li><li>release</li><li>finish</li></ol>';
+    document.querySelector('#flow-steps').after(d);
+    const s = Rekta.steps(d), ticks = () => [...d.querySelectorAll('.rk-steps-tick')].map((t) => getComputedStyle(t).opacity).join();
+    const words = () => d.firstChild.getAnimations({ subtree: true }).filter((a) => a.effect.getKeyframes().some((k) => k.transform !== undefined));
+    const paused = (n) => d.querySelectorAll('.rk-steps-tick')[n].getAnimations().every((a) => a.playState === 'paused');
+    s.go(1); s.go(0); s.go(1); await window.outlast(600); out.waited = ticks();
+    s.go(0); s.go(1); await window.outlast(600); out.stood = ticks();
+    s.go(2); s.go(3); const still = paused(1); words().forEach((a) => a.pause()); await window.outlast(0); await new Promise((r) => setTimeout(r));
+    out.second = ticks() === '1,0,0' && still && paused(2); words().forEach((a) => a.finish()); await window.outlast(400); out.both = ticks();
+    s.go(2); s.go(4); words().forEach((a) => a.pause()); await new Promise((r) => setTimeout(r));
+    out.overtaken = getComputedStyle(d.querySelectorAll('.rk-steps-tick')[3]).opacity === '0' && paused(3); words().forEach((a) => a.finish()); await window.outlast(400); out.end = ticks();
+    s.destroy(); d.remove(); return out;
+  });
+  ok(again.waited === '1' && again.stood === '1', 'back and on again at once, the check still comes', JSON.stringify(again));
+  ok(again.second && again.both === '1,1,1', 'after a second press amid the glide both checks wait until the words of the second stand', JSON.stringify(again));
+  ok(again.overtaken && again.end === '1,1,1,1', 'a step back that is overtaken no longer brings the next check in early', JSON.stringify(again));
+  const loops = await p.evaluate(async () => {
+    const el = document.querySelector('#flow-steps'), out = { errors: 0, forms: '' }, hear = (e) => { if (/ResizeObserver/.test(e.message)) out.errors += 1; };
+    addEventListener('error', hear);
+    for (const w of ['180px', '', '90px', '']) { el.style.width = w; await window.outlast(150); out.forms += el.hasAttribute('data-rk-short') ? 's' : 'r'; }
+    removeEventListener('error', hear);
+    return out;
+  });
+  ok(loops.errors === 0 && loops.forms === 'srsr', 'changing between the row and the two lines raises no error', JSON.stringify(loops));
+  await width('180px');
+  const short = () => p.locator('#flow-steps').ariaSnapshot();
+  ok(await until(p, async () => /step 2 of 4/.test(await short())), 'too narrow for its words, the row says "step 2 of 4"', await short());
+  const lines = await p.evaluate(() => { const el = document.querySelector('#flow-steps'); return { next: el.querySelector('.rk-meta').textContent, over: el.scrollWidth > el.clientWidth, high: el.offsetHeight, ol: getComputedStyle(el.firstElementChild).visibility }; });
+  ok(lines.next === 'next: release' && !/listitem/.test(await short()) && !lines.over && lines.ol === 'hidden', 'and the next one\'s name, in place of the row', JSON.stringify(lines));
+  await p.click('#flow-next'); await p.click('#flow-next');
+  const last = await text(p, '#flow-steps .rk-meta'); await p.click('#flow-next'); const all = await text(p, '#flow-steps .rk-steps-short');
+  ok(last === 'the last step' && all === 'step 4 of 4done', 'the last step says so, and once all are done that too', `${last} | ${all}`);
+  const spill = await p.evaluate(async () => {
+    const box = document.createElement('div'); box.style.cssText = 'overflow:auto;width:120px';
+    box.innerHTML = '<div class="rk-steps"><ol><li>choose</li><li><b>check</b> it</li><li>release</li><li>finish</li><li>more</li><li>again</li></ol></div>';
+    document.querySelector('#flow-steps').after(box);
+    const plain = box.innerHTML, s = Rekta.steps(box.firstChild, { at: 1 }); await window.outlast(150);
+    const out = { short: box.firstChild.hasAttribute('data-rk-short'), scrolls: box.scrollHeight - box.clientHeight };
+    s.go(99); out.end = s.at; s.go(-5); out.start = s.at; await window.outlast(500);
+    s.go(1); await window.outlast(700); s.destroy(); out.plain = box.innerHTML.replace(' aria-current="step"', '') === plain;
+    box.style.width = '60px'; await window.outlast(150); out.still = !box.firstChild.hasAttribute('data-rk-short'); box.remove();
+    return out;
+  });
+  ok(spill.short && spill.scrolls === 0, 'in the two lines nothing unseen is left to scroll to', JSON.stringify(spill));
+  ok(spill.end === 6 && spill.start === 0, 'go() stops at both ends', JSON.stringify(spill));
+  ok(spill.plain && spill.still, 'destroy() leaves the plain list and draws nothing any more', JSON.stringify(spill));
+  await p.click('#flow-back');
+  await width('');
+  ok(await until(p, () => p.evaluate(() => !document.querySelector('#flow-steps').hasAttribute('data-rk-short') && document.querySelectorAll('#flow-steps .rk-steps-tick').length === 3)), 'back a step its check goes, and with room again the row stands again');
+  await p.close();
+  const de = await open({ reducedMotion: 'reduce' }, '?lang=de');
+  await de.evaluate(() => { document.querySelector('#flow-steps').style.width = '180px'; document.querySelector('#flow-next').click(); });
+  ok(await until(de, async () => (await text(de, '#flow-steps .rk-steps-short')) === 'schritt 2 von 4danach: release'), 'in German: "schritt 2 von 4", "danach: …"', await text(de, '#flow-steps .rk-steps-short'));
+  ok(await de.evaluate(() => document.querySelector('#start-code .rk-code-copy').innerText.trim()) === 'kopieren', 'and the button says "kopieren"');
+  await de.close();
+}
+
+// A block of code (typography.md): its lines as written, its button, its key, a refusal, on a phone and with more contrast.
+{
+  const p = await open({ permissions: ['clipboard-read', 'clipboard-write'] });
+  await p.evaluate(() => { document.documentElement.style.setProperty('--rk-duration-level', '700ms'); const pre = document.querySelector('#start-code > pre'); pre.append('\n'); document.querySelector('#start-code').scrollIntoView(); window.said = []; const l = document.querySelector('#start-code + [role=status]'); new MutationObserver(() => { if (l.textContent) window.said.push(l.textContent); }).observe(l, { childList: true, characterData: true, subtree: true }); });
+  await p.waitForTimeout(600);
+  const word = () => p.evaluate(() => { const b = document.querySelector('#start-code .rk-code-copy'); return [b.innerText.trim(), b.offsetWidth].join(); });
+  const clip = () => p.evaluate(() => navigator.clipboard.readText());
+  const code = await p.evaluate(() => document.querySelector('#start-code > pre').textContent.replace(/\n$/, ''));
+  const before = await word();
+  await p.click('#start-code .rk-code-copy');
+  ok(await until(p, async () => /^copied/.test(await word())), 'pressed, the button says "copied"', await word());
+  const after = await word();
+  ok(before.startsWith('copy,') && before.split(',')[1] === after.split(',')[1], 'and keeps its width', `${before} ${after}`);
+  ok(await clip() === code && code.split('\n').length > 5 && code.includes('\n  import'), 'the block is copied as it was written, without its last line end', JSON.stringify(await clip()));
+  ok(await until(p, async () => /^copy,/.test(await word())), 'then it says "copy" again', await word());
+  ok(await p.evaluate(() => window.said.join() === 'copied' && !document.querySelector('.rk-toast')), 'a reader hears it once, and no toast comes as well', await p.evaluate(() => window.said.join()));
+  await p.evaluate(() => navigator.clipboard.writeText('')); await p.focus('#start-code > pre'); await p.keyboard.press('Control+c');
+  ok(await until(p, async () => (await clip()) === code) && await until(p, () => p.evaluate(() => [...document.querySelectorAll('.rk-toast')].some((t) => /copied/.test(t.textContent)))) && /^copy,/.test(await word()), 'Ctrl+C on the focused block copies it whole, answered by the toast', await word());
+  const read = await p.locator('#start-code').ariaSnapshot();
+  ok(/group "the page"/.test(read) && /button "copy the page"/.test(read), 'a reader hears the block and its button by the block\'s name', read);
+  const high = () => p.evaluate(() => [document.querySelector('#start-code').offsetHeight, document.querySelector('#start-code > .rk-hint').textContent, document.querySelector('#start-code > .rk-hint').dataset.status || ''].join());
+  const quiet = await high();
+  await p.evaluate(() => Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => Promise.reject(new Error('refused')) }));
+  await p.click('#start-code .rk-code-copy');
+  ok(await until(p, async () => (await high()) === `${quiet.split(',')[0]},not copied,error`) && quiet.endsWith(',,') && /^copy,/.test(await word()), 'a refusal is said under the block, in the line kept for it', `${quiet} | ${await high()}`);
+  const bare = await p.evaluate(async () => {
+    const box = document.createElement('div'), pass = (t) => { window.wrote = t; return Promise.resolve(); };
+    box.innerHTML = '<div class="rk-code"><p class="rk-kicker">run</p><pre><code></code></pre></div>'; box.querySelector('code').textContent = '  first\n\tsecond  \n\n';
+    document.querySelector('#start-code').after(box);
+    const code = box.firstChild, c = Rekta.copyable(code), button = code.querySelector('button'), copied = () => button.hasAttribute('data-rk-copied'), hint = code.querySelector('.rk-hint');
+    const write = (value) => Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value });
+    const key = () => code.querySelector('pre').dispatchEvent(new KeyboardEvent('keydown', { key: 'c', ctrlKey: true, bubbles: true, cancelable: true }));
+    const out = {}; document.documentElement.style.setProperty('--rk-duration-level', '60000ms');
+    write(pass); key(); await window.outlast(0); out.wrote = window.wrote === '  first\n\tsecond  \n'; out.word = copied();
+    write(() => Promise.reject(new Error('refused'))); button.click(); await window.outlast(0); out.refused = !copied() && hint.textContent === 'not copied';
+    c.destroy(); out.gone = !code.querySelector('button, .rk-hint'); box.remove(); document.documentElement.style.removeProperty('--rk-duration-level');
+    return out;
+  });
+  ok(bare.wrote, 'spaces at the start and the end and an empty last line are copied as they stand', JSON.stringify(bare));
+  ok(bare.word, 'without a toaster the button\'s word answers Ctrl+C', JSON.stringify(bare));
+  ok(bare.refused, 'refused right after a copy, the button no longer says "copied"', JSON.stringify(bare));
+  ok(bare.gone, 'destroy() takes the button and the hint away', JSON.stringify(bare));
+  const frame = () => p.evaluate(() => { const s = getComputedStyle(document.querySelector('#start-code .rk-code-copy')); return s.borderTopColor === s.color; });
+  const plain = await frame(); await p.evaluate(() => { document.documentElement.dataset.contrast = 'more'; });
+  ok(!plain && await until(p, frame), 'under more contrast the button shows its frame');
+  await p.close();
+
+  const phone = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, colorScheme: 'dark' });
+  const roll = await phone.evaluate(async () => {
+    document.documentElement.dataset.density = 'compact';
+    const pre = document.querySelector('#start-code > pre'), b = document.querySelector('#start-code .rk-code-copy'), lines = pre.textContent.split('\n').length, s = getComputedStyle(pre);
+    pre.scrollLeft = 40;
+    return { rolls: pre.scrollLeft === 40, page: document.documentElement.scrollWidth <= innerWidth, lines: Math.abs(pre.clientHeight - 2 * Rekta.tokens.px('--rk-space-s') - lines * parseFloat(s.lineHeight)) < 2, mono: s.fontFamily === getComputedStyle(document.documentElement).getPropertyValue('--rk-font-mono').trim(), button: b.getBoundingClientRect().height >= Rekta.tokens.px('--rk-touch-target') && b.getBoundingClientRect().right <= innerWidth, fold: document.querySelector('[aria-controls=fold-1]').offsetHeight >= Rekta.tokens.px('--rk-touch-target') };
+  });
+  ok(roll.rolls && roll.page && roll.lines && roll.mono, 'on a phone a long line scrolls in its own box: no line breaks, the page stays put', JSON.stringify(roll));
+  ok(roll.button && roll.fold, 'under a finger the button and a row that opens are touch targets', JSON.stringify(roll));
+  await phone.close();
+}
 
 // rekta.js in German (?lang=de): its words from the catalogue, its numbers in the locale; none of its English shows.
 {

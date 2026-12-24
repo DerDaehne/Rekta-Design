@@ -119,7 +119,7 @@
       "px": 20,
       "rule": "An icon's box, on its 20 × 20 grid; a picture icon, a check box, a grip, a tree's twisty and the room an icon keeps in a menu take the same box.",
       "see": "docs/shell.md#icons",
-      "css": [[".rk-btn--icon > svg", "width"], [".rk-btn--icon > svg", "height"], [".rk-ab svg", "width"], [".rk-ab svg", "height"], [".rk-icon", "width"], [".rk-icon", "height"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:has(> :is(.rk-icon, .rk-picture)), .rk-menu-back, [role='menuitemcheckbox'], [role='menuitemradio'])", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), :has(> :is(.rk-icon, .rk-picture)), .rk-menu-back)", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']):not(:has(> :is(.rk-icon, .rk-picture)))::before", "margin-right"], [".rk-picture", "width"], [".rk-picture", "height"], [".rk-toast-pic", "width"], [".rk-toast-pic", "height"], [".rk-tree-twisty", "width"], [".rk-tree-twisty", "height"], [".rk-switch input", "width"], [".rk-switch input", "height"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "width"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "height"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "-webkit-mask"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "mask"], [".rk-grip::before", "-webkit-mask"], [".rk-grip::before", "mask"]]
+      "css": [[".rk-btn--icon > svg", "width"], [".rk-btn--icon > svg", "height"], [".rk-fold-body", "padding-left"], [".rk-ab svg", "width"], [".rk-ab svg", "height"], [".rk-icon", "width"], [".rk-icon", "height"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:has(> :is(.rk-icon, .rk-picture)), .rk-menu-back, [role='menuitemcheckbox'], [role='menuitemradio'])", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:not(:is([role='menuitemcheckbox'], [role='menuitemradio']), :has(> :is(.rk-icon, .rk-picture)), .rk-menu-back)", "padding-left"], [":is(.rk-float, .rk-menu-level):has(> .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']) > :is(.rk-icon, .rk-picture)) > .rk-menu-item:is([role='menuitemcheckbox'], [role='menuitemradio']):not(:has(> :is(.rk-icon, .rk-picture)))::before", "margin-right"], [".rk-picture", "width"], [".rk-picture", "height"], [".rk-toast-pic", "width"], [".rk-toast-pic", "height"], [".rk-tree-twisty", "width"], [".rk-tree-twisty", "height"], [".rk-switch input", "width"], [".rk-switch input", "height"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "width"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "height"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "-webkit-mask"], [".rk-switch:has(> input[type='checkbox']:first-child:checked)::before", "mask"], [".rk-grip::before", "-webkit-mask"], [".rk-grip::before", "mask"]]
     },
     "icon-small": {
       "px": 16,
@@ -179,15 +179,15 @@
     },
     "tick-width": {
       "px": 10,
-      "rule": "A checkmark's long side, before it is turned 45°: one size for a selection's and a combobox option's.",
+      "rule": "A checkmark's long side, before it is turned 45°: one size for a selection's, a combobox option's and a done step's.",
       "see": "docs/collections.md#selection",
-      "css": [[".rk-combo-list [role='option']::before", "width"], [".rk-virtual-row[aria-selected='true']::before", "width"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "width"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "width"]]
+      "css": [[".rk-steps-tick::before", "width"], [".rk-combo-list [role='option']::before", "width"], [".rk-virtual-row[aria-selected='true']::before", "width"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "width"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "width"]]
     },
     "tick-height": {
       "px": 6,
       "rule": "A checkmark's short side, before it is turned; a combobox option's tick the same.",
       "see": "docs/collections.md#selection",
-      "css": [[".rk-combo-list [role='option']::before", "height"], [".rk-virtual-row[aria-selected='true']::before", "height"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "height"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "height"]]
+      "css": [[".rk-steps-tick::before", "height"], [".rk-combo-list [role='option']::before", "height"], [".rk-virtual-row[aria-selected='true']::before", "height"], ["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "height"], [".rk-rows[data-rk-select] > li[aria-selected='true']::before", "height"]]
     },
     "tick-raise": {
       "px": 5,
@@ -197,9 +197,9 @@
     },
     "tick-lift": {
       "px": 3,
-      "rule": "In a check column the checkmark stands this far above the cell's foot.",
+      "rule": "In a check column the checkmark stands this far above the cell's foot, and before a done step as far above the middle.",
       "see": "docs/collections.md#selection",
-      "css": [["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "margin"]]
+      "css": [["[data-rk-select] > [aria-selected='true'] :is(.rk-check, .rk-mark)::before", "margin"], [".rk-steps-tick::before", "margin-bottom"]]
     },
     "option-tick-raise": {
       "px": 3,

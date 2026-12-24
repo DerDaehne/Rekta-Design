@@ -349,6 +349,11 @@ builds it from views or does without:
   rekta-core's labels take no focus and no selection, so a statement
   block cannot be copied yet; its text fields copy what is selected in
   them.
+- **The facts of one thing** ([data.md](data.md#the-facts-of-one-thing)),
+  **the steps of a flow** ([navigation.md](navigation.md#the-steps-of-a-flow)),
+  **a block of code** ([typography.md](typography.md#a-block-of-code)) and,
+  outside its tree, **opening in place**
+  ([collections.md](collections.md#opening-in-place)).
 - **A program's steps and who took a step** ([live.md](live.md#a-programs-steps),
   [live.md](live.md#steps-a-program-took)): rekta-core has no growing
   list, and `rk_action` keeps no author; a program's step names the
