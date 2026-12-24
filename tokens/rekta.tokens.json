@@ -1201,12 +1201,12 @@
       "stagger": {
         "$type": "duration",
         "$value": "30ms",
-        "$description": "In a place change, the unit of when a part starts (heft-spread) and the step between parts that weigh the same; the step between a chart's bars as they grow (capped at 10)."
+        "$description": "The step between a chart's bars as they grow (capped at 10)."
       },
       "greet": {
         "$type": "duration",
         "$value": "75ms",
-        "$description": "The step between parts that come one after another in reading order, four steps at most (the rest with the fourth): tiles building in on arrival, the parts of a side panel and the sections of a place called up, and live tile news when several tiles get it within duration-moderate. About 2.5 × duration-stagger."
+        "$description": "The step between parts that come one after another in reading order, four steps at most (the rest with the fourth): tiles building in on arrival, the parts of a side panel and the sections of a place, and live tile news when several tiles get it within duration-moderate. About 2.5 × duration-stagger."
       },
       "pulse": {
         "$type": "duration",
@@ -1265,7 +1265,7 @@
           0.5,
           1
         ],
-        "$description": "Things leaving and the facet change (pivot slide): leaving rows and tiles, the old content of a tile's news. The place change has its own curves (turn-out, turn-in)."
+        "$description": "Things leaving and the facet change (pivot slide): leaving rows, tiles and places, the old content of a tile's news."
       },
       "in-out": {
         "$type": "cubicBezier",
@@ -1295,7 +1295,8 @@
           0.65,
           0.6
         ],
-        "$description": "Place change, leaving: a part swings away gathering speed and is still quick as it fades, so the turn reads as a push. With turnstile-out-angle."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Read motion.easing.out.",
+        "$description": "Deprecated, for one release: Place change, leaving: a part swings away gathering speed and is still quick as it fades, so the turn reads as a push. With turnstile-out-angle."
       },
       "turn-in": {
         "$type": "cubicBezier",
@@ -1305,7 +1306,8 @@
           0.6,
           0.98
         ],
-        "$description": "Place change, arriving: a part swings in quick at first and lands with a trace of speed left, so its motion ends when its animation does. With turnstile-in-angle."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Read motion.easing.landing.",
+        "$description": "Deprecated, for one release: Place change, arriving: a part swings in quick at first and lands with a trace of speed left, so its motion ends when its animation does. With turnstile-in-angle."
       },
       "landing": {
         "$type": "cubicBezier",
@@ -1344,7 +1346,8 @@
       "turnstile-out-angle": {
         "$type": "number",
         "$value": 60,
-        "$description": "Place change, leaving: each part swings this far toward the viewer around the leading edge of the box that clips it (back: the other way). Degrees.",
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Read motion.transform.arrive-distance for how far they go.",
+        "$description": "Deprecated, for one release: Place change, leaving: each part swings this far toward the viewer around the leading edge of the box that clips it (back: the other way). Degrees.",
         "$extensions": {
           "rekta": {
             "unit": "deg"
@@ -1354,7 +1357,8 @@
       "turnstile-in-angle": {
         "$type": "number",
         "$value": 70,
-        "$description": "Place change, arriving: each part swings in from this far on the other side (back: the other way). Degrees.",
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Read motion.transform.arrive-distance for how far they go.",
+        "$description": "Deprecated, for one release: Place change, arriving: each part swings in from this far on the other side (back: the other way). Degrees.",
         "$extensions": {
           "rekta": {
             "unit": "deg"
@@ -1364,8 +1368,8 @@
       "turnstile-angle": {
         "$type": "number",
         "$value": "{motion.transform.turnstile-out-angle}",
-        "$deprecated": "Read motion.transform.turnstile-out-angle and turnstile-in-angle instead.",
-        "$description": "Deprecated: an alias of turnstile-out-angle, kept so nothing that reads it breaks. Read turnstile-out-angle and turnstile-in-angle instead. Degrees.",
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Read motion.transform.arrive-distance for how far they go.",
+        "$description": "Deprecated: an alias of turnstile-out-angle, kept so nothing that reads it breaks. Degrees.",
         "$extensions": {
           "rekta": {
             "unit": "deg"
@@ -1378,12 +1382,13 @@
           "value": 800,
           "unit": "px"
         },
-        "$description": "Perspective of a pressed tile, and the base perspective of the turnstile: a row of parts adds turnstile-reach × its reach."
+        "$description": "Perspective of a pressed tile or row as it tilts."
       },
       "turnstile-reach": {
         "$type": "number",
         "$value": 1.2,
-        "$description": "Place change: a row's perspective is turnstile-perspective + this × the row's reach (how far its farthest part reaches from the edge it turns about), so a wide row turns as flat as a narrow one."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Nothing replaces it.",
+        "$description": "Deprecated, for one release: Place change: a row's perspective is turnstile-perspective + this × the row's reach (how far its farthest part reaches from the edge it turns about), so a wide row turns as flat as a narrow one."
       },
       "turnstile-row": {
         "$type": "dimension",
@@ -1391,7 +1396,8 @@
           "value": 8,
           "unit": "px"
         },
-        "$description": "Place change: parts whose top edges round to the same multiple of this form one row, which shares one perspective and is read left to right."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Nothing replaces it: the parts come section by section.",
+        "$description": "Deprecated, for one release: Place change: parts whose top edges round to the same multiple of this form one row, which shares one perspective and is read left to right."
       },
       "turnstile-flush": {
         "$type": "dimension",
@@ -1399,7 +1405,8 @@
           "value": 2,
           "unit": "px"
         },
-        "$description": "Place change: a part whose top lies within this of the top of the box that clips it turns about its top instead of its middle, so the box's edge never cuts it."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Nothing replaces it.",
+        "$description": "Deprecated, for one release: Place change: a part whose top lies within this of the top of the box that clips it turns about its top instead of its middle, so the box's edge never cuts it."
       },
       "flick-speed": {
         "$type": "number",
@@ -1425,7 +1432,7 @@
           "value": 32,
           "unit": "px"
         },
-        "$description": "Tiles building in on arrival and the parts of a place called up: how far each rises to its place (ease-landing, duration-long), far enough to be seen arriving rather than appearing. Between two pages of a place called up, how far each goes sideways. As much as space-l."
+        "$description": "Tiles building in on arrival and the parts of a place called up: how far each rises to its place (ease-landing, duration-long), far enough to be seen arriving rather than appearing. Between two places, how far each part goes sideways. As much as space-l."
       },
       "nudge-distance": {
         "$type": "dimension",
@@ -1473,7 +1480,8 @@
       "flip-angle": {
         "$type": "number",
         "$value": 90,
-        "$description": "Live tile news, flip: the tile turns this far away around its horizontal axis (ease-out), changes, and turns back from this far on the other side (ease-in). Degrees.",
+        "$deprecated": "No tile turns over any more: a new status peeks, as a new number does (docs/motion.md#news). Read motion.transform.peek-travel.",
+        "$description": "Deprecated, for one release: Live tile news, flip: the tile turns this far away around its horizontal axis (ease-out), changes, and turns back from this far on the other side (ease-in). Degrees.",
         "$extensions": {
           "rekta": {
             "unit": "deg"
@@ -1496,25 +1504,28 @@
       "turn-out-whole": {
         "$type": "number",
         "$value": 0.4,
-        "$description": "Place change, leaving: a part stays whole for this share of its time, so the swing reads, then fades out over the rest."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Nothing replaces it: a part fades over its whole way out.",
+        "$description": "Deprecated, for one release: Place change, leaving: a part stays whole for this share of its time, so the swing reads, then fades out over the rest."
       },
       "turn-in-whole": {
         "$type": "number",
         "$value": 0.35,
-        "$description": "Place change, arriving: a part fades in over this share of its time and is whole after it."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Read motion.duration.short: a part is whole after it.",
+        "$description": "Deprecated, for one release: Place change, arriving: a part fades in over this share of its time and is whole after it."
       },
       "turn-overlap": {
         "$type": "number",
         "$value": 0.75,
-        "$description": "Place change: the next place starts when the last part of the leaving one is this far through its time, fading, so it swings in without a gap."
+        "$description": "Signing in: the windows come forward when the lock screen is this far out, so nothing stands empty between the two."
       }
     },
     "heft": {
-      "$description": "Place change: a part's heft sets when it starts and how long it takes. heft = heft-tile × (area / heft-reference²)^heft-exponent, held between heft-min and heft-max; it starts (heft − heft-min) × heft-spread × duration-stagger after the turn begins and takes duration-short (leaving) or duration-moderate (arriving) × heft (docs/motion.md).",
+      "$description": "Deprecated, for one release: Place change: a part's heft sets when it starts and how long it takes. heft = heft-tile × (area / heft-reference²)^heft-exponent, held between heft-min and heft-max; it starts (heft − heft-min) × heft-spread × duration-stagger after the turn begins and takes duration-short (leaving) or duration-moderate (arriving) × heft (docs/motion.md).",
       "tile": {
         "$type": "number",
         "$value": 0.8,
-        "$description": "The heft of a part as big as a tile (heft-reference × heft-reference)."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Nothing replaces it: every part takes the same time, and the waves follow the sections.",
+        "$description": "Deprecated, for one release: The heft of a part as big as a tile (heft-reference × heft-reference)."
       },
       "reference": {
         "$type": "dimension",
@@ -1522,27 +1533,32 @@
           "value": 150,
           "unit": "px"
         },
-        "$description": "The side of the square whose area has heft-tile: a tile."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Nothing replaces it: every part takes the same time, and the waves follow the sections.",
+        "$description": "Deprecated, for one release: The side of the square whose area has heft-tile: a tile."
       },
       "exponent": {
         "$type": "number",
         "$value": 0.35,
-        "$description": "How a part's heft grows with its area against a tile's: a line of text about 0.6, a tile 0.8, a wide tile 1.0."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Nothing replaces it: every part takes the same time, and the waves follow the sections.",
+        "$description": "Deprecated, for one release: How a part's heft grows with its area against a tile's: a line of text about 0.6, a tile 0.8, a wide tile 1.0."
       },
       "min": {
         "$type": "number",
         "$value": 0.5,
-        "$description": "The lightest heft. A part this light starts as the turn begins."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Nothing replaces it: every part takes the same time, and the waves follow the sections.",
+        "$description": "Deprecated, for one release: The lightest heft. A part this light starts as the turn begins."
       },
       "max": {
         "$type": "number",
         "$value": 1.4,
-        "$description": "The heaviest heft: a table."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Nothing replaces it: every part takes the same time, and the waves follow the sections.",
+        "$description": "Deprecated, for one release: The heaviest heft: a table."
       },
       "spread": {
         "$type": "number",
         "$value": 6,
-        "$description": "A part starts (heft − heft-min) × this × duration-stagger after the turn begins: light parts first, heavy ones later."
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Nothing replaces it: every part takes the same time, and the waves follow the sections.",
+        "$description": "Deprecated, for one release: A part starts (heft − heft-min) × this × duration-stagger after the turn begins: light parts first, heavy ones later."
       }
     },
     "busy": {

@@ -831,7 +831,7 @@
     const st = $('#b-status').value, size = ($$('input[name=b-size]').find((r) => r.checked) || {}).value, value = $('#b-value').value;
     const was = builtWas;
     builtWas = { st, size, value };
-    // A new size re-flows the grid around the tile; a new status turns it over; a new number peeks in.
+    // A new size re-flows the grid around the tile; a new status peeks with all it says; a new number alone.
     if (!was || (size === was.size && st === was.st && value === was.value)) paintBuilt();
     else if (size !== was.size) Rekta.reflow(built.parentElement, paintBuilt);
     else if (st !== was.st) Rekta.tileUpdate(built, paintBuilt, { kind: 'flip' });

@@ -141,7 +141,7 @@ img.rk-row-pic::after { content: ''; position: absolute; inset: 1px; background:
    rises arrive-distance over duration-long on ease-landing, quick at first and settling long, and is whole after
    duration-short, so the eye sees it arrive rather than appear. Tiles follow one another by --rk-i, duration-greet
    apart, four steps at most: the rest go with the fourth. */
-/* A place that turned in has built itself already: its tiles do not rise a second time. */
+/* A place whose parts came in has built itself already: its tiles do not rise a second time. */
 [data-rk-arriving]:where(:not([data-rk-arriving='turned'])) .rk-tile {
   animation: rk-build-in var(--rk-duration-long) var(--rk-ease-landing) calc(min(var(--rk-i, 0), 3) * var(--rk-duration-greet)) backwards,
     rk-build-in-fade var(--rk-duration-short) var(--rk-ease-landing) calc(min(var(--rk-i, 0), 3) * var(--rk-duration-greet)) backwards;
@@ -946,7 +946,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   background: var(--rk-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 .rk-ab {
-  display: inline-flex; flex: none; align-items: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 10px;
+  position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 10px;
   border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer;
   font: inherit; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold);
   transition: background-color var(--rk-duration-short) var(--rk-ease-base), transform var(--rk-duration-short) var(--rk-ease-base);
@@ -1473,36 +1473,13 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 }
 
 /* Place change --------------------------------------------------------------------------------------------------- */
-/* A tile that links to another view turns the place around its leading edge (the turnstile), a page turned in a
-   book. Leaving, each part in view swings toward the viewer by turnstile-out-angle, gathering speed (ease-turn-out);
-   it stays whole for the first turn-out-whole (40%) of its time, so the swing reads, then fades. The pressed tile
-   keeps its press and goes last: its press gives way along its own turn, as its pivot moves from its middle to the
-   edge. Arriving, each part of the new place swings in from turnstile-in-angle, fast at first (ease-turn-in), whole
-   after turn-in-whole (35%). Each part's heft grows with its area (the heft-* tokens): a line of text about 0.6, a
-   tile 0.8, a wide tile 1.0, a table up to 1.4. It sets both when the part starts, (heft - heft-min) x heft-spread x
-   duration-stagger after the turn begins, and how long it takes, the token's time (duration-short leaving,
-   duration-moderate arriving) x heft: light parts go first and quickest, heavy ones later and slower, as a light
-   thing starts and stops sooner than a heavy one. Parts that weigh the same follow one another in reading order,
-   half a duration-stagger apart, six steps at most. An arriving part lands with a trace of speed left and fills
-   backwards only, so its motion, its animation and its layer end in the same frame: nothing settles afterwards. Back
-   runs the other way round. rekta.js sets data-rk-turn and the part's --_rk-turn-origin, --_rk-turn-oy,
-   --_rk-turn-delay, --_rk-turn-duration and --_rk-turn-perspective. */
-[data-rk-turn='out'], [data-rk-turn='back-out'], [data-rk-turn='pressed'] {
-  transform-origin: var(--_rk-turn-origin, 0px) var(--_rk-turn-oy, 50%); pointer-events: none;
-  animation: rk-turn-out var(--_rk-turn-duration, var(--rk-duration-short)) var(--rk-ease-turn-out) var(--_rk-turn-delay, 0ms) both;
-}
-[data-rk-turn='back-out'] { animation-name: rk-turn-back-out; }
-[data-rk-turn='pressed'] { animation-name: rk-turn-pressed; }
-/* doubled, so a tile's build-in gives way to its turn */
-[data-rk-turn][data-rk-turn='in'], [data-rk-turn][data-rk-turn='back-in'] {
-  transform-origin: var(--_rk-turn-origin, 0px) var(--_rk-turn-oy, 50%);
-  animation: rk-turn-in var(--_rk-turn-duration, var(--rk-duration-moderate)) var(--rk-ease-turn-in) var(--_rk-turn-delay, 0ms) backwards;
-}
-[data-rk-turn][data-rk-turn='back-in'] { animation-name: rk-turn-back-in; }
-/* A place called up does not turn, nor does the place it was called from. Its parts come from --_rk-turn-way (below, or
-   the side as a page of such a place) as a tile builds in, and leave all at once towards their --_rk-turn-way; rekta.js
-   gives each its way, time and delay, and --_rk-turn-opacity where it turns round midway. Doubled, like the turn, so a
-   tile's build-in gives way to it. */
+/* A tile that links to another view goes to that place (docs/motion.md, "Go"). Leaving, every part in view slides
+   arrive-distance towards the leading edge and fades, all at once, over duration-quick on ease-out; the pressed one
+   sinks in first and goes last. Arriving, the next place's parts come from the trailing side as a tile builds in,
+   duration-greet apart from the front to the back. Back runs the other way round. A place called up comes from below
+   and goes downwards, and the place it was called from fades where it stands. rekta.js sets data-rk-turn and gives each
+   part its --_rk-turn-way, time and delay, and --_rk-turn-from and --_rk-turn-opacity where it turns round midway.
+   Doubled, so a tile's build-in gives way to it. */
 [data-rk-turn][data-rk-turn='rise'] {
   animation: rk-rise var(--_rk-turn-duration, var(--rk-duration-long)) var(--rk-ease-landing) var(--_rk-turn-delay, 0ms) backwards,
     rk-rise-fade var(--_rk-turn-fade, var(--rk-duration-short)) var(--rk-ease-landing) var(--_rk-turn-delay, 0ms) backwards;
@@ -1517,32 +1494,6 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 /* Its start adds to the pose the part rests in, so a pressed one leaves out of its press. */
 @keyframes rk-leave { from { transform: translate(var(--_rk-turn-from, 0px)); animation-composition: add; } to { transform: translate(var(--_rk-turn-way)); } }
 @keyframes rk-leave-fade { from { opacity: var(--_rk-turn-opacity, 1); } to { opacity: 0; } }
-@keyframes rk-turn-out {
-  from { transform: translate(var(--_rk-turn-snap, 0px)) perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateY(0deg); }
-  40% { opacity: 1; }
-  to { opacity: 0; transform: translate(var(--_rk-turn-snap, 0px)) perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateY(calc(-1 * var(--rk-turnstile-out-angle))); }
-}
-@keyframes rk-turn-back-out {
-  from { transform: translate(var(--_rk-turn-snap, 0px)) perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateY(0deg); }
-  40% { opacity: 1; }
-  to { opacity: 0; transform: translate(var(--_rk-turn-snap, 0px)) perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateY(var(--rk-turnstile-out-angle)); }
-}
-@keyframes rk-turn-pressed {
-  from { transform-origin: 50% 50%; }
-  40% { opacity: 1; }
-  to { opacity: 0; transform-origin: var(--_rk-turn-origin, 0px) var(--_rk-turn-oy, 50%); transform: perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateX(0deg) rotateY(calc(-1 * var(--rk-turnstile-out-angle))) scale(1); }
-}
-/* the end keeps the snap: the last frames sit on the pixels the part rests on */
-@keyframes rk-turn-in {
-  from { opacity: 0; transform: translate(var(--_rk-turn-snap, 0px)) perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateY(var(--rk-turnstile-in-angle)); }
-  35% { opacity: 1; }
-  to { transform: translate(var(--_rk-turn-snap, 0px)) perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateY(0deg); }
-}
-@keyframes rk-turn-back-in {
-  from { opacity: 0; transform: translate(var(--_rk-turn-snap, 0px)) perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateY(calc(-1 * var(--rk-turnstile-in-angle))); }
-  35% { opacity: 1; }
-  to { transform: translate(var(--_rk-turn-snap, 0px)) perspective(var(--_rk-turn-perspective, var(--rk-turnstile-perspective))) rotateY(0deg); }
-}
 
 /* Input-dependent rules ------------------------------------------------------------------------------------------ */
 /* Hover tints only where hover exists: on touch they would stick after a tap. */

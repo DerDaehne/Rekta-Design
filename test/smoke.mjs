@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Clicks through the showcase (_site/) in Chromium and checks the behaviour contract: places, back and focus, the
-// turnstile, the panorama's keys and wheel, selection by a press, tables, filters, the split, menus, the palette, toasts,
+// Clicks through the showcase (_site/) in Chromium and checks the behaviour contract: places, back and focus,
+// going to a place, the panorama's keys and wheel, selection by a press, tables, filters, the split, menus, the palette, toasts,
 // the banner, forms and their guard, prefs, sheets, a phone, and reduced motion.
 // Needs Playwright, which the repository does not depend on:
 //   PLAYWRIGHT=/path/to/playwright/index.mjs node test/smoke.mjs     (default: import 'playwright')
@@ -100,7 +100,7 @@ const watchFor = (p, cond) => p.evaluate((src) => {
   new MutationObserver((_, o) => { if (holds()) { window.cameUp = true; o.disconnect(); } }).observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
 }, String(cond));
 const cameUp = (p) => until(p, () => p.evaluate(() => window.cameUp));
-// A place has arrived once it alone shows and nothing turns any more, however long a busy machine takes.
+// A place has arrived once it alone shows and nothing moves any more, however long a busy machine takes.
 const arrived = (p, place) => until(p, () => p.evaluate((n) => { const shown = [...document.querySelectorAll('[data-rk-place]:not([hidden])')]; return shown.length === 1 && shown[0].dataset.rkPlace === n && !document.querySelector('[data-rk-turn]'); }, place), 15000);
 // A place called up (motion.md): drives Rekta.turn on places of its own and reads what each part is given and where it
 // goes. The motions are read at a set time, not in the frames of a busy machine.
@@ -257,6 +257,79 @@ async function calledRound(p) {
     const r = await p.evaluate(() => { const x = window.turnedRound; window.turnedRound = null; return x; });
     ok(seen && r.log.every((s) => Math.hypot(s.x - r.before.x, s.y - r.before.y) < 1.2) && Math.abs(r.log[0].own - r.before.own) < 0.01, `${how}, ${dir}, while its list still scrolls: no row jumps, and what the scroll gives it counts once`, JSON.stringify(r));
   }
+}
+
+// Going from one place to another (motion.md, "Go"), with nothing called up and no option given: the old place slides
+// away as a whole, the next comes in waves from the other side; no part turns in depth, nothing makes the page scroll
+// sideways, and a change broken off goes on from where it is seen, a title on its way too.
+async function goingPlaces(p) {
+  const run = (dir) => p.evaluate(async (dir) => {
+    const tok = Rekta.tokens, greet = tok.ms('--rk-duration-greet');
+    const make = (html) => { const m = document.createElement('main'); m.className = 'rk-place'; m.dir = dir; m.style.cssText = 'position:absolute;inset:0;z-index:50;background:var(--rk-bg);padding:0'; m.innerHTML = html; document.body.append(m); return m; };
+    const home = make('<h1 class="rk-title">Home</h1><div class="rk-tiles"><a class="rk-tile" id="opener" href="#"><b data-rk-carry>Garden</b></a><a class="rk-tile" href="#">two</a></div><h2 class="rk-group">more</h2><p>a line</p>');
+    const next = make('<h1 class="rk-title">Garden, all of it</h1><section><p style="text-align:end">one</p></section><section><p>two</p></section>'); next.hidden = true;
+    const opener = home.querySelector('#opener'), title = next.querySelector('h1'), carried = home.querySelector('[data-rk-carry]');
+    const parts = (m) => [...m.querySelectorAll('[data-rk-turn]')], num = (el, n) => parseFloat(el.style.getPropertyValue(n));
+    const flat = (m) => parts(m).every((el) => el.getAnimations().every((a) => a.effect.getKeyframes().every((k) => !/3d|rotate|perspective/i.test(k.transform || ''))));
+    const at = (m, time) => parts(m).forEach((el) => el.getAnimations().forEach((a) => { a.pause(); a.currentTime = time; }));
+    const place = (el) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return [x.m41, x.m42, +s.opacity].map((v) => +v.toFixed(2)); };
+    const read = (m) => parts(m).map((el) => ({ el: el.id || el.className || el.textContent, kind: el.dataset.rkTurn, way: el.style.getPropertyValue('--_rk-turn-way'), at: num(el, '--_rk-turn-delay') / greet, d: num(el, '--_rk-turn-duration') }));
+    const wide = () => { const s = document.scrollingElement; return [s.scrollWidth, document.body.scrollWidth].join(); };
+    const copies = () => [...document.body.children].filter((c) => c.getAttribute('aria-hidden') === 'true' && c.style.position === 'fixed');
+    const rec = { rest: wide() };
+    let going = Rekta.turn.leave(home); rec.leave = read(home); rec.flat = flat(home); at(home, 149); rec.wideOut = wide(); parts(home).forEach((el) => el.getAnimations().forEach((a) => a.play())); await going;
+    let coming = Rekta.turn.enter(next); rec.enter = read(next); rec.flat = rec.flat && flat(next); rec.wideIn = wide(); await coming;
+    going = Rekta.turn.leave(next, { back: true }); rec.backLeave = read(next); await going;
+    coming = Rekta.turn.enter(home, { back: true }); rec.backEnter = read(home); await coming;
+    rec.left = [home, next].flatMap((m) => [m, ...m.querySelectorAll('*')]).filter((el) => /--_rk-turn|overflow/.test(el.style.cssText)).length;
+    // broken off on its way out, and on its way in: from what shows
+    going = Rekta.turn.leave(home); at(home, 60); rec.out = parts(home).map(place); coming = Rekta.turn.enter(home); rec.turnedIn = parts(home).map(place); await coming;
+    home.hidden = true; coming = Rekta.turn.enter(next); at(next, 90); rec.in = parts(next).map(place); going = Rekta.turn.leave(next, { back: true }); rec.turnedOut = parts(next).map(place); await going;
+    // the title that travels: sent back midway it stands where it is seen, then goes home into the part it came from
+    const seen = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.height].map((v) => +v.toFixed(1)); };
+    home.hidden = false; next.hidden = true;
+    const rests = seen(carried), font = (el) => parseFloat(getComputedStyle(el).fontSize);
+    going = Rekta.turn.leave(home, { pressed: opener, carry: carried }); rec.pressedLast = read(home).filter((u) => u.at).map((u) => u.el).join(); await going;
+    coming = Rekta.turn.enter(next, { carry: title }); rec.waits = Math.min(...read(next).map((u) => u.at * greet));
+    copies().forEach((c) => c.getAnimations().forEach((a) => { a.pause(); a.currentTime = 200; }));
+    const words = (list) => list.find((c) => c.textContent === title.textContent);
+    rec.midway = seen(words(copies()));
+    going = Rekta.turn.leave(next, { back: true, carry: title }); rec.stands = copies().map(seen); await going;
+    coming = Rekta.turn.enter(home, { back: true, carry: carried }); copies().forEach((c) => c.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }));
+    rec.takesOff = seen(words(copies())); rec.shrinks = [seen(copies().find((c) => c.textContent === carried.textContent))[2] / rests[2], rec.midway[2] / title.getBoundingClientRect().height * font(title) / font(carried)]; rec.host = read(home).find((u) => u.el === 'opener').at; copies().forEach((c) => c.getAnimations().forEach((a) => { a.currentTime = 399.9; })); rec.lands = copies().map(seen); rec.rests = rests;
+    copies().forEach((c) => c.getAnimations().forEach((a) => a.play())); await coming;
+    // called back before the title has flown: it lands where it rests, however its tile was pressed, and is the part's own
+    const until = async (f) => { while (!f()) await new Promise((r) => setTimeout(r, 5)); };
+    going = Rekta.turn.leave(home, { pressed: opener, carry: carried }); await until(() => copies().length); coming = Rekta.turn.enter(home, { back: true, carry: carried }); copies().forEach((c) => c.getAnimations().forEach((a) => { a.pause(); a.currentTime = 399.9; })); rec.backAt = copies().map(seen); copies().forEach((c) => c.getAnimations().forEach((a) => a.play())); await coming;
+    rec.home = { shows: getComputedStyle(carried).opacity, own: carried.style.opacity, copies: copies().length, title: title.style.opacity };
+    home.remove(); next.remove(); return rec;
+  }, dir);
+  for (const [dir, side] of [['ltr', 1], ['rtl', -1]]) {
+    const r = await run(dir), all = (list, f) => list.length > 1 && list.every(f), near = (a, b, by = 0.1) => a.length === b.length && a.length > 0 && a.every((x, i) => Math.abs(x - b[i]) < by), said = JSON.stringify(r);
+    ok(all(r.leave, (u) => u.kind === 'leave' && u.way === `${-32 * side}px, 0px` && u.at === 0 && u.d === 150) && all(r.enter, (u) => u.kind === 'rise' && u.way === `${32 * side}px, 0px` && u.d === 600), `${dir}: to another place, the one before slides towards the leading edge all at once, the next comes from the trailing side`, said);
+    ok(r.enter.map((u) => u.at).join() === '0,0,1' && r.backEnter.map((u) => u.at).join() === '0,0,0,1,1', `${dir}: the next place comes section by section, the title with the first`, said);
+    ok(all(r.backLeave, (u) => u.way === `${32 * side}px, 0px`) && all(r.backEnter, (u) => u.way === `${-32 * side}px, 0px`), `${dir}: back, both the other way`, said);
+    ok(r.flat, `${dir}: no part turns in depth`, said);
+    ok(r.wideOut === r.rest && r.wideIn === r.rest, `${dir}: parts on their way past the side make nothing to scroll to`, said);
+    ok(r.left === 0, `${dir}: at rest nothing of the motion is left`, said);
+    ok(r.out[0][0] * side < -1 && r.out.every((x, i) => near(x, r.turnedIn[i])) && r.in[0][0] * side > 1 && r.in.every((x, i) => near(x, r.turnedOut[i])), `${dir}: broken off, each part goes on from where it is seen, out and in`, said);
+    ok(r.pressedLast === 'opener', `${dir}: the pressed part goes last`, said);
+    ok(r.waits === 200, `${dir}: with a title on its way the waves start from the middle of its travel`, said);
+    ok(r.midway[2] > r.rests[2] + 1 && r.stands.length === 1 && near(r.stands[0], r.midway, 0.6) && near(r.takesOff, r.midway, 0.6) && Math.abs(r.shrinks[0] - r.shrinks[1]) < 0.05, `${dir}: sent back, a title on its way stands where it is seen and travels on from there`, said);
+    ok(r.lands.length === 2 && r.lands.every((x) => near(x.slice(0, 2), r.rests.slice(0, 2), 0.3)) && r.host === 0, `${dir}: and lands in the part it came from, which comes at once`, said);
+    ok(r.home.shows === '1' && r.home.own === '' && r.home.copies === 0 && r.home.title === '' && r.backAt.length === 2 && r.backAt.every((x) => near(x.slice(0, 2), r.rests.slice(0, 2), 0.3)), `${dir}: called back before it has flown, the title is its part's own again`, said);
+  }
+  // compact, the panes of a split go as places do; called back midway, the pane turns round and stays
+  const split = await p.evaluate(async () => {
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;inset:0 auto auto 0;width:500px;height:400px;background:var(--rk-bg);z-index:60';
+    box.innerHTML = '<div class="rk-place"><div class="rk-split"><div class="rk-split-list"><p>list</p></div><div class="rk-split-detail" hidden><p>detail</p></div></div></div>'; document.body.append(box);
+    const [list, detail] = box.querySelectorAll('.rk-split-list, .rk-split-detail'), api = Rekta.split(box.querySelector('.rk-split')), line = list.querySelector('p');
+    const first = api.show('detail'); line.getAnimations().forEach((a) => { a.pause(); a.currentTime = 60; });
+    const was = new DOMMatrix(getComputedStyle(line).transform).m41, back = api.show('list'), is = new DOMMatrix(getComputedStyle(line).transform).m41;
+    await Promise.all([first, back]); await new Promise((r) => setTimeout(r, 50));
+    const r = { was, is, list: !list.hidden, detail: !detail.hidden }; await api.show('detail'); r.then = [!list.hidden, !detail.hidden].join(); box.remove(); return r;
+  });
+  ok(split.was < -1 && Math.abs(split.was - split.is) < 0.1 && split.list && !split.detail && split.then === 'false,true', 'a pane called back on its way out goes on from where it stands, and stays', JSON.stringify(split));
 }
 const sheetTitle = (p) => p.evaluate(() => { const d = [...document.querySelectorAll('dialog')].find((x) => x.open); return d ? d.querySelector('h2').textContent : null; });
 const go = async (p, id) => { await p.click(`#nav a[href="#${id}"]`); await p.waitForTimeout(900); };
@@ -730,29 +803,25 @@ ok(!(await p.evaluate(() => /\{\{|<!--@/.test(document.body.innerHTML))), 'every
 }
 ok((await p.evaluate(() => { const seen = new Set(), twice = []; document.querySelectorAll('[id]').forEach((e) => { if (seen.has(e.id)) twice.push(e.id); seen.add(e.id); }); return twice.join(); })) === '', 'every id is unique');
 
-// Tile → place: the turnstile, the address, the title, focus; the crumb back.
-// The turn takes its angle and curve from the tokens (turnstile-out-angle, ease-turn-out), not from literals. They are
-// read in the moment the parts start to leave, by an observer set before the click: the leaving lasts about 0.25s, and
-// a look after the click returns could come after it on a busy runner.
+// Tile → place: the motion, the address, the title, focus; the crumb back. The motion is read in the moment the parts
+// start to leave, by an observer set before the click: a look after the click returns could come too late.
 await p.evaluate(() => {
-  window.tTurnSeen = null;
+  window.tGoing = null;
   const mo = new MutationObserver(() => {
-    const u = document.querySelector('[data-rk-turn="out"]');
-    if (!u || window.tTurnSeen) return;
-    const s = getComputedStyle(document.documentElement);
-    window.tTurnSeen = { n: document.querySelectorAll('[data-rk-turn]').length, ease: getComputedStyle(u).animationTimingFunction, want: s.getPropertyValue('--rk-ease-turn-out').trim(), angle: s.getPropertyValue('--rk-turnstile-out-angle').trim() };
+    const parts = [...document.querySelectorAll('[data-rk-turn="leave"]')];
+    if (!parts.length || window.tGoing) return;
+    window.tGoing = { n: parts.length, names: [...new Set(parts.map((u) => getComputedStyle(u).animationName))].join('; '), ways: [...new Set(parts.map((u) => u.style.getPropertyValue('--_rk-turn-way')))].join('; ') };
     mo.disconnect();
   });
   mo.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['data-rk-turn'] });
 });
 await p.click('#tile-notes');
 {
-  await until(p, () => p.evaluate(() => !!window.tTurnSeen), 2000);
-  const t = await p.evaluate(() => window.tTurnSeen || { n: 0 });
-  ok(t.n > 3, 'leaving units turn', t.n);
-  ok(t.ease === t.want && t.want === 'cubic-bezier(0.35, 0, 0.65, 0.6)' && t.angle === '60deg', 'a leaving part turns by the token angle on the token curve', JSON.stringify(t));
+  await until(p, () => p.evaluate(() => !!window.tGoing), 2000);
+  const t = await p.evaluate(() => window.tGoing || { n: 0 });
+  ok(t.n > 3 && t.names === 'rk-leave, rk-leave-fade' && t.ways === '-32px, 0px', 'a press on a tile: every part of the place slides away, forward', JSON.stringify(t));
 }
-await p.screenshot({ path: join(shots, 'turn-mid.png') });
+await p.screenshot({ path: join(shots, 'go-mid.png') });
 await p.waitForTimeout(TURN);
 ok(await visible(p, 'notes') && !(await visible(p, 'home')), 'the release notes show, home hides');
 ok((await p.evaluate(() => location.hash)) === '#notes' && (await p.title()) === 'Rekta 0.2 · Rekta Design', 'address and title name the place', await p.title());
@@ -760,28 +829,33 @@ ok((await focused(p)) === 'notes-title', 'focus on the place title', await focus
 await p.click('[data-rk-place=notes] .rk-crumb'); await p.waitForTimeout(TURN);
 ok(await visible(p, 'home') && (await p.evaluate(() => location.hash)) === '', 'the crumb goes back home');
 ok((await focused(p)) === 'tile-notes', 'focus back on the opening tile', await focused(p));
-// The tapped part carries its title into the place it opens (#145): the title stands while the rest turns away, then
+// The tapped part carries its title into the place it opens (#145): the title stands while the rest leaves, then
 // travels on ease-pivot-glide over duration-moderate to the new place's title and lands on its pixels; the new place's
 // parts arrive from the middle of the travel on. Back runs it the other way. Nothing is left behind, and focus lands.
 {
   const copies = () => p.evaluate(() => [...document.body.children].filter((c) => c.getAttribute('aria-hidden') === 'true' && c.style.position === 'fixed').map((c) => c.textContent.trim()));
+  // The page itself looks, from before the press on: all of it is over in half a second.
+  await p.evaluate(() => {
+    const seen = window.tCarry = {}, title = document.querySelector('#notes-title'), source = document.querySelector('#tile-notes [data-rk-carry]');
+    const copies = () => [...document.body.children].filter((c) => c.getAttribute('aria-hidden') === 'true' && c.style.position === 'fixed');
+    new MutationObserver((_, mo) => {
+      const now = copies(), copy = now.find((c) => c.textContent.trim() === 'Rekta 0.2');
+      if (now.length && !seen.standing) Object.assign(seen, { standing: now.map((c) => c.textContent.trim()), source: getComputedStyle(source).opacity, set: getComputedStyle(now[0]).fontFeatureSettings });
+      const parts = [...document.querySelectorAll('[data-rk-place=notes] [data-rk-turn]')];
+      if (!copy || !parts.length) return;
+      const a = copy.getAnimations()[0], r = title.getBoundingClientRect();
+      seen.flight = { at: [Math.round(parseFloat(copy.style.left) - r.left), Math.round(parseFloat(copy.style.top) - r.top)].join(), lands: a.effect.getKeyframes().at(-1).transform, d: a.effect.getTiming().duration, ease: a.effect.getTiming().easing, title: getComputedStyle(title).opacity, first: Math.min(...parts.map((u) => parseFloat(u.style.getPropertyValue('--_rk-turn-delay')))) };
+      mo.disconnect();
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-rk-turn'] });
+  });
   await p.click('#tile-notes');
-  let leaving = null;
-  await until(p, async () => (leaving = await p.evaluate(() => ({ source: getComputedStyle(document.querySelector('#tile-notes [data-rk-carry]')).opacity }))) && leaving.source === '0', 800);
-  const standingSet = await p.evaluate(() => { const c = [...document.body.children].find((x) => x.getAttribute('aria-hidden') === 'true' && x.style.position === 'fixed'); return c ? getComputedStyle(c).fontFeatureSettings : null; });
-  const standing = await copies();
-  let flight = null;
-  await until(p, async () => (flight = await p.evaluate(() => {
-    const t = document.querySelector('#notes-title'), copy = [...document.body.children].find((c) => c.style.position === 'fixed' && c.textContent.trim() === 'Rekta 0.2');
-    if (!copy) return null;
-    const a = copy.getAnimations()[0], r = t.getBoundingClientRect(), delays = [...document.querySelectorAll('[data-rk-place=notes] [data-rk-turn]')].map((u) => parseFloat(u.style.getPropertyValue('--_rk-turn-delay')));
-    return { at: [Math.round(parseFloat(copy.style.left) - r.left), Math.round(parseFloat(copy.style.top) - r.top)].join(), lands: a.effect.getKeyframes().at(-1).transform, d: a.effect.getTiming().duration, ease: a.effect.getTiming().easing, title: getComputedStyle(t).opacity, first: Math.min(...delays) };
-  })), 2000);
+  await until(p, () => p.evaluate(() => !!window.tCarry.flight), 2000);
+  const { flight, ...leaving } = await p.evaluate(() => window.tCarry);
   const settled = () => p.evaluate(() => ({ title: getComputedStyle(document.querySelector('#notes-title')).opacity, source: document.querySelector('#tile-notes [data-rk-carry]').style.opacity, left: [...document.body.children].filter((c) => c.style.position === 'fixed' && c.getAttribute('aria-hidden') === 'true').length }));
   let after = null;
   await until(p, async () => (after = await settled()) && after.title === '1' && !after.left, 3000);
-  ok(leaving.source === '0' && standing.includes('0.2'), 'leaving, the tapped tile\'s title stands while its tile turns away', JSON.stringify({ leaving, standing }));
-  ok(standingSet === '"ss02"', 'the carried title keeps the disambiguation set of the title it copies', String(standingSet));
+  ok(leaving.source === '0' && leaving.standing.includes('0.2'), 'leaving, the tapped tile\'s title stands while its tile leaves', JSON.stringify(leaving));
+  ok(leaving.set === '"ss02"', 'the carried title keeps the disambiguation set of the title it copies', String(leaving.set));
   ok(flight && flight.at === '0,0' && flight.lands === 'none' && flight.d === 400 && flight.ease === 'cubic-bezier(0.65, 0, 0.35, 1)' && flight.title === '0' && flight.first >= 200, 'the title travels to the new place\'s title on ease-pivot-glide and lands on its pixels; the rest arrive from the middle', JSON.stringify(flight));
   ok(after.title === '1' && after.source === '' && !after.left && (await focused(p)) === 'notes-title', 'once landed the title is the place\'s own and has focus; nothing is left behind', JSON.stringify(after));
   await p.waitForTimeout(TURN);
@@ -794,7 +868,7 @@ ok((await focused(p)) === 'tile-notes', 'focus back on the opening tile', await 
   await p.waitForTimeout(TURN);
 }
 
-// Browser back and forward; Escape; a navigation during a turn.
+// Browser back and forward; Escape; a navigation during a change.
 await p.click('#tile-tokens');
 ok(await arrived(p, 'tokens'), 'the tokens place shows');
 await p.screenshot({ path: join(shots, 'tokens.png') });
@@ -805,8 +879,8 @@ ok(await arrived(p, 'tokens'), 'browser forward shows the tokens');
 await p.keyboard.press('Escape');
 ok(await arrived(p, 'home') && (await focused(p)) === 'tile-tokens', 'Escape goes back, focus on the tile', await focused(p));
 await p.click('#tile-notes'); await p.waitForTimeout(80);
-await p.goBack(); await p.waitForTimeout(TURN + 300);   /* home shows alone before the turn begins, too */
-ok(await arrived(p, 'home'), 'back during a turn lands home, one place shows');
+await p.goBack(); await p.waitForTimeout(TURN + 300);   /* home shows alone before the change begins, too */
+ok(await arrived(p, 'home'), 'back during a change lands home, one place shows');
 
 // Panorama: keys, the pivot, the wheel; the sections-seen tile.
 await p.focus('#pan');
@@ -1116,22 +1190,26 @@ const stripped = await p.evaluate(async () => {
 });
 ok(stripped.measured && new Set(stripped.before.split(',')).size === 1 && new Set(stripped.after.split(',')).size === 1 && stripped.scaled, 'strip() measures a link strip and follows the mark', JSON.stringify(stripped));
 
-// Live tile news: the peek travels peek-travel of the content's height, the flip turns flip-angle.
+// Live tile news: the peek travels peek-travel of the content's height; a new status does so with all the tile says.
 const news = await p.evaluate(async () => {
   const grid = document.createElement('div'); grid.className = 'rk-tiles'; grid.style.cssText = 'position:fixed;left:0;top:0;width:640px;z-index:-1';
-  grid.innerHTML = '<div class="rk-tile"><span class="rk-stat">12</span></div><div class="rk-tile"><span class="rk-stat">ok</span></div>';
+  grid.innerHTML = '<div class="rk-tile"><span class="rk-stat">12</span></div><div class="rk-tile"><span class="rk-tile-status">fine</span><span class="rk-stat">ok</span></div><div class="rk-tile">bare</div>';
   document.body.append(grid);
-  const [a, b] = grid.children, out = {};
+  const [a, b, c] = grid.children, out = {};
   const peek = Rekta.tileUpdate(a, () => { a.firstChild.textContent = '13'; });
   const ghost = a.querySelector('.rk-stat[aria-hidden]');
   out.leaves = ghost && ghost.getAnimations()[0].effect.getKeyframes().at(-1).transform;
   out.rises = a.querySelector('.rk-stat:not([aria-hidden])').getAnimations()[0].effect.getKeyframes()[0].transform;
-  const flip = Rekta.tileUpdate(b, () => { b.firstChild.textContent = 'down'; }, { kind: 'flip' });
-  out.flips = b.getAnimations()[0].effect.getKeyframes().at(-1).transform;
-  await Promise.all([peek, flip]); grid.remove();
+  const flip = Rekta.tileUpdate(b, () => { b.firstChild.textContent = 'failed'; b.lastChild.textContent = 'down'; }, { kind: 'flip' });
+  const moves = (el, k) => el.getAnimations({ subtree: true }).map((x) => x.effect.getKeyframes().at(k).transform);
+  const old = b.querySelector(':scope > [aria-hidden]'), way = Math.round(b.clientHeight * 0.4);
+  out.status = { old: old && old.textContent, inert: !!old && old.inert, goes: old && moves(old, -1).join() === 'translateY(-40%)', comes: [...b.children].filter((x) => x !== old).every((x) => moves(x, 0).join() === `translateY(${way}px)`), still: b.getAnimations().length };
+  const bare = Rekta.tileUpdate(c, () => { c.textContent = 'new'; }, { kind: 'flip' });
+  await Promise.all([peek, flip, bare]);
+  out.after = [b.children.length, b.textContent, c.textContent].join(); grid.remove();
   return out;
 });
-ok(news.leaves === 'translateY(-40%)' && news.rises === 'translateY(40%)' && /rotateX\(-90deg\)/.test(news.flips), 'tile news peeks by peek-travel and flips by flip-angle', JSON.stringify(news));
+ok(news.leaves === 'translateY(-40%)' && news.rises === 'translateY(40%)' && news.status.old === 'fineok' && news.status.inert && news.status.goes && news.status.comes && news.status.still === 0 && news.after === '2,faileddown,new', 'tile news peeks by peek-travel, a new status with all the tile says; the tile itself stands', JSON.stringify(news));
 // News on several tiles at once comes one after another in reading order, duration-greet apart, four steps at most.
 // The showcase's live feed has news every 1.5s too, which would join the batch: it is off while this is measured, and
 // the check waits until any news it had is past duration-moderate.
@@ -2771,14 +2849,14 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
     r.narrow = { centre: Math.abs(c2.left + c2.width / 2 - (b2.left + b2.width / 2)), lead, trail, full: el.getAttribute('data-rk-full'), clock: el.querySelector('#t2-clock').hasAttribute('data-rk-overflow'),
       more: !el.querySelector('.rk-ab-more').hidden, lastIsMore: [...el.children].filter((x) => x.getClientRects().length && !x.matches('.rk-ab-menu')).pop().matches('.rk-ab-more'),
       midShown: getComputedStyle(el.querySelector('#t2-mid')).display !== 'none', midBefore: el.querySelector('#t2-mid').getBoundingClientRect().right <= c2.left + 0.5 };
-    // A count peeks; an indicator stands in place of the clock and turns back; the bar gives way to full screen.
+    // A count peeks; an indicator stands in place of the clock and goes again; the bar gives way to full screen.
     const d = el.querySelector('#t2-d'); d.removeAttribute('data-rk-overflow');
     const peek = Rekta.tileUpdate(d, () => { d.querySelector('[data-rk-peek]').textContent = '4'; });
     r.peeks = d.querySelector('[data-rk-peek]').getAnimations().length > 0 || !!d.querySelector('[aria-hidden="true"][data-rk-peek]'); await peek;
     const meter = document.createElement('span'); meter.className = 'rk-meter'; meter.style.setProperty('--rk-v', 0.4);
     const clock = el.querySelector('#t2-clock');
     Rekta.indicate(clock, meter);
-    r.flips = clock.getAnimations().length > 0; await wait(430);      /* its own time ends 1.5s after the call, in the same clock: a late wait still ends before it */
+    r.news = clock.getAnimations({ subtree: true }).length > 0; await wait(430);      /* its own time ends 1.5s after the call, in the same clock: a late wait still ends before it */
     r.stands = clock.hasAttribute('data-rk-indicating') && clock.contains(meter) && clock.querySelector(':scope > span').hidden && meter.getBoundingClientRect().width > 100;
     await wait(Rekta.tokens.ms('--rk-duration-level') + 700);
     r.back = !clock.hasAttribute('data-rk-indicating') && !clock.contains(meter) && !clock.querySelector(':scope > span').hidden;
@@ -2793,7 +2871,7 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   ok(two.narrow.more && two.narrow.lastIsMore && /start|end/.test(two.narrow.full || ''), 'a side that does not fit gives its own controls away; more ends the trailing side', JSON.stringify(two.narrow));
   ok(two.narrow.full === 'end' ? two.narrow.midShown && two.narrow.midBefore : !two.narrow.midShown, 'the middle line goes only when the leading side is full, and cuts before the centred control', JSON.stringify(two.narrow));
   ok(two.peeks, 'a count in a control (data-rk-peek) peeks');
-  ok(two.flips && two.stands && two.back, 'indicate(): the indicator turns in, stands in place, and turns back after timing.level', JSON.stringify(two));
+  ok(two.news && two.stands && two.back, 'indicate(): the indicator peeks in, stands in place, and goes again after timing.level', JSON.stringify(two));
   ok(two.away, 'data-rk-away: the bar glides out over its edge and takes no focus');
 
   // A notification from another program: from the edge, title over two lines at most, a picture, a pressable text.
@@ -2889,6 +2967,7 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   await calledPlace(p);
   await calledWaves(p);
   await calledRound(p);
+  await goingPlaces(p);
   ok(Math.abs(display.size - display.nav) < 1 && display.weight === '300' && display.nums === 'tabular-nums', '.rk-display: twice nav, light, tabular figures', JSON.stringify(display));
   // A month to look at (#127): day-cell squares, seven wide, today framed 2px inside its cell.
   const month = await p.evaluate(() => {
@@ -5459,7 +5538,7 @@ await sy.close();
   await r.evaluate(() => document.querySelectorAll('[data-rk-called]').forEach((x) => x.removeAttribute('data-rk-called')));
   await watch(); await r.evaluate(() => window.site.router.navigate('apps')); await arrived(r, 'apps');
   const ordinary = await seen();
-  ok(ordinary.length === 2 && /^out /.test(ordinary[0].kind) && /^in /.test(ordinary[1].kind), 'between two ordinary places the change still turns', JSON.stringify(ordinary));
+  ok(kinds(ordinary) === 'home: leave -32px, 0px; apps: rise 32px, 0px', 'between two ordinary places the change goes sideways too', JSON.stringify(ordinary));
   await r.close();
 
   // A pivot that picks the place: a facet that is called up rises, and leaves downwards.

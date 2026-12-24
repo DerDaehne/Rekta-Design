@@ -95,7 +95,7 @@ A list and the detail of its current item.
   The handle is a focusable separator: ← → move it by `space-m` (Shift:
   four times), Home End to the limits, a double click resets it, and the
   width is remembered.
-- **Compact:** one pane at a time. Choosing an item turns from the list
+- **Compact:** one pane at a time. Choosing an item goes from the list
   to the detail; the detail starts with a crumb back to the list.
 - **Address:** the current item is part of the address (`#runs/4182`),
   so it can be shared and reloaded. Sideways, choosing an item replaces
@@ -104,7 +104,7 @@ A list and the detail of its current item.
   with the item's row focused. A deep link to an item puts the list
   underneath.
 - **Motion:** sideways, the new item slides in from its side like a
-  facet; compact, the panes turn like places.
+  facet; compact, the panes go as places do.
 
 ## Columns and editing
 
