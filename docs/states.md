@@ -141,6 +141,8 @@ the same layer, place and window, and these differences:
   It tints on press and carries the focus ring, as the action does. The
   rule of one action stays: a further action of the notification is the
   toast's `act`, and the rest wait in the place the notification opens.
+  Work with progress never has an `act`: its verbs stay in its row in
+  the centre ([live.md](live.md#a-notification-centre)).
 
 ```js
 toasts.show('Are we still on for 3?', { edge: true, title: 'Ana Ruiz', picture: '/avatars/ana.png', open: () => openChat('ana') });

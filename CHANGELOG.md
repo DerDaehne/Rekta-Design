@@ -5,6 +5,59 @@ tokens, public hooks, `data-rk-*` attributes, events and the `rekta.js`
 API are the public surface. Before 1.0, a minor version may still break
 it; each entry says how.
 
+## Unreleased
+
+## 0.7.1 — 2026-12-24
+
+Three corrections, and five rules that 0.7.0 left open. No token, class,
+attribute or call changes: an app on 0.7.0 updates without work.
+
+### Changed
+
+- **Sound: work with progress begins silent** (sound.md). The
+  notification of a copy, a transfer or an export plays nothing as it
+  starts and nothing as it ends well; if it fails, it sounds as a
+  refusal. Until now every notification with a toast sounded, this one
+  included. An app or a desktop that plays the family leaves the sound
+  out there; the recipe and its tables are unchanged.
+- **Sound: a figure never starts over itself** (sound.md). When its event
+  comes again while it still sounds, it sounds to its end and does not
+  start again; the figure of another event sounds meanwhile. If the
+  volume has changed by the time its figure ends, the last value sounds
+  once.
+- **Motion: a finger that draws a surface in leads its parts too**
+  (motion.md, "A finger on a surface"). The waves of a side panel or a
+  start screen follow the surface's way instead of the time and run back
+  with the finger; let go, the rest runs on from what shows. Until now
+  nothing was said about them. `rekta.js` has no such gesture, so nothing
+  changes there.
+- **Notifications: the toast of an entry with progress carries no
+  action** (live.md, states.md). Pause, resume and cancel stay in its row
+  in the notification centre.
+- **Scrolling: a row a key led to stays whole in view** while the gaps
+  stretch (motion.md, collections.md): the whole content gives way, the
+  gaps stay as wide as they are. On the web a key scrolls without the
+  gaps, so nothing changes there; behaviour.md names the one case left.
+
+### Fixed
+
+- A level that grows out of its tile and is turned round several times
+  (`inPlace()`) keeps its pace: each run takes the time of what is left
+  of the whole way. Until now every turn was measured by the shortened
+  run before it, so each was more hurried than the last. Opened again
+  while it shrinks, it also lands on its own box without a jump, and
+  another tile's level opened meanwhile takes its whole time. motion.md
+  says the rule for every surface ("Turning round").
+- After a click, leaving the window by a shortcut (Alt+Tab) and coming
+  back no longer shows a focus ring on what was clicked, a select for
+  example: the shortcut's own key was taken for one that moves the focus
+  (`ringTravels()`, `data-rk-pointer`). The first Tab or arrow afterwards
+  shows it as before.
+- A wide pivot (`pivot()`) no longer chooses the facet it passes when the
+  page stands still in the middle of the strip's glide: it took the late
+  picture for a scroll by hand and called `onSelect`, even after
+  `select(…, { silent: true })`.
+
 ## 0.7.0 — 2026-12-22
 
 Rekta is first the design of a desktop shell and its apps; the web is a

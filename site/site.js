@@ -215,6 +215,7 @@
   // Sound (docs/sound.md): a figure built from the recipe on a press, never before.
   const SOUND = JSON.parse($('#sound-data').textContent);
   let audio = null, newestSound = 0;
+  const soundsUntil = {};      // event → when its figure ends: it does not start over itself
   function playNote(at, frequency) {
     const { partials, peak, floor, attack, decay } = SOUND, envelope = audio.createGain(), end = at + decay / 1000;
     envelope.gain.setValueAtTime(floor, at);
@@ -227,16 +228,30 @@
       sine.connect(part).connect(envelope); sine.start(at); sine.stop(end);
     }
   }
-  $('#sounds').addEventListener('click', async (e) => {
-    const event = e.target.closest('[data-sound]')?.dataset.sound;
-    if (!event) return;
+  async function play(event) {
     const sound = ++newestSound;
     audio ??= new AudioContext();
     await audio.resume();
     // The output may come up late: only the newest press still sounds, never all of them at once.
-    if (sound !== newestSound) return;
-    const now = audio.currentTime + 0.02;
-    for (const [start, note] of SOUND.figures[event].notes) playNote(now + start / 1000, SOUND.base * note);
+    if (sound !== newestSound || audio.currentTime < soundsUntil[event]) return;
+    const now = audio.currentTime + 0.02, { notes } = SOUND.figures[event];
+    soundsUntil[event] = now + (notes.at(-1)[0] + SOUND.decay) / 1000;
+    for (const [start, note] of notes) playNote(now + start / 1000, SOUND.base * note);
+  }
+  $('#sounds').addEventListener('click', (e) => {
+    const event = e.target.closest('[data-sound]')?.dataset.sound;
+    if (event) play(event);
+  });
+  // Work with progress: silent as it starts and as it ends well, a refusal if it fails.
+  $('#copies').addEventListener('click', (e) => {
+    const end = e.target.closest('[data-copy]')?.dataset.copy;
+    if (!end) return;
+    toasts.show('Copying 3 photos.', { key: 'photos' });
+    setTimeout(() => {
+      if (end === 'done') { toasts.show('Copied 3 photos.', { key: 'photos' }); return; }
+      toasts.show('3 photos were not copied: the disk is full.', { key: 'photos', status: 'error' });
+      play('refusal');
+    }, 2000);
   });
   $('#m-sheet').addEventListener('click', () => $('#sheet').showModal());
   $('#m-toast').addEventListener('click', () => toasts.show('Something happened, and this toast says so once.', { key: 'motion' }));

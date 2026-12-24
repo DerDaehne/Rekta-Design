@@ -53,7 +53,7 @@
      start      the defaults for a page: prefs, press, sheets, steppers, sliders, switches, arrival build-in, words
      tokens     token values as they apply right now (theme, density, reduced motion) */
 
-export const version = '0.7.0';
+export const version = '0.7.1';
 
 // Tokens -------------------------------------------------------------------------------------------------------------
 // The document's root, looked up when used: importing the module touches no DOM, so it loads during server rendering.
@@ -193,8 +193,10 @@ function typeAhead() {
     return order.find((x) => String(textOf(x)).replace(/\s+/g, ' ').trim().toLowerCase().startsWith(want)) ?? null;
   };
 }
+// A box's glide ends where it is. _rkRaf says whether one runs, so it is cleared here and nowhere cancelled alone.
+const haltScroll = (el) => { cancelAnimationFrame(el._rkRaf); el._rkRaf = 0; };
 function animateScroll(el, to, duration, ease, side = 'left') {
-  cancelAnimationFrame(el._rkRaf);
+  haltScroll(el);
   const from = side === 'left' ? el.scrollLeft : el.scrollTop;
   if (!duration || Math.abs(from - to) < 1) { el.scrollTo({ [side]: to, behavior: 'instant' }); return; }
   const t0 = performance.now();
@@ -1345,7 +1347,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     if (now && ps[i]) host.scrollLeft = startOf(ps[i]);
   }
   function follow() {                                    /* wide: the facet at the leading edge is the one chosen */
-    if (!wide || Date.now() < following) return;
+    if (!wide || host._rkRaf || Date.now() < following) return;      /* a glide that a stalled page draws late is still one */
     const box = host.getBoundingClientRect(), edge = box.left + (parseFloat(getComputedStyle(host).paddingLeft) || 0) + 1;
     const ps = panels(), mine = ps[chosen()];
     if (mine) { const r = mine.getBoundingClientRect(); if (r.left >= box.left - 1 && r.right <= box.right + 1) return; }   /* still whole in sight: it stays */
@@ -2156,17 +2158,23 @@ export function inPlace(scope) {
   let armed = false;                                   // a level was just opened by a press: its second press is held back
   // Resize and re-flow from one box to another (docs/motion.md, "Growing into a level"): el scales from the box `from`
   // to its own and its fill from `fill` to its own, above what it passes over; its content fades in over the last 45%.
-  let growing = null;
-  const grow = (el, from, fill) => {
-    const back = growing && growing.playState === 'running' ? growing.effect.getComputedTiming().progress : 1;
-    const d = timeFor(ms('--rk-duration-moderate'), back), b = el.getBoundingClientRect();
+  // Turned round, also for the third time, it takes the time of what is left of the whole way: a run counts by the part
+  // of the way it had before it. Another tile's level has its whole way before it. The run before goes, or el would be
+  // measured where that run has it.
+  const growths = new WeakMap();                       // control → its last growth: { runs, left }, left the share of the way before it
+  const wayLeft = ({ runs: [run], left }) => (run.playState === 'running' ? 1 - left * (1 - run.effect.getComputedTiming().progress) : 1);
+  const grow = (control, el, from, fill) => {
+    const last = growths.get(control), left = last ? wayLeft(last) : 1;
+    if (last) last.runs.forEach((a) => a.cancel());
+    const d = timeFor(ms('--rk-duration-moderate'), left), b = el.getBoundingClientRect();
     if (!d || !b.width || !b.height || !from.width) return;
     const own = getComputedStyle(el).backgroundColor, ease = css('--rk-ease-base');
-    growing = el.animate([
+    const run = el.animate([
       { transformOrigin: '0 0', transform: `translate(${from.left - b.left}px, ${from.top - b.top}px) scale(${from.width / b.width}, ${from.height / b.height})`, backgroundColor: fill, zIndex: 2 },
       { transformOrigin: '0 0', transform: 'none', backgroundColor: own, zIndex: 2 },
     ], { duration: d, easing: ease });
-    for (const c of el.children) c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: d, easing: 'linear' });
+    const contents = [...el.children].map((c) => c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: d, easing: 'linear' }));
+    growths.set(control, { runs: [run, ...contents], left });
   };
   const box = (el) => [el.getBoundingClientRect(), getComputedStyle(el).backgroundColor];
   const focusIn = (el) => { const f = el.querySelector('[aria-selected="true"], [aria-checked="true"], :checked, a[href], button:not(.rk-in-back), input, select, [tabindex]:not([tabindex="-1"])') || el.querySelector('.rk-in-back'); if (f) f.focus(); };
@@ -2220,7 +2228,7 @@ export function inPlace(scope) {
     armed = tile;
     if (tile) group.inert = true; else group.hidden = true;
     list.hidden = false;
-    if (tile) grow(list, ...from); else stepIn(list, 1);
+    if (tile) grow(control, list, ...from); else stepIn(list, 1);
     focusIn(list);
   }
   function out() {
@@ -2228,7 +2236,7 @@ export function inPlace(scope) {
     if (!top) return false;
     const from = top.tile && box(top.list);
     top.list.hidden = true;
-    if (top.tile) { top.group.inert = false; grow(top.control, ...from); } else { top.group.hidden = false; stepIn(top.group, -1); }
+    if (top.tile) { top.group.inert = false; grow(top.control, top.control, ...from); } else { top.group.hidden = false; stepIn(top.group, -1); }
     if (top.control.isConnected) top.control.focus();
     return true;
   }
@@ -5124,10 +5132,11 @@ export function ringTravels(root = document) {
   // The attribute is the page's, so the hands are heard on the document, whatever the root. A key pressed in a frame or in
   // the browser's own bar is not heard at all: once the window has lost the focus, focus that comes without a press counts
   // as a key's, unless the window only gives it back to what had it, as it does just before a click that returns to the page.
+  // The key that left the window is no key of the page's: it is forgotten there, or its own shortcut would bring the ring back.
   const page = document.documentElement, shows = () => page.removeAttribute('data-rk-pointer');
   const hides = () => { byKey = gone = false; land(); page.setAttribute('data-rk-pointer', ''); };
   const keyed = (e) => { byKey = true; if (/^(Tab|Arrow|Home|End|Page)/.test(e.key)) shows(); }, led = (e) => { if (byKey || (gone && e.target !== left)) shows(); gone = false; };
-  const away = () => { gone = true; left = document.activeElement; };
+  const away = () => { gone = true; byKey = false; left = document.activeElement; };
   // The box that shows a control's ring: its own, or that of the label or the track it stands in for.
   const ringed = (el) => [el, el.closest('label'), el.nextElementSibling, el.firstElementChild].find((b) => { if (!b) return false; const s = getComputedStyle(b); return s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; });
   const land = () => { if (!ring) return; ring.to.removeAttribute('data-rk-ringless'); ring.el.remove(); ring = null; };
@@ -5151,12 +5160,12 @@ export function ringTravels(root = document) {
   // event has told of yet is not taken for the focus's own: put the box back there and glide.
   const stood = new Map(), prune = () => { for (const n of stood.keys()) if (!n.isConnected) stood.delete(n); };
   const scrolled = (e) => { const n = e.target === document ? document.scrollingElement : e.target; if (!n) return; if (!stood.has(n)) prune(); stood.set(n, n.scrollTop); };
-  const gliding = new Set(), stop = () => { gliding.forEach((n) => cancelAnimationFrame(n._rkRaf)); gliding.clear(); };
+  const gliding = new Set(), stop = () => { gliding.forEach(haltScroll); gliding.clear(); };
   // True once the browser has moved the box from where it stood; a glide under way gives way to it.
   const moved = (n, before, smooth) => {
     const to = n.scrollTop;
     if (Math.abs(to - before) < 1 || getComputedStyle(n).scrollBehavior === 'smooth') return false;
-    cancelAnimationFrame(n._rkRaf); gliding.delete(n); land();
+    haltScroll(n); gliding.delete(n); land();
     if (!smooth) return true;
     n.scrollTo({ top: before, behavior: 'instant' }); gliding.add(n);
     animateScroll(n, to, ms('--rk-duration-short'), bezier('--rk-ease-base'), 'top');
@@ -5166,7 +5175,7 @@ export function ringTravels(root = document) {
     const boxes = [];
     for (let n = el.parentElement; n; n = n.parentElement) if (n.scrollHeight > n.clientHeight + 1) boxes.push([n, stood.get(n) ?? 0]);
     const late = boxes.filter(([n, before]) => !moved(n, before, smooth));
-    late.forEach(([n]) => { if (gliding.delete(n)) cancelAnimationFrame(n._rkRaf); });     // where the browser has not scrolled, the control is in view, or it scrolls later: the glide to the last one would take it out again
+    late.forEach(([n]) => { if (gliding.delete(n)) haltScroll(n); });     // where the browser has not scrolled, the control is in view, or it scrolls later: the glide to the last one would take it out again
     if (smooth) requestAnimationFrame(() => late.forEach(([n, before]) => moved(n, before, smooth)));     // a browser that scrolls after it tells of the focus
   };
   const standNow = () => { prune(); for (let n = document.activeElement; n; n = n.parentElement) stood.set(n, 0); for (const n of stood.keys()) stood.set(n, n.scrollTop); };

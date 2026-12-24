@@ -10,7 +10,7 @@ opening, closing, typing, switching, locking, signing in and out.
 |---|---|---|
 | **Arrival** | "This came without you." | a notification that shows as a toast; a critical one |
 | **Answer** | "Your hand set this." | something set by hand that is heard, or hardly seen: the volume, a screenshot |
-| **Refusal** | "This does not work." | something the person asked for that cannot be done |
+| **Refusal** | "This does not work." | something the person asked for that cannot be done, or that fails on its way |
 
 A sound without one of these reasons is left out.
 
@@ -19,11 +19,18 @@ A sound without one of these reasons is left out.
   cannot hear it, misses nothing.
 - **Arrival follows the toast; answer and refusal follow the hand.**
   Every notification that shows as a toast and brings no sound of its
-  own sounds with it, as far as [the table below](#when-it-is-silent)
-  lets it: in a call the toast comes without its sound. One that goes to
-  the centre only ([live.md](live.md#a-notification-centre)) is silent.
-  An answer or a refusal was called by the person, so do not disturb
-  does not hold it back.
+  own sounds with it, but for work with progress (next), and as far as
+  [the table below](#when-it-is-silent) lets it: in a call the toast
+  comes without its sound. One that goes to the centre only
+  ([live.md](live.md#a-notification-centre)) is silent. An answer or a
+  refusal was called by the person, so do not disturb does not hold it
+  back.
+- **Work with progress begins silent.** The notification of a copy, a
+  transfer or an export shows its toast and plays nothing as it starts:
+  the person has just started it and sees it. It plays nothing as it
+  ends well either. If it fails, that is a refusal and sounds as one:
+  the person has looked away by then, and what they asked for is not
+  done.
 - **A program's own sound wins.** A notification that brings a sound is
   heard with that one, in the figure's place, never with both. It also
   takes the figure's row in the table below: silent where the figure is
@@ -107,5 +114,13 @@ limited or compressed.
   noticed.
 - **The volume's answer** sounds at the new volume: it is the sample of
   what was set.
+- **A figure never starts over itself.** When its event comes again while
+  it still sounds (three notifications in half a second, one refusal
+  after another, a volume key held down), it sounds to its end and does
+  not start again: two of it at once would be louder than the family. The
+  figure of another event sounds meanwhile. What came meanwhile is not
+  made up for, with one exception: when a figure of the volume ends and
+  the volume has changed since, the last value set sounds once, so the
+  answer heard last is never an old one.
 - **One switch** in the settings turns the family off and on, and it is
   on by default. It is named "sounds" (German "klänge").
