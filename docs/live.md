@@ -100,8 +100,9 @@ or for the program ([collections.md](collections.md#a-person)).
   same place and width, and it can be pressed the whole time. Escape
   stops too. A press on the button means the word it began on: when the
   word turns under it, and when it begins within `timing.second-press`
-  after the word turned (the second half of a double click, a double tap
-  or a key struck twice), it does nothing, by pointer, finger or key.
+  after the word turned or after a press that did nothing (the second half
+  of a double click, a double tap or a key struck again and again), it does
+  nothing, by pointer, finger or key.
   A press let go beside the button is none, and a key held down presses
   once, in the field too.
   The field takes text meanwhile; Enter there always means "send" and

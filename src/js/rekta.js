@@ -2179,6 +2179,8 @@ export function sheet(dialog, opts = {}) {
     const t = e.touches[0], onShading = t.clientY < dialog.getBoundingClientRect().top;
     if (leaving || onShading || dialog.getAttribute('closedby') === 'none' || !way(getComputedStyle(dialog)).foot || e.target.isContentEditable || e.target.closest(ACTS)) return;
     for (let n = e.target; n && n !== dialog.parentElement; n = n.parentElement) if (n.scrollTop > 0) return;
+    // A row a list takes away under the finger still hears it lift, but no longer passes that on to the sheet.
+    e.target.addEventListener('touchend', orphaned); e.target.addEventListener('touchcancel', orphaned);
     drag = { id: t.identifier, x: t.clientX, y: t.clientY, from: 0, share: 0, trail: [], anims: null };
   };
   const draw = (e) => {
@@ -2209,6 +2211,7 @@ export function sheet(dialog, opts = {}) {
     letBack();
     if (away) request('cancel');
   };
+  const orphaned = (e) => { if (!dialog.contains(e.target)) letGo(e); };
   // The on-screen keyboard covers the bottom edge without the page growing smaller: the sheet stands above it, lower than
   // before where it was tall, so what has focus is brought back into view.
   const vv = window.visualViewport;
@@ -4714,7 +4717,7 @@ export function chat(el, opts = {}) {
     if (o.onSend) o.onSend(text);
   }
   // The button is "send" and "stop" by turns, so a press counts from the moment it began: one that began before the word
-  // turned, or within timing.second-press after it, was meant for the word before and does nothing. The time is the
+  // turned, or within timing.second-press after it or after a press that did nothing, was meant for the word before and does nothing. The time is the
   // event's own, however late a busy page hears of it. Pointer and key are kept apart (only a pointer's click counts its
   // clicks in detail), so a press let go elsewhere leaves nothing behind; a click that neither began, as assistive
   // technology gives one, begins now. A key held down presses once.
@@ -4724,6 +4727,7 @@ export function chat(el, opts = {}) {
   const press = (e) => {
     const began = (e.detail ? byPointer : byKey) ?? e.timeStamp, meant = began >= turned + ms('--rk-duration-second-press');
     byPointer = byKey = null;
+    if (!meant) turned = Math.max(turned, began);      // struck on and on, the time runs from the last press
     if (run || !meant) e.preventDefault();
     if (run && meant) stop();
   };
@@ -4740,7 +4744,9 @@ export function chat(el, opts = {}) {
     e.preventDefault(); all[to].focus({ preventScroll: true }); all[to].scrollIntoView({ block: 'nearest' });
   };
   // The log gets lower as the field grows or the on-screen keyboard comes: whoever follows still sees the end.
-  const resized = new ResizeObserver(() => { if (following) toEnd(); else if (gap() <= 1) more.hidden = true; });
+  // Hiding the way back makes the list taller again: done in the observer's own frame, the browser reports a loop.
+  const inView = () => { if (!following && gap() <= 1) more.hidden = true; };
+  const resized = new ResizeObserver(() => { if (following) toEnd(); else requestAnimationFrame(inView); });
   resized.observe(log);
   const events = [[log, 'scroll', scrolled], [log, 'focusin', focused], [log, 'focusout', unfocused], [more, 'click', showNew], [button, 'pointerdown', pointed], [button, 'keydown', keyed], [button, 'click', press], [form, 'submit', submit], [field, 'keydown', typed], [field, 'input', size], [el, 'keydown', key]];
   events.forEach(([target, type, fn]) => target.addEventListener(type, fn));
