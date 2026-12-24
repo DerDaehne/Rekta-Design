@@ -246,8 +246,10 @@ person knows where they are and what is still to come.
 - **It shows, it is not pressed.** The flow's own buttons go on and
   back. A check may go again when the person goes back.
 - **A step follows the last** as the next item in the same place
-  ([motion.md](motion.md#step-sideways)). In the row the words make room
-  for the new check, which fades in. Focus goes to the new step's title,
+  ([motion.md](motion.md#step-sideways)). In the row every word makes
+  room for the new check, the finished step's own too, and then it fades
+  in; going back, it fades first and the words close the gap
+  ([motion.md](motion.md#arrive-and-leave)). Focus goes to the new step's title,
   as after a jump to a section
   ([accessibility.md](accessibility.md#keyboard-first)).
 - **Assistive technology** hears a list with the step at hand marked and

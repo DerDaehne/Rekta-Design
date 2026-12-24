@@ -711,7 +711,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-fold-body { display: flow-root; padding-left: calc(20px + var(--rk-space-s)); }
 .rk-fold-body > * { margin-block: var(--rk-space-s) 0; }
 .rk-fold-body > :first-child { margin-top: var(--rk-space-xs); }
-.rk-fold-body > :last-child { margin-bottom: var(--rk-space-m); }
+.rk-fold-body::after { content: ''; display: block; height: var(--rk-space-m); }   /* no padding: it would hold the part open while it closes */
 @media (pointer: coarse) { .rk-fold > .rk-tree-row { min-height: var(--rk-touch-target); } }
 
 /* The steps of a flow (docs/navigation.md): the words of its steps in one row, a check before those behind, the one at
@@ -721,6 +721,7 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-steps > ol > li { display: flex; align-items: center; gap: var(--rk-space-s); color: var(--rk-text-contrast-high); transition: color var(--rk-duration-short) var(--rk-ease-base); }
 .rk-steps > ol > [aria-current='step'] { color: var(--rk-text-primary); font-weight: var(--rk-font-weight-semibold); }
 .rk-steps-tick::before { content: ''; display: block; width: 10px; height: 6px; margin-bottom: 3px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.rk-steps[data-rk-short] { overflow: clip; }   /* the unseen row may be higher than the two lines: nothing to scroll to */
 .rk-steps[data-rk-short] > ol { position: absolute; inset: 0 0 auto; visibility: hidden; }
 .rk-steps:not([data-rk-short]) > .rk-steps-short { display: none; }
 

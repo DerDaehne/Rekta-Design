@@ -3746,11 +3746,13 @@ export function folds(scope = document) {
     if (!open && part.contains(document.activeElement)) head.focus({ preventScroll: true });
     unfold(head, part, open);
   }
-  const headOf = (e) => (e.defaultPrevented || !e.target.closest ? null : e.target.closest('.rk-fold'));
-  const click = (e) => { const head = headOf(e); if (head) set(head, !isOpen(head)); };
+  // What answers a press or a key marks it as handled, so a scope inside another that listens too, as the page does after
+  // start(), does not undo it. A row disabled with its reason (aria-disabled) answers neither.
+  const headOf = (e) => (e.defaultPrevented || !e.target.closest ? null : e.target.closest('.rk-fold:not([aria-disabled="true"])'));
+  const click = (e) => { const head = headOf(e); if (head) { e.preventDefault(); set(head, !isOpen(head)); } };
   const key = (e) => {
     const head = headOf(e), open = { ArrowRight: true, ArrowLeft: false }[e.key];
-    if (!head || open === undefined || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || isOpen(head) === open || head.getAttribute('aria-disabled') === 'true') return;
+    if (!head || open === undefined || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || isOpen(head) === open) return;
     e.preventDefault(); set(head, open);
   };
   scope.addEventListener('click', click); scope.addEventListener('keydown', key);
@@ -3940,43 +3942,84 @@ export function sortable(list, { items = ':scope > li', handle = '.rk-grip', onM
 // the words do not fit on one line, two lines say it instead: "step 2 of 4", "next: Release". at counts from 0; the
 // number of steps says that all are done. The row shows where someone is; it takes no press.
 export function steps(el, { at = 0 } = {}) {
-  const row = el.querySelector(':scope > ol'), items = () => [...row.children];
+  const row = el.querySelector(':scope > ol'), items = () => [...row.children], tickOf = (li) => li.querySelector(':scope > .rk-steps-tick');
+  const parts = () => items().flatMap((li) => [...li.children]);         // each word, and the checks: what glides
   const short = document.createElement('div');
+  let run = 0, waiting = [];
   short.className = 'rk-steps-short';
   short.innerHTML = '<p class="rk-kicker"></p><p class="rk-meta"></p>';
   el.append(short);
-  // The row keeps its place unseen while the two lines show, so its words are measured the same way either time.
+  // The row keeps its place unseen while the two lines show, so its words are measured the same way either time. It is
+  // the row that is observed: the two lines change the height of el, and an observer that did so to its own would loop.
   const fit = () => { const tops = new Set(items().map((li) => li.offsetTop)); el.toggleAttribute('data-rk-short', tops.size > 1); };
-  const ro = new ResizeObserver(fit);      // the row's room, and its words' widths (a font that arrives)
-  ro.observe(el);
-  function tick(li, done, moving) {
-    const old = li.querySelector(':scope > .rk-steps-tick');
-    if (!done || old) { if (old && !done) old.remove(); return; }
+  const ro = new ResizeObserver(fit);
+  ro.observe(row);
+  function newTick() {
     const t = document.createElement('span');
     t.className = 'rk-steps-tick'; t.setAttribute('role', 'img'); t.setAttribute('aria-label', tx('stepDone')); t.setAttribute('data-rk-motion', 'inline');
-    li.prepend(t);
-    if (moving) enter(t);
+    return t;
   }
-  function draw(moving) {
-    const list = items(), next = list[at + 1];
-    list.forEach((li, i) => {
-      tick(li, i < at, moving);
-      ro.observe(li);
+  function wrapWord(li) {
+    if (li.querySelector(':scope > .rk-steps-word')) return;
+    const word = document.createElement('span');
+    word.className = 'rk-steps-word'; word.append(...li.childNodes); li.append(word);
+  }
+  // Draws the row as it is at this step; returns the checks that are new.
+  function draw() {
+    return items().flatMap((li, i) => {
+      wrapWord(li);
       if (i === at) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+      const old = tickOf(li);
+      if (i >= at && old) old.remove();
+      if (i >= at || old) return [];
+      li.prepend(newTick());
+      return [tickOf(li)];
     });
+  }
+  function drawShort() {
+    const list = items(), next = list[at + 1];
     short.firstChild.textContent = tx('stepOf', Math.min(at + 1, list.length), list.length);
     short.lastChild.textContent = next ? tx('stepNext', next.textContent.replace(/\s+/g, ' ').trim()) : tx(at < list.length ? 'stepLast' : 'stepDone');
   }
-  draw(false); fit();
+  const motions = (part, moves) => part.getAnimations().filter((a) => a.effect.getKeyframes().some((k) => k.transform !== undefined) === moves);
+  // A check that was leaving and stays after all comes back from where it stands.
+  function comeBack(tick) {
+    const fades = motions(tick, false), stands = +getComputedStyle(tick).opacity;
+    if (stands === 1 || waiting.some((a) => a.effect.target === tick)) return;
+    fades.forEach((a) => a.cancel());
+    tick.animate([{ opacity: stands }, { opacity: 1 }], { duration: timeFor(ms('--rk-duration-short'), 1 - stands), easing: css('--rk-ease-landing') });
+  }
+  // As in any one-line bar (motion.md, "Arriving, leaving"): a check that goes fades first, then the words close the gap;
+  // for one that comes they make room first, then it fades in.
+  async function move() {
+    const mine = ++run, going = items().slice(at).map(tickOf).filter(Boolean);
+    drawShort();
+    items().slice(0, at).map(tickOf).filter(Boolean).forEach(comeBack);
+    if (going.length && ms('--rk-duration-quick')) await Promise.all(going.map(leave));
+    if (mine !== run) return;
+    const settled = reflow(row, () => {
+      parts().forEach((part) => motions(part, true).forEach((a) => a.cancel()));     // measured where they stood; the new way replaces the old
+      for (const tick of draw()) { const a = arrival(tick); if (a) { a.pause(); waiting.push(a); } }
+    }, { items: parts, size: false });
+    fit();
+    await settled;
+    if (mine !== run) return;
+    waiting.forEach((a) => a.play());
+    waiting = [];
+  }
+  draw(); drawShort(); fit();
   return {
     get at() { return at; },
     go(to) {
       const n = Math.max(0, Math.min(items().length, to));
       if (n === at) return;
       at = n;
-      reflow(row, () => draw(true), { size: false }); fit();
+      move();
     },
-    destroy() { ro.disconnect(); short.remove(); el.removeAttribute('data-rk-short'); },
+    destroy() {
+      run += 1; ro.disconnect(); short.remove(); el.removeAttribute('data-rk-short');
+      items().forEach((li) => { const word = li.querySelector(':scope > .rk-steps-word'); if (word) li.replaceChildren(...word.childNodes); });
+    },
   };
 }
 

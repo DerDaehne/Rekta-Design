@@ -1280,7 +1280,10 @@ Rows and headings that open what they hold right below them
 `button.rk-fold` with `aria-expanded` and an `aria-controls` that names
 the part, `hidden` while closed. The page writes both to agree, so the
 first paint is right. One listener serves `scope`, so rows rendered later
-need no call; `start()` attaches it to the page. A page that fills a part
+need no call; `start()` attaches it to the page. Call it yourself for
+`set()`, or for a scope outside `start()`'s root: a press is answered once
+however many listen. A row disabled with its reason (`aria-disabled`)
+answers no press and no key. A page that fills a part
 when it opens listens to the button's `click`. An open fold is no open
 layer: Escape on it still goes back. Returns `{ set(head, open), destroy }`;
 `set()` closing a part that holds the focus gives it to the head.
@@ -1293,9 +1296,11 @@ hand, from 0; the number of steps says that all are done. It puts a
 `.rk-steps-tick` (an image named `stepDone`) into each step behind and
 `aria-current="step"` on the one at hand, and adds a `.rk-steps-short`
 with the two lines that show, under `data-rk-short`, while the words do
-not fit on one line. `go(to)` moves on or back: the words glide, a new
-check fades in. The step itself and the focus are the page's. Returns
-`{ at, go(to), destroy }`.
+not fit on one line. Each step's content stands in a `.rk-steps-word`.
+`go(to)` moves on or back, never past either end: the words glide, then a
+new check fades in; a check that goes fades first. The step itself and
+the focus are the page's. Returns `{ at, go(to), destroy }`; `destroy()`
+leaves the plain list.
 
 ### `sortable(list, { items, handle, onMove })`
 
