@@ -433,12 +433,17 @@ function partsIn(place) {
   })(place);
   return list;
 }
-// Parts on their way past the place's side make nothing to scroll to. Returns what ends it.
-function clipSides(place) {
-  if (getComputedStyle(place).overflowX !== 'visible') return () => {};
-  const was = place.style.overflowX;
-  place.style.overflowX = 'clip';
-  return () => { place.style.overflowX = was; };
+// Parts on their way past the place's side make nothing to scroll to: the place clips them, and a box around them that
+// scrolls only downwards takes no sideways scrolling meanwhile. Returns what ends it.
+function clipSides(place, parts) {
+  const boxes = new Set([place]), held = [];
+  for (const part of parts) for (let el = part.parentElement; el && el !== place; el = el.parentElement) boxes.add(el);
+  const hold = (el, value) => { held.push([el, el.style.overflowX]); el.style.overflowX = value; };
+  if (getComputedStyle(place).overflowX === 'visible') hold(place, 'clip');
+  // All are read before the first is written.
+  const downOnly = [...boxes].filter((el) => getComputedStyle(el).overflowX === 'auto' && el.scrollWidth <= el.clientWidth);
+  downOnly.forEach((el) => hold(el, 'hidden'));
+  return () => held.forEach(([el, was]) => { el.style.overflowX = was; });
 }
 // A place that is called up and left again many times an hour (a launcher, a start surface; data-rk-called) comes from
 // below and goes downwards, and the place on the other side of the change stays where it stands.
@@ -625,7 +630,7 @@ export const turn = {
       }
       releasePress(true);
       if (held) held.setAttribute('data-rk-pressed', '');
-      const list = partsIn(place), unclip = clipSides(place), title = !called && carry && ms('--rk-duration-moderate') && carry.getClientRects().length ? carry : null;
+      const list = partsIn(place), unclip = clipSides(place, list), title = !called && carry && ms('--rk-duration-moderate') && carry.getClientRects().length ? carry : null;
       const end = leaveParts(place, list, { held, hold, back, sideways: page || !called, from, title, timers });
       const done = () => {
         timers.forEach(clearTimeout);
@@ -649,7 +654,7 @@ export const turn = {
       // the way it left, from which its title would be measured.
       if (arriving) arrive(place);
       else place.getAnimations({ subtree: true }).forEach((a) => { if (a.transitionProperty === 'transform' || ['rk-build-in', 'rk-build-in-fade', 'rk-draw', 'rk-wipe'].includes(a.animationName)) a.finish(); });
-      const d0 = ms('--rk-duration-moderate'), list = partsIn(place), unclip = clipSides(place);
+      const d0 = ms('--rk-duration-moderate'), list = partsIn(place), unclip = clipSides(place, list);
       // The carried title travels in; the part that holds it comes with it, the others from the middle of its way on.
       const flight = !called && lifted && carry && d0 && carry.getClientRects().length ? flyTitle(carry, d0) : null;
       if (!flight) dropTitle();

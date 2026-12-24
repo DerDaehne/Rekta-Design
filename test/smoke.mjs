@@ -331,6 +331,32 @@ async function goingPlaces(p) {
   });
   ok(split.was < -1 && Math.abs(split.was - split.is) < 0.1 && split.list && !split.detail && split.then === 'false,true', 'a pane called back on its way out goes on from where it stands, and stays', JSON.stringify(split));
 }
+// A place that scrolls itself, or a list in it: while its parts are on their way sideways, no box of it offers to scroll there.
+async function noSidewaysScroll(p) {
+  const r = await p.evaluate(async () => {
+    const rows = `<ul class="rk-rows">${'<li class="rk-row">row</li>'.repeat(60)}</ul>`, out = {};
+    for (const [name, css, html] of [['place', 'overflow-y:auto', rows], ['list', '', `<div style="height:400px;overflow:auto">${rows}</div>`]]) {
+      const m = document.createElement('main'); m.className = 'rk-place'; m.style.cssText = `position:fixed;inset:0;z-index:50;background:var(--rk-bg);${css}`; m.innerHTML = `<h1 class="rk-title">T</h1>${html}`; m.hidden = true; document.body.append(m);
+      const box = name === 'place' ? m : m.querySelector('div'), was = box.style.overflowX, said = new Set();
+      let seen = 0;
+      for (const [way, back] of [['enter', false], ['leave', false], ['enter', true], ['leave', true]]) {
+        let going = true;
+        const done = Rekta.turn[way](m, { back }).then(() => { going = false; });
+        while (going) {
+          await new Promise((next) => requestAnimationFrame(next));
+          const wider = going && box.scrollWidth > box.clientWidth;
+          if (wider) { seen += 1; if (/auto|scroll/.test(getComputedStyle(box).overflowX)) said.add(`${way}${back ? ' back' : ''}`); }
+        }
+        await done;
+      }
+      m.hidden = false;
+      out[name] = { offered: [...said], seen, kept: box.style.overflowX === was };
+      m.remove();
+    }
+    return out;
+  });
+  for (const [name, x] of Object.entries(r)) ok(x.seen > 0 && !x.offered.length && x.kept, `a ${name} that scrolls downwards offers no sideways scrolling in any frame of a change, and is as before after it`, JSON.stringify(x));
+}
 const sheetTitle = (p) => p.evaluate(() => { const d = [...document.querySelectorAll('dialog')].find((x) => x.open); return d ? d.querySelector('h2').textContent : null; });
 const go = async (p, id) => { await p.click(`#nav a[href="#${id}"]`); await p.waitForTimeout(900); };
 const TURN = 1300;
@@ -2981,6 +3007,7 @@ ok(written.meta === 'Shift+Super+Z' && written.word === 'Shift+Meta+Z', 'the Met
   await calledWaves(p);
   await calledRound(p);
   await goingPlaces(p);
+  await noSidewaysScroll(p);
   ok(Math.abs(display.size - display.nav) < 1 && display.weight === '300' && display.nums === 'tabular-nums', '.rk-display: twice nav, light, tabular figures', JSON.stringify(display));
   // A month to look at (#127): day-cell squares, seven wide, today framed 2px inside its cell.
   const month = await p.evaluate(() => {

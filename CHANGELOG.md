@@ -62,7 +62,8 @@ This becomes 0.8.0.
     has two values, `leave` and `rise`. `out`, `in`, `back-out`,
     `back-in` and `pressed` are gone, and so are the keyframes
     `rk-turn-*`. While parts are on their way, the place has
-    `overflow-x: clip`.
+    `overflow-x: clip`, and a box around them that scrolls only downwards
+    has `overflow-x: hidden`.
   - A desktop that moves whole workspaces lets their windows come in
     reading order now, no longer the lightest first.
   - rekta-core does the same. Called back while it leaves, a place there
