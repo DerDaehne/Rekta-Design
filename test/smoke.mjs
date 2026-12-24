@@ -102,9 +102,19 @@ const watchFor = (p, cond) => p.evaluate((src) => {
 const cameUp = (p) => until(p, () => p.evaluate(() => window.cameUp));
 // A place has arrived once it alone shows and nothing moves any more, however long a busy machine takes.
 const arrived = (p, place) => until(p, () => p.evaluate((n) => { const shown = [...document.querySelectorAll('[data-rk-place]:not([hidden])')]; return shown.length === 1 && shown[0].dataset.rkPlace === n && !document.querySelector('[data-rk-turn]'); }, place), 15000);
+// The checks hold and play the parts' CSS animations to read them at a set time. An animation a script has touched outlives
+// its rule in older Chromium (seen in 141; 156 cancels it, as the standard asks) and would lie over the next motion.
+// So here a turn is followed by cancelling what the element's rule no longer names: nothing, where the engine did it.
+const heldTurns = (p) => p.evaluate(() => {
+  const named = (a) => getComputedStyle(a.effect.target).animationName.split(', ').includes(a.animationName);
+  const drop = () => document.getAnimations().filter((a) => a.animationName && !a.effect.pseudoElement && !named(a)).forEach((a) => a.cancel());
+  const then = (change) => (...given) => { const done = change(...given); drop(); return done && done.then(drop); };
+  window.heldTurn = { leave: then(Rekta.turn.leave), enter: then(Rekta.turn.enter), finish: then(Rekta.turn.finish) };
+});
 // A place called up (motion.md): drives Rekta.turn on places of its own and reads what each part is given and where it
 // goes. The motions are read at a set time, not in the frames of a busy machine.
 async function calledPlace(p) {
+  await heldTurns(p);
   const run = (dir) => p.evaluate(async (dir) => {
     const tok = Rekta.tokens, ms = (n) => tok.ms(n), css = 'position:fixed;inset:0;overflow:hidden;background:var(--rk-bg);z-index:5';
     const make = (called, html) => { const m = document.createElement('main'); m.className = 'rk-place'; m.dataset.rkPlace = 't'; m.dir = dir; m.style.cssText = css; if (called) m.setAttribute('data-rk-called', ''); m.innerHTML = html; document.body.append(m); return m; };
@@ -123,28 +133,28 @@ async function calledPlace(p) {
     const rec = { rtl: dir === 'rtl', want: { long: ms('--rk-duration-long'), short: ms('--rk-duration-short'), quick: ms('--rk-duration-quick'), press: ms('--rk-duration-press'), greet: ms('--rk-duration-greet'), far: tok.px('--rk-arrive-distance'), nudge: tok.px('--rk-nudge-distance'), landing: tok.value('--rk-ease-landing'), out: tok.value('--rk-ease-out') } };
     // called: the place before it gives way, its pressed tile last; then the place called up comes
     let home = plain(), m = start(); m.hidden = true;
-    let going = Rekta.turn.leave(home, { called: true, pressed: home.querySelector('.rk-tile') });
+    let going = heldTurn.leave(home, { called: true, pressed: home.querySelector('.rk-tile') });
     rec.aside = read(home); await going; rec.asideHidden = home.hidden;
-    let coming = Rekta.turn.enter(m, { called: true });
+    let coming = heldTurn.enter(m, { called: true });
     rec.rise = read(m); rec.arriving = m.getAttribute('data-rk-arriving'); await coming;
     rec.rest = { left: units(m).length, props: [...m.querySelectorAll('*')].filter((e) => /--_rk-turn|translate/.test(e.style.cssText)).length };
     // left: all at once, downwards; the place before it comes back
-    going = Rekta.turn.leave(m, { back: true, called: true }); rec.leave = read(m); await going;
-    coming = Rekta.turn.enter(home, { back: true, called: true }); rec.returns = read(home); await coming;
+    going = heldTurn.leave(m, { back: true, called: true }); rec.leave = read(m); await going;
+    coming = heldTurn.enter(home, { back: true, called: true }); rec.returns = read(home); await coming;
     // two pages of a place called up, forward and back
-    const page = async (from, to, back) => { from.hidden = false; to.hidden = true; const o = { back, called: true, page: true }; const a = Rekta.turn.leave(from, o), gone = read(from); await a; const b = Rekta.turn.enter(to, o), comes = read(to); await b; return { gone, comes }; };
+    const page = async (from, to, back) => { from.hidden = false; to.hidden = true; const o = { back, called: true, page: true }; const a = heldTurn.leave(from, o), gone = read(from); await a; const b = heldTurn.enter(to, o), comes = read(to); await b; return { gone, comes }; };
     const other = start(); rec.fwd = await page(m, other, false); rec.back = await page(other, m, true); other.remove();
     // sent away on its way in, and called back on its way out: from where it stands, with no picture of it anywhere else
     const stand = (u) => u.map((el) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return [x.m42, +s.opacity].map((v) => +v.toFixed(2)); });
-    m.hidden = true; Rekta.turn.enter(m); let parts = units(m);
+    m.hidden = true; heldTurn.enter(m); let parts = units(m);
     parts.forEach((el) => el.getAnimations().forEach((a) => { a.pause(); a.currentTime = 120; }));
-    rec.midIn = stand(parts); going = Rekta.turn.leave(m); rec.sentAway = read(m);
+    rec.midIn = stand(parts); going = heldTurn.leave(m); rec.sentAway = read(m);
     parts.forEach((el) => el.getAnimations().forEach((a) => { a.pause(); a.currentTime = 60; }));
     rec.midOut = parts.map((el) => +(+getComputedStyle(el).opacity).toFixed(2)); rec.midOutY = parts.map((el) => { const s = getComputedStyle(el); return +(new DOMMatrix(s.transform).m42 + (parseFloat(s.translate.split(' ')[1]) || 0)).toFixed(2); });
-    coming = Rekta.turn.enter(m); rec.calledBack = read(m); await coming;
+    coming = heldTurn.enter(m); rec.calledBack = read(m); await coming;
     // a router of its own that kept a title standing for it: the place comes with its own title all the same
-    m.hidden = true; home.hidden = false; await Rekta.turn.leave(home, { carry: home.querySelector('.rk-title') });
-    coming = Rekta.turn.enter(m, { carry: m.querySelector('.rk-title') });
+    m.hidden = true; home.hidden = false; await heldTurn.leave(home, { carry: home.querySelector('.rk-title') });
+    coming = heldTurn.enter(m, { carry: m.querySelector('.rk-title') });
     rec.carried = { copies: [...document.body.children].filter((x) => x.getAttribute('aria-hidden') === 'true' && x.style.position === 'fixed').length, title: m.querySelector('.rk-title').dataset.rkTurn }; await coming;
     m.remove(); home.remove();
     return rec;
@@ -155,7 +165,7 @@ async function calledPlace(p) {
     const m = document.createElement('main'); m.className = 'rk-place'; m.setAttribute('data-rk-called', ''); m.style.cssText = `position:fixed;inset:0 auto 0 0;width:${width}px;background:var(--rk-bg);z-index:5`;
     m.innerHTML = '<h1 class="rk-title" style="font-size:20px">A place</h1><div class="rk-search"><input class="rk-input" type="search" aria-label="find"></div><div class="rk-pivot"><button>one</button></div><h2 class="rk-group">one</h2><p>a</p><h2 class="rk-group">two</h2><p>b</p>';
     document.body.append(m); m.hidden = true;
-    const coming = Rekta.turn.enter(m, { called: true });
+    const coming = heldTurn.enter(m, { called: true });
     const at = (sel) => { const el = m.querySelector(sel); return parseFloat((el.closest('[data-rk-turn]') || el.querySelector('[data-rk-turn]') || el).style.getPropertyValue('--_rk-turn-delay')) / Rekta.tokens.ms('--rk-duration-greet'); };
     const waves = ['.rk-title', '.rk-search', '.rk-pivot', '.rk-group', 'p:last-child'].map(at).join();
     await coming; m.remove(); return waves;
@@ -218,16 +228,17 @@ async function calledWaves(p) {
 // A place called up that turns round: midway sideways, for its own place only and until the next frame only, and while its
 // list still scrolls, where each row has a `translate` of its own (elastic()).
 async function calledRound(p) {
+  await heldTurns(p);
   const round = await p.evaluate(async () => {
     const html = '<h1 class="rk-title">A place</h1><h2 class="rk-group">one</h2><p>a</p>', m = window.calledUp(html), other = window.calledUp(html), title = m.querySelector('h1');
     const quick = Rekta.tokens.ms('--rk-duration-quick'), short = Rekta.tokens.ms('--rk-duration-short'), at = (time) => title.getAnimations().forEach((a) => { a.pause(); a.currentTime = time; });
     const seen = (el = title) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return { x: x.m41, y: x.m42, o: +s.opacity }; }, time = (el, n) => parseFloat(el.style.getPropertyValue(n));
-    const midway = (o) => { m.hidden = true; const coming = Rekta.turn.enter(m, o); at(90); return coming; };
+    const midway = (o) => { m.hidden = true; const coming = heldTurn.enter(m, o); at(90); return coming; };
     const side = { page: true }, r = { quick, short };
-    midway(side); r.page = seen(); let going = Rekta.turn.leave(m, { ...side, back: true }); r.pageGone = seen();
-    at(60); r.goes = seen(); let coming = Rekta.turn.enter(m, side); r.pageBack = seen(); r.fade = time(title, '--_rk-turn-fade'); await coming; await going;
-    midway(); r.mid = seen().o; going = Rekta.turn.leave(other); r.otherTime = time(other.querySelector('h1'), '--_rk-turn-duration'); await going;
-    midway(); Rekta.turn.finish(); await new Promise((done) => setTimeout(done, 30)); going = Rekta.turn.leave(m); r.later = { ...seen(), d: time(title, '--_rk-turn-duration') }; await going;
+    midway(side); r.page = seen(); let going = heldTurn.leave(m, { ...side, back: true }); r.pageGone = seen();
+    at(60); r.goes = seen(); let coming = heldTurn.enter(m, side); r.pageBack = seen(); r.fade = time(title, '--_rk-turn-fade'); await coming; await going;
+    midway(); r.mid = seen().o; going = heldTurn.leave(other); r.otherTime = time(other.querySelector('h1'), '--_rk-turn-duration'); await going;
+    midway(); heldTurn.finish(); await new Promise((done) => setTimeout(done, 30)); going = heldTurn.leave(m); r.later = { ...seen(), d: time(title, '--_rk-turn-duration') }; await going;
     m.remove(); other.remove(); return r;
   });
   const same = (a, b) => Math.abs(a.x - b.x) < 0.1 && Math.abs(a.y - b.y) < 0.1 && Math.abs(a.o - b.o) < 0.02;
@@ -242,13 +253,13 @@ async function calledRound(p) {
       const m = window.calledUp(`<h1 class="rk-title">A place</h1><div style="height:600px;overflow:auto"><ul class="rk-rows">${'<li class="rk-row">row</li>'.repeat(200)}</ul></div>`), page = /page/.test(how), leaves = /leaves/.test(how); m.dir = dir;
       const rows = [...m.querySelectorAll('li')].slice(0, 25), place = (el) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return { x: x.m41, y: x.m42, own: s.translate === 'none' ? 0 : parseFloat(s.translate.split(' ')[1]) || 0 }; };
       tokens([['long', 9600], ['short', 6000], ['quick', 9600]]);
-      if (leaves) Rekta.turn.leave(m); else { m.hidden = true; Rekta.turn.enter(m, { page }); }
+      if (leaves) heldTurn.leave(m); else { m.hidden = true; heldTurn.enter(m, { page }); }
       window.turned = new Promise((done) => (function look() {
         const before = rows.map(place), n = before.findIndex((b) => Math.abs(b.own) > 1.5 && Math.hypot(b.x, b.y) > 0.2 && Math.hypot(b.x, b.y) < 31);
         if (n < 0) { requestAnimationFrame(look); return; }
-        if (leaves) Rekta.turn.enter(m); else Rekta.turn.leave(m, { page, back: true });
+        if (leaves) heldTurn.enter(m); else heldTurn.leave(m, { page, back: true });
         const log = [place(rows[n])];
-        requestAnimationFrame(function next() { log.push(place(rows[n])); if (log.length < 4) requestAnimationFrame(next); else { Rekta.turn.finish(); m.remove(); tokens([]); ['long', 'short', 'quick'].forEach((k) => st.removeProperty(`--rk-duration-${k}`)); done({ before: before[n], log }); } });
+        requestAnimationFrame(function next() { log.push(place(rows[n])); if (log.length < 4) requestAnimationFrame(next); else { heldTurn.finish(); m.remove(); tokens([]); ['long', 'short', 'quick'].forEach((k) => st.removeProperty(`--rk-duration-${k}`)); done({ before: before[n], log }); } });
       })());
       window.turned.then((r) => { window.turnedRound = r; });
     }, [how, dir]);
@@ -263,6 +274,7 @@ async function calledRound(p) {
 // away as a whole, the next comes in waves from the other side; no part turns in depth, nothing makes the page scroll
 // sideways, and a change broken off goes on from where it is seen, a title on its way too.
 async function goingPlaces(p) {
+  await heldTurns(p);
   const run = (dir) => p.evaluate(async (dir) => {
     const tok = Rekta.tokens, greet = tok.ms('--rk-duration-greet');
     const make = (html) => { const m = document.createElement('main'); m.className = 'rk-place'; m.dir = dir; m.style.cssText = 'position:absolute;inset:0;z-index:50;background:var(--rk-bg);padding:0'; m.innerHTML = html; document.body.append(m); return m; };
@@ -277,30 +289,30 @@ async function goingPlaces(p) {
     const wide = () => { const s = document.scrollingElement; return [s.scrollWidth, document.body.scrollWidth].join(); };
     const copies = () => [...document.body.children].filter((c) => c.getAttribute('aria-hidden') === 'true' && c.style.position === 'fixed');
     const rec = { rest: wide() };
-    let going = Rekta.turn.leave(home); rec.leave = read(home); rec.flat = flat(home); at(home, 149); rec.wideOut = wide(); parts(home).forEach((el) => el.getAnimations().forEach((a) => a.play())); await going;
-    let coming = Rekta.turn.enter(next); rec.enter = read(next); rec.flat = rec.flat && flat(next); rec.wideIn = wide(); await coming;
-    going = Rekta.turn.leave(next, { back: true }); rec.backLeave = read(next); await going;
-    coming = Rekta.turn.enter(home, { back: true }); rec.backEnter = read(home); await coming;
+    let going = heldTurn.leave(home); rec.leave = read(home); rec.flat = flat(home); at(home, 149); rec.wideOut = wide(); parts(home).forEach((el) => el.getAnimations().forEach((a) => a.play())); await going;
+    let coming = heldTurn.enter(next); rec.enter = read(next); rec.flat = rec.flat && flat(next); rec.wideIn = wide(); await coming;
+    going = heldTurn.leave(next, { back: true }); rec.backLeave = read(next); await going;
+    coming = heldTurn.enter(home, { back: true }); rec.backEnter = read(home); await coming;
     rec.left = [home, next].flatMap((m) => [m, ...m.querySelectorAll('*')]).filter((el) => /--_rk-turn|overflow/.test(el.style.cssText)).length;
     // broken off on its way out, and on its way in: from what shows
-    going = Rekta.turn.leave(home); at(home, 60); rec.out = parts(home).map(place); coming = Rekta.turn.enter(home); rec.turnedIn = parts(home).map(place); await coming;
-    home.hidden = true; coming = Rekta.turn.enter(next); at(next, 90); rec.in = parts(next).map(place); going = Rekta.turn.leave(next, { back: true }); rec.turnedOut = parts(next).map(place); await going;
+    going = heldTurn.leave(home); at(home, 60); rec.out = parts(home).map(place); coming = heldTurn.enter(home); rec.turnedIn = parts(home).map(place); await coming;
+    home.hidden = true; coming = heldTurn.enter(next); at(next, 90); rec.in = parts(next).map(place); going = heldTurn.leave(next, { back: true }); rec.turnedOut = parts(next).map(place); await going;
     // the title that travels: sent back midway it stands where it is seen, then goes home into the part it came from
     const seen = (el) => { const r = el.getBoundingClientRect(); return [r.left, r.top, r.height].map((v) => +v.toFixed(1)); };
     home.hidden = false; next.hidden = true;
     const rests = seen(carried), font = (el) => parseFloat(getComputedStyle(el).fontSize);
-    going = Rekta.turn.leave(home, { pressed: opener, carry: carried }); rec.pressedLast = read(home).filter((u) => u.at).map((u) => u.el).join(); await going;
-    coming = Rekta.turn.enter(next, { carry: title }); rec.waits = Math.min(...read(next).map((u) => u.at * greet));
+    going = heldTurn.leave(home, { pressed: opener, carry: carried }); rec.pressedLast = read(home).filter((u) => u.at).map((u) => u.el).join(); await going;
+    coming = heldTurn.enter(next, { carry: title }); rec.waits = Math.min(...read(next).map((u) => u.at * greet));
     copies().forEach((c) => c.getAnimations().forEach((a) => { a.pause(); a.currentTime = 200; }));
     const words = (list) => list.find((c) => c.textContent === title.textContent);
     rec.midway = seen(words(copies()));
-    going = Rekta.turn.leave(next, { back: true, carry: title }); rec.stands = copies().map(seen); await going;
-    coming = Rekta.turn.enter(home, { back: true, carry: carried }); copies().forEach((c) => c.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }));
+    going = heldTurn.leave(next, { back: true, carry: title }); rec.stands = copies().map(seen); await going;
+    coming = heldTurn.enter(home, { back: true, carry: carried }); copies().forEach((c) => c.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; }));
     rec.takesOff = seen(words(copies())); rec.shrinks = [seen(copies().find((c) => c.textContent === carried.textContent))[2] / rests[2], rec.midway[2] / title.getBoundingClientRect().height * font(title) / font(carried)]; rec.host = read(home).find((u) => u.el === 'opener').at; copies().forEach((c) => c.getAnimations().forEach((a) => { a.currentTime = 399.9; })); rec.lands = copies().map(seen); rec.rests = rests;
     copies().forEach((c) => c.getAnimations().forEach((a) => a.play())); await coming;
     // called back before the title has flown: it lands where it rests, however its tile was pressed, and is the part's own
     const until = async (f) => { while (!f()) await new Promise((r) => setTimeout(r, 5)); };
-    going = Rekta.turn.leave(home, { pressed: opener, carry: carried }); await until(() => copies().length); coming = Rekta.turn.enter(home, { back: true, carry: carried }); copies().forEach((c) => c.getAnimations().forEach((a) => { a.pause(); a.currentTime = 399.9; })); rec.backAt = copies().map(seen); copies().forEach((c) => c.getAnimations().forEach((a) => a.play())); await coming;
+    going = heldTurn.leave(home, { pressed: opener, carry: carried }); await until(() => copies().length); coming = heldTurn.enter(home, { back: true, carry: carried }); copies().forEach((c) => c.getAnimations().forEach((a) => { a.pause(); a.currentTime = 399.9; })); rec.backAt = copies().map(seen); copies().forEach((c) => c.getAnimations().forEach((a) => a.play())); await coming;
     rec.home = { shows: getComputedStyle(carried).opacity, own: carried.style.opacity, copies: copies().length, title: title.style.opacity };
     home.remove(); next.remove(); return rec;
   }, dir);
