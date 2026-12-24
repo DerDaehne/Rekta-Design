@@ -935,7 +935,7 @@ ok(!(await p.evaluate(() => /\{\{|<!--@/.test(document.body.innerHTML))), 'every
 // The pivot's size change takes ease-base and the live pulse the in-out curve from their tokens, not CSS keywords.
 {
   const c = await p.evaluate(() => ({ pivot: getComputedStyle(document.querySelector('.rk-pivot > a')).transitionTimingFunction.split(', cubic')[0], pulse: getComputedStyle(document.querySelector('.rk-pulse')).animationTimingFunction }));
-  ok(c.pivot === 'cubic-bezier(0.25, 0.1, 0.25, 1)' && c.pulse === 'cubic-bezier(0.42, 0, 0.58, 1)', 'the pivot size change uses ease-base and the pulse ease-in-out, each from its token', JSON.stringify(c));
+  ok(c.pivot === 'cubic-bezier(0.24, 0.21, 0.15, 1)' && c.pulse === 'cubic-bezier(0.24, 0.21, 0.15, 1)', 'the pivot size change uses ease-base and so does the pulse, from its token', JSON.stringify(c));
 }
 ok((await p.evaluate(() => { const seen = new Set(), twice = []; document.querySelectorAll('[id]').forEach((e) => { if (seen.has(e.id)) twice.push(e.id); seen.add(e.id); }); return twice.join(); })) === '', 'every id is unique');
 });
@@ -1465,7 +1465,7 @@ const built = await p.evaluate(() => {
   place.remove();
   return out;
 });
-ok(built.rise === 600 && built.fade === 250 && built.ease === 'cubic-bezier(0.1, 0.9, 0.2, 1) cubic-bezier(0.1, 0.9, 0.2, 1)' && built.delays === '0,75,150,225,225,225', 'tiles build in over duration-whole on ease-landing, whole after duration-small, duration-greet apart, four steps', JSON.stringify(built));
+ok(built.rise === 600 && built.fade === 250 && built.ease === 'cubic-bezier(0.15, 0.98, 0.29, 1) cubic-bezier(0.15, 0.98, 0.29, 1)' && built.delays === '0,75,150,225,225,225', 'tiles build in over duration-whole on ease-landing, whole after duration-small, duration-greet apart, four steps', JSON.stringify(built));
 ok(built.from === 'matrix(1, 0, 0, 1, 0, 32)' && built.hidden === '0' && built.wholeAt === '1' && built.still > 0 && built.still < 3, 'a tile rises arrive-distance; it is whole while it still settles', JSON.stringify(built));
 });
 
@@ -2282,7 +2282,7 @@ const nudged = await p.evaluate(async () => {
   t.remove();
   return out;
 });
-ok(nudged.to === 'translate(-16px, 0px)' && nudged.at === 0.5 && nudged.ease === 'cubic-bezier(0.1, 0.9, 0.2, 1)' && nudged.back === nudged.ease && nudged.composite === 'add' && nudged.d === 500, 'a gesture hint moves nudge-distance the gesture\'s way and back on ease-landing, added to the part\'s own transform', JSON.stringify(nudged));
+ok(nudged.to === 'translate(-16px, 0px)' && nudged.at === 0.5 && nudged.ease === 'cubic-bezier(0.15, 0.98, 0.29, 1)' && nudged.back === nudged.ease && nudged.composite === 'add' && nudged.d === 500, 'a gesture hint moves nudge-distance the gesture\'s way and back on ease-landing, added to the part\'s own transform', JSON.stringify(nudged));
 ok(nudged.after === 0 && nudged.rest === 'none' && nudged.unknown === 'refused', 'a gesture hint rests where the part was; an unknown direction is refused', JSON.stringify(nudged));
 
 // A domain colour code: a tag's square and a chart series take --rk-series-N; their text stays ink.
@@ -4043,7 +4043,7 @@ const waits = await p.evaluate(() => {
   box.remove();
   return out;
 });
-ok(/^calc\(30%\)$|^30%/.test(waits.size) && waits.dots === '0.168s cubic-bezier(0.25, 0.1, 0.25, 1)' && waits.beads === 'rk-beads 0.96s cubic-bezier(0.42, 0, 0.58, 1) 6px', 'the busy segment, the dots and the deprecated beads take their tokens', JSON.stringify(waits));
+ok(/^calc\(30%\)$|^30%/.test(waits.size) && waits.dots === '0.168s cubic-bezier(0.24, 0.21, 0.15, 1)' && waits.beads === 'rk-beads 0.96s cubic-bezier(0.24, 0.21, 0.15, 1) 6px', 'the busy segment, the dots and the deprecated beads take their tokens', JSON.stringify(waits));
 
 // The large busy line at the start of a device (data.md "Progress"): the mark's area stays where the host put it, drawn or
 // not; the word stands centred at the bottom edge, the page padding above it; the line runs between the area's lower edge
@@ -4174,7 +4174,7 @@ const surf = await p.evaluate(() => {
     };
   };
   const out = { now: measure() };
-  root.dataset.accent = 'magenta'; root.dataset.contrast = 'more'; out.more = measure();
+  root.dataset.accent = 'rose'; root.dataset.contrast = 'more'; out.more = measure();
   Object.entries(was).forEach(([k, v]) => { if (v === undefined) delete root.dataset[k]; else root.dataset[k] = v; });
   s.remove();
   return out;
@@ -4654,7 +4654,7 @@ const refusedSend = await sp.evaluate(() => {
   return out;
 });
 ok(refusedSend.checked === 0 && refusedSend.waves === 1 && refusedSend.to === 'translateX(16px)' && refusedSend.first === 100 && refusedSend.all === 350 && refusedSend.input, 'a refused send waves its field once, 16px aside in 100ms and back in 250ms, and the field takes input', JSON.stringify(refusedSend));
-ok(refusedSend.sentence === 'translateY(-8px) 0 400 cubic-bezier(0.1, 0.9, 0.2, 1)', 'its sentence arrives from 8px above over 400ms', JSON.stringify(refusedSend));
+ok(refusedSend.sentence === 'translateY(-8px) 0 400 cubic-bezier(0.15, 0.98, 0.29, 1)', 'its sentence arrives from 8px above over 400ms', JSON.stringify(refusedSend));
 // A side panel's parts rise in four waves at most, the title and the way out beside it first.
 const panelWaves = await sp.evaluate(() => {
   const d = document.createElement('dialog'); d.className = 'rk-sheet rk-sheet--side';
@@ -6462,7 +6462,7 @@ block('buttons', 26, async () => {
     f.remove();
     return out;
   });
-  const lands = '0 | none | 250 | cubic-bezier(0.1, 0.9, 0.2, 1)';
+  const lands = '0 | none | 250 | cubic-bezier(0.15, 0.98, 0.29, 1)';
   ok(opening.below === `inset(0px 0px 12.5%) | ${lands}` && opening.above === `inset(12.5% 0px 0px) | ${lands}`, 'a floating surface opens from the edge at its control and gives its last eighth free', JSON.stringify(opening));
   ok(opening.belowRest === 'none' && opening.aboveRest === 'none', 'an open floating surface is not clipped', JSON.stringify(opening));
 
