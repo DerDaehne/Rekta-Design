@@ -2806,21 +2806,21 @@ static void test_called_leaves(void) {
    the other side */
 static void test_sideways(bool called) {
   double beat = RK_TOK_DURATION_GREET;
-  float far = RK_TOK_ARRIVE_DISTANCE;
+  float away = RK_TOK_ARRIVE_DISTANCE;
   launcher l = launcher_make(called);
   rk_controller_set_called(l.place, called);
   rk_places_go(l.pl, l.place);
   leaving o = leaving_of(l.homes, 2);
-  CHECK(o.all && o.out && !o.turned && o.x[0] == -far && o.y[0] == 0 && o.dur[0] == RK_TOK_DURATION_QUICK && o.at[0] == 0, "forward, the page goes arrive-distance towards the leading edge over duration-quick (%g, %g px)", o.x[0], o.y[0]);
+  CHECK(o.all && o.out && !o.turned && o.x[0] == -away && o.y[0] == 0 && o.dur[0] == RK_TOK_DURATION_QUICK && o.at[0] == 0, "forward, the page goes arrive-distance towards the leading edge over duration-quick (%g, %g px)", o.x[0], o.y[0]);
   watch r;
   watch_places(l.w, l.units, PARTS, &r);
-  CHECK(r.entered && r.rested && r.turn == 0 && r.x0[0] == far && r.x0[7] == far && r.y0[0] == 0, "the next comes from the trailing side (%g, %g px)", r.x0[0], r.y0[0]);
+  CHECK(r.entered && r.rested && r.turn == 0 && r.x0[0] == away && r.x0[7] == away && r.y0[0] == 0, "the next comes from the trailing side (%g, %g px)", r.x0[0], r.y0[0]);
   CHECK(r.begin[0] == 0 && r.begin[3] == beat && r.begin[7] == 3 * beat && r.dur[0] == rk_duration_of(RK_DURATION_LONG), "in waves, over duration-long (%g, %g, %g ms)", r.begin[3], r.begin[7], r.dur[0]);
   rk_places_back(l.pl);
   o = leaving_of(l.units, PARTS);
-  CHECK(o.all && o.x[0] == far && o.x[7] == far && o.y[0] == 0, "back, it goes the other way (%g px)", o.x[0]);
+  CHECK(o.all && o.x[0] == away && o.x[7] == away && o.y[0] == 0, "back, it goes the other way (%g px)", o.x[0]);
   watch_places(l.w, l.homes, 2, &r);
-  CHECK(r.entered && r.x0[0] == -far && r.y0[0] == 0, "and the one before comes from the leading side (%g px)", r.x0[0]);
+  CHECK(r.entered && r.x0[0] == -away && r.y0[0] == 0, "and the one before comes from the leading side (%g px)", r.x0[0]);
   done(l.w);
 }
 
