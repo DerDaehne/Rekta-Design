@@ -7308,6 +7308,7 @@ function list() {
 }
 
 async function runBlocks(names) {
+  if (!names.length) throw new Error('no block selected');
   const chosen = names.map((name) => blocks.find((b) => b.name === name) || (() => { throw new Error(`no block is called ${name}`); })());
   ({ chromium } = await import(process.env.PLAYWRIGHT || 'playwright'));
   browser = await chromium.launch();
