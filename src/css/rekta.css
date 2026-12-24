@@ -93,8 +93,11 @@
 /* The veil of hover and press (docs/colour.md): 10% of the text on a ground, 10% of the ground on a filled part and on
    whatever stands in one. A part with a ground of its own starts again. */
 :root, .rk-float, .rk-sheet, .rk-tile:not([data-status]) { --_rk-veil: var(--rk-hover); }
-:is(.rk-tile, .rk-banner)[data-status], .rk-toast, .rk-btn--primary, .rk-btn[aria-pressed='true'], .rk-accent-surface,
-[data-rk-select] > [aria-selected='true'], .rk-virtual-row[aria-selected='true'], .rk-tree [role='treeitem'][aria-selected='true'] > .rk-tree-row { --_rk-veil: var(--rk-hover-fill); }
+:is(.rk-tile, .rk-banner)[data-status], .rk-toast, .rk-btn[aria-pressed='true'] { --_rk-veil: var(--rk-hover-fill); }
+/* On an accent fill it is 10% of the neutral the words are not: a named accent says which, a product's own with the
+   ground as its words sets --rk-accent-veil: var(--rk-hover). */
+.rk-btn--primary, .rk-accent-surface,
+[data-rk-select] > [aria-selected='true'], .rk-virtual-row[aria-selected='true'], .rk-tree [role='treeitem'][aria-selected='true'] > .rk-tree-row { --_rk-veil: var(--rk-accent-veil, var(--rk-hover-fill)); }
 /* deprecated: names that left (CHANGELOG.md), for a product's parts on a fill that still read them. */
 .rk-accent-surface, [data-rk-select] > [aria-selected='true'], .rk-virtual-row[aria-selected='true'], .rk-tree [role='treeitem'][aria-selected='true'] > .rk-tree-row {
   --rk-text-contrast-high: var(--rk-text-quiet); --rk-text-contrast-medium: var(--rk-text-faint); --rk-text-contrast-low: var(--rk-line);

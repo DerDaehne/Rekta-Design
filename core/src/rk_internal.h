@@ -136,6 +136,7 @@ rk_color rk__mix(rk_color a, rk_color b, float t);
 /* Colour maths as scripts/lib/color.mjs has it, for a product's colours: WCAG 2 contrast, and OKLab distance as seen
    (kind 0) or simulated for protanopia (1), deuteranopia (2), tritanopia (3) - Machado 2009, severity 1. */
 double rk__contrast(rk_color a, rk_color b);
+rk_color rk__accent_veil(void);                            /* the veil of hover and press on an accent fill */
 double rk__distance(rk_color a, rk_color b, int kind);
 double rk__hue(rk_color c, double *chroma);              /* OKLCH hue in degrees, and its chroma */
 rk_color rk__series(int code);                             /* a code's colour now (0, or none set: ink) */

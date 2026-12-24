@@ -495,14 +495,21 @@ Hover and press lay a **veil**, and it follows what it lies on:
   the part gets a little darker in light and a little lighter in dark.
 - **On a filled part, `hover-fill`:** 10% of `bg`. A filled part is a
   status tile, a banner or toast with a status, a content fill, the plain
-  toast, a primary or a pressed button, a selected row, the accent
-  surface; what stands in one without a ground of its own takes this veil
-  too. The words on a status or content fill are ink, so under it they
-  never read worse than at rest. On an accent whose words are the ground
-  they lose some while the pointer is there, to about 3.8:1 (5.5:1
-  under more contrast); `--check` reports it.
+  toast or a pressed button; what stands in one without a ground of its
+  own takes this veil too. The words on a status or content fill are ink,
+  so under it they never read worse than at rest.
+- **On an accent fill** (a primary button, a selected row, the accent
+  surface): 10% of the neutral the words on it are not. Words that are the
+  ground take `hover` (10% of `text-primary`), words that are ink take
+  `hover-fill`. So words on a coloured accent never read worse than at
+  rest; `--check` holds that for every named accent. With ink as the
+  accent the fill is ink and takes `hover-fill` like any other, or the veil
+  could not be seen. A product with an accent of its own follows the same
+  rule: where its words are the ground, it sets
+  `--rk-accent-veil: var(--rk-hover)` beside its accent.
 - A primary button on the accent surface has the accent as its words, so
-  its veil is 10% of the accent.
+  its veil is 10% of the accent; there the words lose some while the
+  pointer is there, to about 4:1.
 
 `disabled` is ink mixed into the ground until 3:1 is left on `bg` and on
 `surface`: one flat grey per theme (`#898681` in light, `#73706c` in

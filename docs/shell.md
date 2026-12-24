@@ -300,7 +300,7 @@ question).
 **Leaving the session.** Two movements, each an existing meaning
 ([motion.md](motion.md)): before the session is locked or left, its
 windows step back as they do under a full-screen place, without shading
-or blur, over `duration-part` · `ease-out` ("you are leaving this
+or blur, over `duration-part` · `ease-base` ("you are leaving this
 session; it stays as it was"); then the lock or sign-in screen comes
 from above, whole, as a sheet does (`duration-part` · `ease-landing`, 16px
 and a fade), over the whole screen ("who are you?"); its parts do not
@@ -317,7 +317,7 @@ own: the session stays as it stepped back until the next screen comes.
 sheet does (`duration-quick` · `ease-out`, 16px back up, with a
 fade), on every screen at once, a second screen's time with it. When it
 is `turn-overlap` (75%) out, the windows come forward from stepping back
-over `duration-part` · `ease-out`: about half a second in all. They
+over `duration-part` · `ease-base`: about half a second in all. They
 wait for it here, unlike behind a full-screen place that closes: the
 lock screen hides the session until it is almost gone. Reduced motion: at once.
 

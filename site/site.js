@@ -46,7 +46,7 @@
     flow.go(flow.at + dir); paintFlow();
     $('#flow-title').focus({ preventScroll: true });
     const time = parseFloat(token('--rk-duration-part')) * (/\dms$/.test(token('--rk-duration-part').trim()) ? 1 : 1000) * 0.75;
-    $('#flow-body').animate([{ transform: `translateX(${dir * parseFloat(token('--rk-slide-distance'))}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: time, easing: token('--rk-ease-out') });
+    $('#flow-body').animate([{ transform: `translateX(${dir * parseFloat(token('--rk-slide-distance'))}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: time, easing: token('--rk-ease-landing') });
   }
   $('#flow-next').addEventListener('click', () => goFlow(1)); $('#flow-back').addEventListener('click', () => goFlow(-1));
   paintFlow();
@@ -1329,7 +1329,7 @@
   const steppedBack = () => ({ transform: `scale(${tok.number('--rk-step-back-scale')})`, filter: `brightness(${tok.number('--rk-step-back-brightness')})` });
   async function lockScreen() {
     const d = tok.ms('--rk-duration-part'), to = steppedBack();
-    const back = behind().map((el) => el.animate([{ transform: 'none', filter: 'none' }, to], { duration: d, easing: tok.value('--rk-ease-out'), fill: 'forwards' }));
+    const back = behind().map((el) => el.animate([{ transform: 'none', filter: 'none' }, to], { duration: d, easing: tok.value('--rk-ease-base'), fill: 'forwards' }));
     await Promise.all(back.map((a) => a.finished.catch(() => {})));
     behind().forEach((el) => { el.inert = true; });
     $('#lock').hidden = false;
@@ -1346,7 +1346,7 @@
       // Signed in: the lock screen leaves as a sheet does, and the windows come forward when it is turn-overlap out.
       const d = tok.ms('--rk-duration-quick'), easing = tok.value('--rk-ease-out');
       const leaving = $('#lock').animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px)' }], { duration: d, easing, fill: 'forwards' });
-      behind().forEach((el) => el.animate([steppedBack(), { transform: 'none', filter: 'none' }], { duration: tok.ms('--rk-duration-part'), delay: d * tok.number('--rk-turn-overlap'), easing, fill: 'backwards' }));
+      behind().forEach((el) => el.animate([steppedBack(), { transform: 'none', filter: 'none' }], { duration: tok.ms('--rk-duration-part'), delay: d * tok.number('--rk-turn-overlap'), easing: tok.value('--rk-ease-base'), fill: 'backwards' }));
       await leaving.finished.catch(() => {});
       $('#lock').hidden = true; leaving.cancel();
       behind().forEach((el) => { el.inert = false; });

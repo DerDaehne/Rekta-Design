@@ -1626,8 +1626,8 @@ void rk_pivot_select(rk_controller *c, int index) {
   else t0.translate_x += dir * RK_TOK_SLIDE_DISTANCE;
   double d = 0.75 * rk_duration_of(RK_DURATION_PART);
   float a0 = 0, a1 = nv->opacity;
-  rk__animate_transform(nv, &t0, &t1, d, 0, rk__ease_out);
-  rk__animate(nv, RK_PROP_OPACITY, &a0, &a1, 1, d, 0, rk__ease_out);
+  rk__animate_transform(nv, &t0, &t1, d, 0, rk__ease_landing);
+  rk__animate(nv, RK_PROP_OPACITY, &a0, &a1, 1, d, 0, rk__ease_landing);
   if (c->appeared) rk__controller_appear(to, true);
 }
 

@@ -3,7 +3,7 @@
    front of every row (an empty one on a leaf, so the names line up): a chevron that points right and turns down over
    duration-small when its branch opens. The selected row takes the accent fill with on-accent text, no checkmark.
 
-   A branch opens over its height with a fade (duration-small, ease-base) and closes in 0.7 of that (ease-out); the rows
+   A branch opens over its height with a fade (duration-small, ease-landing) and closes in 0.7 of that (ease-base); the rows
    below make room as it goes. Selection never follows focus: Up and Down, Home and End move the active row; Right
    opens a closed branch or goes into an open one, Left closes an open one or goes up to the parent; Enter or Space
    selects and shows; * opens every sibling; letters go to the next row that starts with them (typed within
@@ -119,7 +119,7 @@ static void tree_open(rk_view *v, tree *t, int i, bool open) {
   if (n->first < 0 || n->open == open) return;
   double now = rk_app_now(), d = rk_duration_of(RK_DURATION_SMALL);
   n->open = open;
-  rk__tween_to(&n->grow, now, open ? 1 : 0, open ? d : 0.7 * d, open ? rk__ease_base : rk__ease_out);
+  rk__tween_to(&n->grow, now, open ? 1 : 0, open ? d : 0.7 * d, open ? rk__ease_landing : rk__ease_base);
   rk__tween_to(&n->turn, now, open ? 1 : 0, d, rk__ease_base);
   if (!open && t->active >= 0 && !reachable(t, t->active)) t->active = i;   /* the active row went in: it is the branch */
   if (t->toggle) t->toggle(v, i, open, t->toggle_user);
@@ -163,7 +163,7 @@ static void tree_draw(rk_view *v, rk_canvas *c, void *st) {
     bool on = r->item == t->selected;
     rk_color ink = rk_color_of(on ? RK_ROLE_ON_ACCENT : RK_ROLE_TEXT);
     if (on) rk_canvas_fill_rect(c, (rk_rect){ 0, r->y, W, H }, rk_color_of(RK_ROLE_ACCENT));
-    if (r->item == t->pressed) rk_canvas_fill_rect(c, (rk_rect){ 0, r->y, W, H }, rk_color_of(on ? RK_ROLE_HOVER_FILL : RK_ROLE_HOVER));
+    if (r->item == t->pressed) rk_canvas_fill_rect(c, (rk_rect){ 0, r->y, W, H }, on ? rk__accent_veil() : rk_color_of(RK_ROLE_HOVER));
     float x = indent_of(r->level);
     if (n->first >= 0) draw_chevron(c, x + 9, r->y + H / 2, rk__tween_at(&n->turn, now), ink);
     x += TWISTY + gap;

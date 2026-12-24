@@ -101,7 +101,7 @@ static void button_draw(rk_view *v, rk_canvas *c, void *st) {
   if (b->kind == BUTTON_TOAST) ink = rk_color_of(RK_ROLE_BG);
   if (off) ink = rk_color_of(RK_ROLE_DISABLED);
   if (bg) rk_canvas_fill_round_rect(c, r, rk_metric_of(RK_RADIUS_S), bg);
-  if (v->pressed && !off) rk_canvas_fill_round_rect(c, r, b->kind == BUTTON_TOAST ? 0 : rk_metric_of(RK_RADIUS_S), rk_color_of(bg || b->kind == BUTTON_TOAST ? RK_ROLE_HOVER_FILL : RK_ROLE_HOVER));
+  if (v->pressed && !off) rk_canvas_fill_round_rect(c, r, b->kind == BUTTON_TOAST ? 0 : rk_metric_of(RK_RADIUS_S), bg ? rk__accent_veil() : rk_color_of(b->kind == BUTTON_TOAST ? RK_ROLE_HOVER_FILL : RK_ROLE_HOVER));
   bool unfilled = b->kind == RK_BUTTON_DEFAULT || b->kind == RK_BUTTON_QUIET || b->kind == RK_BUTTON_DESTRUCTIVE || (b->kind == RK_BUTTON_PRIMARY && off);
   if (rk__prefs.contrast && unfilled) rk__canvas_ring(c, r, 0, 2, ink);   /* a button is its word; more contrast brings its frame back */
   if (b->kind == BUTTON_TOAST) rk_canvas_fill_rect(c, (rk_rect){ 0, 12, 1, r.h - 24 }, with_alpha(ink, 0.2f));

@@ -1399,7 +1399,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     list.forEach((t, k) => { t.setAttribute('aria-selected', String(k === i)); t.tabIndex = k === i ? 0 : -1; const p = panel(t); if (p) p.hidden = k !== i; });
     pivotGlide(el, list[i]);
     const d = ms('--rk-duration-part') * 0.75, p = panel(list[i]);
-    if (d && p) p.animate([{ transform: `translateX(${(i > prev ? 1 : -1) * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-out') });
+    if (d && p) p.animate([{ transform: `translateX(${(i > prev ? 1 : -1) * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-landing') });
     if (focus) list[i].focus();
     told(i);
   }
@@ -2010,7 +2010,7 @@ const sheets = new WeakMap();
 // The next thing in the same place steps in from its side (docs/motion.md, "Step sideways"): 1 on, -1 back.
 function stepIn(el, dir) {
   const d = ms('--rk-duration-part') * 0.75;
-  if (d) el.animate([{ transform: `translateX(${dir * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-out') });
+  if (d) el.animate([{ transform: `translateX(${dir * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-landing') });
 }
 // The parts of a side panel in reading order: its children, those of its one form in the form's place, and those of the
 // content its levels lie over (.rk-levels) in that one's.
@@ -2951,7 +2951,7 @@ export function split(el, { key = null } = {}) {
   // reveal(dir): sideways, the detail's new item slides in from its side, as a facet does.
   function reveal(dir = 1) {
     const d = ms('--rk-duration-part') * 0.75;
-    if (d && isSideways()) detail.animate([{ transform: `translateX(${dir * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-out') });
+    if (d && isSideways()) detail.animate([{ transform: `translateX(${dir * num('--rk-slide-distance')}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: d, easing: css('--rk-ease-landing') });
   }
   let drag = null;
   const down = (e) => { if (e.button > 0) return; drag = { x: e.clientX, w: list.getBoundingClientRect().width }; handle.setPointerCapture(e.pointerId); handle.setAttribute('data-rk-dragging', ''); e.preventDefault(); };
@@ -3817,7 +3817,7 @@ function unfold(head, part, open) {
   part.hidden = false;
   const to = open ? { h: part.offsetHeight, o: 1 } : { h: 0, o: 0 };
   const run = part.animate([from, to].map(({ h, o }) => ({ height: `${h}px`, opacity: o, overflow: 'hidden' })),
-    { duration: timeFor(open ? d : ms('--rk-duration-quick'), Math.abs(to.o - from.o)), easing: css(open ? '--rk-ease-landing' : '--rk-ease-out') });
+    { duration: timeFor(open ? d : ms('--rk-duration-quick'), Math.abs(to.o - from.o)), easing: css(open ? '--rk-ease-landing' : '--rk-ease-base') });
   if (!open) run.finished.then(() => { if (head.getAttribute('aria-expanded') === 'false') part.hidden = true; }, () => {});
 }
 // folds(scope): every row or heading in scope that opens what it holds right below it (docs/collections.md, "Opening

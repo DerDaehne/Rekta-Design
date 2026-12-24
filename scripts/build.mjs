@@ -39,7 +39,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { accentCheck, apartFromStatus, contrast, deriveAccent, distance, GROUND, groundCheck, groundSamples, oklch, over, parse, TEXT, toHex8 } from './lib/color.mjs';
 import { coreFonts, coreIcons, coreTokens } from './lib/core.mjs';
-import { borrowedProblems, ruleProblems } from './lib/rules.mjs';
+import { accentVeil, accentVeilProblems, borrowedSelfTest, borrowedProblems, MAY_NAME_BORROWED, ruleProblems } from './lib/rules.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = join(root, 'dist');
@@ -275,11 +275,12 @@ export function loadAccents() { return accentFile().accents; }
 export function loadSuccessors() { return accentFile().successors; }
 function accentsCss(tokens) {
   const value = (v) => (v.startsWith('{') ? `var(--${PREFIX}-${tokenName(v.slice(1, -1).split('.'))})` : v);
-  const pair = (p, indent) => ['accent', 'on-accent'].map((k) => `${indent}--${PREFIX}-${k}: ${value(p[k])};`).join('\n');
+  const set = (name, p, indent) => [...['accent', 'on-accent'].map((k) => [k, value(p[k])]), ['accent-veil', `var(--${PREFIX}-${accentVeil(name, p)})`]]
+    .map(([k, v]) => `${indent}--${PREFIX}-${k}: ${v};`).join('\n');
   const left = Object.entries(loadSuccessors());
   return Object.entries(loadAccents()).map(([name, a]) => {
     const names = [name, ...left.filter(([, to]) => to === name).map(([old]) => old)].map((n) => `[data-accent="${n}"]`);
-    const r = names.length > 1 ? `:root:is(${names.join(', ')})` : `:root${names[0]}`, light = pair(a.light, '  '), dark = pair(a.dark, '  '), lc = pair(a[CONTRAST.light], '  '), dc = pair(a[CONTRAST.dark], '  ');
+    const r = names.length > 1 ? `:root:is(${names.join(', ')})` : `:root${names[0]}`, light = set(name, a.light, '  '), dark = set(name, a.dark, '  '), lc = set(name, a[CONTRAST.light], '  '), dc = set(name, a[CONTRAST.dark], '  ');
     const deep = (x) => x.replace(/^/gm, '  ');
     return `
 /* Accent "${name}". */
@@ -997,11 +998,8 @@ function check(tokens) {
       for (const p of accentCheck(a[theme].accent, a[theme]['on-accent'], t.themes[theme], text).problems) problems.push(`${theme}: accent ${name} ${a[theme].accent}: ${p}`);
     }
   }
-  // Where the words on an accent are the ground, the veil of hover takes some of their contrast: reported, not required.
-  for (const [name, a] of Object.entries(t.accents)) {
-    const under = Object.keys(THEMES).map((k) => ({ k, r: contrast(a[k]['on-accent'], over(t.themes[k]['hover-fill'], a[k].accent)) })).filter(({ k, r }) => r < ALL_TEXT[k]).sort((x, y) => x.r - y.r);
-    if (under.length) notes.push(`${under[0].k}: under the veil of hover the words on accent ${name} fall to ${under[0].r.toFixed(2)}:1, the lowest of ${under.length} themes below the contrast required at rest`);
-  }
+  const picked = loadAccents();
+  problems.push(...accentVeilProblems(t.accents, t.themes, ALL_TEXT, (name, theme) => accentVeil(name, picked[name][THEMES[theme].pair])));
   for (const [old, to] of Object.entries(loadSuccessors())) if (!(to in t.accents) || old in t.accents) problems.push(`tokens/rekta.accents.json: the successor of ${old} is ${to}: a name that left leads to an accent that stands`);
   problems.push(...ruleProblems(t, THEMES), ...borrowedProblems(valueSources()), ...ownValuesSelfTest(t));
   // Every --rk- property the stylesheet reads is a token or a documented hook.
@@ -1493,11 +1491,9 @@ function foreignReasonsSelfTest() {
 }
 
 // The role check, checked: a base theme without a role gets the sentence naming it, not a failure to resolve the theme.
-// The sources that hold values: tokens, stylesheets, scripts and the C library's own code.
+// Every text file of the repository can hold a value.
 function valueSources() {
-  const at = (dir, ext) => readdirSync(join(root, dir)).filter((f) => ext.test(f)).map((f) => `${dir}/${f}`);
-  const files = [...at('tokens', /\.json$/), ...at('src/css', /\.css$/), ...at('src/js', /\.js$/), ...at('site', /\.(css|js|html)$/), ...at('site/pages', /\.html$/), ...at('core/src', /\.[ch]$/).filter((f) => !/rk_(icons|fonts)\.h$/.test(f))];
-  return Object.fromEntries(files.map((f) => [f, readFileSync(join(root, f), 'utf8')]));
+  return Object.fromEntries(Object.entries(sourceTexts()).filter(([f]) => !MAY_NAME_BORROWED.includes(f)));
 }
 // The checks of Rekta's own values, tried: each broken value is named, once per theme that shows it.
 function ownValuesSelfTest(json) {
@@ -1515,10 +1511,8 @@ function ownValuesSelfTest(json) {
     change(j);
     if (!ruleProblems(j, only).some((p) => p.includes(name))) problems.push(`--check does not hold ${name} to its rule`);
   }
-  for (const text of ['a: #2762EC;', 'a: rgba(148, 149, 152, 0.4);', 'cubic-bezier(.1, .9, .2, 1)', '[0, 0, 0.2, 1]', '{ 0.4f, 0.0f, 0.5f, 1.0f }']) {
-    if (borrowedProblems({ 'planted.css': text }).length !== 1) problems.push(`--check does not catch the borrowed value in ${text}`);
-  }
-  if (borrowedProblems({ 'clean.css': 'a: #2762ed; b: cubic-bezier(0.1, 0.9, 0.2, 0.9); c: [0, 0, 0.2]' }).length) problems.push('--check calls a clean value borrowed');
+  if (!accentVeilProblems(json.accents, json.themes, ALL_TEXT, () => 'hover-fill').length) problems.push('--check takes the ground\'s veil on every accent fill');
+  problems.push(...borrowedSelfTest(valueSources()));
   return problems;
 }
 function rolesSelfTest(tokens) {
@@ -1617,7 +1611,7 @@ export function checkAll() {
   // A product's fault is said once, however many themes its value shows in, naming them: this CSS has three faults (a
   // light code too faint on bg and on surface, a dark on-accent too faint) and two warnings (each accent under more
   // contrast), in light and dark as on black and in dusk.
-  const once = checkProduct(':root { --rk-accent: #637586; --rk-on-accent: #ffffff; --rk-series-1: #b0b8c0; } :root[data-theme="dark"] { --rk-accent: #6c7e8f; --rk-on-accent: #555555; --rk-series-1: #6c7e8f; }', 'a product');
+  const once = checkProduct(':root { --rk-accent: #647687; --rk-on-accent: #ffffff; --rk-series-1: #b0b8c0; } :root[data-theme="dark"] { --rk-accent: #6d7f90; --rk-on-accent: #555555; --rk-series-1: #6d7f90; }', 'a product');
   if (once.problems.length !== 3 || once.warnings.length !== 2 || !once.problems.some((x) => x.endsWith('(also in black, dusk-dark, dusk-black)'))) problems.push(`--check-product does not say each fault once, naming its themes (3 faults, 2 warnings): ${[...once.problems, ...once.warnings].join(' | ')}`);
   // An accent set of its own (a picture's, [data-accent="NAME"] on an element) is held to the rules on its own: a faulty
   // "b" is said by its name and never taken for the good "a" or the product's own.

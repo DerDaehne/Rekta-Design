@@ -81,6 +81,33 @@ const KEPT = [
   ['sideways-scroll-min is four tiles with their gaps, a margin on both sides and 40px of the next section', (t) => t.breakpoint['bp-sideways-scroll-min'] === 4 * t.size['tile-unit'] + 3 * t.spacing['space-s'] + 2 * t.spacing['space-xl'] + 40],
 ];
 
+// The veil of hover and press on an accent fill: 10% of the neutral its words are not, so hover (10% of text-primary)
+// where the words are the ground and hover-fill (10% of bg) where they are ink. The ink accent is a fill like any other.
+export const accentVeil = (name, pair) => (name !== 'ink' && /\.bg\}$|--rk-bg\b/.test(pair['on-accent']) ? 'hover' : 'hover-fill');
+
+// Words on an accent keep their contrast under its veil: a coloured accent never less than at rest, ink the level its
+// theme asks of text. accents and themes are resolved, veilOf(name, theme) names the veil.
+export function accentVeilProblems(accents, themes, levels, veilOf) {
+  return Object.entries(accents).flatMap(([name, a]) => Object.entries(levels).flatMap(([theme, level]) => {
+    const { accent, 'on-accent': on } = a[theme], rest = contrast(on, accent), under = contrast(on, over(themes[theme][veilOf(name, theme)], accent));
+    const needed = name === 'ink' ? level : Math.max(level, rest);
+    return under >= needed ? [] : [`${theme}: under the veil the words on accent ${name} fall from ${rest.toFixed(2)}:1 to ${under.toFixed(2)}:1, they need ${needed.toFixed(2)}:1 (docs/colour.md)`];
+  }));
+}
+
+// The search, tried on every notation and on a file of every kind; a self-test names what --check does not catch.
+const PLANTED = ['a: #2762EC;', '0x2762ecff', '0X2762EC', 'rgba(148, 149, 152, 0.4)', 'rgb(148 149 152 / 18%)', 'RGB(148,149,152)',
+  '#d556b4', '#d70473', '#009694', 'cubic-bezier(.1, .9, .2, 1)', '[0, 0, 0.2, 1]', '{ 0.4f, 0.0f, 0.5f, 1.0f }'];
+const CLEAN = 'a: #2762ed; 0x2762ed00; rgb(148 149 153); b: cubic-bezier(0.1, 0.9, 0.2, 0.9); c: [0, 0, 0.2]; #2762ec0; 0x2762ecff0';
+const SEARCHED = ['docs/platforms.md', 'site/de.mjs', 'core/demo/demo.c', 'core/include/rekta.h', 'src/js/rekta.d.ts', 'core/src/tip.c', 'tokens/rekta.accents.json', 'src/css/rekta.css', 'scripts/build.mjs', 'test/smoke.mjs'];
+export function borrowedSelfTest(files) {
+  return [
+    ...PLANTED.filter((p) => borrowedProblems({ 'planted.css': p }).length !== 1).map((p) => `--check does not catch the borrowed value in ${p}`),
+    ...SEARCHED.filter((f) => !(f in files)).map((f) => `--check does not search ${f} for borrowed values`),
+    ...(borrowedProblems({ 'clean.css': CLEAN }).length ? ['--check calls a clean value borrowed'] : []),
+  ];
+}
+
 // json: the resolved tokens. themes: { name: { pair, over } } (over: the theme a black ground lies over).
 export function ruleProblems(json, themes) {
   return [...curveProblems(json.motion),
@@ -90,17 +117,25 @@ export function ruleProblems(json, themes) {
 
 // Values that stood in Rekta and were another system's, or derived from one. Colours as #rrggbb, whatever their alpha.
 const BORROWED_COLOURS = ['#2762ec', '#178bff', '#f7cb47', '#949598', '#7e7f82', '#010205', '#0e0e12', '#fbfcff', '#00aba9', '#f472d0',
-  '#7da1f4', '#244592', '#a37e00', '#f8d866', '#6e5900', '#aa0013', '#cb6267', '#ff4d49', '#76171f', '#83a7fa', '#ed8a89', '#664d06', '#690615'];
+  '#7da1f4', '#244592', '#a37e00', '#f8d866', '#6e5900', '#aa0013', '#cb6267', '#ff4d49', '#76171f', '#83a7fa', '#ed8a89', '#664d06', '#690615',
+  // the accents teal, steel, mauve, pink and magenta as they were
+  '#009694', '#005f5e', '#0daeac', '#637586', '#6c7e8f', '#495a6a', '#8d9fb1', '#756089', '#7e6892', '#655078', '#aa93c0',
+  '#d556b4', '#9e1c81', '#95004e', '#c2a7f4', '#65389f', '#d70473', '#d90a74', '#ff9bbb'];
 const BORROWED_CURVES = ['0.25,0.1,0.25,1', '0,0,0.2,1', '0.4,0,0.5,1', '0.1,0.9,0.2,1', '0.42,0,0.58,1'];
-const COLOUR = /#[0-9a-f]{8}\b|#[0-9a-f]{6}\b|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*[\d.]+\s*)?\)/gi;
+// #rrggbb and 0xRRGGBB, with or without alpha (group 1), and rgb() with commas or spaces (groups 2 to 4).
+const COLOUR = /(?:#|\b0x)([0-9a-f]{6})(?:[0-9a-f]{2})?(?![0-9a-z])|\brgba?\(\s*(\d+)(?:\s*,\s*|\s+)(\d+)(?:\s*,\s*|\s+)(\d+)(?:\s*[,/]\s*[\d.]+%?)?\s*\)/gi;
+const hexOf = ([, hex, ...channels]) => `#${hex ? hex.toLowerCase() : channels.map((n) => (+n).toString(16).padStart(2, '0')).join('')}`;
 const CURVE = /(?:cubic-bezier\(|[[{])\s*(-?[\d.]+f?(?:\s*,\s*-?[\d.]+f?){3})\s*[)\]}]/g;
+
+// The files that may name a borrowed value: this list, and the history of what the values were.
+export const MAY_NAME_BORROWED = ['scripts/lib/rules.mjs', 'CHANGELOG.md'];
 
 // files: { path: text }. A borrowed value in any of them, with its file and line.
 export function borrowedProblems(files) {
   const problems = [];
   for (const [file, text] of Object.entries(files)) {
     const line = (at) => text.slice(0, at).split('\n').length, say = (at, what) => problems.push(`${file}:${line(at)} has ${what}, a value once taken from another system: Rekta's values come from its own rules (docs/principles.md)`);
-    for (const m of text.matchAll(COLOUR)) if (BORROWED_COLOURS.includes(toHex8({ ...parse(m[0]), a: 1 }))) say(m.index, m[0]);
+    for (const m of text.matchAll(COLOUR)) if (BORROWED_COLOURS.includes(hexOf(m))) say(m.index, m[0]);
     for (const m of text.matchAll(CURVE)) if (BORROWED_CURVES.includes(m[1].split(',').map((n) => parseFloat(n)).join())) say(m.index, m[0]);
   }
   return problems;

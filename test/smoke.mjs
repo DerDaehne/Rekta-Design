@@ -507,6 +507,41 @@ block('own-values', 6, async () => {
   ok(veils.ground === 'rgba(31, 26, 20, 0.1)' && veils.fill === 'rgba(250, 248, 244, 0.1)', 'the veil is 10% of the ink on a ground and 10% of the ground on a fill', JSON.stringify(veils));
   ok(JSON.stringify(veils.got) === JSON.stringify({ a: 'ground', b: 'fill', c: 'fill', d: 'ground', e: 'fill', f: 'fill', g: 'fill', h: 'ground', i: 'fill', j: 'ground' }), 'tiles with a status or a content fill, primary and pressed buttons, toasts and selected rows take the veil for a fill; a neutral part and a menu opened from a fill take the one for a ground', JSON.stringify(veils.got));
 
+  const more = await p.evaluate(() => {
+    const host = document.createElement('div'); host.className = 'rk'; document.body.append(host);
+    host.innerHTML = '<div class="rk-banner" data-status="error"><button class="rk-btn">banner</button></div><header class="rk-accent-surface"><button class="rk-btn">surface</button><button class="rk-btn rk-btn--primary">reverse</button></header><button class="rk-btn rk-btn--primary">primary</button><ul class="rk-rows" data-rk-select><li aria-selected="true">row</li></ul>';
+    const veils = () => Object.fromEntries([...host.querySelectorAll('button, li')].map((el) => {
+      const root = getComputedStyle(document.documentElement), v = getComputedStyle(el).getPropertyValue('--_rk-veil').trim();
+      return [el.textContent, v === root.getPropertyValue('--rk-hover').trim() ? 'ground' : v === root.getPropertyValue('--rk-hover-fill').trim() ? 'fill' : v.startsWith('color-mix') ? 'accent' : v];
+    }));
+    const got = {};
+    for (const accent of ['ink', 'teal', 'steel']) { document.documentElement.dataset.accent = accent; got[accent] = veils(); }
+    delete document.documentElement.dataset.accent; host.remove(); return got;
+  });
+  const onFills = (veil) => ({ banner: 'fill', surface: veil, reverse: 'accent', primary: veil, row: veil });
+  ok(JSON.stringify(more) === JSON.stringify({ ink: onFills('fill'), teal: onFills('fill'), steel: onFills('ground') }), 'on an accent fill the veil is the neutral the words are not; a banner with a status takes the one for a fill', JSON.stringify(more));
+
+  const arrivals = await p.evaluate(async () => {
+    const host = document.createElement('div'); host.className = 'rk'; document.body.append(host);
+    host.innerHTML = '<div class="rk-place" style="width:400px"><div class="rk-pivot" role="tablist"><button role="tab" aria-controls="ov-a" aria-selected="true">a</button><button role="tab" aria-controls="ov-b">b</button></div><div id="ov-a">a</div><div id="ov-b" hidden>b</div></div>'
+      + '<div class="rk-place" style="width:1100px"><div class="rk-split"><div class="rk-split-list">list</div><div class="rk-split-detail">detail</div></div></div>'
+      + '<ul role="tree" class="rk-tree"><li role="treeitem" aria-expanded="false"><div class="rk-tree-row">a</div><ul role="group" hidden><li role="treeitem"><div class="rk-tree-row">b</div></li></ul></li></ul>'
+      + '<dialog class="rk-sheet"><form method="dialog"><button class="rk-btn" value="cancel">close</button></form></dialog>';
+    const easing = (el) => { const a = el.getAnimations({ subtree: true }).filter((x) => !x.animationName && !x.transitionProperty).at(-1); return a ? a.effect.getTiming().easing : 'none'; };
+    const out = {};
+    Rekta.pivot(host.querySelector('.rk-pivot')); host.querySelectorAll('[role=tab]')[1].click(); out.facet = easing(host.querySelector('#ov-b'));
+    Rekta.split(host.querySelector('.rk-split')).reveal(1); out.detail = easing(host.querySelector('.rk-split-detail'));
+    const tree = Rekta.tree(host.querySelector('.rk-tree')), li = host.querySelector('[role=tree] > li'), sub = li.querySelector('ul');
+    tree.expand(li, true); out.open = easing(sub); sub.getAnimations().forEach((a) => a.finish());
+    tree.expand(li, false); out.close = easing(sub);
+    const dialog = host.querySelector('dialog'); Rekta.sheet(dialog, { dirty: () => true }); dialog.showModal(); dialog.getAnimations().forEach((a) => a.finish());
+    dialog.requestClose(); out.next = [...dialog.children].map(easing).find((e) => e !== 'none') || 'none';
+    const root = getComputedStyle(document.documentElement), name = (e) => ['landing', 'base', 'out'].find((n) => root.getPropertyValue(`--rk-ease-${n}`).trim() === e) || e;
+    dialog.close(); host.remove();
+    return Object.fromEntries(Object.entries(out).map(([k, e]) => [k, name(e)]));
+  });
+  ok(JSON.stringify(arrivals) === JSON.stringify({ facet: 'landing', detail: 'landing', open: 'landing', close: 'base', next: 'landing' }), 'what arrives sideways runs on the curve of arriving, and a closing branch lets the rows below come to rest', JSON.stringify(arrivals));
+
   const curves = await p.evaluate(() => ['landing', 'base', 'out', 'pivot-glide'].map((n) => getComputedStyle(document.documentElement).getPropertyValue(`--rk-ease-${n}`).trim()));
   ok(curves.join(' ') === 'cubic-bezier(0.15, 0.98, 0.29, 1) cubic-bezier(0.24, 0.21, 0.15, 1) cubic-bezier(0.3333, 0, 0.6667, 0.3333) cubic-bezier(0.65, 0, 0.35, 1)', 'arrive, move and leave run on Rekta\'s curves; the pivot\'s glide stays', curves.join(' '));
   await p.context().close();
@@ -2527,7 +2562,9 @@ const p = await open();
 {
   for (const colorScheme of ['light', 'dark']) {
     const p = await open({ colorScheme });
-    await p.click('#flow-next'); await p.waitForTimeout(700);
+    await p.click('#flow-next');
+    ok(await p.evaluate(() => document.querySelector('#flow-body').getAnimations()[0].effect.getTiming().easing === getComputedStyle(document.documentElement).getPropertyValue('--rk-ease-landing').trim()), 'the next step of the showcase flow arrives on the curve of arriving');
+    await p.waitForTimeout(700);
     const row = await p.evaluate(() => {
       const probe = document.createElement('i'); document.querySelector('.rk').append(probe);
       const tone = (n) => { probe.style.color = `var(--rk-${n})`; return getComputedStyle(probe).color; };
@@ -3745,13 +3782,13 @@ ok(await p.evaluate(() => { const b = document.querySelector('.rk-errors'), h = 
   return b === b.parentElement.firstElementChild && b.getAttribute('role') === 'group' && b.getAttribute('tabindex') === '-1' && h && h.tagName === 'P' && [...b.querySelectorAll('ul > li > a')].every((a) => /^#a-/.test(a.getAttribute('href'))); }), 'the summary has the markup forms.md gives');
 await p.click('.rk-errors a[href="#a-light"]');
 ok((await focused(p)) === 'a-light', 'a summary link focuses its field');
-await p.fill('#a-light', '#f7cb47'); await p.waitForTimeout(100);
+await p.fill('#a-light', '#f5c83c'); await p.waitForTimeout(100);
 const hint = (id) => p.evaluate((i) => document.querySelector(`#${i}`).closest('.rk-field').querySelector('.rk-hint').textContent, id);
 ok((await hint('a-light')).includes(':1 on the light ground'), 'the contrast is checked for real', await hint('a-light'));
 // A colour that reads as a status is refused with the status and a colour that holds (docs/colour.md, #97 #152).
 await p.fill('#a-light', '#1d6b80'); await p.waitForTimeout(100);
 ok(/too close to the status colour for “done”.*Try #[0-9a-f]{6}/.test(await hint('a-light')), 'a colour too close to a status is refused, with the status and a derived one', await hint('a-light'));
-await p.fill('#a-light', '#2762ec'); await p.waitForTimeout(100);
+await p.fill('#a-light', '#2060e8'); await p.waitForTimeout(100);
 ok((await hint('a-light')).includes('“active”') && (await hint('a-light')).includes('Its hue is a status hue'), 'a status hue cannot be derived away', await hint('a-light'));
 await p.fill('#a-light', '#1a6680'); await p.waitForTimeout(100);
 ok(!(await p.evaluate(() => document.querySelector('#a-light').closest('.rk-field').dataset.status)), 'corrected as you type');
@@ -5567,7 +5604,10 @@ const sy = await open();
   // The session, the lock screen and signing in again.
   await sy.click('#session-open'); await sy.waitForTimeout(400);
   ok(await sy.evaluate(() => { const d = document.querySelector('#session'); return d.open && d.querySelector('.rk-btn--primary').value === 'lock' && Math.round(d.getBoundingClientRect().width) === document.documentElement.clientWidth; }), 'session: a bar across the top, lock first');
-  await sy.click('#session [value=lock]'); await until(sy, () => sy.evaluate(() => !document.querySelector('#lock').hidden && document.querySelector('#desk').inert && document.activeElement.id === 'lock-pw'), 5000);
+  await sy.click('#session [value=lock]');
+  const stepping = () => sy.evaluate(() => { const a = document.querySelector('#desk').getAnimations()[0]; return a ? a.effect.getTiming().easing === getComputedStyle(document.documentElement).getPropertyValue('--rk-ease-base').trim() : null; });
+  ok(await until(sy, async () => (await stepping()) === true, 5000), 'locking: the windows step back and come to rest');
+  await until(sy, () => sy.evaluate(() => !document.querySelector('#lock').hidden && document.querySelector('#desk').inert && document.activeElement.id === 'lock-pw'), 5000);
   const locked = await sy.evaluate(() => ({ shown: !document.querySelector('#lock').hidden, display: document.querySelector('#lock-time').matches('.rk-display'), size: parseFloat(getComputedStyle(document.querySelector('#lock-time')).fontSize), inert: document.querySelector('#desk').inert, focus: document.activeElement.id }));
   ok(locked.shown && locked.display && locked.size >= 80 && locked.inert && locked.focus === 'lock-pw', 'lock: the lock screen with the time in the display step; the desktop behind it is inert', JSON.stringify(locked));
   await sy.click('#lock-in'); await sy.waitForTimeout(300);
@@ -5575,6 +5615,7 @@ const sy = await open();
   await sy.fill('#lock-pw', 'x');
   await watchFor(sy, () => !document.querySelector('#lock-dots').hidden); await sy.click('#lock-in');
   ok(await cameUp(sy), 'signing in: the dots run');
+  ok(await until(sy, async () => (await stepping()) === true, 15000), 'signing in: the windows come forward and come to rest');
   ok(await until(sy, () => sy.evaluate(() => document.querySelector('#lock').hidden && !document.querySelector('#desk').inert), 15000), 'then the desktop is back');
   // The recent stack: the one before the current one has focus; Enter brings it to the front.
   await sy.click('#recent-open'); await sy.waitForTimeout(400);

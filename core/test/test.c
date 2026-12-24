@@ -2657,6 +2657,87 @@ static const anim *anim_of(rk_view *v, int prop) {
   return NULL;
 }
 
+static bool runs_on(rk_view *v, const float curve[4]) {
+  const anim *t = anim_of(v, RK_PROP_TRANSFORM);
+  return t && !memcmp(t->ease, curve, 4 * sizeof *curve);
+}
+
+/* What arrives sideways or comes to rest never runs on the curve of leaving, which ends at full speed. */
+static void test_arrival_curves(void) {
+  rk_window *w = window(1100, 560);
+  rk_view *detail = rk_label("Run 4182", RK_TEXT_GROUP);
+  rk_view *sp = rk_split(rk_label("runs", RK_TEXT_BODY), detail, "runs");
+  rk_window_show(w, rk_controller_create_with_view(sp, "runs"));
+  rk_app_run_for(600);
+  rk_split_reveal(sp, 1);
+  rk_app_run_for(30);
+  rk_split_reveal(sp, 1);
+  rk_app_run_for(5);
+  CHECK(runs_on(detail, rk__ease_landing), "a split's next item arrives on ease-landing");
+  done(w);
+
+  w = window(560, 560);
+  rk_controller *facets = rk_pivot();
+  rk_view *second = col(16, 0);
+  rk_pivot_add(facets, "one", col(16, 0));
+  rk_pivot_add(facets, "two", second);
+  rk_controller *places = rk_pivot();                          /* a facet pivot sits inside a place */
+  rk_pivot_add_controller(places, facets);
+  rk_window_show(w, places);
+  rk_app_run_for(600);
+  rk_pivot_select(facets, 1);
+  rk_app_run_for(5);
+  const anim *slide = anim_of(second, RK_PROP_TRANSFORM);
+  CHECK(slide && slide->from[0] == RK_TOK_SLIDE_DISTANCE && runs_on(second, rk__ease_landing), "a facet arrives on ease-landing");
+  done(w);
+
+  w = window(560, 420);
+  rk_view *root = col(16, 24), *tr = rk_add(root, rk_tree());
+  int src = rk_tree_add(tr, -1, "src");
+  rk_tree_add(tr, src, "core.c");
+  show(w, root, "tree");
+  const node *branch = &((tree *)tr->state)->nodes[src];
+  rk_tree_set_open(tr, src, true);
+  CHECK(branch->grow.ease == rk__ease_landing, "a branch opens on ease-landing");
+  rk_app_run_for(600);
+  rk_tree_set_open(tr, src, false);
+  CHECK(branch->grow.ease == rk__ease_base, "it closes on ease-base: the rows below come to rest");
+  done(w);
+}
+
+/* Pressing an accent fill lays the neutral its words are not: in dark teal the words are the ground, so the veil is
+   light and the fill gets lighter. */
+static void test_accent_veil(void) {
+  CHECK(rk__accent_veil() == rk_color_of(RK_ROLE_HOVER_FILL), "ink keeps the veil of a fill");
+  rk_app_set_accent_named("teal");
+  CHECK(rk__accent_veil() == rk_color_of(RK_ROLE_HOVER_FILL), "ink words on light teal: the ground's veil");
+  rk_app_set_theme(RK_THEME_DARK);
+  CHECK(rk__accent_veil() == rk_color_of(RK_ROLE_HOVER), "ground words on dark teal: ink's veil");
+  rk_window *w = window(420, 320);
+  rk_view *root = col(16, 24);
+  rk_view *button = rk_add(root, rk_button("run", NULL, NULL)), *tr = rk_add(root, rk_tree());
+  rk_button_set_kind(button, RK_BUTTON_PRIMARY);
+  rk_tree_add(tr, -1, "src");
+  show(w, root, "veil");
+  rk_tree_select(tr, 0);
+  rk_app_run_for(600);
+  rk_view *fills[2] = { button, tr };
+  for (int i = 0; i < 2; i++) {
+    rk_rect r = rk__window_rect(fills[i]);
+    rk_point at = { r.x + 3, r.y + rk_metric_of(RK_ROW_HEIGHT) / 2 };
+    uint32_t rest = pixel_at(w, at.x, at.y);
+    pointer(w, RK_EVENT_POINTER_DOWN, at);
+    rk_app_run_for(600);
+    uint32_t under = pixel_at(w, at.x, at.y);
+    CHECK((under >> 8 & 0xff) > (rest >> 8 & 0xff), "pressed, accent fill %d gets lighter: %08x to %08x", i, rest, under);
+    pointer(w, RK_EVENT_POINTER_UP, at);
+    rk_app_run_for(600);
+  }
+  done(w);
+  rk_app_set_theme(RK_THEME_SYSTEM);
+  rk_app_set_accent(0, 0);
+}
+
 static void watch_places(rk_window *w, rk_view **u, int n, watch *r) {
   const float landing[4] = RK_TOK_EASE_LANDING;
   memset(r, 0, sizeof *r);
@@ -4584,6 +4665,8 @@ static void launch(void *user) {
   test_split();
   test_split_compact_change();
   test_split_reveal();
+  test_arrival_curves();
+  test_accent_veil();
   test_sort();
   test_drop();
   test_notify();

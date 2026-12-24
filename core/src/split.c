@@ -240,8 +240,8 @@ static void split_slide(split *s, int dir) {
   t0.translate_x += dir * RK_TOK_SLIDE_DISTANCE;
   double dur = 0.75 * rk_duration_of(RK_DURATION_PART);
   float a0 = 0, a1 = d->opacity;
-  rk__animate_transform(d, &t0, &t1, dur, 0, rk__ease_out);
-  rk__animate(d, RK_PROP_OPACITY, &a0, &a1, 1, dur, 0, rk__ease_out);
+  rk__animate_transform(d, &t0, &t1, dur, 0, rk__ease_landing);
+  rk__animate(d, RK_PROP_OPACITY, &a0, &a1, 1, dur, 0, rk__ease_landing);
 }
 
 /* Sideways an item where there was none slides in from the trailing side; the same item shown again stays still, and

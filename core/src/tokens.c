@@ -30,6 +30,14 @@ rk_color rk_color_of(rk_role role) {
   return rk__theme_colors(k)[role];
 }
 
+/* 10% of the neutral the words on the accent are not; the ink accent is a fill like any other (docs/colour.md). */
+rk_color rk__accent_veil(void) {
+  rk_color words = rk_color_of(RK_ROLE_ON_ACCENT);
+  bool ink = rk_color_of(RK_ROLE_ACCENT) == rk_color_of(RK_ROLE_TEXT);
+  bool ground_words = rk__contrast(words, rk_color_of(RK_ROLE_BG)) < rk__contrast(words, rk_color_of(RK_ROLE_TEXT));
+  return rk_color_of(!ink && ground_words ? RK_ROLE_HOVER : RK_ROLE_HOVER_FILL);
+}
+
 float rk_metric_of(rk_metric metric) {
   if (metric < 0 || metric >= RK__METRIC_COUNT) return 0;
   if (rk__prefs.metric_set[metric]) return rk__prefs.metric[metric];

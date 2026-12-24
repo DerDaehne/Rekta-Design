@@ -59,6 +59,15 @@ Coming from 0.8: update, and look at your app once. Look closer if you
 - **Behind a sheet** the page is a little fainter (70% instead of 67%).
 - **rekta-core:** what arrives there (a place, a sheet, a menu, a tip) runs
   on `ease-landing`, as on the web.
+- **What arrives sideways** (a facet, the next item, a split's detail) runs
+  on the curve of arriving, `motion.easing.landing`, and what comes to rest
+  without arriving (the windows behind a full-screen place, the rows below
+  a closing branch) on `motion.easing.base`: `motion.easing.out` ends at
+  full speed.
+- **On an accent fill the veil** is 10% of the neutral the words are not, so
+  words on a coloured accent never read worse than at rest. A product with
+  an accent of its own whose words are the ground sets
+  `--rk-accent-veil: var(--rk-hover)`.
 
 ### Deprecated
 
