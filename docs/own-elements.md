@@ -271,6 +271,7 @@ measures, and `--check` holds them to each other.
 | `appbar-status-gap` | 4 | The live state in the compact bar stacks its mark and word this far apart. ([navigation](navigation.md#places-in-the-bar-compact)) |
 | `glass-blur` | 12 | How far glass blurs what lies behind it. ([colour](colour.md#text-on-glass)) |
 | `shading-blur` | 4 | How far the shading behind a sheet or the recent stack blurs what lies behind it. ([states](states.md#layers)) |
+| `topedge-floor` | 12 | The least height of the opaque edge behind an installed phone's status bar, for a phone that reports no safe area. ([shell](shell.md#installing-and-offline)) |
 | `titlebar-height` | 36 | A title bar drawn by the app, where the system says nothing. ([shell](shell.md#title-bar)) |
 | `titlebar-control-width` | 32 | A control in a title bar is at least this wide. ([shell](shell.md#title-bar)) |
 | `titlebar-control-height` | 28 | A control in a title bar is at least this tall. ([shell](shell.md#title-bar)) |

@@ -128,6 +128,21 @@ drag area.
 - **Install** stays the browser's offer: the app keeps the prompt and
   offers it on its own button; where the browser does not offer it, the
   button says why.
+- **Nothing shows blurred behind a phone's status bar.** Installed on a
+  phone or tablet, the top edge is kept free and opaque, in the colour of what
+  begins right below it (the ground, or a stage): as tall as the area the
+  system reserves there, and 12px where it reports none. Content ends
+  under it, never half shows through; the banner, the section strip, the
+  page's own header and every message begin below it, and a sheet at the
+  top edge keeps its own ground there while its content scrolls.
+  Installed with a mouse, the area is kept as far as
+  the system reserves one. A desktop window and a page embedded in another
+  keep none. On the web:
+  `<div class="rk-topedge" aria-hidden="true"></div>` first in `.rk`
+  (`start()` adds it where it is missing), `viewport-fit=cover`, and
+  `--rk-topedge-fill` for a stage of another colour. `--rk-topedge-h` is
+  its height, for a sticky header of your own. A page has one, in the
+  `.rk` that begins at the window's top: `start()` takes the first.
 
 ## The ground of a workspace
 

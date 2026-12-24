@@ -198,8 +198,9 @@ detail page, a profile) shows its wide facets (`pivot()`, from
   sticks at the top while the row is in view (a banner, a sticky header,
   the facet strip if it sticks), less the app bar. Shorter content keeps
   the row short. On the web: `100dvh − --rk-stage-top − the app bar`,
-  where `--rk-stage-top` is the page's to set; without it, the banner's
-  height.
+  where `--rk-stage-top` is the page's to set; without it, the height of
+  an installed phone's top edge ([shell.md](shell.md#installing-and-offline))
+  and the banner.
 - **The page scrolls first.** The title block scrolls away with the
   page. While the row is not yet whole in view, a vertical wheel over it
   scrolls the window, and stops exactly where the row meets the sticky
@@ -213,7 +214,7 @@ detail page, a profile) shows its wide facets (`pivot()`, from
   row and its facets carry `scroll-margin-top: var(--rk-stage-top)`.
 
 ```css
-.record { --rk-stage-top: calc(var(--rk-banner-h, 0px) + 56px); }   /* the record's sticky header */
+.record { --rk-stage-top: calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px) + 56px); }   /* the record's sticky header */
 ```
 
 ## Tile grids

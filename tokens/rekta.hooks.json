@@ -9,6 +9,8 @@
     "accent-veil": { "writtenBy": "a named accent, or the product with its own accent", "readBy": "The veil of hover and press on an accent fill (docs/colour.md): var(--rk-hover-fill) when unset, var(--rk-hover) where the words on the accent are the ground." },
     "banner-h": { "writtenBy": "banner()", "readBy": "scroll-padding, the sticky strip, toasts without anchor positioning." },
     "pivot-h": { "writtenBy": "panorama()", "readBy": "scroll-padding under a sticky section strip." },
+    "topedge-h": { "writtenBy": "the stylesheet", "readBy": "The height kept free behind an installed phone's status bar, 0px everywhere else: scroll-padding, the banner, the section strip, toasts, sheets, a page's own sticky header." },
+    "topedge-fill": { "writtenBy": "the page", "readBy": "The colour of the opaque edge behind an installed phone's status bar; the ground's when unset." },
     "toast-left": { "writtenBy": "toaster(), or the page", "readBy": "What is left of a toast's undo window, 1 to 0: the countdown line along the toast's foot." },
     "scrollbar": { "writtenBy": "sheet()", "readBy": "The root's right padding while a sheet is open: the scrollbar's room, so nothing behind shifts." },
     "stage-top": { "writtenBy": "the page", "readBy": "Where a wide facet row starts below the fixed chrome and the place's title block; the row fills the height under it." },

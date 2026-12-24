@@ -90,6 +90,26 @@ Coming from 0.8: update, and look at your app once. Look closer if you
 The old names stand for the new ones until the next release;
 `deprecated` in `rekta.tokens.json` lists them.
 
+### Fixed
+
+- **Installed on a phone or tablet, nothing shows blurred behind the status
+  bar.** `.rk-topedge`, first in `.rk`, keeps the upper safe area (at least
+  12px) opaque; banner, section strip, toasts, sheets and scroll-padding begin
+  below it. A table head sticks where it did: scrolling with the page, it
+  goes behind the edge. A desktop window and an embedded page are
+  unchanged. To do in your app:
+  - Remove a strip and a top padding of your own for the safe area: `.rk`
+    has the padding now. A padding on a child of yours adds to it; a
+    `padding-top` on `.rk` itself is replaced.
+  - `start()` adds the element where it is missing: look at a rule of yours
+    that counts `.rk`'s children.
+  - A sticky header of your own takes `top: var(--rk-topedge-h, 0px)`, and
+    `--rk-stage-top` counts that height too.
+  - A sheet's room behind the status bar is its border: a `border` of
+    your own takes it away, and a gradient as its ground repeats there.
+
+  New hooks: `--rk-topedge-h`, `--rk-topedge-fill`.
+
 ## 0.8.0 — 2026-12-24
 
 Nothing turns over any more: you go to a place sideways, and it comes in
