@@ -65,8 +65,12 @@ it; each entry says how.
   (`reflow()`, `presence()`, `steps()`) goes on from where each item is
   seen, as motion.md says ("Turning round"). Until now the items jumped
   by the way they still had to go, for example when a filter was cleared
-  while the rows were closing up. An item whose place the second change
-  leaves alone keeps its glide.
+  while the rows were closing up. Turning round takes only the share of
+  the time that is left of the way. An item whose place the second change
+  leaves alone keeps its glide, and the returned promise (and so
+  `presence()`) waits for it: a tag that comes meanwhile no longer fades
+  in over its neighbour. Reduced motion switched on amid a glide puts
+  everything at its place with the next change.
 - A level that grows out of its tile and is turned round several times
   (`inPlace()`) keeps its pace: each run takes the time of what is left
   of the whole way. Until now every turn was measured by the shortened

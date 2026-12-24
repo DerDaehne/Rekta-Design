@@ -1526,9 +1526,9 @@ ok(optionSinks.every(Boolean), 'an entry of a combobox list and of the palette s
     // A list filtered, and the filter cleared while its rows still close up.
     const rows = make(Array.from({ length: 6 }, () => '<div style="height:40px">r</div>').join(''), 'width:200px'), end = rows.lastElementChild, y = () => end.getBoundingClientRect().top - rows.getBoundingClientRect().top;
     let gone = [...rows.children].slice(0, 3); const show = (el) => !gone.includes(el);
-    const filtered = Rekta.presence(rows, { show }); while (!end.getAnimations().length) await frame();
+    Rekta.presence(rows, { show }); for (let i = 0; i < 300 && !end.getAnimations().length; i += 1) await frame();
     hold(end, 150); const wasAt = y(); gone = []; Rekta.presence(rows, { show }); await Promise.resolve(); await Promise.resolve();
-    out.list = [wasAt, y()]; goOn(end); await filtered; await window.outlast(400); out.listEnd = y(); rows.remove();
+    out.list = [wasAt, y()]; goOn(end); await window.outlast(400); out.listEnd = y(); rows.remove();
     return out;
   });
   const smooth = (c, lo, hi) => c.from > lo + 1 && c.from < hi - 1 && Math.abs(c.jump) < 1, said = JSON.stringify(again);
@@ -1538,6 +1538,65 @@ ok(optionSinks.every(Boolean), 'an entry of a combobox list and of the palette s
   ok(again.undisturbed, 'an item whose place a second re-flow leaves alone keeps its running glide', said);
   ok(again.resized[0] > 101 && again.resized[0] < 299 && Math.abs(again.resized[1] - again.resized[0]) < 1 && again.resizedEnd === 100, 'a tile resized again while it grows goes on from the size it is seen at', said);
   ok(again.list[0] > 81 && again.list[0] < 199 && Math.abs(again.list[1] - again.list[0]) < 1 && again.listEnd === 200, 'a list whose filter is cleared while its rows close up turns round where they are', said);
+  // What a turn leaves behind is read at held clocks: every animation is paused and then moved on by the same time.
+  const shorter = await p.evaluate(async () => {
+    const host = document.querySelector('.rk'), sleep = (ms) => new Promise((r) => setTimeout(r, ms)), frame = () => new Promise((r) => requestAnimationFrame(r));
+    const make = (html, css) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:0;top:0;${css}`; d.innerHTML = html; host.append(d); return d; };
+    const all = (el) => el.getAnimations({ subtree: true });
+    const hold = (el, at) => all(el).forEach((a) => { a.pause(); a.currentTime = at; });
+    const passes = (el, ms) => all(el).forEach((a) => { a.pause(); a.currentTime += ms; });
+    const timeOf = (el) => el.getAnimations().filter((a) => a.id === 'rk-reflow').at(-1).effect.getTiming().duration;
+    const out = {};
+    const row = make('<i style="flex:none;width:0"></i><b style="flex:none;width:80px">x</b>', 'display:flex;width:900px'), [gap, b] = row.children;
+    const x = () => b.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    const to = (w) => Rekta.reflow(row, () => { gap.style.width = `${w}px`; }, { items: [b] });
+    out.turns = [40, 250].map((at) => {
+      to(0); hold(row, 400); to(300); hold(row, at); const seen = x(); to(0); hold(row, 0); const time = timeOf(b);
+      passes(row, time + 1); const rests = x(); b.getAnimations().forEach((a) => a.cancel()); return { seen, time, rests };
+    });
+    // Turned twice: the third run is measured by the whole way, not by the short one it breaks off.
+    to(300); hold(row, 150); to(0); hold(row, 50); const seen = x(); to(300); hold(row, 0); const time = timeOf(b);
+    passes(row, time + 1); out.third = { seen, time, rests: x() }; row.remove();
+    const grid = make('<div style="width:100px;height:50px"><span style="display:block">t</span></div>', 'width:400px'), tile = grid.firstChild;
+    const resize = (w) => Rekta.reflow(grid, () => { tile.style.width = `${w}px`; });
+    resize(300); hold(grid, 40); resize(100); hold(grid, 0); const short = timeOf(tile);
+    passes(grid, short + 1); out.text = { short, width: tile.getBoundingClientRect().width, opacity: +getComputedStyle(tile.firstChild).opacity }; grid.remove();
+    // A second re-flow that changes nothing is answered when the glide it keeps has ended.
+    const kept = make('<b style="display:block;width:80px">x</b>', 'width:900px'), k = kept.firstChild;
+    Rekta.reflow(kept, () => { k.style.marginLeft = '300px'; }); hold(kept, 150);
+    let answered = false; Rekta.reflow(kept, () => {}).then(() => { answered = true; }); await sleep(50); out.early = answered;
+    all(kept).forEach((a) => a.finish()); await sleep(50); out.late = answered; kept.remove();
+    // A tag that comes while the others still close up.
+    const tags = make(['a', 'b', 'c', 'd'].map((t) => `<span data-rk-motion="inline" style="flex:none;width:60px">${t}</span>`).join(''), 'display:flex;width:900px'), [a, m, , d] = tags.children;
+    d.hidden = true; const show = (el) => el !== a;
+    Rekta.presence(tags, { show: (el) => show(el) && el !== d });
+    for (let i = 0; i < 300 && !m.getAnimations().some((g) => g.id === 'rk-reflow'); i += 1) await frame();
+    hold(m.parentElement, 100); Rekta.presence(tags, { show }); await sleep(50);
+    out.tag = { gliding: m.getAnimations().length, waits: d.getAnimations().map((g) => g.playState).join() }; tags.remove();
+    // Left gliding for reduced motion to be switched on.
+    const still = make('<i style="flex:none;width:0"></i><div style="flex:none;width:80px"><span style="display:block">t</span></div>', 'display:flex;width:900px');
+    const list = make(Array.from({ length: 4 }, () => '<div style="height:40px">r</div>').join(''), 'width:200px;top:200px');
+    Rekta.reflow(still, () => { still.firstChild.style.width = '300px'; still.lastChild.style.width = '200px'; });
+    Rekta.reflow(list, () => list.firstChild.remove(), { items: () => [...list.children] });
+    hold(still, 150); hold(list, 150); window.gliding = { still, list };
+    return out;
+  });
+  await p.emulateMedia({ reducedMotion: 'reduce' });
+  const atOnce = await p.evaluate(async () => {
+    const { still, list } = window.gliding, b = still.lastChild, end = list.lastChild;
+    const left = () => b.getBoundingClientRect().left - still.getBoundingClientRect().left, top = () => end.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    Rekta.reflow(still, () => { still.firstChild.style.width = '600px'; });
+    const out = { left: left(), words: b.getAnimations({ subtree: true }).length };
+    Rekta.presence(list, { show: (el) => el !== list.firstChild });
+    Object.assign(out, { top: top(), rows: end.getAnimations().length }); still.remove(); list.remove();
+    return out;
+  });
+  const turned = JSON.stringify(shorter), share = (way, time) => Math.abs(time - Math.max(100, 400 * way / 300)) < 1;
+  ok(atOnce.left === 600 && atOnce.words === 0 && atOnce.top === 40 && atOnce.rows === 0, 'reduced motion switched on amid a glide puts everything at its place at once', JSON.stringify(atOnce));
+  ok(shorter.turns.every((t) => share(t.seen, t.time) && t.rests === 0) && shorter.turns[0].time < shorter.turns[1].time && share(300 - shorter.third.seen, shorter.third.time) && shorter.third.rests === 300 && shorter.text.short < 400 && shorter.text.width === 100 && shorter.text.opacity === 1,
+    'a turn takes only the share of the time that is left of the whole way, and nothing of the run it replaces shows again', turned);
+  ok(!shorter.early && shorter.late, 'a re-flow resolves only once the glides it keeps have ended', turned);
+  ok(shorter.tag.gliding === 1 && shorter.tag.waits === 'paused', 'a tag that comes while the others close up waits unseen until they stand', turned);
   await p.close();
 }
 // Turning round in the parts a finger or a click calls back: each takes the share of the time that is left of its way.
