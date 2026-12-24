@@ -1,6 +1,25 @@
-/* Runs in <head>, before first paint: the remembered theme, density, motion and accent, so nothing flashes. */
+/* Runs in <head>, before first paint: the remembered language, theme, density, motion and accent, so nothing flashes. */
 (function () {
   'use strict';
+  // The language someone chose by its link leads from then on, to the same page; without a choice nobody is sent anywhere.
+  // A link inside the site is followed as it stands: a middle click or "open in new tab" stores no choice.
+  var LANGUAGE = 'rekta-site-language', spoken = document.documentElement.lang;
+  var site = document.currentScript.src.replace(/[^/]*$/, ''), page = location.href.slice(site.length), chosen = null;
+  try { chosen = localStorage.getItem(LANGUAGE); } catch (e) { /* this visit only */ }
+  if (site && location.href.indexOf(site) === 0 && (chosen === 'de' || chosen === 'en') && chosen !== spoken && document.referrer.indexOf(site) !== 0) location.replace(site + (chosen === 'de' ? 'de/' + page : page.replace(/^de\//, '')));
+  document.addEventListener('click', function (e) {
+    var link = e.target.closest('a[hreflang]');
+    if (!link) return;
+    try { localStorage.setItem(LANGUAGE, link.hreflang); } catch (error) { /* this visit only */ }
+    link.search = location.search;
+    link.hash = location.hash;
+  }, true);
+  // What a script shows, in the page's language: siteText`Copied ${n} names.` looks up "Copied {0} names." (site/de.mjs).
+  var words = window.siteWords || {};
+  window.siteText = function (parts) {
+    var values = arguments, text = parts.reduce(function (before, part, i) { return before + '{' + (i - 1) + '}' + part; });
+    return (Object.prototype.hasOwnProperty.call(words, text) ? words[text] : text).replace(/\{(\d)\}/g, function (all, n) { return values[+n + 1]; });
+  };
   Rekta.prefs.restore();
   // An accent the visitor made in the forms section: its own small stylesheet, a pair per theme and contrast set,
   // under the name "custom" (prefs: accent), as a product styles a name of its own.

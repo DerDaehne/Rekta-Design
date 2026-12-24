@@ -3,23 +3,28 @@
    tokens, its components, and what this page measures about itself. */
 (() => {
   'use strict';
-  const { prefs, tokens: tok } = Rekta;
-  const $ = (s, el = document) => el.querySelector(s);
-  const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+  const { prefs, tokens: tok } = Rekta, tx = window.siteText;
   const root = document.documentElement;
+  // The whole example place, or one topic of it on a page of the reference (data-topic): the examples that page does not
+  // show are wired all the same, outside the document (site-rest.js), so none of them needs to know where it stands.
+  const TOPIC = root.dataset.topic || null, ROOT = document.currentScript.src.replace(/[^/]*$/, ''), PAGES = ROOT + (root.lang === 'de' ? 'de/' : '');
+  const rest = document.createElement('template');
+  rest.innerHTML = (TOPIC && window.siteRest) || '';
+  const $ = (s, el = document) => el.querySelector(s) || (el === document ? rest.content.querySelector(s) : null);
+  const $$ = (s, el = document) => { const all = [...el.querySelectorAll(s)]; return all.length || el !== document ? all : [...rest.content.querySelectorAll(s)]; };
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const store = {
     get: (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } },
     set: (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* per visit only */ } },
   };
   const TOKENS = JSON.parse($('#tokens-data').textContent);
-  const WORD = { info: 'active', warning: 'waiting', error: 'failed', success: 'done' };
+  const WORD = { info: tx`active`, warning: tx`waiting`, error: tx`failed`, success: tx`done` }, IDLE = tx`idle`;
+  const decimal = (v) => v.toLocaleString(root.lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), whole = (v) => v.toLocaleString(root.lang);
 
-  // ?lang=de: every word rekta.js shows or says, and its numbers, in German (the page's own text stays English).
-  const lang = new URLSearchParams(location.search).get('lang');
-  const app = lang === 'de' && window.RektaStrings ? Rekta.start({ locale: 'de', strings: RektaStrings.de }) : Rekta.start();
-  const router = Rekta.places({ home: 'home', title: 'Rekta Design' });
+  const app = root.lang === 'de' ? Rekta.start({ locale: 'de', strings: RektaStrings.de }) : Rekta.start();
+  const router = Rekta.places({ home: 'home', title: document.title });
   const home = Rekta.panorama($('#pan'), { pivot: $('#nav') });
+  if (TOPIC) home.goTo = (id) => { if (id !== TOPIC) location.href = `${PAGES}reference/${id}/`; };
   const facets = Rekta.pivot($('#facet-strip'));
   const toasts = Rekta.toaster($('#toasts'));
   const hist = Rekta.undoStack({ toaster: toasts });
@@ -30,7 +35,7 @@
   for (const block of [$('#about-block'), $('#start-code'), $('#fold-code')]) Rekta.copyable(block, { toaster: toasts });
 
   /* ---------- the steps of a flow: the row, and each step stepping in as the next item ---------- */
-  const FLOW = [['source', 'Where the runs come from.'], ['check', 'What the import found, before anything is written.'], ['release', 'Who may see the runs.'], ['finish', 'Everything is ready to go in.'], ['done', 'The runs are in.']];
+  const FLOW = [[tx`origin`, tx`Where the runs come from.`], [tx`check`, tx`What the import found, before anything is written.`], [tx`release`, tx`Who may see the runs.`], [tx`finish`, tx`Everything is ready to go in.`], [tx`done`, tx`The runs are in.`]];
   const flow = Rekta.steps($('#flow-steps')), token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name);
   function paintFlow() {
     [$('#flow-title').textContent, $('#flow-text').textContent] = FLOW[flow.at];
@@ -60,22 +65,25 @@
   function measure() {
     for (const b of $$('[data-ratio]')) {
       const [fg, bg] = b.dataset.ratio.split(' '), r = ratio(rgb(fg), rgb(bg));
-      b.textContent = `${r.toFixed(1)}:1`;
-      if (b.dataset.min) b.closest('tr').querySelector('th').title = r >= +b.dataset.min ? 'passes' : 'fails';
+      b.textContent = `${decimal(r)}:1`;
+      if (b.dataset.min) b.closest('tr').querySelector('th').title = r >= +b.dataset.min ? tx`passes` : tx`fails`;
     }
   }
 
   /* ---------- the environment, read out live ---------- */
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const darkNow = () => root.dataset.theme === 'dark' || (root.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const sideways = () => (TOPIC ? matchMedia('(min-width: 760px) and (min-height: 481px)').matches : getComputedStyle($('#pan')).display === 'flex');
+  // A pref in the words of its choice in "look".
+  const chosen = (name) => $(`input[name=${name}][value="${prefs.get(name)}"]`).parentElement.textContent;
   function env() {
     const h = Math.round(tok.px('--rk-control-height'));
-    $('#env-density').textContent = `${prefs.get('density') === 'auto' ? 'by pointer' : prefs.get('density')} · ${h}px controls`;
+    $('#env-density').textContent = tx`${chosen('density')} · ${h}px controls`;
     const dark = darkNow();
-    $('#env-theme').textContent = `${prefs.get('theme')} · ${dark ? (prefs.get('ground') === 'black' ? 'dark on black' : 'dark') : 'light'}`;
+    $('#env-theme').textContent = `${chosen('theme')} · ${dark ? (prefs.get('ground') === 'black' ? tx`dark on black` : tx`dark`) : tx`light`}`;
     const m = prefs.get('motion');
-    $('#env-motion').textContent = m === 'system' ? (reduced.matches ? 'system · reduced' : 'system · on') : m;
-    $('#env-class').textContent = `${getComputedStyle($('#pan')).display === 'flex' ? 'sideways' : 'compact'} · ${innerWidth} × ${innerHeight}`;
+    $('#env-motion').textContent = m === 'system' ? (reduced.matches ? tx`system · reduced` : tx`system · on`) : chosen('motion');
+    $('#env-class').textContent = `${sideways() ? tx`sideways` : tx`compact`} · ${innerWidth} × ${innerHeight}`;
   }
   addEventListener('resize', env);
 
@@ -84,9 +92,9 @@
   function paintPrefs() {
     for (const name of PREFS) { const r = $(`input[name=${name}][value="${prefs.get(name)}"]`); if (r) r.checked = true; }
     $('#accent-select').value = prefs.get('accent');
-    $('#theme-word').textContent = prefs.get('theme');
+    $('#theme-word').textContent = chosen('theme');
     const m = prefs.get('motion');
-    $('#motion-word').textContent = m === 'system' ? (reduced.matches ? 'reduced' : 'on') : m;
+    $('#motion-word').textContent = m === 'system' ? (reduced.matches ? tx`reduced` : tx`on`) : chosen('motion');
     $('#m-off').checked = m === 'off' || (m === 'system' && reduced.matches);
     measure(); env();
   }
@@ -103,10 +111,10 @@
 
   /* ---------- the banner: lasting states, the most severe first ---------- */
   const STATES = {
-    halted: { word: 'halted', status: 'error', alert: true, action: 'release stop', text: 'Everything live has stopped: an emergency stop holds every update. Release the stop to go on.', on: 'Stopped everything', off: 'Stop released. Live data goes on.' },
-    offline: { word: 'offline', status: 'warning', action: 'retry now', hideable: true, text: 'This page lost its connection. Figures are frozen; it retries every 10 seconds.', on: 'Connection lost', off: 'Connected again. Figures are live.' },
-    paused: { word: 'paused', status: 'warning', action: 'resume', text: 'You paused the live data. Figures hold still until you resume.', on: 'Live data paused', off: 'Live data resumed.' },
-    readonly: { word: 'read-only', since: 'until', until: '15:00', text: 'Maintenance: everything stays visible; changes open again when it ends.', on: 'Maintenance started', off: 'Maintenance finished. Changes are open again.' },
+    halted: { word: tx`halted`, status: 'error', alert: true, action: tx`release stop`, text: tx`Everything live has stopped: an emergency stop holds every update. Release the stop to go on.`, on: tx`Stopped everything`, off: tx`Stop released. Live data goes on.` },
+    offline: { word: tx`offline`, status: 'warning', action: tx`retry now`, hideable: true, text: tx`This page lost its connection. Figures are frozen; it retries every 10 seconds.`, on: tx`Connection lost`, off: tx`Connected again. Figures are live.` },
+    paused: { word: tx`paused`, status: 'warning', action: tx`resume`, text: tx`You paused the live data. Figures hold still until you resume.`, on: tx`Live data paused`, off: tx`Live data resumed.` },
+    readonly: { word: tx`read-only`, since: tx`until`, until: '15:00', text: tx`Maintenance: everything stays visible; changes open again when it ends.`, on: tx`Maintenance started`, off: tx`Maintenance finished. Changes are open again.` },
   };
   const ORDER = ['halted', 'offline', 'paused', 'readonly'];
   const remedy = $('#remedy');
@@ -114,16 +122,16 @@
   const banner = Rekta.banner($('#banner'), {
     states: STATES, order: ORDER, appbar: $('#bar'), liveWord: $('#live'), toaster: toasts,
     onAction(name) {
-      if (name === 'offline') { remedy.textContent = 'retrying…'; remedy.setAttribute('aria-disabled', 'true'); retrying = setTimeout(() => setState('offline', false), 900); return; }
+      if (name === 'offline') { remedy.textContent = tx`retrying…`; remedy.setAttribute('aria-disabled', 'true'); retrying = setTimeout(() => setState('offline', false), 900); return; }
       setState(name, false, name === 'paused' ? $('#ab-pause') : null);
     },
   });
   const live = () => !(banner.is('halted') || banner.is('offline') || banner.is('paused'));
   function paintState() {
-    $('#ab-pause span').textContent = banner.is('paused') ? 'resume' : 'pause';
+    $('#ab-pause span').textContent = banner.is('paused') ? tx`resume` : tx`pause`;
     ORDER.forEach((n) => { $(`#s-${n}`).checked = banner.is(n); });
-    $('#state-now').textContent = banner.shown ? STATES[banner.shown].word : 'none';
-    $('#data-now').textContent = live() ? 'updating' : 'frozen';
+    $('#state-now').textContent = banner.shown ? STATES[banner.shown].word : tx`none`;
+    $('#data-now').textContent = live() ? tx`updating` : tx`frozen`;
   }
   function setState(name, on, from) { clearTimeout(retrying); banner.set(name, on, { from }); paintState(); }
   ORDER.forEach((n) => $(`#s-${n}`).addEventListener('change', (e) => setState(n, e.target.checked, e.target)));
@@ -150,8 +158,8 @@
       $('[data-v]', tile).textContent = value;
       const svg = $('.rk-spark', tile), h = series[key];
       Rekta.sparkTo($('polyline', svg), points(h, svg));
-      const trend = h.length > 1 ? (h[h.length - 1] > h[0] ? 'rising' : h[h.length - 1] < h[0] ? 'falling' : 'flat') : 'flat';
-      svg.setAttribute('aria-label', `${label}: ${value}, ${trend} over the last ${h.length} seconds`);
+      const trend = h.length > 1 ? (h[h.length - 1] > h[0] ? tx`rising` : h[h.length - 1] < h[0] ? tx`falling` : tx`flat`) : tx`flat`;
+      svg.setAttribute('aria-label', tx`${label}: ${value}, ${trend} over the last ${h.length} seconds`);
     }
   }
   setInterval(() => {
@@ -159,21 +167,22 @@
     $('#time-here').textContent = seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min`;
     if (live()) {
       for (const [k, v] of [['fps', frames], ['moves', moves]]) { series[k].push(v); if (series[k].length > 24) series[k].shift(); }
-      drawLive('fps', frames, 'frames a second');
-      drawLive('moves', moves, 'pointer moves a second');
+      drawLive('fps', frames, tx`frames a second`);
+      drawLive('moves', moves, tx`pointer moves a second`);
     }
     frames = 0; moves = 0;
   }, 1000);
   // Sections seen: each section the panorama shows counts; all seen, the tile is done and holds still.
-  const SECTIONS = $$('#pan > .rk-sec').map((s) => s.id), seen = new Set(['overview']);
+  const SECTIONS = $$('#pan > .rk-sec').map((s) => s.id), seen = new Set(['overview', ...(TOPIC ? [TOPIC, ...(store.get('rekta-site-seen') || [])] : [])]);
+  if (TOPIC) store.set('rekta-site-seen', [...seen]);
   $('#seen-of').textContent = SECTIONS.length;
   $('#seen-progress').max = SECTIONS.length;
   function paintSeen() {
     const n = seen.size, tile = $('#tile-seen');
     $('#seen-n').textContent = n;
     $('#seen-progress').value = n;
-    if (n >= SECTIONS.length) { tile.dataset.status = 'success'; $('.rk-tile-word', tile).textContent = 'done'; $('#seen-msg').textContent = 'You have seen every section. Stillness means done.'; }
-    else { tile.dataset.status = 'info'; $('.rk-tile-word', tile).textContent = 'active'; }
+    if (n >= SECTIONS.length) { tile.dataset.status = 'success'; $('.rk-tile-word', tile).textContent = WORD.success; $('#seen-msg').textContent = tx`You have seen every section. Stillness means done.`; }
+    else { tile.dataset.status = 'info'; $('.rk-tile-word', tile).textContent = WORD.info; }
   }
   const seenWatch = () => {
     const c = home.current;
@@ -190,13 +199,13 @@
   const paintPins = () => {
     const n = $$('[data-pinned]', liveTiles).length;
     $('#tile-unpin').setAttribute('aria-disabled', String(!n));
-    $('#tile-unpin').dataset.rkTip = n ? 'unpin the last pinned tile' : 'nothing pinned yet';
+    $('#tile-unpin').dataset.rkTip = n ? tx`unpin the last pinned tile` : tx`nothing pinned yet`;
   };
   $('#tile-pin').addEventListener('click', () => {
     pins += 1;
     const t = document.createElement('div');
     t.className = 'rk-tile'; t.dataset.pinned = '';
-    t.innerHTML = `<span class="rk-tile-word">idle</span><span class="rk-stat"><b>${pins}</b><span>pinned tile</span></span>`;
+    t.innerHTML = `<span class="rk-tile-word">${IDLE}</span><span class="rk-stat"><b>${pins}</b><span>${tx`pinned tile`}</span></span>`;
     Rekta.reflow(liveTiles, () => $('#tile-seen').after(t), { size: false });
     Rekta.enter(t);
     paintPins();
@@ -210,7 +219,7 @@
   });
   $('#token-count').textContent = TOKENS.length;
   $('#tile-presses').addEventListener('click', () => {
-    $('#press-text').textContent = `You have pressed ${presses === 1 ? '1 tile' : `${presses} tiles`} on this page. A button tile opens a sheet like this one; it never changes data itself.`;
+    $('#press-text').textContent = `${presses === 1 ? tx`You have pressed 1 tile on this page.` : tx`You have pressed ${presses} tiles on this page.`} ${tx`A button tile opens a sheet like this one; it never changes data itself.`}`;
     $('#press-sheet').showModal();
   });
 
@@ -263,16 +272,16 @@
   $('#copies').addEventListener('click', (e) => {
     const end = e.target.closest('[data-copy]')?.dataset.copy;
     if (!end) return;
-    toasts.show('Copying 3 photos.', { key: 'photos' });
+    toasts.show(tx`Copying 3 photos.`, { key: 'photos' });
     setTimeout(() => {
-      if (end === 'done') { toasts.show('Copied 3 photos.', { key: 'photos' }); return; }
-      toasts.show('3 photos were not copied: the disk is full.', { key: 'photos', status: 'error' });
+      if (end === 'done') { toasts.show(tx`Copied 3 photos.`, { key: 'photos' }); return; }
+      toasts.show(tx`3 photos were not copied: the disk is full.`, { key: 'photos', status: 'error' });
       play('refusal');
     }, 2000);
   });
   $('#m-sheet').addEventListener('click', () => $('#sheet').showModal());
   $('#people-all').addEventListener('click', () => $('#people-sheet').showModal());
-  $('#m-toast').addEventListener('click', () => toasts.show('Something happened, and this toast says so once.', { key: 'motion' }));
+  $('#m-toast').addEventListener('click', () => toasts.show(tx`Something happened, and this toast says so once.`, { key: 'motion' }));
   $('#m-replay').addEventListener('click', () => {
     const place = $('[data-rk-place=home]');
     place.removeAttribute('data-rk-arriving'); void place.offsetWidth;
@@ -281,32 +290,33 @@
   });
 
   /* ---------- feedback ---------- */
-  const EVENTS = ['Build 0.2.1 queued behind 2 runs', 'A comment arrived on the colour section', 'The tokens were checked: every pair passes'];
+  const EVENTS = [tx`Build 0.2.1 queued behind 2 runs`, tx`A comment arrived on the colour section`, tx`The tokens were checked: every pair passes`];
   let ev = 0;
   $('#f-event').addEventListener('click', () => { toasts.show(EVENTS[ev % EVENTS.length], { key: `event-${ev}` }); ev += 1; });
-  $('#f-undo').addEventListener('click', (e) => toasts.show('One thing archived', { key: 'archive', from: e.currentTarget, undo: () => toasts.show('It is back.', { key: 'archive-back' }) }));
-  $('#f-pending').addEventListener('click', (e) => Rekta.pending(e.currentTarget, wait(1500)).then(() => toasts.show('Saved.', { key: 'saved' })));
+  $('#f-undo').addEventListener('click', (e) => toasts.show(tx`One thing archived`, { key: 'archive', from: e.currentTarget, undo: () => toasts.show(tx`It is back.`, { key: 'archive-back' }) }));
+  $('#f-pending').addEventListener('click', (e) => Rekta.pending(e.currentTarget, wait(1500)).then(() => toasts.show(tx`Saved.`, { key: 'saved' })));
 
   /* ---------- lists & tables: the components, selected with a press ---------- */
+  const NEXT = tx`next`;
   const COMPONENTS = [
-    ['Tile', 'tiles', 'success', '0.1'], ['Sparkline', 'tiles', 'success', '0.1'], ['Tag', 'status', 'success', '0.1'], ['Rows', 'content', 'success', '0.1'],
-    ['Button', 'actions', 'success', '0.1'], ['Field', 'forms', 'success', '0.1'], ['Pivot', 'navigation', 'success', '0.1'], ['Panorama', 'layout', 'success', '0.1'],
-    ['App bar', 'navigation', 'success', '0.1'], ['Sheet', 'overlays', 'success', '0.1'], ['Toast', 'feedback', 'success', '0.1'], ['Status banner', 'feedback', 'success', '0.1'],
-    ['Crumb', 'navigation', 'success', '0.2'], ['Data states', 'feedback', 'success', '0.2'], ['Menu', 'overlays', 'success', '0.2'], ['Table', 'content', 'success', '0.2'],
-    ['Split', 'layout', 'success', '0.2'], ['Palette', 'navigation', 'success', '0.2'], ['Filters', 'forms', 'success', '0.2'], ['Form summary', 'forms', 'info', '0.2'],
-    ['Combobox', 'forms', 'success', '0.3'], ['Toggle switch', 'forms', 'success', '0.3'], ['Stepper', 'forms', 'success', '0.3'], ['Slider', 'forms', 'success', '0.3'],
-    ['Segments', 'forms', 'success', '0.3'], ['Drop zone', 'forms', 'success', '0.3'], ['Tooltip', 'overlays', 'success', '0.3'], ['Context menu', 'overlays', 'success', '0.3'],
-    ['Tree', 'content', 'success', '0.3'], ['Sortable', 'content', 'success', '0.3'], ['Long list', 'content', 'success', '0.3'], ['Undo history', 'feedback', 'success', '0.3'],
-    ['Live contract', 'feedback', 'success', '0.3'], ['Chart', 'data', 'success', '0.3'], ['Meter', 'data', 'success', '0.3'], ['Progress dots', 'data', 'success', '0.3'],
-    ['Icons', 'assets', 'success', '0.3'], ['Title bar', 'shell', 'success', '0.3'], ['App shell', 'shell', 'info', '0.3'],
-    ['Share bar', 'data', 'success', '0.4'], ['Icon button', 'actions', 'success', '0.4'], ['Status region', 'layout', 'success', '0.4'],
-    ['Scroll state', 'navigation', 'success', '0.5'],
-    ['Toggle button', 'actions', 'success', '0.6'], ['Side panel', 'overlays', 'success', '0.6'], ['Notification centre', 'feedback', 'success', '0.6'], ['Level indicator', 'feedback', 'success', '0.6'],
-    ['Launch tile', 'tiles', 'success', '0.6'], ['Preview tile', 'tiles', 'success', '0.6'], ['Recent stack', 'navigation', 'success', '0.6'], ['Month', 'forms', 'success', '0.6'],
-    ['Session', 'shell', 'success', '0.6'], ['Accent surface', 'layout', 'success', '0.6'], ['Busy line, large', 'data', 'success', '0.7'],
-    ['Date range', 'forms', 'warning', 'next'], ['Rich text', 'forms', 'warning', 'next'], ['More grounds', 'colour', 'warning', 'next'],
+    [tx`Tile`, tx`tiles`, 'success', '0.1'], [tx`Sparkline`, tx`tiles`, 'success', '0.1'], [tx`Tag`, tx`status`, 'success', '0.1'], [tx`Rows`, tx`content`, 'success', '0.1'],
+    [tx`Button`, tx`actions`, 'success', '0.1'], [tx`Field`, tx`forms`, 'success', '0.1'], [tx`Pivot`, tx`navigation`, 'success', '0.1'], [tx`Panorama`, tx`layout`, 'success', '0.1'],
+    [tx`App bar`, tx`navigation`, 'success', '0.1'], [tx`Sheet`, tx`overlays`, 'success', '0.1'], [tx`Toast`, tx`feedback`, 'success', '0.1'], [tx`Status banner`, tx`feedback`, 'success', '0.1'],
+    [tx`Crumb`, tx`navigation`, 'success', '0.2'], [tx`Data states`, tx`feedback`, 'success', '0.2'], [tx`Menu`, tx`overlays`, 'success', '0.2'], [tx`Table`, tx`content`, 'success', '0.2'],
+    [tx`Split`, tx`layout`, 'success', '0.2'], [tx`Palette`, tx`navigation`, 'success', '0.2'], [tx`Filters`, tx`forms`, 'success', '0.2'], [tx`Form summary`, tx`forms`, 'info', '0.2'],
+    [tx`Combobox`, tx`forms`, 'success', '0.3'], [tx`Toggle switch`, tx`forms`, 'success', '0.3'], [tx`Stepper`, tx`forms`, 'success', '0.3'], [tx`Slider`, tx`forms`, 'success', '0.3'],
+    [tx`Segments`, tx`forms`, 'success', '0.3'], [tx`Drop zone`, tx`forms`, 'success', '0.3'], [tx`Tooltip`, tx`overlays`, 'success', '0.3'], [tx`Context menu`, tx`overlays`, 'success', '0.3'],
+    [tx`Tree`, tx`content`, 'success', '0.3'], [tx`Sortable`, tx`content`, 'success', '0.3'], [tx`Long list`, tx`content`, 'success', '0.3'], [tx`Undo history`, tx`feedback`, 'success', '0.3'],
+    [tx`Live contract`, tx`feedback`, 'success', '0.3'], [tx`Chart`, tx`data`, 'success', '0.3'], [tx`Meter`, tx`data`, 'success', '0.3'], [tx`Progress dots`, tx`data`, 'success', '0.3'],
+    [tx`Icons`, tx`assets`, 'success', '0.3'], [tx`Title bar`, tx`shell`, 'success', '0.3'], [tx`App shell`, tx`shell`, 'info', '0.3'],
+    [tx`Share bar`, tx`data`, 'success', '0.4'], [tx`Icon button`, tx`actions`, 'success', '0.4'], [tx`Status region`, tx`layout`, 'success', '0.4'],
+    [tx`Scroll state`, tx`navigation`, 'success', '0.5'],
+    [tx`Toggle button`, tx`actions`, 'success', '0.6'], [tx`Side panel`, tx`overlays`, 'success', '0.6'], [tx`Notification centre`, tx`feedback`, 'success', '0.6'], [tx`Level indicator`, tx`feedback`, 'success', '0.6'],
+    [tx`Launch tile`, tx`tiles`, 'success', '0.6'], [tx`Preview tile`, tx`tiles`, 'success', '0.6'], [tx`Recent stack`, tx`navigation`, 'success', '0.6'], [tx`Month`, tx`forms`, 'success', '0.6'],
+    [tx`Session`, tx`shell`, 'success', '0.6'], [tx`Accent surface`, tx`layout`, 'success', '0.6'], [tx`Busy line, large`, tx`data`, 'success', '0.7'],
+    [tx`Date range`, tx`forms`, 'warning', NEXT], [tx`Rich text`, tx`forms`, 'warning', NEXT], [tx`More grounds`, tx`colour`, 'warning', NEXT],
   ];
-  const compHtml = COMPONENTS.map(([name, group, status, since]) => `<tr data-name="${name}" data-status-v="${status}"><td class="rk-check"></td><th scope="row">${name}</th><td data-rk-edit data-rk-tip="double-click or F2 to edit">${group}</td><td><span class="rk-tag" data-status="${status}">${WORD[status]}</span></td><td class="rk-num" data-sort="${since === 'next' ? 9 : since}">${since}</td></tr>`).join('');
+  const compHtml = COMPONENTS.map(([name, group, status, since]) => `<tr data-name="${name}" data-status-v="${status}"><td class="rk-check"></td><th scope="row">${name}</th><td data-rk-edit data-rk-tip="${tx`double-click or F2 to edit`}">${group}</td><td><span class="rk-tag" data-status="${status}">${WORD[status]}</span></td><td class="rk-num" data-sort="${since === NEXT ? 9 : since}">${since}</td></tr>`).join('');
   $('#comp-body').innerHTML = compHtml;
   const setGroup = (row, g) => { row.cells[2].textContent = g; const c = COMPONENTS.find((x) => x[0] === row.dataset.name); if (c) c[1] = g; };
   const compTable = Rekta.table($('#comp-table'), {
@@ -314,14 +324,14 @@
     columns: { key: 'rekta-site-comp-cols' },
     edit: {
       onCommit: (row, td, value, old) => wait(500).then(() => {
-        if (!value) throw new Error('A component needs a group.');
-        if (value.length > 16) throw new Error('Keep a group to 16 letters or fewer.');
+        if (!value) throw new Error(tx`A component needs a group.`);
+        if (value.length > 16) throw new Error(tx`Keep a group to 16 letters or fewer.`);
         const c = COMPONENTS.find((x) => x[0] === row.dataset.name); if (c) c[1] = value;
-        hist.do({ label: `Moved ${row.dataset.name} to “${value}”`, run: () => {}, undo: () => setGroup(row, old), redo: () => setGroup(row, value) });
+        hist.do({ label: tx`Moved ${row.dataset.name} to “${value}”`, run: () => {}, undo: () => setGroup(row, old), redo: () => setGroup(row, value) });
       }),
     },
-    onShow(row) { const [n, g, s, v] = COMPONENTS.find((c) => c[0] === row.dataset.name); $('#comp-shown').textContent = `Shown: ${n} · ${g} · ${WORD[s]} · since ${v}`; },
-    onSelect(rows, { mode }) { if (mode) $('#comp-shown').textContent = `${rows.length} selected · the app bar carries them`; else if (!rows.length) $('#comp-shown').textContent = 'Nothing selected.'; },
+    onShow(row) { const [n, g, s, v] = COMPONENTS.find((c) => c[0] === row.dataset.name); $('#comp-shown').textContent = tx`Shown: ${n} · ${g} · ${WORD[s]} · since ${v}`; },
+    onSelect(rows, { mode }) { if (mode) $('#comp-shown').textContent = tx`${rows.length} selected · the app bar carries them`; else if (!rows.length) $('#comp-shown').textContent = tx`Nothing selected.`; },
   });
   function compFilter() {
     const q = $('#comp-q').value.trim().toLowerCase(), st = $$('#comp-status-menu [aria-checked="true"]').map((i) => i.dataset.v);
@@ -330,13 +340,14 @@
     $('#comp-none').hidden = shown > 0;
     $('#comp-clear').hidden = !(q || st.length);
     const archived = $$('#comp-body tr[data-archived]').length;
-    $('#comp-facts').textContent = `${COMPONENTS.length} components${shown < COMPONENTS.length ? ` · showing ${shown}` : ''}${archived ? ` · ${archived} archived` : ''} · ${COMPONENTS.filter((c) => c[2] === 'warning').length} waiting`;
+    const waiting = COMPONENTS.filter((c) => c[2] === 'warning').length;
+    $('#comp-facts').textContent = [tx`${COMPONENTS.length} components`, shown < COMPONENTS.length && tx`showing ${shown}`, archived && tx`${archived} archived`, tx`${waiting} waiting`].filter(Boolean).join(' · ');
     // The statuses shown stand as tags in a row: each fades in and out in place, as a control in a bar does.
     Rekta.presence($('#comp-tags'), { items: $$('#comp-tags > .rk-tag'), show: (t) => st.includes(t.dataset.v) });
     // Rows that go leave, the rest close up, rows that come back slide in (Rekta.presence).
     return Rekta.presence($('#comp-body'), { items: rows, show: keep }).then(() => compTable.refresh());
   }
-  const compStatus = Rekta.menu($('#comp-status'), $('#comp-status-menu'), { summary: 'status', onSelect: compFilter });
+  const compStatus = Rekta.menu($('#comp-status'), $('#comp-status-menu'), { summary: tx`status`, onSelect: compFilter });
   $('#comp-q').addEventListener('input', compFilter);
   const clearComp = () => { $('#comp-q').value = ''; compStatus.set(() => false); compFilter(); };
   $('#comp-clear').addEventListener('click', clearComp);
@@ -345,10 +356,10 @@
       const region = $('#comp-region'), old = $('#comp-error');
       if (old) old.remove();
       Rekta.busy(region, async () => { await wait(1200); if (item.dataset.act === 'fail' || !live()) throw new Error('no'); })
-        .then(() => toasts.show('Components refreshed.', { key: 'refresh' }), () => {
+        .then(() => toasts.show(tx`Components refreshed.`, { key: 'refresh' }), () => {
           const p = document.createElement('div');
           p.className = 'rk-empty'; p.id = 'comp-error'; p.dataset.status = 'error';
-          p.innerHTML = '<p>Could not refresh the components: the server did not answer. What you see is from before.</p><p class="rk-actions"><button class="rk-btn" type="button" id="comp-retry">retry</button></p>';
+          p.innerHTML = `<p>${tx`Could not refresh the components: the server did not answer. What you see is from before.`}</p><p class="rk-actions"><button class="rk-btn" type="button" id="comp-retry">${tx`retry`}</button></p>`;
           region.prepend(p);
         });
     },
@@ -358,12 +369,12 @@
     rows = rows.filter((r) => !r.hasAttribute('data-archived'));
     if (!rows.length) return;
     hist.do({
-      label: rows.length === 1 ? `Archived ${rows[0].dataset.name}` : `Archived ${rows.length} components`,
+      label: rows.length === 1 ? tx`Archived ${rows[0].dataset.name}` : tx`Archived ${rows.length} components`,
       run: () => { rows.forEach((r) => r.setAttribute('data-archived', '')); compTable.clear(); compFilter(); },
       undo: () => { rows.forEach((r) => r.removeAttribute('data-archived')); compFilter(); },
     });
   }
-  $('#sel-archive').addEventListener('click', () => { if (compTable.mode) archive(compTable.selected()); else toasts.show('Archive works on the components in “lists & tables”.', { key: 'archive-where' }); });
+  $('#sel-archive').addEventListener('click', () => { if (compTable.mode) archive(compTable.selected()); else toasts.show(tx`Archive works on the components in “lists & tables”.`, { key: 'archive-where' }); });
   // Columns: a menu shows and hides them; their edges size them.
   const colMenu = Rekta.menu($('#comp-cols'), $('#comp-cols-menu'), { onSelect(item) { const i = +item.dataset.col; if (item.getAttribute('aria-checked') === 'true') compTable.show(i); else compTable.hide(i); } });
   colMenu.set((i) => !compTable.hidden().includes(+i.dataset.col));
@@ -375,7 +386,7 @@
       const act = item.dataset.act;
       if (act === 'show') compTable.only(row);
       else if (act === 'edit') compTable.edit(row.querySelector('td[data-rk-edit]'));
-      else if (act === 'copy') { let ok = true; try { await navigator.clipboard.writeText(row.dataset.name); } catch { ok = false; } toasts.show(ok ? `Copied “${row.dataset.name}”.` : 'Copying needs clipboard access.', { key: 'copy' }); }
+      else if (act === 'copy') { let ok = true; try { await navigator.clipboard.writeText(row.dataset.name); } catch { ok = false; } toasts.show(ok ? tx`Copied “${row.dataset.name}”.` : tx`Copying needs clipboard access.`, { key: 'copy' }); }
       else if (act === 'archive') archive(compTable.mode ? compTable.selected() : [row]);
     },
   });
@@ -383,30 +394,32 @@
   // The same selection on plain rows.
   const pick = Rekta.select($('#pick-rows'), {
     appbar: $('#bar'),
-    onShow(li) { $('#pick-shown').textContent = `Shown: ${li.dataset.name}.`; },
-    onChange(items, { mode }) { if (mode) $('#pick-shown').textContent = `${items.length} selected`; else if (!items.length) $('#pick-shown').textContent = 'Nothing selected.'; },
+    onShow(li) { $('#pick-shown').textContent = tx`Shown: ${li.dataset.name}.`; },
+    onChange(items, { mode }) { if (mode) $('#pick-shown').textContent = tx`${items.length} selected`; else if (!items.length) $('#pick-shown').textContent = tx`Nothing selected.`; },
   });
-  document.addEventListener('click', (e) => { if (e.target.closest('#comp-retry')) { $('#comp-error').remove(); Rekta.busy($('#comp-region'), wait(900)).then(() => toasts.show('Components refreshed.', { key: 'refresh' })); } });
+  document.addEventListener('click', (e) => { if (e.target.closest('#comp-retry')) { $('#comp-error').remove(); Rekta.busy($('#comp-region'), wait(900)).then(() => toasts.show(tx`Components refreshed.`, { key: 'refresh' })); } });
   compFilter();
 
   /* ---------- the tokens place: a split, the current token in the address ---------- */
   const GROUPS = [...new Set(TOKENS.map((t) => t.group))];
-  $('#tok-group-menu').innerHTML = GROUPS.map((g) => `<button class="rk-menu-item" role="menuitemcheckbox" aria-checked="false" type="button" data-v="${g}">${g}</button>`).join('');
+  const GROUP_WORD = { colour: tx`colour`, type: tx`type`, space: tx`space`, radius: tx`radius`, size: tx`size`, density: tx`density`, motion: tx`motion`, timing: tx`timing`, layer: tx`layer`, window: tx`window`, breakpoint: tx`breakpoint` };
+  const VARIANT_WORD = { dark: tx`dark`, compact: tx`compact` }, BASE_WORD = { dark: tx`light`, compact: tx`comfortable` };
+  $('#tok-group-menu').innerHTML = GROUPS.map((g) => `<button class="rk-menu-item" role="menuitemcheckbox" aria-checked="false" type="button" data-v="${g}">${GROUP_WORD[g]}</button>`).join('');
   const isColour = (v) => /^#|^rgb|^var\(--rk-/.test(v || '');
   const short = (t) => (t.alt && t.alt !== t.value ? `${t.value} · ${t.alt}` : t.value);
-  $('#tok-body').innerHTML = TOKENS.map((t) => `<tr data-name="${t.name}" data-group="${t.group}"><td class="rk-check"></td><th scope="row"><a href="#tokens/${t.name}">${t.name}</a></th><td>${t.group}</td><td>${short(t).replace(/</g, '&lt;')}</td></tr>`).join('');
+  $('#tok-body').innerHTML = TOKENS.map((t) => `<tr data-name="${t.name}" data-group="${t.group}"><td class="rk-check"></td><th scope="row"><a href="#tokens/${t.name}">${t.name}</a></th><td>${GROUP_WORD[t.group]}</td><td>${short(t).replace(/</g, '&lt;')}</td></tr>`).join('');
   const tokSplit = Rekta.split($('#tokens-split'), { key: 'rekta-site-tokens-split' });
   const tokTable = Rekta.table($('#tok-table'), { appbar: $('#bar'), onShow: (row) => router.open(row.dataset.name) });
   function renderToken(name) {
     const t = TOKENS.find((x) => x.name === name);
-    if (!t) { $('#token-detail').innerHTML = '<p class="rk-empty">Choose a token to see what it is for.</p>'; return; }
-    const sw = t.group === 'colour' ? `<div class="token-swatches"><span style="background:${t.value.startsWith('var(') ? t.value : t.value}" title="light"></span><span style="background:${t.alt && t.alt.startsWith('var(') ? t.alt : t.alt}" title="dark"></span></div>` : '';
+    if (!t) { $('#token-detail').innerHTML = `<p class="rk-empty">${tx`Choose a token to see what it is for.`}</p>`; return; }
+    const sw = t.group === 'colour' ? `<div class="token-swatches"><span style="background:${t.value.startsWith('var(') ? t.value : t.value}" title="${tx`light`}"></span><span style="background:${t.alt && t.alt.startsWith('var(') ? t.alt : t.alt}" title="${tx`dark`}"></span></div>` : '';
     const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    $('#token-detail').innerHTML = `<div><p class="rk-kicker">${t.group}</p><h2 class="token-name" id="token-title" tabindex="-1">--rk-${t.name}</h2></div>${sw}`
-      + `<p>${esc(t.description) || 'A token of Rekta Design.'}</p><ul class="rk-rows">`
-      + `<li>${t.altLabel === 'compact' ? 'comfortable' : t.altLabel === 'dark' ? 'light' : 'value'}<b>${esc(t.value)}</b></li>`
-      + (t.alt ? `<li>${t.altLabel}<b>${esc(t.alt)}</b></li>` : '')
-      + `<li>source<code>${esc(t.path)}</code></li><li>on the web<code>var(--rk-${t.name})</code></li><li>native<code>${t.name.replace(/(^|-)(\w)/g, (m, a, c) => c.toUpperCase())}</code></li></ul>`;
+    $('#token-detail').innerHTML = `<div><p class="rk-kicker">${GROUP_WORD[t.group]}</p><h2 class="token-name" id="token-title" tabindex="-1">--rk-${t.name}</h2></div>${sw}`
+      + `<p>${esc(t.description) || tx`A token of Rekta Design.`}</p><ul class="rk-rows">`
+      + `<li>${BASE_WORD[t.altLabel] || tx`value`}<b>${esc(t.value)}</b></li>`
+      + (t.alt ? `<li>${VARIANT_WORD[t.altLabel]}<b>${esc(t.alt)}</b></li>` : '')
+      + `<li>${tx`path`}<code>${esc(t.path)}</code></li><li>${tx`on the web`}<code>var(--rk-${t.name})</code></li><li>${tx`native`}<code>${t.name.replace(/(^|-)(\w)/g, (m, a, c) => c.toUpperCase())}</code></li></ul>`;
   }
   function tokFilter({ write = true } = {}) {
     const q = $('#tok-q').value.trim().toLowerCase(), gs = $$('#tok-group-menu [aria-checked="true"]').map((i) => i.dataset.v);
@@ -414,7 +427,7 @@
     for (const tr of $$('#tok-body tr')) { const keep = (!q || tr.textContent.toLowerCase().includes(q)) && (!gs.length || gs.includes(tr.dataset.group)); tr.hidden = !keep; if (keep) shown += 1; }
     $('#tok-none').hidden = shown > 0;
     $('#tok-clear').hidden = !(q || gs.length);
-    $('#tokens-facts').textContent = `${TOKENS.length} tokens${shown < TOKENS.length ? ` · showing ${shown}` : ''} · the same names on every platform`;
+    $('#tokens-facts').textContent = [tx`${TOKENS.length} tokens`, shown < TOKENS.length && tx`showing ${shown}`, tx`the same names on every platform`].filter(Boolean).join(' · ');
     tokTable.refresh();
     if (write && router.current === 'tokens') {
       const p = new URLSearchParams();
@@ -423,7 +436,7 @@
       router.setParams(p);
     }
   }
-  const tokGroup = Rekta.menu($('#tok-group'), $('#tok-group-menu'), { summary: 'group', onSelect: () => tokFilter() });
+  const tokGroup = Rekta.menu($('#tok-group'), $('#tok-group-menu'), { summary: tx`group`, onSelect: () => tokFilter() });
   let typing = 0;
   $('#tok-q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(tokFilter, 150); });
   const clearTok = () => { $('#tok-q').value = ''; tokGroup.set(() => false); tokFilter(); $('#tok-q').focus(); };
@@ -454,29 +467,39 @@
     const text = from === tokTable ? rows.map((r) => `var(--rk-${r.dataset.name})`).join('\n') : from === logList ? rows.map((k) => { const l = logLine(logMap[k]); return `${l.time} ${WORD[l.level]} ${l.msg}`; }).join('\n') : rows.map((r) => r.dataset.name).join(', ');
     let ok = true;
     try { await navigator.clipboard.writeText(text); } catch { ok = false; }
-    toasts.show(ok ? `Copied ${rows.length === 1 ? '1 name' : `${rows.length} names`}.` : `Copying needs clipboard access; ${rows.length} selected.`, { key: 'copy', from: e.currentTarget });
+    toasts.show(!ok ? tx`Copying needs clipboard access; ${rows.length} selected.` : rows.length === 1 ? tx`Copied 1 name.` : tx`Copied ${rows.length} names.`, { key: 'copy', from: e.currentTarget });
   });
 
   /* ---------- navigation: go to, shortcuts, a radio menu ---------- */
+  // From a topic's page, a place that is not on it opens in the example.
+  function reachable(items) {
+    if (!TOPIC) return items;
+    const here = new Set([...document.querySelectorAll('[data-rk-place]')].map((p) => p.dataset.rkPlace));
+    return items.map((it) => {
+      if (!it.href || here.has(it.href.slice(1))) return it;
+      const to = it.href === '#' ? PAGES : `${PAGES}example/${it.href}`;
+      return { ...it, href: null, run: () => { location.href = to; } };
+    });
+  }
   const palette = Rekta.palette($('#palette'), {
     trigger: $('#ab-goto'), router,
-    items: () => [
-      { group: 'places', label: 'Rekta Design', href: '#', keywords: 'home overview' },
-      { group: 'places', label: 'Tokens', href: '#tokens', keywords: 'values table split' },
-      { group: 'places', label: 'Release notes', href: '#notes', keywords: 'new 0.2' },
-      { group: 'places', label: 'All apps', href: '#apps', keywords: 'start launcher programs' },
-      ...$$('#nav a').map((a) => ({ group: 'sections', label: a.textContent, keywords: a.hash.slice(1), run: () => router.navigate('home').then(() => home.goTo(a.hash.slice(1))) })),
-      ...TOKENS.map((t) => ({ group: 'tokens', label: `--rk-${t.name}`, keywords: `${t.group} ${t.name}`, href: `#tokens/${t.name}` })),
-      { group: 'commands', label: banner.is('paused') ? 'resume the live data' : 'pause the live data', run: () => $('#ab-pause').click() },
-      { group: 'commands', label: `theme: next (now ${prefs.get('theme')})`, run: () => $('#ab-theme').click() },
-      { group: 'commands', label: prefs.get('motion') === 'off' ? 'turn motion on' : 'turn motion off', run: () => $('#ab-motion').click() },
-      { group: 'commands', label: 'keyboard shortcuts', keys: '?', run: () => $('#keys-sheet').showModal() },
-    ],
+    items: () => reachable([
+      { group: tx`places`, label: 'Rekta Design', href: '#', keywords: tx`home overview` },
+      { group: tx`places`, label: tx`Tokens`, href: '#tokens', keywords: tx`values table split` },
+      { group: tx`places`, label: tx`Release notes`, href: '#notes', keywords: tx`new 0.2` },
+      { group: tx`places`, label: tx`All apps`, href: '#apps', keywords: tx`start launcher programs` },
+      ...$$('#nav a').map((a) => ({ group: tx`sections`, label: a.textContent, keywords: a.hash.slice(1), run: () => router.navigate('home').then(() => home.goTo(a.hash.slice(1))) })),
+      ...TOKENS.map((t) => ({ group: tx`tokens`, label: `--rk-${t.name}`, keywords: `${GROUP_WORD[t.group]} ${t.name}`, href: `#tokens/${t.name}` })),
+      { group: tx`commands`, label: banner.is('paused') ? tx`resume the live data` : tx`pause the live data`, run: () => $('#ab-pause').click() },
+      { group: tx`commands`, label: tx`theme: next (now ${chosen('theme')})`, run: () => $('#ab-theme').click() },
+      { group: tx`commands`, label: prefs.get('motion') === 'off' ? tx`turn motion on` : tx`turn motion off`, run: () => $('#ab-motion').click() },
+      { group: tx`commands`, label: tx`keyboard shortcuts`, keys: '?', run: () => $('#keys-sheet').showModal() },
+    ]),
   });
   Rekta.appbar($('#bar'));
   $('#n-goto').addEventListener('click', () => palette.open());
   $('#n-keys').addEventListener('click', () => $('#keys-sheet').showModal());
-  Rekta.menu($('#n-sort'), $('#n-sort-menu'), { onSelect: (item) => { tokTable.sort(+item.dataset.sort, 'ascending'); toasts.show(`Tokens sorted by ${item.textContent.trim()}.`, { key: 'sort' }); } });
+  Rekta.menu($('#n-sort'), $('#n-sort-menu'), { onSelect: (item) => { tokTable.sort(+item.dataset.sort, 'ascending'); toasts.show(tx`Tokens sorted by ${item.textContent.trim()}.`, { key: 'sort' }); } });
   Rekta.keys.on(5, (e) => {
     if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || Rekta.keys.isEditable(e.target) || document.querySelector('dialog[open]')) return false;
     $('#keys-sheet').showModal(); return true;
@@ -498,32 +521,32 @@
   let customAccent = store.get('rekta-site-accent-def');
   if (customAccent && !customAccent.pairs) customAccent = null;   /* one made before accents had a pair per contrast set */
   const HEX = /^#[0-9a-f]{6}$/i, C = window.RektaColor, { themes: THEMES_DATA, accents: RektaAccents } = JSON.parse($('#themes-data').textContent);
-  const STATUS_WORD = { info: 'active', success: 'done', warning: 'waiting', error: 'failed' };
   const onFor = (hex, t) => (C.contrast(hex, t.bg) >= C.contrast(hex, t['text-primary']) ? t.bg : t['text-primary']);
   function accentHint(v, theme) {
     const t = v.trim(), th = THEMES_DATA[theme];
-    if (!HEX.test(t)) return 'Write a hex colour with six digits, like #1a6680.';
+    if (!HEX.test(t)) return tx`Write a hex colour with six digits, like #1a6680.`;
     const check = C.accentCheck(t, onFor(t, th), th, C.TEXT[theme]);
     if (check.ok) return null;
-    const derived = C.deriveAccent(t, { [theme]: th }), better = derived.ok ? ` Try ${derived.themes[theme].accent}: the nearest that holds.` : '';
+    const derived = C.deriveAccent(t, { [theme]: th }), better = derived.ok ? ` ${tx`Try ${derived.themes[theme].accent}: the nearest that holds.`}` : '';
     const r = C.contrast(t, th.bg);
-    if (r < 3) return `${t} holds only ${r.toFixed(1)}:1 on the ${theme} ground; an accent needs 3:1.${better || ` Try a ${theme === 'light' ? 'darker' : 'lighter'} one.`}`;
+    if (r < 3 && theme === 'light') return tx`${t} holds only ${decimal(r)}:1 on the light ground; an accent needs 3:1.` + (better || ` ${tx`Try a darker one.`}`);
+    if (r < 3) return tx`${t} holds only ${decimal(r)}:1 on the dark ground; an accent needs 3:1.` + (better || ` ${tx`Try a lighter one.`}`);
     if (check.apart.problems.length) {
       const n = check.apart.hue.degrees < C.APART.hue && check.apart.chroma >= C.APART.grey ? check.apart.hue : check.apart.nearest.normal;
-      return `${t} is too close to the status colour for “${STATUS_WORD[n.status]}”: it would read as a status.${better || ' Its hue is a status hue: try one between green and blue, or from blue through violet to pink.'}`;
+      return tx`${t} is too close to the status colour for “${WORD[n.status]}”: it would read as a status.` + (better || ` ${tx`Its hue is a status hue: try one between green and blue, or from blue through violet to pink.`}`);
     }
-    return `No text reads on ${t} at ${C.TEXT[theme]}:1.${better}`;
+    return tx`No text reads on ${t} at ${whole(C.TEXT[theme])}:1.` + better;
   }
   const accentForm = Rekta.form($('#accent-form'), {
     validators: {
-      'a-name': (v) => (!v.trim() ? 'Give the accent a name.' : /^[a-z][a-z0-9-]*$/.test(v.trim()) ? null : 'Use lowercase letters, digits and dashes, like "sea-green".'),
+      'a-name': (v) => (!v.trim() ? tx`Give the accent a name.` : /^[a-z][a-z0-9-]*$/.test(v.trim()) ? null : tx`Use lowercase letters, digits and dashes, like "sea-green".`),
       'a-light': (v) => accentHint(v, 'light'),
       'a-dark': (v) => (v.trim() ? accentHint(v, 'dark') : null),
     },
     async onSubmit(values) {
       await wait(800);
-      if (banner.is('readonly')) throw { message: 'Could not apply: maintenance holds every change until 15:00. Your accent is still here.' };
-      if (values['a-name'].trim() in RektaAccents) throw { fields: { 'a-name': `An accent called "${values['a-name'].trim()}" already exists. Choose another name.` } };
+      if (banner.is('readonly')) throw { message: tx`Could not apply: maintenance holds every change until 15:00. Your accent is still here.` };
+      if (values['a-name'].trim() in RektaAccents) throw { fields: { 'a-name': tx`An accent called "${values['a-name'].trim()}" already exists. Choose another name.` } };
       // The light value as given; dark as given, or derived from the light one; under more contrast each derived.
       const light = values['a-light'].trim(), dark = values['a-dark'].trim();
       const from = (seed, theme) => (C.deriveAccent(seed, { [theme]: THEMES_DATA[theme] }).themes[theme] || RektaAccents.ink[theme]);
@@ -538,28 +561,28 @@
       store.set('rekta-site-accent-def', customAccent); prefs.set('accent', 'custom');
       accentGuard.clean();
       paintAccent();
-      toasts.show(`Accent “${customAccent.name}” applied: the primary buttons and selected rows take it.`, { key: 'accent', from: $('#a-save') });
+      toasts.show(tx`Accent “${customAccent.name}” applied: the primary buttons and selected rows take it.`, { key: 'accent', from: $('#a-save') });
     },
   });
-  const accentGuard = Rekta.guard($('#accent-form'), { router, what: 'The accent' });
+  const accentGuard = Rekta.guard($('#accent-form'), { router, what: tx`The accent` });
   $('#btn-wait').addEventListener('click', (e) => Rekta.pending(e.currentTarget, wait(1500)));
-  Rekta.disable($('#btn-publish'), 'A draft needs a title before it can be published.');
+  Rekta.disable($('#btn-publish'), tx`A draft needs a title before it can be published.`);
   function paintAccent() {
     $('#accent-custom').disabled = !customAccent;
-    Rekta.disable($('#a-remove'), customAccent ? null : 'There is no accent of yours to remove yet.');
+    Rekta.disable($('#a-remove'), customAccent ? null : tx`There is no accent of yours to remove yet.`);
     paintPrefs();
   }
   $('#a-remove').addEventListener('click', async () => {
-    if (!(await Rekta.confirm({ kicker: 'accent', title: `Remove “${customAccent.name}”?`, text: 'The primary buttons and selected rows go back to ink. You can make it again.', ok: 'remove accent', cancel: 'keep it', safe: 'cancel' }))) return;
+    if (!(await Rekta.confirm({ kicker: tx`accent`, title: tx`Remove “${customAccent.name}”?`, text: tx`The primary buttons and selected rows go back to ink. You can make it again.`, ok: tx`remove accent`, cancel: tx`keep it`, safe: 'cancel' }))) return;
     customAccent = null; window.siteAccent(null); store.set('rekta-site-accent-def', null); prefs.set('accent', 'product'); paintAccent();
-    toasts.show('Accent removed.', { key: 'accent' });
+    toasts.show(tx`Accent removed.`, { key: 'accent' });
   });
   // A form in a sheet: a close request asks while the name has been typed in.
   const viewSheet = $('#view-sheet');
   Rekta.sheet(viewSheet, { dirty: () => $('#view-name').value.trim() !== '' });
   $('#view-open').addEventListener('click', () => { $('#view-name').value = ''; viewSheet.showModal(); });
   viewSheet.addEventListener('close', () => {
-    if (viewSheet.returnValue === 'save' && $('#view-name').value.trim()) toasts.show(`View “${$('#view-name').value.trim()}” saved.`, { key: 'view', from: $('#view-open') });
+    if (viewSheet.returnValue === 'save' && $('#view-name').value.trim()) toasts.show(tx`View “${$('#view-name').value.trim()}” saved.`, { key: 'view', from: $('#view-open') });
   });
   if (customAccent) { $('#a-name').value = customAccent.name; $('#a-light').value = customAccent.pairs.light.accent; $('#a-dark').value = customAccent.pairs.dark.accent; accentGuard.clean(); }
 
@@ -571,14 +594,14 @@
       const p = pathOf(li), kids = li.querySelectorAll(':scope > ul > li').length;
       $('#file-path').textContent = p.length > 1 ? p.slice(0, -1).join(' / ') : 'Rekta Design';
       $('#file-name').textContent = p[p.length - 1];
-      $('#file-about').textContent = li.dataset.about || `A folder of ${kids === 1 ? 'one item' : `${kids} items`}. → opens it, ← closes it.`;
+      $('#file-about').textContent = li.dataset.about || (kids === 1 ? tx`A folder of one item. → opens it, ← closes it.` : tx`A folder of ${kids} items. → opens it, ← closes it.`);
     },
   });
   async function copyPath(li) {
-    if (!li) { toasts.show('Choose a file first.', { key: 'copy' }); return; }
+    if (!li) { toasts.show(tx`Choose a file first.`, { key: 'copy' }); return; }
     const path = pathOf(li).join('/');
     let ok = true; try { await navigator.clipboard.writeText(path); } catch { ok = false; }
-    toasts.show(ok ? `Copied ${path}.` : `Copying needs clipboard access: ${path}`, { key: 'copy' });
+    toasts.show(ok ? tx`Copied ${path}.` : tx`Copying needs clipboard access: ${path}`, { key: 'copy' });
   }
   $('#tree-open').addEventListener('click', () => files.expandAll(true));
   $('#tree-close').addEventListener('click', () => files.expandAll(false));
@@ -598,13 +621,13 @@
     onMove(from, to, item) {
       if (replaying) return;
       const name = item.querySelector('b').textContent, again = (i) => { replaying = true; steps.move(item, i); replaying = false; };
-      hist.do({ label: `Moved “${name}” to step ${to + 1}`, run: () => {}, undo: () => again(from), redo: () => again(to) });
+      hist.do({ label: tx`Moved “${name}” to step ${to + 1}`, run: () => {}, undo: () => again(from), redo: () => again(to) });
     },
   });
   const STEP_ORDER = $$('#steps > li').map((li) => li.querySelector('b').textContent);
   // Ten thousand log lines, made up the same way every time.
   const LOG_N = 10000;
-  const MSGS = ['build started', 'tests passed', 'cache warmed', 'schema check failed: column “due” is missing', 'retry scheduled in 30 s', 'deploy finished', 'token check passed', 'waiting for a free runner', 'artifact uploaded', 'smoke test passed', 'contrast check passed', 'review requested'];
+  const MSGS = [tx`build started`, tx`tests passed`, tx`cache warmed`, tx`schema check failed: column “due” is missing`, tx`retry scheduled in 30 s`, tx`deploy finished`, tx`token check passed`, tx`waiting for a free runner`, tx`artifact uploaded`, tx`smoke test passed`, tx`contrast check passed`, tx`review requested`];
   const rnd = (i) => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
   function logLine(i) {
     const r = rnd(i), s = i * 7, level = r < 0.03 ? 'error' : r < 0.13 ? 'warning' : r < 0.55 ? 'info' : 'success';
@@ -613,28 +636,28 @@
   }
   let logMap = Array.from({ length: LOG_N }, (_, i) => i);
   const logList = Rekta.virtual($('#log'), {
-    count: LOG_N, label: 'log lines', appbar: $('#bar'),
+    count: LOG_N, label: tx`log lines`, appbar: $('#bar'),
     text(k) { const l = logLine(logMap[k]); return `${WORD[l.level]} ${l.msg}`; },   // a letter jumps by the line's word
     render(k, row) {
       const l = logLine(logMap[k]);
       row.innerHTML = `<span class="rk-meta">#${String(l.n).padStart(5, '0')}</span><span class="rk-tag" data-status="${l.level}">${WORD[l.level]}</span><span></span><span class="rk-meta">${l.time}</span>`;
       row.children[2].textContent = l.msg;
     },
-    onShow(k) { const l = logLine(logMap[k]); $('#log-shown').textContent = `Line ${l.n} · ${l.time} · ${WORD[l.level]} · ${l.msg}`; },
-    onChange(list, { mode }) { if (mode) $('#log-shown').textContent = `${list.length} lines selected · the app bar carries them`; },
+    onShow(k) { const l = logLine(logMap[k]); $('#log-shown').textContent = tx`Line ${l.n} · ${l.time} · ${WORD[l.level]} · ${l.msg}`; },
+    onChange(list, { mode }) { if (mode) $('#log-shown').textContent = tx`${list.length} lines selected · the app bar carries them`; },
   });
   function logFilter() {
     const f = ($$('input[name=log-f]').find((r) => r.checked) || {}).value || 'all';
     logMap = f === 'all' ? Array.from({ length: LOG_N }, (_, i) => i) : Array.from({ length: LOG_N }, (_, i) => i).filter((i) => logLine(i).level === f);
     logList.clear(); logList.refresh(logMap.length); $('#log').scrollTop = 0;
-    $('#log-facts').textContent = `${logMap.length.toLocaleString('en')} of ${LOG_N.toLocaleString('en')} lines · ${$$('#log .rk-virtual-row').length} in the page`;
+    $('#log-facts').textContent = tx`${whole(logMap.length)} of ${whole(LOG_N)} lines · ${$$('#log .rk-virtual-row').length} in the page`;
   }
   $$('input[name=log-f]').forEach((r) => r.addEventListener('change', logFilter));
   logFilter();
 
   /* ---------- live and undo ---------- */
   const feed = Rekta.live($('#live-region'), { stale: 8000 });
-  const EVENTS_LIVE = [['Build #4190 finished', 'success'], ['A runner joined the pool', 'info'], ['Review waiting on Ada', 'warning'], ['Nightly import retried', 'info'], ['Deploy to staging finished', 'success'], ['Disk at 81% on runner 3', 'warning']];
+  const EVENTS_LIVE = [[tx`Build #4190 finished`, 'success'], [tx`A runner joined the pool`, 'info'], [tx`Review waiting on Ada`, 'warning'], [tx`Nightly import retried`, 'info'], [tx`Deploy to staging finished`, 'success'], [tx`Disk at 81% on runner 3`, 'warning']];
   let rps = 118, queue = 14, doneToday = 312, tickN = 0;
   const rpsSeries = [];
   function pushEvent([text, status]) {
@@ -658,22 +681,22 @@
     if (tickN % 3 === 0) { const ev = EVENTS_LIVE[tickN % EVENTS_LIVE.length]; feed.update(() => pushEvent(ev)); }
   }
   setInterval(liveTick, 1500); liveTick();
-  $('#lv-online').addEventListener('change', (e) => { feed.offline(!e.target.checked); toasts.show(e.target.checked ? 'Connected again. Figures are live.' : 'Connection lost. The figures stay, marked as offline.', { key: 'lv-online' }); });
-  $('#lv-feed').addEventListener('change', (e) => toasts.show(e.target.checked ? 'Feed on.' : `Feed off: in ${Math.round(8)} seconds the figures say they are stale.`, { key: 'lv-feed' }));
+  $('#lv-online').addEventListener('change', (e) => { feed.offline(!e.target.checked); toasts.show(e.target.checked ? tx`Connected again. Figures are live.` : tx`Connection lost. The figures stay, marked as offline.`, { key: 'lv-online' }); });
+  $('#lv-feed').addEventListener('change', (e) => toasts.show(e.target.checked ? tx`Feed on.` : tx`Feed off: in 8 seconds the figures say they are stale.`, { key: 'lv-feed' }));
   let histSeen = 0;
   function paintHistory() {
     const list = $('#h-list'), entries = hist.entries().slice().reverse(), grew = entries.length > histSeen;
     histSeen = entries.length;
-    for (const [btn, can, why] of [[$('#h-undo'), hist.canUndo, 'nothing to undo yet'], [$('#h-redo'), hist.canRedo, 'nothing undone to do again']]) {
+    for (const [btn, can, why] of [[$('#h-undo'), hist.canUndo, tx`nothing to undo yet`], [$('#h-redo'), hist.canRedo, tx`nothing undone to do again`]]) {
       btn.setAttribute('aria-disabled', String(!can));
-      btn.dataset.rkTip = can ? (btn.id === 'h-undo' ? 'undo the last action' : 'do it again') : why;
+      btn.dataset.rkTip = can ? (btn.id === 'h-undo' ? tx`undo the last action` : tx`do it again`) : why;
     }
-    if (!entries.length) { list.innerHTML = '<li class="rk-empty">Nothing yet. Archive a component, edit a group, or order the release.</li>'; return; }
+    if (!entries.length) { list.innerHTML = `<li class="rk-empty">${tx`Nothing yet. Archive a component, edit a group, or order the release.`}</li>`; return; }
     list.replaceChildren(...entries.map((e) => {
       const li = document.createElement('li');
       li.innerHTML = '<b></b><span class="rk-meta"></span>';
       li.firstChild.textContent = e.label;
-      li.lastChild.textContent = `${e.done ? new Date(e.at).toTimeString().slice(0, 8) : 'undone'} · ${e.by || 'you'}`;
+      li.lastChild.textContent = `${e.done ? new Date(e.at).toTimeString().slice(0, 8) : tx`undone`} · ${e.by || tx`you`}`;
       if (!e.done) li.setAttribute('data-undone', '');
       return li;
     }));
@@ -685,7 +708,7 @@
   paintHistory();
 
   /* ---------- a program at work: its steps as a log, who changed the note, its step in the one history ---------- */
-  const AGENT = 'Writing aid', TIDY = 'Team meeting: October figures', NOTE = { title: 'Meeting with the team', by: 'changed 13:58 · you' };
+  const AGENT = tx`Writing aid`, TIDY = tx`Team meeting: October figures`, NOTE = { title: tx`Meeting with the team`, by: tx`changed 13:58 · you` };
   function agentRow(text, stepRow = false) {
     const li = document.createElement('li');
     li.textContent = text;
@@ -702,10 +725,10 @@
   }
   async function agentTidy(before) {
     await hist.do({
-      label: `${AGENT} changed the title`, by: AGENT,
-      run: () => { agentNote(TIDY, `changed ${hhmm(new Date())} · ${AGENT}`); agentRow(`${hhmm(new Date())} · changed the title · ${TIDY}`); },
-      undo: () => { agentNote(before.title, before.by); agentRow(`undone by you · ${hhmm(new Date())}`, true); },
-      redo: () => { agentNote(TIDY, `changed ${hhmm(new Date())} · ${AGENT}`); agentRow(`redone by you · ${hhmm(new Date())}`, true); },
+      label: tx`${AGENT} changed the title`, by: AGENT,
+      run: () => { agentNote(TIDY, tx`changed ${hhmm(new Date())} · ${AGENT}`); agentRow(tx`${hhmm(new Date())} · changed the title · ${TIDY}`); },
+      undo: () => { agentNote(before.title, before.by); agentRow(tx`undone by you · ${hhmm(new Date())}`, true); },
+      redo: () => { agentNote(TIDY, tx`changed ${hhmm(new Date())} · ${AGENT}`); agentRow(tx`redone by you · ${hhmm(new Date())}`, true); },
     });
   }
   // While it runs, the task is a running thing in the app bar, after the live state; choosing it opens its steps.
@@ -721,17 +744,17 @@
   async function agentRun() {
     const run = $('#ag-run');
     if (run.getAttribute('aria-disabled') === 'true') return;
-    Rekta.disable(run, 'The writing aid is at work: its steps follow below.');
+    Rekta.disable(run, tx`The writing aid is at work: its steps follow below.`);
     const task = agentTask();
     $('#ag-log').replaceChildren();
-    agentState('info', 'active', 'updated just now');
+    agentState('info', WORD.info, tx`updated just now`);
     await wait(900);
     const before = { title: $('#ag-title').textContent, by: $('#ag-by').textContent };
-    agentRow(`${hhmm(new Date())} · read the note · ${before.title}`);
+    agentRow(tx`${hhmm(new Date())} · read the note · ${before.title}`);
     await wait(900);
-    if (before.title === TIDY) agentRow(`${hhmm(new Date())} · found nothing to change · ${before.title}`);
+    if (before.title === TIDY) agentRow(tx`${hhmm(new Date())} · found nothing to change · ${before.title}`);
     else await agentTidy(before);
-    agentState('success', 'done', `finished at ${hhmm(new Date())}`);
+    agentState('success', WORD.success, tx`finished at ${hhmm(new Date())}`);
     task.remove();
     Rekta.disable(run, null);
   }
@@ -739,13 +762,17 @@
 
   /* ---------- a conversation: a canned answer grows until it is done or stopped ---------- */
   const ANSWERS = [
-    'The ferry leaves at 8:10, 12:40 and 17:15.\nOn Sundays it does not run. The bus to the bridge takes half an hour longer, but it stops right at the harbour, so you save the walk.\nBuy the ticket on board: the machine at the pier takes no cards.',
-    'Two nights are enough for the island.\nWalk the north side on the first day, it lies in the lee. Keep the lighthouse for the second morning: it opens at nine and is empty until the first ferry comes in.\nFor the evening there is one kitchen that cooks until late, right behind the church.',
+    [tx`The ferry leaves at 8:10, 12:40 and 17:15.`,
+      tx`On Sundays it does not run. The bus to the bridge takes half an hour longer, but it stops right at the harbour, so you save the walk.`,
+      tx`Buy the ticket on board: the machine at the pier takes no cards.`].join('\n'),
+    [tx`Two nights are enough for the island.`,
+      tx`Walk the north side on the first day, it lies in the lee. Keep the lighthouse for the second morning: it opens at nine and is empty until the first ferry comes in.`,
+      tx`For the evening there is one kitchen that cooks until late, right behind the church.`].join('\n'),
   ];
   let answerTimer = 0, answered = 0;
   const talk = Rekta.chat($('#talk'), {
     onSend() {
-      const words = ANSWERS[answered++ % ANSWERS.length].split(/(?<=\s)/), answer = talk.begin({ by: 'Assistant' });
+      const words = ANSWERS[answered++ % ANSWERS.length].split(/(?<=\s)/), answer = talk.begin({ by: tx`Assistant` });
       answerTimer = setInterval(() => { if (words.length) answer.write(words.shift()); else { clearInterval(answerTimer); answer.end(); } }, 70);
     },
     onStop() { clearInterval(answerTimer); },
@@ -777,64 +804,65 @@
   runTimeline($('#run-strip'));
 
   /* ---------- data: charts in ink and grey, meters, progress, the dots ---------- */
-  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const dayLabels = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return `${MON[d.getMonth()]} ${d.getDate()}`; });
+  const dateWord = (d, form) => d.toLocaleDateString(root.lang, form);
+  const weekday = (day, form) => dateWord(new Date(2024, 0, day), { weekday: form }), monthWord = (month) => dateWord(new Date(2024, month, 1), { month: 'short' });      // January 2024 began on a Monday
+  const dayLabels = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return dateWord(d, { month: 'short', day: 'numeric' }); });
   const lineChart = Rekta.chart($('#chart-line'), {
     type: 'line', labels: dayLabels,
     series: [
-      { label: 'these two weeks', values: dayLabels.map((_, i) => Math.round(26 + i * 1.2 + rnd(i + 40) * 12)) },
-      { label: 'the two before', values: dayLabels.map((_, i) => Math.round(22 + i * 0.6 + rnd(i + 90) * 10)) },
+      { label: tx`these two weeks`, values: dayLabels.map((_, i) => Math.round(26 + i * 1.2 + rnd(i + 40) * 12)) },
+      { label: tx`the two before`, values: dayLabels.map((_, i) => Math.round(22 + i * 0.6 + rnd(i + 90) * 10)) },
     ],
-    summary: 'Deploys a day over the last two weeks, against the two weeks before. Both rise; these two weeks stay above.',
+    summary: tx`Deploys a day over the last two weeks, against the two weeks before. Both rise; these two weeks stay above.`,
   });
   // Same days, other figures: the lines move to the new values instead of being drawn again.
   const LINES = {
-    deploys: { a: (i) => Math.round(26 + i * 1.2 + rnd(i + 40) * 12), b: (i) => Math.round(22 + i * 0.6 + rnd(i + 90) * 10), summary: 'Deploys a day over the last two weeks, against the two weeks before. Both rise; these two weeks stay above.' },
-    reviews: { a: (i) => Math.round(18 - i * 0.4 + rnd(i + 140) * 9), b: (i) => Math.round(14 + rnd(i + 190) * 8), summary: 'Reviews a day over the last two weeks, against the two weeks before. Fewer each day now, still above the weeks before.' },
+    deploys: { a: (i) => Math.round(26 + i * 1.2 + rnd(i + 40) * 12), b: (i) => Math.round(22 + i * 0.6 + rnd(i + 90) * 10), summary: tx`Deploys a day over the last two weeks, against the two weeks before. Both rise; these two weeks stay above.` },
+    reviews: { a: (i) => Math.round(18 - i * 0.4 + rnd(i + 140) * 9), b: (i) => Math.round(14 + rnd(i + 190) * 8), summary: tx`Reviews a day over the last two weeks, against the two weeks before. Fewer each day now, still above the weeks before.` },
   };
   $$('input[name=line-what]').forEach((r) => r.addEventListener('change', () => {
     const d = LINES[r.value];
-    lineChart.update({ series: [{ label: 'these two weeks', values: dayLabels.map((_, i) => d.a(i)) }, { label: 'the two before', values: dayLabels.map((_, i) => d.b(i)) }], summary: d.summary });
+    lineChart.update({ series: [{ label: tx`these two weeks`, values: dayLabels.map((_, i) => d.a(i)) }, { label: tx`the two before`, values: dayLabels.map((_, i) => d.b(i)) }], summary: d.summary });
   }));
   const RANGES = {
-    week: { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], values: [412, 468, 431, 502, 377, 64, 41] },
-    weeks: { labels: Array.from({ length: 8 }, (_, i) => `wk ${33 + i}`), values: [2140, 2380, 2210, 2620, 2490, 2850, 2710, 2295] },
-    months: { labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'], values: [9800, 10400, 8900, 11800, 12600, 7300] },
+    week: { labels: [1, 2, 3, 4, 5, 6, 7].map((day) => weekday(day, 'short')), values: [412, 468, 431, 502, 377, 64, 41] },
+    weeks: { labels: Array.from({ length: 8 }, (_, i) => tx`wk ${33 + i}`), values: [2140, 2380, 2210, 2620, 2490, 2850, 2710, 2295] },
+    months: { labels: [4, 5, 6, 7, 8, 9].map(monthWord), values: [9800, 10400, 8900, 11800, 12600, 7300] },
   };
-  const barChart = Rekta.chart($('#chart-bars'), { type: 'bars', labels: RANGES.week.labels, series: [{ label: 'build minutes', values: RANGES.week.values }], unit: ' min', summary: 'Build minutes by weekday: busiest on Thursday, quiet at the weekend.' });
-  $$('input[name=bars-range]').forEach((r) => r.addEventListener('change', () => { const d = RANGES[r.value]; barChart.update({ labels: d.labels, series: [{ label: 'build minutes', values: d.values }], summary: `Build minutes ${r.parentElement.textContent.trim()}.` }); }));
+  const barChart = Rekta.chart($('#chart-bars'), { type: 'bars', labels: RANGES.week.labels, series: [{ label: tx`build minutes`, values: RANGES.week.values }], unit: ' min', summary: tx`Build minutes by weekday: busiest on Thursday, quiet at the weekend.` });
+  $$('input[name=bars-range]').forEach((r) => r.addEventListener('change', () => { const d = RANGES[r.value]; barChart.update({ labels: d.labels, series: [{ label: tx`build minutes`, values: d.values }], summary: tx`Build minutes ${r.parentElement.textContent.trim()}.` }); }));
   let cpu = 42;
   setInterval(() => {
     if (!live()) return;
     cpu = Math.max(8, Math.min(96, Math.round(cpu + (Math.random() - 0.5) * 18)));
-    const m = $('#m-cpu'); m.style.setProperty('--rk-v', cpu / 100); m.setAttribute('aria-valuenow', cpu); $('#m-cpu-v').textContent = `${cpu}%`;
+    const m = $('#m-cpu'); m.style.setProperty('--rk-v', cpu / 100); m.setAttribute('aria-valuenow', cpu); $('#m-cpu-v').textContent = tx`${cpu}%`;
   }, 2000);
   let imp = 0;
-  setInterval(() => { imp = imp >= 100 ? 0 : Math.min(100, imp + 3); $('#imp').value = imp; $('#imp-v').textContent = imp >= 100 ? 'done' : `${imp}%`; }, 400);
+  setInterval(() => { imp = imp >= 100 ? 0 : Math.min(100, imp + 3); $('#imp').value = imp; $('#imp-v').textContent = imp >= 100 ? WORD.success : tx`${imp}%`; }, 400);
   $('#signin').addEventListener('click', (e) => {
     const b = e.currentTarget;
     if (b.getAttribute('aria-disabled') === 'true') return;
-    b.setAttribute('aria-disabled', 'true'); b.textContent = 'signing in…';
-    $('#dots').hidden = false; $('#signin-msg').textContent = 'Signing in. Nothing else can happen until it is done.';
-    setTimeout(() => { $('#dots').hidden = true; b.removeAttribute('aria-disabled'); b.textContent = 'sign in'; $('#signin-msg').textContent = 'Signed in, as no one in particular.'; toasts.show('Signed in.', { key: 'signin', from: b }); }, 2600);
+    b.setAttribute('aria-disabled', 'true'); b.textContent = tx`signing in…`;
+    $('#dots').hidden = false; $('#signin-msg').textContent = tx`Signing in. Nothing else can happen until it is done.`;
+    setTimeout(() => { $('#dots').hidden = true; b.removeAttribute('aria-disabled'); b.textContent = tx`sign in`; $('#signin-msg').textContent = tx`Signed in, as no one in particular.`; toasts.show(tx`Signed in.`, { key: 'signin', from: b }); }, 2600);
   });
 
   /* ---------- the app shell: the title bar, installable, offline ---------- */
   Rekta.titlebar($('#titlebar'), { router });
   const tag = (el, on, yes, no, st) => { el.dataset.status = on ? st : ''; if (!on) delete el.dataset.status; el.textContent = on ? yes : no; };
   function paintPwa(s) {
-    tag($('#pwa-offline'), s.offlineReady, 'yes', s.supported ? 'not yet' : 'not here', 'success');
-    tag($('#pwa-installed'), s.installed, 'yes, in its own window', 'in a browser tab', 'success');
-    tag($('#pwa-online'), navigator.onLine, 'online', 'offline', 'success');
+    tag($('#pwa-offline'), s.offlineReady, tx`yes`, s.supported ? tx`not yet` : tx`not here`, 'success');
+    tag($('#pwa-installed'), s.installed, tx`yes, in its own window`, tx`in a browser tab`, 'success');
+    tag($('#pwa-online'), navigator.onLine, tx`online`, tx`offline`, 'success');
     if (!navigator.onLine) $('#pwa-online').dataset.status = 'warning';
-    Rekta.disable($('#pwa-install'), s.installed ? 'Already installed.' : s.canInstall ? null : (s.supported ? 'Your browser offers installing from its own menu, or not at all.' : 'Installing needs the site served over https.'));
+    Rekta.disable($('#pwa-install'), s.installed ? tx`Already installed.` : s.canInstall ? null : (s.supported ? tx`Your browser offers installing from its own menu, or not at all.` : tx`Installing needs the site served over https.`));
   }
-  const app2 = Rekta.pwa({ toaster: toasts, onChange: paintPwa });
+  const app2 = Rekta.pwa({ sw: `${ROOT}sw.js`, toaster: toasts, onChange: paintPwa });
   paintPwa(app2.state);
   $('#pwa-install').addEventListener('click', async () => { if ($('#pwa-install').getAttribute('aria-disabled') === 'true') return; await app2.install(); });
   $('#pwa-check').addEventListener('click', async () => {
-    await Rekta.pending($('#pwa-check'), Promise.all([app2.check().catch(() => {}), wait(600)]), { label: 'checking…' });
-    if (!app2.state.updateReady) toasts.show('This is the newest version.', { key: 'rk-pwa-check' });
+    await Rekta.pending($('#pwa-check'), Promise.all([app2.check().catch(() => {}), wait(600)]), { label: tx`checking…` });
+    if (!app2.state.updateReady) toasts.show(tx`This is the newest version.`, { key: 'rk-pwa-check' });
   });
   addEventListener('offline', () => { setState('offline', true); paintPwa(app2.state); });
   addEventListener('online', () => { setState('offline', false); paintPwa(app2.state); });
@@ -856,12 +884,12 @@
     const st = $('#b-status').value, size = ($$('input[name=b-size]').find((r) => r.checked) || {}).value;
     if (st) built.dataset.status = st; else delete built.dataset.status;
     built.className = `rk-tile${size === 'w2' ? ' rk-w2' : size === 'h2' ? ' rk-w2 rk-h2' : ''}`;
-    $('.rk-tile-word', built).textContent = st ? WORD[st] : 'idle';
+    $('.rk-tile-word', built).textContent = st ? WORD[st] : IDLE;
     $('.rk-stat b', built).textContent = $('#b-value').value || '0';
-    $('.rk-stat span', built).textContent = $('#b-label').value.trim() || 'no label';
+    $('.rk-stat span', built).textContent = $('#b-label').value.trim() || tx`no label`;
     let spark = $('.rk-spark', built);
     if ($('#b-spark').checked && !spark && st !== 'success') {
-      built.insertAdjacentHTML('beforeend', '<svg class="rk-spark" viewBox="0 0 200 28" role="img" aria-label="rising over the last 8 hours"><polyline pathLength="1" points="1,24 30,20 60,22 90,14 120,16 150,9 180,11 199,4"/></svg>');
+      built.insertAdjacentHTML('beforeend', `<svg class="rk-spark" viewBox="0 0 200 28" role="img" aria-label="${tx`rising over the last 8 hours`}"><polyline pathLength="1" points="1,24 30,20 60,22 90,14 120,16 150,9 180,11 199,4"/></svg>`);
     } else if ((!$('#b-spark').checked || st === 'success') && spark) spark.remove();
   }
   $('#builder').addEventListener('input', build);
@@ -869,10 +897,10 @@
   $('#builder').addEventListener('submit', (e) => e.preventDefault());
   build();
   const tokenFind = Rekta.combobox($('#find-token'), {
-    options: () => TOKENS.map((t) => ({ label: `--rk-${t.name}`, value: t.name, hint: t.group, group: t.group, keywords: `${t.name} ${t.value || ''}` })),
+    options: () => TOKENS.map((t) => ({ label: `--rk-${t.name}`, value: t.name, hint: GROUP_WORD[t.group], group: GROUP_WORD[t.group], keywords: `${t.name} ${t.value || ''}` })),
     onSelect(o) {
       const t = o && TOKENS.find((x) => x.name === o.value);
-      $('#find-hint').textContent = t ? `${t.value}${t.alt && t.alt !== t.value ? ` · ${t.altLabel} ${t.alt}` : ''}: ${t.description || 'a token of Rekta Design.'}` : 'A combobox: it filters as you type and keeps only a choice from its list.';
+      $('#find-hint').textContent = t ? `${t.value}${t.alt && t.alt !== t.value ? ` · ${VARIANT_WORD[t.altLabel]} ${t.alt}` : ''}: ${t.description || tx`a token of Rekta Design.`}` : tx`A combobox: it filters as you type and keeps only a choice from its list.`;
     },
   });
   // Toggle buttons: a press switches the state at once; the state word follows from data-on and data-off, or is set here.
@@ -881,7 +909,7 @@
     if (!b) return;
     const on = b.getAttribute('aria-pressed') !== 'true';
     b.setAttribute('aria-pressed', String(on));
-    if (b.id === 'quick-pin') b.querySelector('.rk-btn-state').textContent = on ? '3 tiles' : 'none';
+    if (b.id === 'quick-pin') b.querySelector('.rk-btn-state').textContent = on ? tx`3 tiles` : tx`none`;
   });
   $('#text-size').addEventListener('input', (e) => { root.style.fontSize = +e.target.value === 100 ? '' : `${e.target.value}%`; env(); });
   const later = new Date(); later.setDate(later.getDate() + 3);
@@ -890,13 +918,13 @@
   const midnight = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate());
   function when() {
     const d = $('#when-d').value, t = $('#when-t').value || '09:00';
-    if (!d) { $('#when-hint').textContent = 'No date: nothing to remind you of.'; return; }
+    if (!d) { $('#when-hint').textContent = tx`No date: nothing to remind you of.`; return; }
     const at = new Date(`${d}T${t}`), days = Math.round((midnight(at) - midnight(new Date())) / 864e5);
-    $('#when-hint').textContent = at < Date.now() ? 'That has passed: choose a later time.' : `${days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}, at ${t}.`;
+    $('#when-hint').textContent = at < Date.now() ? tx`That has passed: choose a later time.` : days === 0 ? tx`Today, at ${t}.` : days === 1 ? tx`Tomorrow, at ${t}.` : tx`In ${days} days, at ${t}.`;
   }
   $('#when-d').addEventListener('input', when); $('#when-t').addEventListener('input', when); when();
   const LIMIT = 4 * 1024 * 1024;
-  const kb = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} kB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
+  const kb = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} kB` : `${decimal(n / 1024 / 1024)} MB`);
   Rekta.drop($('#drop'), {
     onFiles(files) {
       const list = $('#files'), added = [];
@@ -904,20 +932,20 @@
       for (const f of files) {
         const li = document.createElement('li');
         added.push(li);
-        li.innerHTML = `<b></b><span class="rk-tag" data-status="warning">waiting</span><span class="rk-meta"></span><progress class="rk-progress" max="100" value="0"></progress>`;
+        li.innerHTML = `<b></b><span class="rk-tag" data-status="warning">${WORD.warning}</span><span class="rk-meta"></span><progress class="rk-progress" max="100" value="0"></progress>`;
         $('b', li).textContent = f.name; $('.rk-meta', li).textContent = kb(f.size);
-        if (f.size > LIMIT) { const tag = $('.rk-tag', li); tag.dataset.status = 'error'; tag.textContent = 'failed'; $('.rk-meta', li).textContent = `${kb(f.size)} · larger than ${kb(LIMIT)}`; $('progress', li).remove(); continue; }
+        if (f.size > LIMIT) { const tag = $('.rk-tag', li); tag.dataset.status = 'error'; tag.textContent = WORD.error; $('.rk-meta', li).textContent = tx`${kb(f.size)} · larger than ${kb(LIMIT)}`; $('progress', li).remove(); continue; }
         let v = 0;
         const tag = $('.rk-tag', li), bar = $('progress', li), step = Math.max(4, 40 - f.size / 50000);
-        tag.dataset.status = 'info'; tag.textContent = 'active';
+        tag.dataset.status = 'info'; tag.textContent = WORD.info;
         const timer = setInterval(() => {
           v = Math.min(100, v + step); bar.value = v;
-          if (v >= 100) { clearInterval(timer); tag.dataset.status = 'success'; tag.textContent = 'done'; bar.remove(); }
+          if (v >= 100) { clearInterval(timer); tag.dataset.status = 'success'; tag.textContent = WORD.success; bar.remove(); }
         }, 120);
       }
       Rekta.reflow(list, () => added.forEach((li) => list.prepend(li)), { size: false });
       added.forEach(Rekta.enter);
-      toasts.show(`${files.length === 1 ? '1 file' : `${files.length} files`} added. Nothing leaves your device.`, { key: 'files' });
+      toasts.show(files.length === 1 ? tx`1 file added. Nothing leaves your device.` : tx`${files.length} files added. Nothing leaves your device.`, { key: 'files' });
     },
   });
 
@@ -925,7 +953,7 @@
   // A job's figures beside the controls that act on it are not a tile (a tile never changes data): no fill, no press,
   // its status a tag in the kicker. Its figures are a continuous reading, so they change in place.
   const JOB = { tests: 412, pace: 9 };
-  const JOB_WORD = { running: ['info', 'active'], paused: ['warning', 'waiting'], done: ['success', 'done'], cancelled: ['', 'idle'] };
+  const JOB_WORD = { running: ['info', WORD.info], paused: ['warning', WORD.warning], done: ['success', WORD.success], cancelled: ['', IDLE] };
   let job = { run: 0, state: 'running' };
   function paintJob() {
     const [st, word] = JOB_WORD[job.state], tag = $('#job-tag'), ended = job.state === 'done' || job.state === 'cancelled';
@@ -934,9 +962,9 @@
     $('#job-run').textContent = job.run;
     $('#job-failed').textContent = 0;
     $('#job-left').textContent = ended ? '–' : `${Math.ceil((JOB.tests - job.run) / JOB.pace)} s`;
-    $('#job-pause').textContent = job.state === 'paused' ? 'resume' : 'pause';
+    $('#job-pause').textContent = job.state === 'paused' ? tx`resume` : tx`pause`;
     $('#job-pause').hidden = ended; $('#job-cancel').hidden = ended;
-    Rekta.disable($('#job-again'), ended ? null : 'It is still running: cancel it first.');
+    Rekta.disable($('#job-again'), ended ? null : tx`It is still running: cancel it first.`);
   }
   setInterval(() => {
     if (job.state !== 'running' || !live()) return;
@@ -946,24 +974,24 @@
   }, 1000);
   $('#job-pause').addEventListener('click', () => { job.state = job.state === 'paused' ? 'running' : 'paused'; paintJob(); });
   $('#job-cancel').addEventListener('click', async () => {
-    if (!(await Rekta.confirm({ kicker: 'nightly build', title: 'Cancel the build?', text: `${JOB.tests - job.run} tests have not run yet. Its results so far stay.`, ok: 'cancel the build', cancel: 'keep it running', safe: 'cancel' }))) return;
+    if (!(await Rekta.confirm({ kicker: tx`nightly build`, title: tx`Cancel the build?`, text: tx`${JOB.tests - job.run} tests have not run yet. Its results so far stay.`, ok: tx`cancel the build`, cancel: tx`keep it running`, safe: 'cancel' }))) return;
     job.state = 'cancelled'; paintJob(); $('#job-again').focus();
-    toasts.show('The nightly build is cancelled.', { key: 'job' });
+    toasts.show(tx`The nightly build is cancelled.`, { key: 'job' });
   });
   $('#job-again').addEventListener('click', () => { job = { run: 0, state: 'running' }; paintJob(); $('#job-pause').focus(); });
   paintJob();
 
   /* ---------- inputs: a field that cannot change now, and says why ---------- */
-  Rekta.disable($('#keep-days'), 'Your organisation sets this: logs are kept 30 days.');
+  Rekta.disable($('#keep-days'), tx`Your organisation sets this: logs are kept 30 days.`);
   $('#keep-days').readOnly = true;
 
   /* ---------- data: the large busy line, for a long wait that holds the whole screen ---------- */
   $('#startup').addEventListener('click', (e) => {
     const b = e.currentTarget;
     if (b.getAttribute('aria-disabled') === 'true') return;
-    b.setAttribute('aria-disabled', 'true'); b.textContent = 'starting up…';
-    $('#busy-stage').hidden = false; $('#busy-start').hidden = false; $('#startup-msg').textContent = 'Starting up. This takes a while; nothing else can happen meanwhile.';
-    setTimeout(() => { $('#busy-stage').hidden = true; $('#busy-start').hidden = true; b.removeAttribute('aria-disabled'); b.textContent = 'start up'; $('#startup-msg').textContent = 'Started.'; toasts.show('Started up.', { key: 'startup', from: b }); }, 4000);
+    b.setAttribute('aria-disabled', 'true'); b.textContent = tx`starting up…`;
+    $('#busy-stage').hidden = false; $('#busy-start').hidden = false; $('#startup-msg').textContent = tx`Starting up. This takes a while; nothing else can happen meanwhile.`;
+    setTimeout(() => { $('#busy-stage').hidden = true; $('#busy-start').hidden = true; b.removeAttribute('aria-disabled'); b.textContent = tx`start up`; $('#startup-msg').textContent = tx`Started.`; toasts.show(tx`Started up.`, { key: 'startup', from: b }); }, 4000);
   });
 
   /* ---------- a whole system: a desktop, its bar, notifications, quick settings, the session, the lock screen ---------- */
@@ -1001,12 +1029,12 @@
   $$('img[data-capture]').forEach((img) => { img.src = captureOf(); });
   $('#copied-gone').src = 'data:image/png;base64,AAAA';
   const APPS = {
-    chat: { name: 'Chat', pic: 'chat', title: 'Ana Ruiz', facts: 'The build is green again. Shall we tag it after lunch?' },
-    notes: { name: 'Notes', icon: 'edit', title: 'Shopping', facts: 'coffee beans · oat milk · a new notebook' },
-    files: { name: 'Files', icon: 'folder', title: 'Shared album', facts: '128 photos · 3 uploading' },
-    music: { name: 'Music', icon: 'music', title: 'Calm, side B', facts: 'track 2 of 6 · 3 min 12 s left' },
-    terminal: { name: 'Terminal', icon: 'window', title: 'make test', facts: '412 passed · none failed · 38 s' },
-    calendar: { name: 'Calendar', icon: 'calendar', title: 'Review with Ana', facts: 'today, 15:00 to 15:30 · small room' },
+    chat: { name: tx`Chat`, pic: 'chat', title: 'Ana Ruiz', facts: tx`The build is green again. Shall we tag it after lunch?` },
+    notes: { name: tx`Notes`, icon: 'edit', title: tx`Shopping`, facts: tx`coffee beans · oat milk · a new notebook` },
+    files: { name: tx`Files`, icon: 'folder', title: tx`Shared album`, facts: tx`128 photos · 3 uploading` },
+    music: { name: tx`Music`, icon: 'music', title: tx`Calm, side B`, facts: tx`track 2 of 6 · 3 min 12 s left` },
+    terminal: { name: tx`Terminal`, icon: 'window', title: 'make test', facts: tx`412 passed · none failed · 38 s` },
+    calendar: { name: tx`Calendar`, icon: 'calendar', title: tx`Review with Ana`, facts: tx`today, 15:00 to 15:30 · small room` },
   };
   const appIcon = (id) => { if (APPS[id].pic) { const i = document.createElement('img'); i.className = 'rk-picture'; i.alt = ''; i.src = pictureOf(APPS[id].pic); return i; } return Rekta.icon(APPS[id].icon); };
   const deskStart = () => ({ running: ['notes', 'chat'], used: ['notes', 'chat'], front: 'notes', min: [], max: false, active: true });
@@ -1059,9 +1087,9 @@
       const [k, t, f] = $('#win-body').children; k.textContent = a.name.toLowerCase(); t.textContent = a.title; f.textContent = a.facts;
     }
     win.toggleAttribute('data-max', desk.max);
-    const word = desk.max ? 'restore' : 'maximize', mx = $('#win-max');
-    mx.setAttribute('aria-label', word); mx.dataset.rkTip = word; $('use', mx).setAttribute('href', `#rk-i-${word}`);
-    $('#apps-facts').textContent = `${Object.keys(APPS).length} programs · ${desk.running.length} running`;
+    const word = desk.max ? tx`restore` : tx`maximize`, mx = $('#win-max');
+    mx.setAttribute('aria-label', word); mx.dataset.rkTip = word; $('use', mx).setAttribute('href', desk.max ? '#rk-i-restore' : '#rk-i-maximize');
+    $('#apps-facts').textContent = tx`${Object.keys(APPS).length} programs · ${desk.running.length} running`;
     paintRunning($('#apps-running'), desk.running);
   }
   // A preview tile: what the program shows, small, with its icon and name at the foot.
@@ -1093,7 +1121,7 @@
     if (!b) return;
     if (b.getAttribute('aria-current') === 'true') $('#win-min').click(); else toFront(b.dataset.app);
   });
-  $('#win-save').addEventListener('click', () => toasts.show(`${$('#win-name').textContent}: saved.`, { key: 'win-save' }));
+  $('#win-save').addEventListener('click', () => toasts.show(tx`${$('#win-name').textContent}: saved.`, { key: 'win-save' }));
   $('#win-min').addEventListener('click', () => { desk.min.push(desk.front); desk.front = nextFront(); desk.active = !!desk.front; paintDesk(); });
   // Maximising and restoring re-arrange: the window grows or shrinks and its content fades back in (resize, re-flow).
   $('#win-max').addEventListener('click', () => Rekta.reflow($('#desk'), () => { desk.max = !desk.max; desk.active = true; paintDesk(); }, { items: [win] }));
@@ -1108,22 +1136,21 @@
     const on = !!e.target.closest('#win');
     if (on !== desk.active) { desk.active = on; paintDesk(); }
   });
-  Rekta.disable($('#sb-cast'), 'no screen to cast to nearby');
+  Rekta.disable($('#sb-cast'), tx`no screen to cast to nearby`);
   const screenBar = Rekta.appbar(bar);
   // The clock: the time over the date; it opens this month, to read.
-  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  const DAYS = [['Mo', 'Monday'], ['Tu', 'Tuesday'], ['We', 'Wednesday'], ['Th', 'Thursday'], ['Fr', 'Friday'], ['Sa', 'Saturday'], ['Su', 'Sunday']];
+  const DAYS = [1, 2, 3, 4, 5, 6, 7].map((day) => weekday(day, 'long'));
   const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   function paintClock() {
-    const d = new Date(), day = DAYS[(d.getDay() + 6) % 7][1];
-    Rekta.roll($('#clock-time'), hhmm(d)); Rekta.roll($('#clock-date'), `${day.slice(0, 3)} ${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`);
-    $('#clock').setAttribute('aria-label', `${hhmm(d)}, ${day} ${d.getDate()} ${MONTHS[d.getMonth()]}: this month`);
-    Rekta.roll($('#lock-time'), hhmm(d)); Rekta.roll($('#lock-date'), `${day}, ${d.getDate()} ${MONTHS[d.getMonth()]}`);
+    const d = new Date(), day = dateWord(d, { weekday: 'long' }), month = dateWord(d, { month: 'long' }), number = root.lang === 'de' ? `${d.getDate()}.` : d.getDate();
+    Rekta.roll($('#clock-time'), hhmm(d)); Rekta.roll($('#clock-date'), `${dateWord(d, { weekday: 'short' })} ${number} ${dateWord(d, { month: 'short' })}`);
+    $('#clock').setAttribute('aria-label', tx`${hhmm(d)}, ${day} ${number} ${month}: this month`);
+    Rekta.roll($('#lock-time'), hhmm(d)); Rekta.roll($('#lock-date'), `${day}, ${number} ${month}`);
     const first = (new Date(d.getFullYear(), d.getMonth(), 1).getDay() + 6) % 7, days = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
     const cells = [...Array(first).fill('<td></td>'), ...Array.from({ length: days }, (_, i) => (i + 1 === d.getDate() ? `<td aria-current="date">${i + 1}</td>` : `<td>${i + 1}</td>`))];
     while (cells.length % 7) cells.push('<td></td>');
     const rows = Array.from({ length: cells.length / 7 }, (_, r) => `<tr>${cells.slice(r * 7, r * 7 + 7).join('')}</tr>`).join('');
-    $('#month').innerHTML = `<caption>${MONTHS[d.getMonth()]} ${d.getFullYear()}</caption><thead><tr>${DAYS.map(([s, l]) => `<th scope="col" abbr="${l}">${s}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
+    $('#month').innerHTML = `<caption>${month} ${d.getFullYear()}</caption><thead><tr>${DAYS.map((name) => `<th scope="col" abbr="${name}">${name.slice(0, 2)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>`;
   }
   paintClock(); setInterval(paintClock, 15000);
   // A control holds its press tint while what it opened is open (aria-expanded); menu() writes it, the page does here.
@@ -1138,13 +1165,13 @@
     $('#qs-vol').value = volume * 100;
     $('#qs-vol').dispatchEvent(new Event('input', { bubbles: true }));
     if (!show) return;
-    const pct = `${Math.round(volume * 100)}%`, glyph = volume ? 'speaker' : 'speaker-muted';
+    const pct = tx`${Math.round(volume * 100)}%`, glyph = volume ? 'speaker' : 'speaker-muted';
     if (levelIn === 'toast') { toasts.level('volume', volume, { icon: glyph }); return; }
     level.firstChild.replaceChildren(Rekta.icon(glyph));
     level.children[1].style.setProperty('--rk-v', volume);
     level.lastChild.textContent = pct;
     Rekta.indicate($('#clock'), level);
-    $('#level-said').textContent = `volume ${pct}`;
+    $('#level-said').textContent = tx`volume ${pct}`;
   }
   $('#vol-down').addEventListener('click', () => setVolume(volume - 0.1));
   $('#vol-up').addEventListener('click', () => setVolume(volume + 0.1));
@@ -1163,7 +1190,7 @@
   }
   function say(words) { groundHint.textContent = words; groundHint.hidden = !words; $('#ground-said').textContent = words; }
   async function setGround(kind) {
-    const mine = ++choice, url = { sky: 'sky.webp', yours: yourGround }[kind];
+    const mine = ++choice, url = { sky: ROOT + 'sky.webp', yours: yourGround }[kind];
     $('#screen').style.setProperty('--screen-ground', url ? `url("${url}")` : 'none'); say('');
     const desk = $('#screen');
     $('#sky-accent').hidden = kind !== 'sky';
@@ -1173,8 +1200,8 @@
     let r = null;
     try { const s = await asSeen(url, theme.bg); r = C.groundCheck(s.bands, s.cells, theme); } catch { /* not a picture: said below */ }
     if (mine !== choice) return;
-    if (!r) say('This file is not a picture this page can show.');
-    else if (!r.ok) say(!r.calm && !r.grey ? 'This picture is busy and tints the glass; glass and text stay readable.' : !r.calm ? 'This picture is busy; glass and text stay readable.' : 'This picture tints the glass; text stays readable.');
+    if (!r) say(tx`This file is not a picture this page can show.`);
+    else if (!r.ok) say(!r.calm && !r.grey ? tx`This picture is busy and tints the glass; glass and text stay readable.` : !r.calm ? tx`This picture is busy; glass and text stay readable.` : tx`This picture tints the glass; text stays readable.`);
   }
   $$('input[name=sky-accent]').forEach((r) => r.addEventListener('change', () => { $('#screen').dataset.accent = r.value; }));
   $$('input[name=desk-ground]').forEach((r) => r.addEventListener('change', () => { measured = setGround(r.value); }));
@@ -1197,8 +1224,8 @@
   Rekta.menu($('#sb-bg'), $('#bg-menu'), {
     onSelect(item) {
       const act = item.dataset.act;
-      if (act === 'pause') { playing = !playing; item.lastChild.textContent = playing ? 'pause' : 'play'; $('use', item).setAttribute('href', `#rk-i-${playing ? 'pause' : 'play'}`); $('#bg-menu .rk-menu-key').textContent = playing ? 'playing' : 'paused'; }
-      const said = { previous: 'Music: the track before.', next: 'Music: the next track.', pause: playing ? 'Music plays again.' : 'Music paused.', sync: 'Sync: everything is up to date.', folder: 'Sync: the folder opens in Files.' }[act];
+      if (act === 'pause') { playing = !playing; item.lastChild.textContent = playing ? tx`pause` : tx`play`; $('use', item).setAttribute('href', `#rk-i-${playing ? 'pause' : 'play'}`); $('#bg-menu .rk-menu-key').textContent = playing ? tx`playing` : tx`paused`; }
+      const said = { previous: tx`Music: the track before.`, next: tx`Music: the next track.`, pause: playing ? tx`Music plays again.` : tx`Music paused.`, sync: tx`Sync: everything is up to date.`, folder: tx`Sync: the folder opens in Files.` }[act];
       if (said) toasts.show(said, { key: 'background' });
       if (act === 'folder') toFront('files');
     },
@@ -1216,7 +1243,7 @@
   }
   function dismiss(items, left) {
     const where = items.map((li) => [li, li.nextElementSibling]);
-    const label = items.length === 1 ? `Dismissed “${$('b', items[0]).textContent}”` : `Dismissed ${items.length} notifications`;
+    const label = items.length === 1 ? tx`Dismissed “${$('b', items[0]).textContent}”` : tx`Dismissed ${items.length} notifications`;
     let first = true;
     hist.do({
       label,
@@ -1244,7 +1271,8 @@
   });
   function arrive({ pic = '', icon: glyph = '', title, text }) {
     const li = document.createElement('li');
-    li.innerHTML = '<span class="centre-text"><b></b><span></span></span><span class="rk-meta centre-time"></span><button class="rk-btn rk-btn--icon rk-btn--quiet" type="button" data-rk-remove aria-label="dismiss" data-rk-tip="dismiss"></button>';
+    const away = tx`dismiss`;
+    li.innerHTML = `<span class="centre-text"><b></b><span></span></span><span class="rk-meta centre-time"></span><button class="rk-btn rk-btn--icon rk-btn--quiet" type="button" data-rk-remove aria-label="${away}" data-rk-tip="${away}"></button>`;
     li.prepend(pic ? Object.assign(document.createElement('img'), { className: 'rk-picture', alt: '', src: pictureOf(pic) }) : Rekta.icon(glyph));
     $('b', li).textContent = title; $('.centre-text > span', li).textContent = text; $('.centre-time', li).textContent = hhmm(new Date());
     $('[data-rk-remove]', li).append(Rekta.icon('close'));
@@ -1253,7 +1281,7 @@
     paintCentre();
     return li;
   }
-  const MESSAGES = ['Are we still on for 3?', 'I moved the review to the small room.', 'Tagged. Thank you!'];
+  const MESSAGES = [tx`Are we still on for 3?`, tx`I moved the review to the small room.`, tx`Tagged. Thank you!`];
   let said = 0;
   $('#n-message').addEventListener('click', () => {
     const text = MESSAGES[said++ % MESSAGES.length];
@@ -1261,15 +1289,15 @@
     toasts.show(text, { key: `message-${said}`, edge: true, title: 'Ana Ruiz', picture: pictureOf('ana'), open: () => { toFront('chat'); home.goTo('system'); } });
   });
   $('#n-backup').addEventListener('click', () => {
-    const li = arrive({ icon: 'download', title: 'Backup', text: 'The backup is complete: 412 files saved.' });
-    toasts.show('The backup is complete: 412 files saved.', { key: 'backup', edge: true, title: 'Backup', icon: 'download', open: () => $('[data-rk-remove]', li).focus() });
+    const li = arrive({ icon: 'download', title: tx`Backup`, text: tx`The backup is complete: 412 files saved.` });
+    toasts.show(tx`The backup is complete: 412 files saved.`, { key: 'backup', edge: true, title: tx`Backup`, icon: 'download', open: () => $('[data-rk-remove]', li).focus() });
   });
   $('#sb-notes').addEventListener('click', () => { const b = $('#centre [data-rk-remove]'); if (b) b.focus(); else $('#centre-none').scrollIntoView({ block: 'nearest' }); });
   setInterval(() => {
     const bar2 = $('#upload-bar');
     if (!bar2 || !live() || upload >= 100) return;
     upload = Math.min(100, upload + 10); bar2.value = upload;
-    if (upload >= 100) { const t = $('#upload-tag'); t.dataset.status = 'success'; t.textContent = 'done'; bar2.remove(); }
+    if (upload >= 100) { const t = $('#upload-tag'); t.dataset.status = 'success'; t.textContent = WORD.success; bar2.remove(); }
   }, 1500);
   paintCentre();
   // Quick settings: a side panel from the trailing edge; a group gives its place to the list it opens.
@@ -1278,13 +1306,13 @@
   $('#sb-quick').addEventListener('click', () => { $('#qs-dark').checked = darkNow(); quick.showModal(); $('#sb-quick').setAttribute('aria-expanded', 'true'); });
   quick.addEventListener('close', () => { quickIn.reset(); $('#sb-quick').setAttribute('aria-expanded', 'false'); });
   for (const [name, out] of [['qs-net', '#qs-net-v'], ['qs-out', '#qs-out-v']]) {
-    $$(`[name=${name}]`).forEach((r) => r.addEventListener('change', () => { $(out).textContent = r.value; quickIn.back(); }));
+    $$(`[name=${name}]`).forEach((r) => r.addEventListener('change', () => { $(out).textContent = r.selectedOptions ? r.selectedOptions[0].textContent : r.parentElement.textContent; quickIn.back(); }));
   }
   // Opener tiles: the area is switched in its level, and the tile's state word follows.
   for (const [tile, input] of [['#qs-bt-tile', '#qs-bt'], ['#qs-mic-tile', '#qs-mic']]) {
     const t = $(tile), name = t.querySelector('.rk-opener-name').textContent;
     $(input).addEventListener('change', (e) => {
-      const word = e.target.checked ? 'on' : 'off';
+      const word = e.target.checked ? tx`on` : tx`off`;
       t.querySelector('.rk-opener-state').textContent = word;
       t.setAttribute('aria-label', `${name}, ${word}`);
     });
@@ -1294,7 +1322,7 @@
   $('#session').addEventListener('close', () => {
     const v = $('#session').returnValue;
     if (v === 'lock' || v === 'switch' || v === 'out') lockScreen();
-    else if (v === 'restart' || v === 'off') toasts.show('Nothing restarts here: this desktop only shows how.', { key: 'session' });
+    else if (v === 'restart' || v === 'off') toasts.show(tx`Nothing restarts here: this desktop only shows how.`, { key: 'session' });
   });
   // Locking: the windows step back, then the lock screen comes from above, whole, as a sheet does.
   const behind = () => [$('#desk'), bar];
@@ -1310,7 +1338,7 @@
     lockForm.clear(); $('#lock-pw').value = ''; $('#lock-pw').focus({ preventScroll: true });
   }
   const lockForm = Rekta.form($('#lock-form'), {
-    validators: { 'lock-pw': (v) => (v ? null : 'Type the password. Any will do here.') },
+    validators: { 'lock-pw': (v) => (v ? null : tx`Type the password. Any will do here.`) },
     async onSubmit() {
       $('#lock-dots').hidden = false;
       await wait(1500);
@@ -1323,15 +1351,15 @@
       $('#lock').hidden = true; leaving.cancel();
       behind().forEach((el) => { el.inert = false; });
       $('#session-open').focus({ preventScroll: true });
-      toasts.show('Welcome back, Ada.', { key: 'session' });
+      toasts.show(tx`Welcome back, Ada.`, { key: 'session' });
     },
   });
-  $('#lock-switch').addEventListener('click', () => toasts.show('Ada is the only account on this desktop.', { key: 'session' }));
+  $('#lock-switch').addEventListener('click', () => toasts.show(tx`Ada is the only account on this desktop.`, { key: 'session' }));
   // The recent stack: the running programs, the last used first; the one before the current one has focus, so one
   // press switches back. A press or Enter brings it to the front; Escape closes and nothing changes.
   const recent = $('#recent');
   $('#recent-open').addEventListener('click', () => {
-    if (!desk.used.length) { toasts.show('Nothing is running.', { key: 'recent' }); return; }
+    if (!desk.used.length) { toasts.show(tx`Nothing is running.`, { key: 'recent' }); return; }
     paintRunning($('#recent-tiles'), desk.used);
     recent.showModal();
     const tiles = $$('#recent-tiles > .rk-tile');
@@ -1367,7 +1395,7 @@
     ORDER.forEach((n) => banner.set(n, false)); paintState();
     compTable.clear(); $$('#comp-body tr[data-archived]').forEach((r) => r.removeAttribute('data-archived')); clearComp(); pick.clear(); logList.clear();
     const order = new Map(STEP_ORDER.map((n, i) => [n, i])); $$('#steps > li').sort((a, b) => order.get(a.querySelector('b').textContent) - order.get(b.querySelector('b').textContent)).forEach((li) => $('#steps').appendChild(li));
-    hist.clear(); agentNote(NOTE.title, NOTE.by); $('#ag-log').replaceChildren(); agentState('', 'idle', 'not started yet');
+    hist.clear(); agentNote(NOTE.title, NOTE.by); $('#ag-log').replaceChildren(); agentState('', IDLE, tx`not started yet`);
     $('#lv-feed').checked = true; $('#lv-online').checked = true; feed.offline(false);
     tokTable.clear(); $('#tok-q').value = ''; tokGroup.set(() => false); tokFilter({ write: false });
     customAccent = null; window.siteAccent(null); store.set('rekta-site-accent-def', null); prefs.set('accent', 'product');
@@ -1378,7 +1406,7 @@
     $('#text-size').value = 100; $('#text-size').dispatchEvent(new Event('input', { bubbles: true }));
     $('#builder').reset(); build(); tokenFind.set(null); $('#files').replaceChildren(); $('#files').hidden = true;
     paintAccent(); resetSystem();
-    toasts.show('Demo reset. Everything is back at the start.', { key: 'reset' });
+    toasts.show(tx`Demo reset. Everything is back at the start.`, { key: 'reset' });
   });
 
   paintState();

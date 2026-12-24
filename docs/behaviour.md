@@ -78,7 +78,7 @@ Rekta.setStrings({ guardWhat: 'Dieser Entwurf' });        // any word on its own
   do: compact from a thousand up (1.2K in English, 1234,5 and 2,5 Mio. in
   German), the locale's separators below.
 - A German catalogue ships as `dist/rekta.strings.de.js` (and the classic
-  `rekta.strings.de.global.js`); the showcase uses it at `?lang=de`.
+  `rekta.strings.de.global.js`); the site's German pages use it.
 - `--check` fails when a phrase in `rekta.js` is written outside the
   catalogue, when a shipped catalogue lacks a word or has one the script
   does not use, and when a counting entry lacks its `one` or `other`

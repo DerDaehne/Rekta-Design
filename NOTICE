@@ -4,9 +4,8 @@ Rekta Design — provenance notice
    Some colour, spacing, radius, motion and focus values in
    tokens/rekta.tokens.json are derived from the Porsche Design
    System's source code (styles/scss/lib), which is published under the
-   Apache License 2.0. Values only: numbers and colours were taken; no
-   source code, no build tooling, no assets and no files from that project
-   are included here.
+   Apache License 2.0. Only numbers and colours were taken; no source code,
+   build tooling, assets or files from that project are included here.
 
    Porsche Design System source: https://github.com/porsche-design-system/porsche-design-system
    Licence: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
@@ -43,7 +42,7 @@ Rekta Design — provenance notice
 
    Licence: CC0 1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/)
 
-4. What is explicitly NOT included
+4. What is not included, and no affiliation
    - No Porsche fonts, icons, logos, marks, or any other Porsche-owned
      assets. Porsche's own assets are licensed "on behalf of Porsche"
      only and are not redistributable here.

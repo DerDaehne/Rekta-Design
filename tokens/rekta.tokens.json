@@ -92,7 +92,7 @@
           "full": {
             "$type": "color",
             "$value": "#a37e00",
-            "$description": "Warning (waiting / paused). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Light value darkened from the source #f3be00 (1.7:1) to pass 3:1."
+            "$description": "Warning (waiting / paused). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Its light value is dark enough to hold 3:1."
           },
           "soft": {
             "$type": "color",
@@ -268,7 +268,7 @@
           "full": {
             "$type": "color",
             "$value": "#f7cb47",
-            "$description": "Warning (waiting / paused). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Light value darkened from the source #f3be00 (1.7:1) to pass 3:1."
+            "$description": "Warning (waiting / paused). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Its light value is dark enough to hold 3:1."
           },
           "soft": {
             "$type": "color",
@@ -1679,7 +1679,7 @@
     "toast": {
       "$type": "duration",
       "$value": "5000ms",
-      "$description": "How long a toast stays, and the undo window it counts down in whole seconds (the source's 5). Wall time, not motion: it is never zeroed under reduced motion. Hover or focus on the toast holds it. Undo in a toast is a shortcut, never the only way back: the action stays reversible where its result went, so the window limits no function."
+      "$description": "How long a toast stays, and the undo window it counts down in whole seconds. Wall time, not motion: it is never zeroed under reduced motion. Hover or focus on the toast holds it. Undo in a toast is a shortcut, never the only way back: the action stays reversible where its result went, so the window limits no function."
     },
     "wheel-latch": {
       "$type": "duration",

@@ -1,0 +1,80 @@
+<section class="open">
+<h1 class="rk-hero">A design framework for calm software.</h1>
+<p class="lead">Rekta covers the whole way: principles, values, parts, motion, sound and a native core. Take all of it, or only the layer you need.</p>
+<p class="gos"><a class="go" href="shell/">see a desktop built with it</a><a class="go" href="#begin">get started</a></p>
+</section>
+<section class="thought side"><div>
+<p class="rk-kicker">principles</p>
+<h2 class="say">What matters is large.</h2>
+<p class="lead">Each screen is there for one thing: a number, a state, a question. Make it large and let the rest step back. Seven principles say how, and six promises say what never gives way, such as contrast and the keyboard.</p></div>
+<div class="show">
+<p class="rk-kicker">nightly import</p><p class="rk-hero">4 min 12 s</p><p class="rk-facts">median of 30 runs, none failed</p>
+</div>
+</section>
+<section class="thought side"><div>
+<p class="rk-kicker">tokens</p>
+<h2 class="say">Every value has one source.</h2>
+<p class="lead">Colours, sizes, times and curves live in one file. The web, native apps and the desktop all read it. Change the theme and these values change with it.</p></div>
+<div class="show"><ul class="rk-rows values"><li><b>the ground</b><span><i></i><span data-value="bg"></span></span></li><li><b>text</b><span><i></i><span data-value="text-primary"></span></span></li><li><b>a done tile</b><span><i></i><span data-value="status-success-tile"></span></span></li><li><b>space between blocks</b><span><span data-value="space-m"></span></span></li><li><b>a tile</b><span><span data-value="tile-unit"></span></span></li><li><b>a toast arrives in</b><span><span data-value="duration-moderate"></span></span></li></ul>
+</div>
+</section>
+<section class="thought side"><div>
+<p class="rk-kicker">components</p>
+<h2 class="say">A tile tells you how things stand.</h2>
+<p class="lead">Its size says how much it matters. Its colour says what state it is in, and a word says it too. Rows, forms, tables, charts, menus and sheets follow the same rules.</p></div>
+<div class="show"><div class="rk-tiles">
+<div class="rk-tile rk-w2 rk-h2" id="builds" data-status="info" style="--rk-i:0"><span class="rk-tile-word">active</span><span class="rk-stat"><b>12</b><span>builds today</span></span><span class="rk-tile-msg">The next one starts when you press the button.</span></div>
+<div class="rk-tile" data-status="success" style="--rk-i:1"><span class="rk-tile-word">done</span><span class="rk-stat"><b>30</b><span>nights without a retry</span></span></div>
+<div class="rk-tile" data-status="warning" style="--rk-i:2"><span class="rk-tile-word">waiting</span><span class="rk-stat"><b>3</b><span>need an answer</span></span></div>
+<div class="rk-tile rk-w2" style="--rk-i:3"><span class="rk-stat"><b>118</b><span>requests a second</span></span></div></div><div style="margin-top:var(--rk-space-m)">
+<p class="rk-actions"><button class="rk-btn rk-btn--primary" type="button" data-build>finish a build</button><span class="rk-facts">Sample numbers.</span></p></div>
+</div>
+</section>
+<section class="thought side"><div>
+<p class="rk-kicker">motion</p>
+<h2 class="say">Every motion means one thing.</h2>
+<p class="lead">What is new arrives. What you press sinks. A place turns like a page. There are twelve such verbs. If you turn motion off, everything still happens, just at once.</p></div>
+<div class="show">
+<p class="rk-actions"><button class="rk-btn rk-btn--primary" type="button" data-arrive>add a line</button></p><ul class="rk-rows" id="arrivals"><li>The night train to Bodø, then on by ship.</li></ul>
+</div>
+</section>
+<section class="thought side"><div>
+<p class="rk-kicker">sound</p>
+<h2 class="say">Quiet, unless it helps.</h2>
+<p class="lead">A sound reaches someone who isn’t looking. Rekta has three reasons to make one, and each has its own figure. Everything else is silent.</p></div>
+<div class="show"><ul class="rk-rows"><li><span><b>arrival</b><br><span class="quiet">Something came without you.</span></span><button class="rk-btn" type="button" data-tone="notification" aria-label="hear arrival">hear it</button></li><li><span><b>answer</b><br><span class="quiet">Your hand set this.</span></span><button class="rk-btn" type="button" data-tone="volume" aria-label="hear answer">hear it</button></li><li><span><b>refusal</b><br><span class="quiet">This does not work.</span></span><button class="rk-btn" type="button" data-tone="refusal" aria-label="hear refusal">hear it</button></li></ul>
+</div>
+</section>
+<section class="thought side"><div>
+<p class="rk-kicker">native core</p>
+<h2 class="say">The same design without a browser.</h2>
+<p class="lead">rekta-core draws Rekta in C99, on Windows, macOS and Linux. You say what a window shows; it changes what differs and moves it the right way.</p></div>
+<div class="show"><pre class="code" tabindex="0">RK_TILES() {
+  RK_TILE("12", .label = "builds today",
+          .status = RK_STATUS_INFO, .span = { 2, 2 });
+}
+RK_BUTTON("finish a build", .on_press = build_one);</pre>
+</div>
+</section>
+<section class="thought"><div>
+<p class="rk-kicker">words</p>
+<h2 class="say">The words come next.</h2>
+<p class="lead">How a program talks to you will be part of Rekta too. The rules are being written. They aren’t in {{version}}.</p>
+</div>
+</section>
+<section class="thought">
+<p class="rk-kicker">built with it</p>
+<h2 class="say">A whole desktop stands on it.</h2>
+<p class="lead">rekta-shell takes every colour, size and curve from Rekta: a Start with live tiles, a quiet bar, notifications and a lock screen.</p>
+<p class="gos"><a class="go" href="shell/">meet rekta-shell</a></p>
+<div class="show">
+<img class="shot shot-dark" src="img/start-dark.webp" width="1600" height="900" alt="The Start: one open window, seven pinned apps as tiles, and two notifications of today." loading="lazy">
+<img class="shot shot-light" src="img/start-light.webp" width="1600" height="900" alt="The Start: one open window, seven pinned apps as tiles, and two notifications of today." loading="lazy">
+</div>
+</section>
+<section class="thought" id="begin">
+<h2 class="say">Get started.</h2>
+<p class="lead">For the web, take three stylesheets and one script. For a native app, take one header and one C file. For anything else, read the tokens.</p>
+<p class="gos"><a class="go" href="https://github.com/DerDaehne/Rekta-Design" target="_blank" rel="noopener">get Rekta {{version}}</a><a class="go" href="reference/">look things up</a></p>
+</section>
+<!--@sound-data-->
