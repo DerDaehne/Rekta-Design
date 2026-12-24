@@ -102,8 +102,9 @@ node scripts/build.mjs           # writes dist/ (no dependencies, no network)
 node scripts/build.mjs --check   # contrast, colour-blind separation, every --rk- read defined; needs git and a git checkout
 node scripts/build.mjs --check-product product.css   # a product's accent and colour codes
 node scripts/build.mjs --accent '#049896'   # an accent for every theme from one colour
-node scripts/build-site.mjs      # dist/ plus the showcase site in _site/
+node scripts/build-site.mjs      # dist/ plus the site in _site/
 node scripts/build-site.mjs --serve
+node test/site.mjs               # the site's pages, links and old addresses; with --browser every page in Chromium
 PLAYWRIGHT=/path/to/playwright/index.mjs node test/smoke.mjs   # clicks through the showcase in Chromium
 sh scripts/scan-secrets.sh       # before every push: secrets and private details (CONTRIBUTING.md)
 ```
@@ -113,15 +114,24 @@ it needs git and a git checkout; the plain build and the site build run
 from a source archive too. The smoke test needs Playwright, which the
 repository does not depend on.
 
-## Showcase site
+## Site
 
-`site/` is **the showcase**, an installable app that works offline, built in Rekta on `dist/`: one panorama
-whose sections each explain a part of the system by being it. Live
-tiles measure the page itself, the colour section measures its contrast
-in the theme on screen, the components sit in a table whose rows are
-chosen by a press, every token has a row in a place of its own with its detail beside
-it, and the banner, toasts, menus, the palette, a guarded form and the
-prefs all work. Numbers in the copy come from the tokens at build time.
+`site/` is the site, built in Rekta on `dist/`, as pages to read:
+
+- `/`, the home page (`site/pages/home.html`), one thought after another.
+- `/shell/`, a desktop built with Rekta, with its film (`site/pages/shell.html`).
+- `/reference/`, a page per topic, each explaining a part of the system by
+  being it.
+- `/example/`, **the showcase**: every topic in one panorama, an installable
+  app that works offline.
+
+`site/index.html` is the one source of the last two. A section added there
+gets its page in the reference, its link and its old address from the build
+(`scripts/lib/site-pages.mjs`). An element on a line of its own with
+`data-in="place"` stands only in the showcase, one with
+`data-in="reading"` only in the reference. All addresses are relative, so
+the site works under any path. Numbers in the copy come from the tokens at
+build time.
 `.github/workflows/pages.yml` builds it and deploys it to GitHub Pages
 on every push to `main` (and by hand).
 
