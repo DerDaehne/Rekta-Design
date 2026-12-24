@@ -1277,6 +1277,7 @@ export function checkProduct(css, file = 'product CSS') {
   const problems = [], notes = [], warnings = [], t = buildTokensJson(loadTokens(), 'check'), codes = { light: {}, dark: {} };
   const sets = new Map();   // accent sets by name: '' is the product's own, any other a set of its own ([data-accent="NAME"] on an element)
   const wides = new Set(), queries = new Set();
+  const ruled = new Map();   // the accent declarations apart by what brings them: the system's setting (@media) or a selector alone
   // A value shows in every theme over its own too (the black ground, dusk's variant): a fault it has in several is said
   // once, with the first theme's numbers and the others named; a warning names no theme and is said once.
   const faults = new Map();
@@ -1310,7 +1311,10 @@ export function checkProduct(css, file = 'product CSS') {
       const theme = themeOf(ctx);
       const more = /prefers-contrast:\s*more|data-contrast=["']?more/.test(ctx), name = (/\[data-accent=["']?([\w-]+)/.exec(last) || [])[1] || '';
       if (!sets.has(name)) sets.set(name, Object.fromEntries(Object.keys(TEXT).map((k) => [k, {}])));
-      sets.get(name)[more ? CONTRAST[theme] : theme][a[1]] = a[2];
+      const key = more ? CONTRAST[theme] : theme, world = /@media[^{]*prefers-(color-scheme|contrast)/.test(ctx) ? 'system' : 'attribute';
+      sets.get(name)[key][a[1]] = a[2];
+      if (!ruled.has(name)) ruled.set(name, { system: {}, attribute: {} });
+      (ruled.get(name)[world][key] ||= {})[a[1]] = a[2];
     }
     if (/^\s*(color|-webkit-text-fill-color)\s*:.*var\(--rk-series-/.test(decl)) problems.push(`${file}: text drawn in a series colour (${decl.trim()}); codes are for small marks only`);
     const w = /^\s*--rk-pivot-wide\s*:\s*(.+?)\s*$/.exec(decl);
@@ -1379,6 +1383,19 @@ export function checkProduct(css, file = 'product CSS') {
     }
   }
   for (const [name, accents] of sets) checkAccentSet(name, accents);
+  // A page follows the system's setting or an attribute, never both at once: each way needs the veil on its own.
+  // ponytail: a rule without one takes the same way's nearer theme's, else the unconditional one, not the full cascade.
+  function warnRuledVeils(name) {
+    const worlds = ruled.get(name), colour = (v) => { try { return toHex8(parse(v)); } catch { return null; } };
+    for (const world of Object.values(worlds)) for (const [key, own] of Object.entries(world)) {
+      if (!own.accent && !own['on-accent']) continue;
+      const theme = key.startsWith('dark') ? 'dark' : 'light', nearer = [key, CONTRAST.light, theme, 'light'];
+      const veil = (key === theme ? [key] : nearer).map((k) => world[k]?.['accent-veil']).find(Boolean) || worlds.attribute.light?.['accent-veil'];
+      const pair = ['accent', 'on-accent'].map((k) => colour(own[k] ?? sets.get(name)[key][k] ?? t.themes[theme][k]));
+      if (!pair.includes(null)) warnVeil(name ? `accent "${name}"` : '--rk-accent', key, veil, pair);
+    }
+  }
+  for (const name of ruled.keys()) warnRuledVeils(name);
   for (const { into, theme, text, also } of faults.values()) into.push(`${file}: ${theme ? `${theme} ` : ''}${text}${theme && also.length ? ` (also in ${also.join(', ')})` : ''}`);
   for (const w of wides) if (!/^0(px)?$/.test(w) && !queries.has(w)) warnings.push(`${file}: --rk-pivot-wide is ${w}, but no @container (min-width: ${w}) repeats it, so the wide facets' first paint keeps size.pivot-wide (docs/behaviour.md, pivot(): the first paint)`);
   return { problems, notes, warnings, count: Object.keys(codes.light).length + Object.keys(codes.dark).length, accents: accentCount };
@@ -1634,6 +1651,12 @@ export function checkAll() {
     if (!r.accents || r.problems.length || r.warnings.some((w) => w.includes('veil'))) problems.push(`the accent of ${way} does not hold under its veil: ${[...r.problems, ...r.warnings].join(' | ') || 'no accent read'}`);
   }
   if (!checkProduct(':root { --rk-accent: #714d4b; --rk-on-accent: #faf8f4; }', 'a product').warnings.some((w) => w.includes('--rk-accent-veil'))) problems.push('--check-product does not warn of an accent whose words lose under the veil');
+  // The veil written in the attribute rules alone does not reach a page that follows the system, nor the reverse.
+  const bare = '--rk-accent: #97a5af; --rk-on-accent: #1b1916;', veiled = `${bare} --rk-accent-veil: var(--rk-hover);`, light = ':root { --rk-accent: #7b8892; --rk-on-accent: #1f1a14; --rk-accent-veil: var(--rk-hover-fill); }';
+  for (const [way, system, attribute] of [['@media', bare, veiled], ['attribute', veiled, bare]]) {
+    const r = checkProduct(`${light} @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { ${system} } } :root[data-theme="dark"] { ${attribute} }`, 'a product');
+    if (!r.warnings.some((w) => w.includes('--rk-accent-veil'))) problems.push(`--check-product does not see an accent in the ${way} rule without its veil`);
+  }
   // A product's fault is said once, however many themes its value shows in, naming them: this CSS has three faults (a
   // light code too faint on bg and on surface, a dark on-accent too faint) and two warnings (each accent under more
   // contrast), in light and dark as on black and in dusk.

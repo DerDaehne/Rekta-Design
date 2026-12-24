@@ -571,6 +571,17 @@ block('own-values', 6, async () => {
     ok(holds(r, (x) => x.rest - 0.05), `${at}: the words on an accent made in the showcase never read worse than at rest`, said(r));
     await p.evaluate(() => { delete document.documentElement.dataset.accent; window.siteAccent(null); });
   }
+  // A page that follows the system carries no attribute: the @media rules alone bring the accent and its veil.
+  for (const [colorScheme, contrast] of [['light', 'more'], ['dark', 'no-preference'], ['dark', 'more']]) {
+    await p.emulateMedia({ colorScheme, contrast });
+    await p.evaluate(() => { delete document.documentElement.dataset.theme; delete document.documentElement.dataset.contrast; });
+    for (const accent of ['rose', 'himmel']) {
+      await probe(`<div class="screen" data-accent="${accent}" style="width:20rem;height:6rem"><button class="rk-btn rk-btn--primary">sky</button></div>`);
+      const r = await read();
+      ok(holds(r, (x) => x.rest - 0.05), `system ${colorScheme}, contrast ${contrast}: the words on the picture's ${accent} never read worse than at rest`, said(r));
+    }
+  }
+  await p.emulateMedia({ colorScheme: 'light', contrast: 'no-preference' });
   // A stored accent made before it named its veil gets one.
   await p.evaluate(() => {
     const pair = { accent: '#5d7587', 'on-accent': '#faf8f4' };
