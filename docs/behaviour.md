@@ -1440,8 +1440,10 @@ Surfaces and parts that come and go keep it.
 - `reflow(scope, change, { items, size })`: FLIP. Runs `change()`; what it
   moved or resized among `items` (`scope`'s children by default) glides
   from where it was. A resized box scales from its old size and fades its
-  content back in (`size: false` for moves only). Resolves with
-  `change()`'s result once settled.
+  content back in (`size: false` for moves only). Called again while
+  items still glide, it takes them on from where they are seen; one whose
+  place stays the same keeps its glide. Resolves with `change()`'s result
+  once settled.
 - `enter(el)`: something new in a list (a row slides in) or a grid (a tile
   builds in). Call it after inserting.
 - `leave(el)`: something goes; resolves with the held animation once it

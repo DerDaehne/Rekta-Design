@@ -3981,11 +3981,11 @@ export function steps(el, { at = 0 } = {}) {
     short.firstChild.textContent = tx('stepOf', Math.min(at + 1, list.length), list.length);
     short.lastChild.textContent = next ? tx('stepNext', next.textContent.replace(/\s+/g, ' ').trim()) : tx(at < list.length ? 'stepLast' : 'stepDone');
   }
-  const motions = (part, moves) => part.getAnimations().filter((a) => a.effect.getKeyframes().some((k) => k.transform !== undefined) === moves);
+  const fadesOf = (part) => part.getAnimations().filter((a) => a.effect.getKeyframes().some((k) => k.opacity !== undefined));
   // A check that was leaving and stays after all comes back from where it stands, or goes on waiting for its room. Its
   // leaving goes first in either case: it holds its end, unseen, for good.
   function comeBack(tick) {
-    const fades = motions(tick, false), stands = +getComputedStyle(tick).opacity;
+    const fades = fadesOf(tick), stands = +getComputedStyle(tick).opacity;
     fades.filter((a) => !waiting.includes(a)).forEach((a) => a.cancel());
     if (stands === 1 || waiting.some((a) => a.effect.target === tick)) return;
     tick.animate([{ opacity: stands }, { opacity: 1 }], { duration: timeFor(ms('--rk-duration-short'), 1 - stands), easing: css('--rk-ease-landing') });
@@ -3999,7 +3999,6 @@ export function steps(el, { at = 0 } = {}) {
     if (going.length && ms('--rk-duration-quick')) await Promise.all(going.map(leave));
     if (mine !== run) return;
     const settled = reflow(row, () => {
-      parts().forEach((part) => motions(part, true).forEach((a) => a.cancel()));     // measured where they stood; the new way replaces the old
       for (const tick of draw()) { const a = arrival(tick); if (a) { a.pause(); waiting.push(a); } }
     }, { items: parts, size: false });
     fit();
@@ -4716,24 +4715,37 @@ const INLINE = '.rk-appbar > *, .rk-actions > *, [data-rk-motion="inline"]';
 // reflow(scope, change, { items, size }): FLIP. Whatever change() moves or resizes among the items (scope's children
 // by default) glides from where it was to where it is, over duration-moderate. A box that changes size scales from
 // its old size and fades its content back in near the end, so text is never seen stretched: a tile resized, a grid
-// re-flowed around it. A bar control only glides: it takes its new size at once and its content stands. Resolves
-// with change()'s result once everything has settled.
+// re-flowed around it. A bar control only glides: it takes its new size at once and its content stands. What still
+// glides from an earlier call goes on from where it is seen, and undisturbed where its place stays the same
+// (docs/motion.md#turning-round). Resolves with change()'s result once everything has settled.
+const box = (el) => el.getBoundingClientRect();
+const sameBox = (a, b) => ['left', 'top', 'width', 'height'].every((k) => Math.abs(a[k] - b[k]) < 0.5);
+// The boxes of els as they are once the glides (a Map of element to its running ones) are over: a new glide replaces
+// the running one, so a place measured with that one's shift in it would be off by the shift.
+function restingBoxes(els, glides) {
+  const aim = (at) => glides.forEach((list, el) => list.forEach((a) => { a.effect.target = at(el); }));
+  aim(() => null);
+  const boxes = new Map(els.map((el) => [el, box(el)]));
+  aim((el) => el);
+  return boxes;
+}
 export function reflow(scope, change, { items = null, size = true } = {}) {
   const list = () => (items ? [...(typeof items === 'function' ? items() : items)] : [...scope.children]);
-  const before = new Map(list().filter(shown).map((el) => [el, el.getBoundingClientRect()]));
+  const els = list().filter(shown), before = new Map(els.map((el) => [el, box(el)]));
+  const glides = new Map(els.map((el) => [el, el.getAnimations().filter((a) => a.id === 'rk-reflow')]).filter(([, running]) => running.length));
+  const bound = restingBoxes([...glides.keys()], glides);
   const out = change();
   const d = ms('--rk-duration-moderate');
   if (!d) return Promise.resolve(out);
   const anims = [], ease = css('--rk-ease-base');
-  for (const el of list()) {
-    const a = before.get(el);
-    if (!a || !shown(el)) continue;
-    const b = el.getBoundingClientRect();
+  for (const [el, b] of restingBoxes(list().filter((el) => before.has(el) && shown(el)), glides)) {
+    const a = before.get(el), gliding = glides.has(el);
+    if (gliding && sameBox(bound.get(el), b)) continue;
     const scale = size && !el.matches(INLINE);
     const dx = a.left - b.left, dy = a.top - b.top, sx = scale && b.width ? a.width / b.width : 1, sy = scale && b.height ? a.height / b.height : 1;
     const resized = Math.abs(sx - 1) > 0.01 || Math.abs(sy - 1) > 0.01;
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && !resized) continue;
-    anims.push(el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: d, easing: ease }));
+    if (!gliding && Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && !resized) continue;
+    anims.push(el.animate([{ transformOrigin: '0 0', transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: d, easing: ease, id: 'rk-reflow' }));
     if (resized) for (const c of el.children) anims.push(c.animate([{ opacity: 0 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: d, easing: 'linear' }));
   }
   return finished(anims).then(() => out);

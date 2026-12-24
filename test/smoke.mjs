@@ -1489,6 +1489,57 @@ const optionSinks = await p.evaluate(() => {
   const out = [...h.querySelectorAll('[role=option]')].map((o) => sel.some((s) => o.matches(s))); h.remove(); return out;
 });
 ok(optionSinks.every(Boolean), 'an entry of a combobox list and of the palette sinks when pressed', JSON.stringify(optionSinks));
+// A re-flow called again amid its glide (motion.md, "Turning round"): places are read right before and right after the
+// call, and the glide is held at a given time where the test needs one, so no frame has to come on time.
+{
+  const p = await open();
+  const again = await p.evaluate(async () => {
+    const out = {}, host = document.querySelector('.rk'), frame = () => new Promise((r) => requestAnimationFrame(r));
+    const block = (ms) => { const t = performance.now(); while (performance.now() - t < ms); };
+    const near = (a, b) => Math.abs(a - b) < 1;
+    const make = (html, css) => { const d = document.createElement('div'); d.style.cssText = `position:absolute;left:0;top:0;${css}`; d.innerHTML = html; host.append(d); return d; };
+    const goOn = (el) => el.getAnimations().forEach((a) => a.play());
+    const x = (el) => el.getBoundingClientRect().left - el.parentElement.getBoundingClientRect().left;
+    const hold = (el, at) => el.getAnimations().forEach((a) => { a.pause(); a.currentTime = at; });
+    const row = make('<i style="flex:none;width:0"></i><b style="flex:none;width:80px">x</b>', 'display:flex;width:900px'), [gap, b] = row.children;
+    const to = (w) => Rekta.reflow(row, () => { gap.style.width = `${w}px`; }, { items: [b] });
+    const callAt = (time, w) => { hold(b, time); const from = x(b); to(w); const jump = x(b) - from; goOn(b); return { from, jump }; };
+    to(300); out.on = callAt(150, 600); await window.outlast(400); out.onEnd = x(b);
+    to(300); out.back = callAt(150, 600); await window.outlast(400); out.backEnd = x(b);
+    // Turned round before it has left: it stays, and the way it gave up does not take it along.
+    to(0); out.atOnce = callAt(0, 600); await frame(); block(120); await frame(); out.atOnceStays = near(x(b), 600); await window.outlast(400);
+    // A third call amid the second glide.
+    to(0); callAt(150, 600); out.third = callAt(150, 300); await window.outlast(400); out.thirdEnd = x(b);
+    // Frames of uneven length: after the turn it only ever nears its place.
+    to(600); b.getAnimations().forEach((a) => { a.currentTime = 150; }); let last = x(b); out.uneven = last > 301 && last < 599; const turned = to(300); out.onlyBack = near(x(b), last);
+    for (const late of [0, 90, 10, 60, 0, 120]) { block(late); await frame(); out.onlyBack &&= x(b) <= last + 0.5 && x(b) >= 299.5; last = x(b); }
+    await turned; out.settled = near(x(b), 300) && !b.getAnimations().length; row.remove();
+    // One item's place changes, its neighbour's stays: that one's glide goes on as it was.
+    const list = make('<p>a</p><p>b</p><p>c</p>', 'width:200px'), kids = [...list.children]; kids.forEach((k) => { k.style.cssText = 'position:absolute;margin:0;left:0;width:40px'; });
+    Rekta.reflow(list, () => kids.forEach((k) => { k.style.left = '100px'; })); kids.forEach((k) => hold(k, 150));
+    const [own] = kids[0].getAnimations(), stood = kids.map(x); Rekta.reflow(list, () => { kids[2].style.left = '0px'; });
+    out.undisturbed = kids[0].getAnimations().length === 1 && kids[0].getAnimations()[0] === own && own.currentTime === 150 && kids.every((k, i) => near(x(k), stood[i])); list.remove();
+    // A tile resized again while it still grows.
+    const grid = make('<div style="width:100px;height:50px"><span>t</span></div>', 'width:400px'), tile = grid.firstChild, size = () => tile.getBoundingClientRect().width;
+    const resize = (w) => Rekta.reflow(grid, () => { tile.style.width = `${w}px`; });
+    resize(300); hold(tile, 150); const grown = size(); resize(100); out.resized = [grown, size()]; goOn(tile); await window.outlast(400); out.resizedEnd = size(); grid.remove();
+    // A list filtered, and the filter cleared while its rows still close up.
+    const rows = make(Array.from({ length: 6 }, () => '<div style="height:40px">r</div>').join(''), 'width:200px'), end = rows.lastElementChild, y = () => end.getBoundingClientRect().top - rows.getBoundingClientRect().top;
+    let gone = [...rows.children].slice(0, 3); const show = (el) => !gone.includes(el);
+    const filtered = Rekta.presence(rows, { show }); while (!end.getAnimations().length) await frame();
+    hold(end, 150); const wasAt = y(); gone = []; Rekta.presence(rows, { show }); await Promise.resolve(); await Promise.resolve();
+    out.list = [wasAt, y()]; goOn(end); await filtered; await window.outlast(400); out.listEnd = y(); rows.remove();
+    return out;
+  });
+  const smooth = (c, lo, hi) => c.from > lo + 1 && c.from < hi - 1 && Math.abs(c.jump) < 1, said = JSON.stringify(again);
+  ok(smooth(again.on, 0, 300) && again.onEnd === 600 && smooth(again.back, 300, 600) && again.backEnd === 600 && smooth(again.third, 0, 600) && again.thirdEnd === 300, 'a re-flow called again amid its glide goes on from where the item is seen, onward and back', said);
+  ok(Math.abs(again.atOnce.jump) < 1 && again.atOnceStays, 'an item called back before it has left stays where it is', said);
+  ok(again.uneven && again.onlyBack && again.settled, 'after a turn it only nears its place, however uneven the frames, and ends at rest', said);
+  ok(again.undisturbed, 'an item whose place a second re-flow leaves alone keeps its running glide', said);
+  ok(again.resized[0] > 101 && again.resized[0] < 299 && Math.abs(again.resized[1] - again.resized[0]) < 1 && again.resizedEnd === 100, 'a tile resized again while it grows goes on from the size it is seen at', said);
+  ok(again.list[0] > 81 && again.list[0] < 199 && Math.abs(again.list[1] - again.list[0]) < 1 && again.listEnd === 200, 'a list whose filter is cleared while its rows close up turns round where they are', said);
+  await p.close();
+}
 // Turning round in the parts a finger or a click calls back: each takes the share of the time that is left of its way.
 const turnsBack = await p.evaluate(async () => {
   const out = {}, host = document.querySelector('.rk'), near = (a, b) => Math.abs(a - b) < 2;
@@ -1822,7 +1873,7 @@ ok(cased.every((x) => x === 'uppercase 3px'), 'a pivot\'s tabs take the strip\'s
   const turned = await p.evaluate(async () => {
     document.querySelector('#flow-next').click(); window.wordRuns().forEach((a) => { a.pause(); a.currentTime = 150; });
     const amid = window.words(); document.querySelector('#flow-next').click();
-    window.wordRuns().forEach((a) => { a.pause(); a.currentTime = 0; }); const on = window.near(window.words(), amid);
+    const on = window.near(window.words(), amid);
     window.wordRuns().forEach((a) => a.finish()); await window.outlast(500); const both = [0, 1].map((n) => +getComputedStyle(window.tick(n)).opacity).join();
     document.querySelector('#flow-back').click(); const t = window.tick(1), a = t.getAnimations().at(-1); a.pause(); a.currentTime = 60; const o = +getComputedStyle(t).opacity;
     document.querySelector('#flow-next').click(); const back = t.getAnimations().find((x) => x.playState === 'running'); back.pause(); const from = +getComputedStyle(t).opacity; back.play();
