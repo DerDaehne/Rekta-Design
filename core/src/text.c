@@ -145,9 +145,9 @@ rk_textfmt rk__textfmt(rk_text_style style, float host) {
     case RK_TEXT_BODY: break;
     case RK_TEXT_STRONG: f.weight = RK_TOK_WEIGHT_SEMIBOLD; break;
     case RK_TEXT_SMALL: f.size = RK_TOK_SIZE_XS; f.line = RK_TOK_LINE_COMPACT; break;
-    case RK_TEXT_META: f.size = RK_TOK_SIZE_XXS; f.line = RK_TOK_LINE_COMPACT; f.tabular = true; f.color = RK_ROLE_TEXT_HIGH; break;
-    case RK_TEXT_LABEL: f.size = RK_TOK_SIZE_XS; f.line = RK_TOK_LINE_COMPACT; f.weight = RK_TOK_WEIGHT_SEMIBOLD; f.color = RK_ROLE_TEXT_HIGH; break;
-    case RK_TEXT_KICKER: f.size = RK_TOK_SIZE_XS; f.line = RK_TOK_LINE_COMPACT; f.weight = RK_TOK_WEIGHT_SEMIBOLD; f.tracking = 0.02f; f.color = RK_ROLE_TEXT_HIGH; break;
+    case RK_TEXT_META: f.size = RK_TOK_SIZE_XXS; f.line = RK_TOK_LINE_COMPACT; f.tabular = true; f.color = RK_ROLE_TEXT_QUIET; break;
+    case RK_TEXT_LABEL: f.size = RK_TOK_SIZE_XS; f.line = RK_TOK_LINE_COMPACT; f.weight = RK_TOK_WEIGHT_SEMIBOLD; f.color = RK_ROLE_TEXT_QUIET; break;
+    case RK_TEXT_KICKER: f.size = RK_TOK_SIZE_XS; f.line = RK_TOK_LINE_COMPACT; f.weight = RK_TOK_WEIGHT_SEMIBOLD; f.tracking = 0.02f; f.color = RK_ROLE_TEXT_QUIET; break;
     case RK_TEXT_GROUP: f.size = SIZE(GROUP, host); f.line = RK_TOK_LINE_TIGHT; break;
     case RK_TEXT_TITLE: f.size = SIZE(TITLE, host); f.line = RK_TOK_LINE_TITLE; f.weight = RK_TOK_WEIGHT_SEMIBOLD; break;
     case RK_TEXT_STAT: f.size = SIZE(XXL, host); f.line = 1.0f; f.weight = RK_TOK_WEIGHT_MEDIUM; f.tabular = true; break;

@@ -7,7 +7,7 @@ no other list has: they lead the eye across the columns
 ([layout.md](layout.md#lines-only-where-they-structure-data)).
 
 - **Head:** in the kicker's voice (`rk-font-size-small`, semibold,
-  `rk-text-contrast-high`) with a hairline below. It sticks to the top of
+  `rk-text-quiet`) with a hairline below. It sticks to the top of
   whatever scrolls the table (a section, a split's pane).
 - **Sort:** a head cell that sorts holds a button (`rk-sort`) and
   `aria-sort`. The sorted column turns `rk-text-primary` with a small
@@ -91,7 +91,7 @@ A list and the detail of its current item.
   units by default), the detail the rest; neither pane gets narrower than
   `size.pane-min`. Each pane scrolls itself. Between them, no line at
   rest: an invisible 9px handle that shows 2px of
-  `rk-text-contrast-medium` while hovered, focused or dragged.
+  `rk-text-faint` while hovered, focused or dragged.
   The handle is a focusable separator: ← → move it by `space-m` (Shift:
   four times), Home End to the limits, a double click resets it, and the
   width is remembered.
@@ -232,7 +232,7 @@ is.
   Every such row has the same box, so their words start at one edge.
 - **Edges:** square corners, as everything in Rekta but a tile
   (`radius.tile`). A
-  hairline (1px `text-contrast-low`) lies inside its
+  hairline (1px `line`) lies inside its
   edge, so a picture as light or as dark as the ground keeps its box in
   both themes.
 - **While it loads,** its square stands in `surface`, still: the row
@@ -287,7 +287,7 @@ where the product has none.
   stays still while it loads. In a list and beside a comment it has the
   control height, in a line of text the icon's 20px.
 - **Without a picture a quiet sign stands in its place:** the `user`
-  icon at its 20px in `text-contrast-high`, centred in the same box,
+  icon at its 20px in `text-quiet`, centred in the same box,
   with no fill and no frame. So all names start at one edge. It is the
   same for everyone: no initials, no pattern made from the name.
 - **No colour per person,** not for the picture's edge, the name, or
@@ -356,8 +356,8 @@ rekta-core's lists and tables take Delete with `rk_list_on_remove()`
 Items that can be reordered carry a grip (`rk-grip`: six squares) at
 their leading edge; dragging anywhere else never moves them, so a click
 still selects. Dragged, the item lifts as a floating surface (bg and a
-1px edge, no shadow), the others make room in `duration-short` while
-the drag runs, and on release everything settles in `duration-moderate`.
+1px edge, no shadow), the others make room in `duration-small` while
+the drag runs, and on release everything settles in `duration-part`.
 From the keyboard: Space or Enter on the grip picks the item up, ↑ ↓ move it, Space or Enter puts it down, Escape
 puts it back; Alt+↑ ↓ moves it at once. Each step is said in a live
 region. A move lands in the undo history.

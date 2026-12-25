@@ -20,8 +20,8 @@ int main(int argc, char **argv) {
   rk_canvas_text(&c, "active", (rk_point){ 126, 24 }, RK_TEXT_LABEL, rk_color_of(RK_ROLE_TEXT));
   rk_canvas_text(&c, "Tiles, not cards. AV To Wa 0123456789", (rk_point){ 16, 176 }, RK_TEXT_GROUP, rk_color_of(RK_ROLE_TEXT));
   rk_canvas_text(&c, "summary", (rk_point){ 16, 210 }, RK_TEXT_PIVOT, rk_color_of(RK_ROLE_TEXT));
-  rk_canvas_text(&c, "activity  files", (rk_point){ 160, 222 }, RK_TEXT_BODY, rk_color_of(RK_ROLE_TEXT_MEDIUM));
-  rk_canvas_text(&c, "A kicker, tracked", (rk_point){ 16, 262 }, RK_TEXT_KICKER, rk_color_of(RK_ROLE_TEXT_HIGH));
+  rk_canvas_text(&c, "activity  files", (rk_point){ 160, 222 }, RK_TEXT_BODY, rk_color_of(RK_ROLE_TEXT_FAINT));
+  rk_canvas_text(&c, "A kicker, tracked", (rk_point){ 16, 262 }, RK_TEXT_KICKER, rk_color_of(RK_ROLE_TEXT_QUIET));
   for (int i = 0; i < RK_ICON_COUNT; i++) {
     float x = 16 + (i % 17) * 32, y = 290 + (i / 17) * 32;
     rk_canvas_icon(&c, rk_icon_defs[i].name, (rk_rect){ x, y, 20, 20 }, rk_color_of(RK_ROLE_TEXT));

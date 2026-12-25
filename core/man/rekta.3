@@ -314,11 +314,17 @@ A named accent of
 .Qq teal ,
 .Qq steel ,
 .Qq violet ,
-.Qq mauve ,
-.Qq pink
+.Qq plum
 or
-.Qq magenta ,
+.Qq rose ,
 a checked pair for each theme and for more contrast.
+For one release
+.Qq mauve
+gives violet,
+.Qq pink
+and
+.Qq magenta
+give rose.
 False, and said through the log, for a name that is not one; the accent stays.
 .It Fn rk_app_set_metric "rk_metric metric" "float px" , Fn rk_app_set_timing "rk_duration timing" "double ms"
 What a product may change of the design
@@ -720,8 +726,8 @@ and the content is laid out narrower by it.
 The bar is the grip alone, without a track, square,
 size.scrollbar-thickness wide and 2px inside the gutter,
 at least size.scrollbar-grip-min long;
-text-contrast-low at rest,
-text-contrast-medium under the pointer and while it drags.
+line at rest,
+text-faint under the pointer and while it drags.
 Without overflow there is no gutter.
 Lists, menus and the panorama draw no bar yet.
 No platform reports the pointer leaving the window yet,
@@ -731,7 +737,7 @@ until the pointer comes back.
 brings a view in sight in every scroll it is in.
 .It Fn rk_check "const char *label" "bool on" , Fn rk_toggle "const char *label" "bool on"
 A checkbox (Space toggles) and the toggle switch, whose state word stands
-beside it; its thumb moves over duration-short.
+beside it; its thumb moves over duration-small.
 .It Fn rk_choices "const char *const *options" "int count" "int chosen" , Fn rk_segments "const char *const *options" "int count" "int chosen"
 One of several options: a group of circles, one stop for Tab, the arrows
 choose
@@ -939,7 +945,7 @@ side, and the same item shown again stays still.
 is a real advance, as the web's
 .Li split().reveal :
 sideways the detail's next item slides in from the side of travel over 0.75 \(mu
-duration-moderate, slide-distance with a fade
+duration-part, slide-distance with a fade
 .Pf ( Fa dir
 1 the trailing side, \-1 the leading side, 0 a replace that does not slide);
 compact the detail comes in where the list showed.
@@ -1181,7 +1187,7 @@ Called before a change:
 .Dv RK_TRANSITION_FLIP
 (a new status: everything the tile says peeks),
 .Dv RK_TRANSITION_CROSSFADE .
-Tiles of one window with news within duration-moderate go one after
+Tiles of one window with news within duration-part go one after
 another in reading order, duration-greet apart, four steps at most.
 .It Fn rk_view_nudge "rk_view *view" "float dx" "float dy"
 A view that answers a gesture nobody can see (a swipe) hints at it when it
@@ -1192,7 +1198,7 @@ and
 .Fa dy :
 1, 0 is right; 0, \-1 is up
 .Pc
-and back, duration-short each way.
+and back, duration-small each way.
 Call it from the tap; the words that name the gesture stay.
 .El
 .Pp

@@ -8,7 +8,7 @@ html, body { margin: 0; background: var(--rk-bg); color: var(--rk-text-primary);
 .top > .rk-crumb { margin-left: calc(-1 * var(--rk-space-xs)); padding-inline: var(--rk-space-xs); }
 .place-home > .rk-pivot { padding-top: var(--rk-space-s); }
 
-.note { font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); max-width: 36rem; }
+.note { font-size: var(--rk-font-size-small); color: var(--rk-text-quiet); max-width: 36rem; }
 .sec-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--rk-space-s) var(--rk-space-m); }
 .fields { display: grid; gap: var(--rk-space-m); max-width: 30rem; }
 .rk-sec .group-label, .detail .group-label { margin-top: var(--rk-space-l); }
@@ -21,15 +21,15 @@ kbd.rk-key { font-family: inherit; }
 /* A term and its explanation, one per row. */
 .defs > li { display: block; }
 .defs > li > b { display: block; }
-.defs > li > span { display: block; color: var(--rk-text-contrast-high); }
+.defs > li > span { display: block; color: var(--rk-text-quiet); }
 .numbered { counter-reset: n; }
 .numbered > li { counter-increment: n; }
-.numbered > li > b::before { content: counter(n) '  '; font-variant-numeric: tabular-nums; color: var(--rk-text-contrast-medium); }
+.numbered > li > b::before { content: counter(n) '  '; font-variant-numeric: tabular-nums; color: var(--rk-text-faint); }
 
 /* Colour: swatches; tiles that show their two fills. */
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: var(--rk-space-s) var(--rk-space-m); margin: 0; padding: 0; list-style: none; }
 .swatches li { display: grid; grid-template-columns: 28px 1fr; grid-template-rows: auto auto; column-gap: var(--rk-space-s); align-items: center; }
-.swatch { grid-row: 1 / span 2; width: 28px; height: 28px; box-shadow: inset 0 0 0 1px var(--rk-text-contrast-low); }
+.swatch { grid-row: 1 / span 2; width: 28px; height: 28px; box-shadow: inset 0 0 0 1px var(--rk-line); }
 .pairs b { font-weight: var(--rk-font-weight-medium); }
 
 /* Typography. */
@@ -57,7 +57,7 @@ kbd.rk-key { font-family: inherit; }
 .rk-split-detail > * + * { margin-top: var(--rk-space-m); }
 #token-detail > * + * { margin-top: var(--rk-space-m); }
 .token-swatches { display: flex; gap: var(--rk-space-s); }
-.token-swatches > span { width: 48px; height: 48px; box-shadow: inset 0 0 0 1px var(--rk-text-contrast-low); }
+.token-swatches > span { width: 48px; height: 48px; box-shadow: inset 0 0 0 1px var(--rk-line); }
 .token-name { font-family: var(--rk-font-mono); font-size: var(--rk-font-size-sub); word-break: break-all; }
 #tok-body td:last-child { font-family: var(--rk-font-mono); font-size: var(--rk-font-size-small); word-break: break-all; }
 .keys-list > li { align-items: center; }
@@ -123,9 +123,9 @@ kbd.rk-key { font-family: inherit; }
 .run-strip { display: flex; gap: 2px; }
 .run-seg {
   position: relative; flex: var(--run-v) 1 0; min-width: var(--rk-space-m); min-height: var(--rk-control-height); padding: 0; border: 0;
-  background: none; color: inherit; cursor: pointer; transition: background-color var(--rk-duration-short) var(--rk-ease-base);
+  background: none; color: inherit; cursor: pointer; transition: background-color var(--rk-duration-small) var(--rk-ease-base);
 }
-.run-seg::before { content: ''; position: absolute; inset: 0; height: 6px; margin: auto 0; background: var(--rk-text-contrast-medium); }
+.run-seg::before { content: ''; position: absolute; inset: 0; height: 6px; margin: auto 0; background: var(--rk-text-faint); }
 .run-seg[data-status='error']::before { background: var(--rk-status-error-full); }
 .run-seg[data-status='info']::before { background: var(--rk-status-info-full); }
 .run-seg[aria-current]::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; background: var(--rk-text-primary); }
@@ -134,7 +134,7 @@ kbd.rk-key { font-family: inherit; }
 @media (forced-colors: active) { .run-seg::before, .run-seg[data-status]::before, .run-seg[aria-current]::after { forced-color-adjust: none; background: CanvasText; } }
 .run-said { margin-top: var(--rk-space-xs); }
 .run-log > li[aria-current] { font-weight: var(--rk-font-weight-semibold); }
-.history > li[data-undone] { color: var(--rk-text-contrast-medium); }
+.history > li[data-undone] { color: var(--rk-text-faint); }
 .history > li[data-undone] > b { font-weight: var(--rk-font-weight-regular); text-decoration: line-through; }
 @media (max-width: 759.98px), (max-height: 480px) {
   .desk { grid-template-columns: 1fr; }
@@ -155,10 +155,10 @@ kbd.rk-key { font-family: inherit; }
 /* Icons and the app shell. */
 .icon-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 0 var(--rk-space-m); margin: 0; padding: 0; list-style: none; }
 .icon-gallery > li { display: flex; align-items: center; gap: var(--rk-space-s); min-height: var(--rk-control-height); }
-.icon-gallery code { font-size: var(--rk-font-size-small); color: var(--rk-text-contrast-high); }
-.window { max-width: 36rem; border: 1px solid var(--rk-text-contrast-medium); border-radius: 0; overflow: hidden; }
+.icon-gallery code { font-size: var(--rk-font-size-small); color: var(--rk-text-quiet); }
+.window { max-width: 36rem; border: 1px solid var(--rk-text-faint); border-radius: 0; overflow: hidden; }
 .window .window-controls { display: flex; gap: 0; margin-left: auto; align-self: stretch; }
-.window .window-controls > i { display: grid; place-items: center; width: 40px; color: var(--rk-text-contrast-high); }
+.window .window-controls > i { display: grid; place-items: center; width: 40px; color: var(--rk-text-quiet); }
 .window-body { padding: var(--rk-space-m); }
 .window-body > * + * { margin-top: var(--rk-space-xs); }
 .rk-btn .rk-icon { margin-left: -4px; }
@@ -175,7 +175,7 @@ kbd.rk-key { font-family: inherit; }
 .zone-meter { max-width: calc(3 * var(--rk-tile-unit) + 2 * var(--rk-space-s)); margin-top: var(--rk-space-m); }
 
 /* A phone, to show the places in the bar at its width (the bar decides by its own width). */
-.phone { position: relative; width: min(100%, 360px); height: 260px; margin: 0; overflow: hidden; border: 1px solid var(--rk-text-contrast-low); border-radius: 0; background: var(--rk-bg); }
+.phone { position: relative; width: min(100%, 360px); height: 260px; margin: 0; overflow: hidden; border: 1px solid var(--rk-line); border-radius: 0; background: var(--rk-bg); }
 .phone-screen { padding: var(--rk-space-s) var(--rk-space-m); }
 .phone-screen > * { margin: 0; }
 /* The place has no title of its own: with the places in the bar its name stands where the strip stood, as rekta.css
@@ -195,38 +195,38 @@ kbd.rk-key { font-family: inherit; }
    display type and its corners follow the screen, not the window. Its ground (docs/shell.md) is bg, or a picture
    covering it, cropped about its centre; no word stands on it bare, so the empty desk's note lies on glass as the bar
    does. Forced colours: the system's ground. */
-.screen { position: relative; isolation: isolate; height: 27rem; overflow: hidden; border: 1px solid var(--rk-text-contrast-low); border-radius: 0; background: var(--rk-bg) var(--screen-ground, none) center / cover no-repeat; container: screen / inline-size; }
+.screen { position: relative; isolation: isolate; height: 27rem; overflow: hidden; border: 1px solid var(--rk-line); border-radius: 0; background: var(--rk-bg) var(--screen-ground, none) center / cover no-repeat; container: screen / inline-size; }
 @media (forced-colors: active) { .screen { background-image: none; } }
 /* The accents that come with the picture sky (docs/colour.md, A picture's accents): the product's own, named here and
    not in Rekta's set. rose, muted, is the default; himmel the alternative. A pair per theme and contrast set; dusk
    and the black ground take the pair of the theme below, and a named accent the person picked wins. --check-product holds each to the accent rules. */
 :root .screen[data-accent] { --rk-focus: var(--rk-accent); }
-:root:not([data-accent]) .screen[data-accent="rose"] { --rk-accent: #714d4b; --rk-on-accent: #faf8f4; }
-@media (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-theme="light"]) .screen[data-accent="rose"] { --rk-accent: #bb9390; --rk-on-accent: #1b1916; } }
-:root:not([data-accent])[data-theme="dark"] .screen[data-accent="rose"] { --rk-accent: #bb9390; --rk-on-accent: #1b1916; }
-@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"]) .screen[data-accent="rose"] { --rk-accent: #6f4c4a; --rk-on-accent: #faf8f4; } }
-:root:not([data-accent])[data-contrast="more"] .screen[data-accent="rose"] { --rk-accent: #6f4c4a; --rk-on-accent: #faf8f4; }
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-contrast="normal"]):not([data-theme="light"]) .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; } }
-@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"])[data-theme="dark"] .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; } }
-@media (prefers-color-scheme: dark) { :root:not([data-accent])[data-contrast="more"]:not([data-theme="light"]) .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; } }
-:root:not([data-accent])[data-contrast="more"][data-theme="dark"] .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; }
+:root:not([data-accent]) .screen[data-accent="rose"] { --rk-accent: #714d4b; --rk-on-accent: #faf8f4; --rk-accent-veil: var(--rk-hover); }
+@media (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-theme="light"]) .screen[data-accent="rose"] { --rk-accent: #bb9390; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); } }
+:root:not([data-accent])[data-theme="dark"] .screen[data-accent="rose"] { --rk-accent: #bb9390; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); }
+@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"]) .screen[data-accent="rose"] { --rk-accent: #6f4c4a; --rk-on-accent: #faf8f4; --rk-accent-veil: var(--rk-hover); } }
+:root:not([data-accent])[data-contrast="more"] .screen[data-accent="rose"] { --rk-accent: #6f4c4a; --rk-on-accent: #faf8f4; --rk-accent-veil: var(--rk-hover); }
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-contrast="normal"]):not([data-theme="light"]) .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); } }
+@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"])[data-theme="dark"] .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); } }
+@media (prefers-color-scheme: dark) { :root:not([data-accent])[data-contrast="more"]:not([data-theme="light"]) .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); } }
+:root:not([data-accent])[data-contrast="more"][data-theme="dark"] .screen[data-accent="rose"] { --rk-accent: #efc5c2; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); }
 
-:root:not([data-accent]) .screen[data-accent="himmel"] { --rk-accent: #7b8892; --rk-on-accent: #1f1a14; }
-@media (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-theme="light"]) .screen[data-accent="himmel"] { --rk-accent: #97a5af; --rk-on-accent: #1b1916; } }
-:root:not([data-accent])[data-theme="dark"] .screen[data-accent="himmel"] { --rk-accent: #97a5af; --rk-on-accent: #1b1916; }
-@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"]) .screen[data-accent="himmel"] { --rk-accent: #49565f; --rk-on-accent: #faf8f4; } }
-:root:not([data-accent])[data-contrast="more"] .screen[data-accent="himmel"] { --rk-accent: #49565f; --rk-on-accent: #faf8f4; }
-@media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-contrast="normal"]):not([data-theme="light"]) .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; } }
-@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"])[data-theme="dark"] .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; } }
-@media (prefers-color-scheme: dark) { :root:not([data-accent])[data-contrast="more"]:not([data-theme="light"]) .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; } }
-:root:not([data-accent])[data-contrast="more"][data-theme="dark"] .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; }
+:root:not([data-accent]) .screen[data-accent="himmel"] { --rk-accent: #7b8892; --rk-on-accent: #1f1a14; --rk-accent-veil: var(--rk-hover-fill); }
+@media (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-theme="light"]) .screen[data-accent="himmel"] { --rk-accent: #97a5af; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); } }
+:root:not([data-accent])[data-theme="dark"] .screen[data-accent="himmel"] { --rk-accent: #97a5af; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); }
+@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"]) .screen[data-accent="himmel"] { --rk-accent: #49565f; --rk-on-accent: #faf8f4; --rk-accent-veil: var(--rk-hover); } }
+:root:not([data-accent])[data-contrast="more"] .screen[data-accent="himmel"] { --rk-accent: #49565f; --rk-on-accent: #faf8f4; --rk-accent-veil: var(--rk-hover); }
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) { :root:not([data-accent]):not([data-contrast="normal"]):not([data-theme="light"]) .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); } }
+@media (prefers-contrast: more) { :root:not([data-accent]):not([data-contrast="normal"])[data-theme="dark"] .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); } }
+@media (prefers-color-scheme: dark) { :root:not([data-accent])[data-contrast="more"]:not([data-theme="light"]) .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); } }
+:root:not([data-accent])[data-contrast="more"][data-theme="dark"] .screen[data-accent="himmel"] { --rk-accent: #99a7b1; --rk-on-accent: #1b1916; --rk-accent-veil: var(--rk-hover); }
 .screen-desk { position: absolute; inset: 0 0 var(--rk-appbar-height); }
-.screen-empty { position: absolute; inset: auto var(--rk-space-m) var(--rk-space-m); margin: 0; padding: var(--rk-space-xs) var(--rk-space-s); color: var(--rk-text-contrast-high); background: var(--rk-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.screen-win { position: absolute; top: var(--rk-space-m); left: var(--rk-space-m); width: min(24rem, calc(100% - 2 * var(--rk-space-m))); border: 1px solid var(--rk-text-contrast-medium); border-radius: 0; background: var(--rk-bg); overflow: hidden; }
+.screen-empty { position: absolute; inset: auto var(--rk-space-m) var(--rk-space-m); margin: 0; padding: var(--rk-space-xs) var(--rk-space-s); color: var(--rk-text-quiet); background: var(--rk-glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.screen-win { position: absolute; top: var(--rk-space-m); left: var(--rk-space-m); width: min(24rem, calc(100% - 2 * var(--rk-space-m))); border: 1px solid var(--rk-text-faint); border-radius: 0; background: var(--rk-bg); overflow: hidden; }
 .screen-win[data-max] { inset: 0; width: auto; border-width: 0; border-radius: 0; }
 .screen .screen-bar { position: absolute; z-index: auto; padding-inline: var(--rk-space-s); }
 .clock-face { display: grid; justify-items: center; line-height: var(--rk-line-height-compact); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.clock-face > span { font-weight: var(--rk-font-weight-regular); color: var(--rk-text-contrast-high); }
+.clock-face > span { font-weight: var(--rk-font-weight-regular); color: var(--rk-text-quiet); }
 .level { display: inline-flex; align-items: center; gap: var(--rk-space-s); font-variant-numeric: tabular-nums; }
 .screen-cal { padding: var(--rk-space-s) var(--rk-space-m); }
 .screen-lock { position: absolute; inset: 0; z-index: 1; display: grid; grid-template: 'time time' 1fr 'account status' auto / minmax(0, 1fr) auto; gap: var(--rk-space-m) var(--rk-space-l); padding: var(--rk-space-l); overflow-y: auto; background: var(--rk-bg); }
@@ -246,7 +246,7 @@ kbd.rk-key { font-family: inherit; }
 /* What was copied: each entry what it is over where it came from and when, each line cut. */
 .copied-words { display: grid; flex: 1 1 auto; min-width: 0; }
 .copied-words > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.centre-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rk-text-contrast-high); }
+.centre-text > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--rk-text-quiet); }
 .centre-state { grid-column: 2 / 4; grid-row: 2; display: flex; align-items: center; gap: var(--rk-space-s); }
 .centre-state > .rk-progress { flex: 1 1 auto; }
 .centre > li > .rk-btn { grid-column: 4; grid-row: 1; }
@@ -256,7 +256,7 @@ kbd.rk-key { font-family: inherit; }
 .apps-head { padding-block: var(--rk-space-l); margin-bottom: var(--rk-space-m); }
 .mock { display: grid; align-content: start; gap: var(--rk-space-xs); padding: var(--rk-space-s) 12px; background: var(--rk-bg); font-size: var(--rk-font-size-meta); line-height: var(--rk-line-height-compact); overflow: hidden; }
 .mock > :first-child { font-weight: var(--rk-font-weight-semibold); }
-.mock > :not(:first-child) { color: var(--rk-text-contrast-high); }
+.mock > :not(:first-child) { color: var(--rk-text-quiet); }
 /* The panel's opener tiles are as low as what they show (docs/states.md). */
 .quick { --rk-opener-h: 0px; }
 .quick [data-rk-group] > section { display: grid; gap: var(--rk-space-s); }

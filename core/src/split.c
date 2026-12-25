@@ -44,7 +44,7 @@ static void handle_emphasis(split *s, bool focused) {
   bool on = s->dragging || focused;   /* as everywhere in the core, nothing changes under the pointer but its shape */
   float to = on ? 1 : 0;
   if (s->strong.to == to) return;
-  rk__tween_to(&s->strong, rk_app_now(), to, rk_duration_of(RK_DURATION_SHORT), rk__ease_base);
+  rk__tween_to(&s->strong, rk_app_now(), to, rk_duration_of(RK_DURATION_SMALL), rk__ease_base);
   rk__view_dirty(s->handle);
   rk__app_request_frame();
 }
@@ -53,7 +53,7 @@ static void handle_draw(rk_view *v, rk_canvas *c, void *st) {
   split *s = st;
   double now = rk_app_now();
   float k = rk__tween_at(&s->strong, now), lw = 1 + k, H = v->pframe.h;
-  rk_color ink = rk__mix(rk_color_of(RK_ROLE_TEXT_LOW), rk_color_of(RK_ROLE_TEXT_MEDIUM), k);
+  rk_color ink = rk__mix(rk_color_of(RK_ROLE_LINE), rk_color_of(RK_ROLE_TEXT_FAINT), k);
   rk_canvas_fill_rect(c, (rk_rect){ v->pframe.w / 2 - lw / 2, 0, lw, H }, ink);
   if (rk__shows_focus(v)) rk__focus_ring(c, (rk_rect){ 0, 0, v->pframe.w, H }, 0);
   if (rk__tween_moving(&s->strong, now)) { rk__view_dirty(v); rk__app_request_frame(); }
@@ -111,7 +111,7 @@ static void crumb_draw(rk_view *v, rk_canvas *c, void *st) {
   split *s = st;
   rk_textfmt f = rk__textfmt(RK_TEXT_LABEL, 0);
   float H = v->pframe.h, gap = rk_metric_of(RK_SPACE_XS);
-  rk_color ink = rk_color_of(v->pressed ? RK_ROLE_TEXT : RK_ROLE_TEXT_HIGH);
+  rk_color ink = rk_color_of(v->pressed ? RK_ROLE_TEXT : RK_ROLE_TEXT_QUIET);
   rk_canvas_icon(c, "back", (rk_rect){ 0, (H - 16) / 2, 16, 16 }, ink);
   rk__text_draw(c, crumb_title(s), -1, 16 + gap, (H - f.size * f.line) / 2, &f, ink);
 }
@@ -233,15 +233,15 @@ rk_view *rk_split(rk_view *list, rk_view *detail, const char *title) {
 }
 
 /* Sideways the detail's next item slides in as a facet does (docs/motion.md, next item): from the side of travel, dir 1
-   the trailing side and -1 the leading one, slide-distance, with a fade, over 0.75 x duration-moderate. */
+   the trailing side and -1 the leading one, slide-distance, with a fade, over 0.75 x duration-part. */
 static void split_slide(split *s, int dir) {
   rk_view *d = s->detail;
   rk_transform t0 = d->transform, t1 = d->transform;
   t0.translate_x += dir * RK_TOK_SLIDE_DISTANCE;
-  double dur = 0.75 * rk_duration_of(RK_DURATION_MODERATE);
+  double dur = 0.75 * rk_duration_of(RK_DURATION_PART);
   float a0 = 0, a1 = d->opacity;
-  rk__animate_transform(d, &t0, &t1, dur, 0, rk__ease_out);
-  rk__animate(d, RK_PROP_OPACITY, &a0, &a1, 1, dur, 0, rk__ease_out);
+  rk__animate_transform(d, &t0, &t1, dur, 0, rk__ease_landing);
+  rk__animate(d, RK_PROP_OPACITY, &a0, &a1, 1, dur, 0, rk__ease_landing);
 }
 
 /* Sideways an item where there was none slides in from the trailing side; the same item shown again stays still, and

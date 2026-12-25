@@ -291,7 +291,7 @@ static void draw_row(rk_view *v, rk_canvas *c, list *l, int i, float y, bool rin
   if (on) rk_canvas_fill_rect(c, (rk_rect){ 0, y, W, H }, rk_color_of(RK_ROLE_ACCENT));
   else {
     if (i == l->pressed) rk_canvas_fill_rect(c, (rk_rect){ 0, y, W, H - 1 }, rk_color_of(RK_ROLE_HOVER));
-    rk_canvas_fill_rect(c, (rk_rect){ 0, y + H - 1, W, 1 }, rk_color_of(RK_ROLE_TEXT_LOW));
+    rk_canvas_fill_rect(c, (rk_rect){ 0, y + H - 1, W, 1 }, rk_color_of(RK_ROLE_LINE));
   }
   if (on) {                                                  /* a check without a box, left of the title */
     rk_point check[3] = { { 6, y + H / 2 - 1 }, { 9, y + H / 2 + 2 }, { 15, y + H / 2 - 4 } };
@@ -324,7 +324,7 @@ static void draw_row(rk_view *v, rk_canvas *c, list *l, int i, float y, bool rin
   } else if (it.meta) {
     rk_textfmt mf = rk__textfmt(RK_TEXT_META, 0);
     float mw = rk__text_width(it.meta, -1, &mf);
-    rk__text_draw(c, it.meta, -1, right - mw, y + (H - mf.size * mf.line) / 2, &mf, on ? ink : rk_color_of(RK_ROLE_TEXT_HIGH));
+    rk__text_draw(c, it.meta, -1, right - mw, y + (H - mf.size * mf.line) / 2, &mf, on ? ink : rk_color_of(RK_ROLE_TEXT_QUIET));
     right -= mw + rk_metric_of(RK_SPACE_M);
   }
   if (it.title) {
@@ -342,12 +342,12 @@ static void draw_head(rk_view *v, rk_canvas *c, list *l, bool focused) {
   float W = v->pframe.w, hh = head_height(l), pad = rk_metric_of(RK_SPACE_S);
   rk_textfmt f = rk__textfmt(RK_TEXT_LABEL, 0);
   rk_canvas_fill_rect(c, (rk_rect){ 0, 0, W, hh }, rk_color_of(RK_ROLE_BG));
-  rk_canvas_fill_rect(c, (rk_rect){ 0, hh - 1, W, 1 }, rk_color_of(RK_ROLE_TEXT_LOW));
+  rk_canvas_fill_rect(c, (rk_rect){ 0, hh - 1, W, 1 }, rk_color_of(RK_ROLE_LINE));
   for (int k = 0; k < l->ncols; k++) {
     const struct column *col = &l->cols[k];
     if (!col->title) continue;
     bool sorted = k == l->sort_col && l->sort_dir;
-    rk_color ink = rk_color_of(sorted ? RK_ROLE_TEXT : RK_ROLE_TEXT_HIGH);
+    rk_color ink = rk_color_of(sorted ? RK_ROLE_TEXT : RK_ROLE_TEXT_QUIET);
     float tw = rk__text_width(col->title, -1, &f), cw = col->w - 2 * pad, arrow = sorted ? 6 + 8 : 0;
     float x = col->flags & RK_COLUMN_NUMERIC ? col->x + pad + cw - tw - arrow : col->x + pad, ty = (hh - f.size * f.line) / 2;
     rk__text_draw(c, col->title, -1, x, ty, &f, ink);
@@ -371,7 +371,7 @@ static void list_draw(rk_view *v, rk_canvas *c, void *st) {
   int first = RK_MAX(0, (int)floorf(top / H)), last = RK_MIN(l->count - 1, (int)floorf(bottom / H));
   rk_window *w = rk__view_window(v);
   bool focused = w && w->focus == v && w->focus_visible;
-  if (!l->ncols) rk_canvas_fill_rect(c, (rk_rect){ 0, 0, v->pframe.w, 1 }, rk_color_of(RK_ROLE_TEXT_LOW));
+  if (!l->ncols) rk_canvas_fill_rect(c, (rk_rect){ 0, 0, v->pframe.w, 1 }, rk_color_of(RK_ROLE_LINE));
   rk_canvas_push_clip(c, (rk_rect){ 0, hh, v->pframe.w, RK_MAX(0.0f, v->pframe.h - hh) });
   for (int i = first; i <= last; i++) draw_row(v, c, l, i, hh + i * H - scroll, focused && l->head < 0 && i == l->active);
   rk_canvas_pop_clip(c);

@@ -1,5 +1,10 @@
 {
-  "$description": "Rekta Design's named accents: values for the accent slot (accent, on-accent) that a product, or its user, picks by name instead of finding two colours per theme by hand. Each holds the accent rules in every theme: 3:1 on bg and surface, on-accent 4.5:1 on it (7:1 in light-contrast and dark-contrast), apart from status (docs/colour.md). Ink, the default, is one of them. Not tokens: a product's choice of values for two tokens. build.mjs ships them as `accents` in rekta.tokens.json and as :root[data-accent=\"NAME\"] in rekta.tokens.css; --check holds every value to the rules; rekta-core has them as rk_app_set_accent_named().",
+  "$description": "Rekta Design's named accents: values for the accent slot (accent, on-accent) that a product, or its user, picks by name instead of finding two colours per theme by hand. Each holds the accent rules in every theme: 3:1 on bg and surface, on-accent 4.5:1 on it (7:1 in light-contrast and dark-contrast), apart from status (docs/colour.md). Ink, the default, is one of them; the others are the five content hues (content-teal to content-rose), stronger, each derived by deriveAccent() from one colour of that hue, with the theme's own ink or ground on it. Not tokens: a product's choice of values for two tokens. build.mjs ships them as `accents` in rekta.tokens.json and as :root[data-accent=\"NAME\"] in rekta.tokens.css; successors: a name that left and the accent that takes its place, for one release wherever a stored or written name is read. --check holds every value to the rules; rekta-core has them as rk_app_set_accent_named().",
+  "successors": {
+    "mauve": "violet",
+    "pink": "rose",
+    "magenta": "rose"
+  },
   "accents": {
     "ink": {
       "$description": "The default: the theme's text colour, with the ground on it. Picked by name, it wins over a product's own accent.",
@@ -9,46 +14,39 @@
       "dark-contrast": { "accent": "{color.dark.text.primary}", "on-accent": "{color.dark.bg}" }
     },
     "teal": {
-      "$description": "Between success and info. Dark text on it in light and dark; under more contrast a deep teal with white in light.",
-      "light": { "accent": "#009694", "on-accent": "#010205" },
-      "dark": { "accent": "#00aba9", "on-accent": "#0e0e12" },
-      "light-contrast": { "accent": "#005f5e", "on-accent": "#ffffff" },
-      "dark-contrast": { "accent": "#0daeac", "on-accent": "#0e0e12" }
+      "$description": "Between success and info; the theme's ink or ground on it, whichever stands out more.",
+      "light": { "accent": "#009392", "on-accent": "{color.light.text.primary}" },
+      "dark": { "accent": "#0b9695", "on-accent": "{color.dark.bg}" },
+      "light-contrast": { "accent": "#005f5f", "on-accent": "{color.light.bg}" },
+      "dark-contrast": { "accent": "#3fb4b2", "on-accent": "{color.dark.bg}" }
     },
     "steel": {
       "$description": "A blue grey, so low in chroma that it reads as grey beside info.",
-      "light": { "accent": "#637586", "on-accent": "#ffffff" },
-      "dark": { "accent": "#6c7e8f", "on-accent": "#0e0e12" },
-      "light-contrast": { "accent": "#495a6a", "on-accent": "#ffffff" },
-      "dark-contrast": { "accent": "#8d9fb1", "on-accent": "#0e0e12" }
+      "light": { "accent": "#5d7587", "on-accent": "{color.light.bg}" },
+      "dark": { "accent": "#6d8598", "on-accent": "{color.dark.bg}" },
+      "light-contrast": { "accent": "#415869", "on-accent": "{color.light.bg}" },
+      "dark-contrast": { "accent": "#8ea7ba", "on-accent": "{color.dark.bg}" }
     },
     "violet": {
-      "$description": "The furthest from every status, under colour blindness too.",
-      "light": { "accent": "#65389f", "on-accent": "#ffffff" },
-      "dark": { "accent": "#c2a7f4", "on-accent": "#0e0e12" },
-      "light-contrast": { "accent": "#65389f", "on-accent": "#ffffff" },
-      "dark-contrast": { "accent": "#c2a7f4", "on-accent": "#0e0e12" }
+      "$description": "Between info and plum, far from every status.",
+      "light": { "accent": "#8455be", "on-accent": "{color.light.bg}" },
+      "dark": { "accent": "#9a6cd7", "on-accent": "{color.dark.bg}" },
+      "light-contrast": { "accent": "#6b3ba2", "on-accent": "{color.light.bg}" },
+      "dark-contrast": { "accent": "#bd8efc", "on-accent": "{color.dark.bg}" }
     },
-    "mauve": {
-      "$description": "A greyed violet.",
-      "light": { "accent": "#756089", "on-accent": "#ffffff" },
-      "dark": { "accent": "#7e6892", "on-accent": "#fbfcff" },
-      "light-contrast": { "accent": "#655078", "on-accent": "#ffffff" },
-      "dark-contrast": { "accent": "#aa93c0", "on-accent": "#0e0e12" }
+    "plum": {
+      "$description": "Between violet and rose.",
+      "light": { "accent": "#a84eaf", "on-accent": "{color.light.bg}" },
+      "dark": { "accent": "#b95ebf", "on-accent": "{color.dark.bg}" },
+      "light-contrast": { "accent": "#872d8e", "on-accent": "{color.light.bg}" },
+      "dark-contrast": { "accent": "#df82e6", "on-accent": "{color.dark.bg}" }
     },
-    "pink": {
-      "$description": "Between violet and error; dark text on it in light and dark.",
-      "light": { "accent": "#d556b4", "on-accent": "#010205" },
-      "dark": { "accent": "#f472d0", "on-accent": "#0e0e12" },
-      "light-contrast": { "accent": "#9e1c81", "on-accent": "#ffffff" },
-      "dark-contrast": { "accent": "#f472d0", "on-accent": "#0e0e12" }
-    },
-    "magenta": {
-      "$description": "The nearest to error the rules allow: 27° of hue and 0.05 under deuteranopia apart.",
-      "light": { "accent": "#d70473", "on-accent": "#ffffff" },
-      "dark": { "accent": "#d90a74", "on-accent": "#fbfcff" },
-      "light-contrast": { "accent": "#95004e", "on-accent": "#ffffff" },
-      "dark-contrast": { "accent": "#ff9bbb", "on-accent": "#0e0e12" }
+    "rose": {
+      "$description": "The nearest to error the rules allow; ink on it in light, the ground in dark.",
+      "light": { "accent": "#d6539a", "on-accent": "{color.light.text.primary}" },
+      "dark": { "accent": "#d55198", "on-accent": "{color.dark.bg}" },
+      "light-contrast": { "accent": "#9d1869", "on-accent": "{color.light.bg}" },
+      "dark-contrast": { "accent": "#ff92c7", "on-accent": "{color.dark.bg}" }
     }
   }
 }

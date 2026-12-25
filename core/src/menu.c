@@ -1,4 +1,4 @@
-/* menu.c: menus, as states.md's floating surfaces: rk-bg, a 1px text-contrast-medium edge, radius-s, no shadow;
+/* menu.c: menus, as states.md's floating surfaces: rk-bg, a 1px text-faint edge, radius-s, no shadow;
    placed by the same rule as the web's place(): space-xs from the view that opened it, space-m from the window's
    edges; below it when it fits, else above when it fits, else on the side with more room, inside the window (over the
    opener if need be, its rows scrolling); aligned to the opener's leading edge, or to its centre (rk_menu_set_align);
@@ -72,7 +72,7 @@ static rk_size menu_measure(rk_view *v, rk_size avail, void *st) {
 static void menu_draw(rk_view *v, rk_canvas *c, void *st) {
   menu *m = st;
   float W = v->pframe.w, H = v->pframe.h, r = rk_metric_of(RK_RADIUS_S), side = rk_metric_of(RK_SPACE_M);
-  rk_canvas_fill_round_rect(c, (rk_rect){ 0, 0, W, H }, r, rk_color_of(RK_ROLE_TEXT_MEDIUM));
+  rk_canvas_fill_round_rect(c, (rk_rect){ 0, 0, W, H }, r, rk_color_of(RK_ROLE_TEXT_FAINT));
   rk_canvas_fill_round_rect(c, (rk_rect){ 1, 1, W - 2, H - 2 }, r - 1, rk_color_of(RK_ROLE_BG));
   rk_window *w = rk__view_window(v);
   bool keys = (w && w->focus == v && w->focus_visible) || m->passive;
@@ -84,8 +84,8 @@ static void menu_draw(rk_view *v, rk_canvas *c, void *st) {
   for (int i = 0; i < m->n; i++) {
     menu_item *it = &m->items[i];
     float h = item_h(it);
-    if (it->kind == SEPARATOR) rk_canvas_fill_rect(c, (rk_rect){ 0, y + rk_metric_of(RK_SPACE_XS), W, 1 }, rk_color_of(RK_ROLE_TEXT_LOW));
-    else if (it->kind == LABEL) rk__text_draw(c, it->label, -1, side, y + rk_metric_of(RK_SPACE_S), &l, rk_color_of(RK_ROLE_TEXT_HIGH));
+    if (it->kind == SEPARATOR) rk_canvas_fill_rect(c, (rk_rect){ 0, y + rk_metric_of(RK_SPACE_XS), W, 1 }, rk_color_of(RK_ROLE_LINE));
+    else if (it->kind == LABEL) rk__text_draw(c, it->label, -1, side, y + rk_metric_of(RK_SPACE_S), &l, rk_color_of(RK_ROLE_TEXT_QUIET));
     else {
       if (i == m->active && (m->hover || keys) && !it->disabled) rk_canvas_fill_rect(c, (rk_rect){ 1, y, W - 2, h }, rk_color_of(RK_ROLE_HOVER));
       if (i == m->active && keys) rk__focus_ring(c, (rk_rect){ 1, y, W - 2, h }, 0);
@@ -108,7 +108,7 @@ static void menu_draw(rk_view *v, rk_canvas *c, void *st) {
       if (it->label) rk__text_draw(c, it->label, -1, x, y + (h - f.size * f.line) / 2, &f, ink);
       if (it->key) {
         float kw = rk__text_width(it->key, -1, &k);
-        rk__text_draw(c, it->key, -1, W - side - kw, y + (h - k.size * k.line) / 2, &k, rk_color_of(RK_ROLE_TEXT_HIGH));
+        rk__text_draw(c, it->key, -1, W - side - kw, y + (h - k.size * k.line) / 2, &k, rk_color_of(RK_ROLE_TEXT_QUIET));
       }
     }
     y += h;
@@ -292,8 +292,8 @@ static void open_by(rk_view *v, rk_view *from, rk_rect at, bool keys, bool passi
   rk_transform t0 = v->transform, t1 = v->transform;
   t0.translate_y = above ? 4 : -4;
   double d = rk_duration_of(RK_DURATION_FLOAT);
-  rk__animate(v, RK_PROP_OPACITY, &o0, &o1, 1, d, 0, rk__ease_in);
-  rk__animate_transform(v, &t0, &t1, d, 0, rk__ease_in);
+  rk__animate(v, RK_PROP_OPACITY, &o0, &o1, 1, d, 0, rk__ease_landing);
+  rk__animate_transform(v, &t0, &t1, d, 0, rk__ease_landing);
 }
 
 void rk_menu_open(rk_view *v, rk_view *from) {

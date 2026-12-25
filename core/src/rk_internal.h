@@ -65,7 +65,7 @@ RK__MINMAX_FNS(double, d)
 #define RK_CLAMP(v, lo, hi) RK__GENERIC_EXT(RK__BY_TYPE((v) + (lo) + (hi), clamp)((v), (lo), (hi)))
 #define RK_COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
 /* how many there are of each token kind: ours, not the ABI's, so a new one breaks no app */
-#define RK__ROLE_COUNT (RK_ROLE_CONTENT_ROSE + 1)
+#define RK__ROLE_COUNT (RK_ROLE_HOVER_FILL + 1)
 #define RK__METRIC_COUNT (RK_PIVOT_WIDE + 1)
 #define RK__DURATION_COUNT (RK_TIMING_TYPE_AHEAD + 1)
 #define RK__TEXT_STYLE_COUNT (RK_TEXT_DISPLAY + 1)
@@ -131,11 +131,12 @@ const rk_color *rk__theme_colors(int index);               /* its colours by rk_
 bool rk__reduced(void);
 int rk__density_index(void);
 float rk__ease(const float bezier[4], float t);            /* cubic-bezier timing, t in 0..1 */
-extern const float rk__ease_base[4], rk__ease_in[4], rk__ease_out[4], rk__ease_glide[4];
+extern const float rk__ease_base[4], rk__ease_landing[4], rk__ease_out[4], rk__ease_glide[4];
 rk_color rk__mix(rk_color a, rk_color b, float t);
 /* Colour maths as scripts/lib/color.mjs has it, for a product's colours: WCAG 2 contrast, and OKLab distance as seen
    (kind 0) or simulated for protanopia (1), deuteranopia (2), tritanopia (3) - Machado 2009, severity 1. */
 double rk__contrast(rk_color a, rk_color b);
+rk_color rk__accent_veil(void);                            /* the veil of hover and press on an accent fill */
 double rk__distance(rk_color a, rk_color b, int kind);
 double rk__hue(rk_color c, double *chroma);              /* OKLCH hue in degrees, and its chroma */
 rk_color rk__series(int code);                             /* a code's colour now (0, or none set: ink) */

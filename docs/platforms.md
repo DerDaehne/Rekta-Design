@@ -43,7 +43,7 @@ resource name in its own casing (`space-m` → `SpaceM`, `space_m`,
 | `radius.<x>` | `radius-<x>` | `radius-tile` |
 | `size.<x>` | `<x>` | `tile-unit`, `appbar-height`, `touch-target` |
 | `density.<mode>.<x>` | `<x>` | `control-height` |
-| `motion.duration.<x>` | `duration-<x>` | `duration-moderate` |
+| `motion.duration.<x>` | `duration-<x>` | `duration-part` |
 | `motion.easing.<x>` | `ease-<x>` | `ease-pivot-glide` |
 | `motion.transform.<x>` | `<x>` | `arrive-distance`, `tile-tilt` |
 | `motion.proportion.<x>` | `<x>` | `turn-overlap` |
@@ -59,7 +59,7 @@ resource name in its own casing (`space-m` → `SpaceM`, `space_m`,
 |---|---|---|
 | Length | A number of logical px. | DIPs, dp, pt: the platform's density-independent unit, scaled by the OS display scale. The web build turns type, control and tile sizes into `rem` so they follow the user's text size; a native build should scale the same tokens with the OS text-size setting (Dynamic Type, Android font scale, Windows text scaling). |
 | Fluid length | `{ min, max, viewport }` | `clamp(min, viewport × width, max)`, where `width` is the width of the box that hosts the text: the place (pane), not the screen. Recompute when that box resizes. |
-| Colour | `#rrggbb`, or `#rrggbbaa` for the translucent ones (`hover`, `glass`, `shading`). | A colour in the platform's sRGB type. |
+| Colour | `#rrggbb`, or `#rrggbbaa` for the translucent ones (`hover`, `hover-fill`, `glass`, `behind`). | A colour in the platform's sRGB type. |
 | Duration | Milliseconds. | The platform's duration type. |
 | Easing | `[x1, y1, x2, y2]`, a CSS cubic-bezier. | Every animation system takes a cubic Bézier: `KeySpline` (XAML), `QEasingCurve::BezierSpline` (Qt), `Animation.timingCurve` (SwiftUI), `CubicBezierEasing` (Compose), `Cubic` (Flutter). |
 | Angle | Degrees. | Degrees or radians as the platform wants. |
@@ -79,7 +79,7 @@ no system source (below).
 | Density | The pointer: a fine pointer with no touch screen is compact; anything with touch is comfortable. | `auto`, `comfortable`, `compact` | Picks `densities.*`: 32 or 44 px controls and rows. The app bar stays 56 px high with 48 px controls in both. |
 | Motion | The OS reduced-motion setting. | `system`, `on`, `off` | Reduced: every `motion.duration.*` becomes 0. `timing.*` stays: the undo window is wall time, not motion. |
 | Contrast | The OS "increase contrast" setting (`NSWorkspace.accessibilityDisplayShouldIncreaseContrast` on macOS, `UIAccessibility.isDarkerSystemColorsEnabled` on iOS, GNOME's `high-contrast`). Not Windows' contrast themes: those are forced colours, the system's own. | `system`, `more`, `normal` | More: picks `themes.light-contrast` or `themes.dark-contrast` (the theme with its contrast set over it), in dusk `themes.dusk-light-contrast` or `themes.dusk-dark-contrast`: every text pair at 7:1, opaque glass. Each status tile gets a 2px frame in its `status-*-full` colour. |
-| Transparency | The OS "reduce transparency" setting (`accessibilityDisplayShouldReduceTransparency` on macOS, `isReduceTransparencyEnabled` on iOS). | `system`, `reduce`, `normal` | Reduce: `glass` takes the value of `bg`, and nothing blurs behind it or behind a sheet's `shading`. |
+| Transparency | The OS "reduce transparency" setting (`accessibilityDisplayShouldReduceTransparency` on macOS, `isReduceTransparencyEnabled` on iOS). | `system`, `reduce`, `normal` | Reduce: `glass` takes the value of `bg`, and nothing blurs behind it or behind a sheet's `behind`. |
 | Window-size class | The size of the place (pane) and of the window. | none | See below. |
 | Accent | None: the product's own accent, ink when it sets none. | `product`, or a named accent | Picks `accents.<name>` for the theme and contrast set in use. On the black ground and in dusk it is the pair of the theme below, resolved there. |
 
@@ -126,11 +126,11 @@ On the web, with the selectors `rekta.tokens.css` uses:
 
 ```css
 /* after rekta.tokens.css and rekta.css */
-:root { --rk-accent: #7a2a8c; --rk-on-accent: #ffffff; --rk-duration-toast: 10000ms; }
+:root { --rk-accent: #7a2a8c; --rk-on-accent: #ffffff; --rk-accent-veil: var(--rk-hover); --rk-duration-toast: 10000ms; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --rk-accent: #d39be0; --rk-on-accent: #2a0f31; }
+  :root:not([data-theme="light"]) { --rk-accent: #d39be0; --rk-on-accent: #2a0f31; --rk-accent-veil: var(--rk-hover); }
 }
-:root[data-theme="dark"] { --rk-accent: #d39be0; --rk-on-accent: #2a0f31; }
+:root[data-theme="dark"] { --rk-accent: #d39be0; --rk-on-accent: #2a0f31; --rk-accent-veil: var(--rk-hover); }
 ```
 
 An accent must hold 3:1 against `bg` and `surface` in its theme,
@@ -203,13 +203,13 @@ implementation needs the same:
 
 - **Press**: a tile tilts back towards the point pressed, by up to
   `tile-tilt`, and scales to `tile-press-scale` over `duration-press`; it
-  comes back over `duration-short`. A tap shows the whole press. On
+  comes back over `duration-small`. A tap shows the whole press. On
   touch, the press waits `duration-tap-delay` and cancels on 8 px of
   movement. A drag or a text selection never activates.
 - **Place change**: the parts of the leaving place slide `arrive-distance`
   towards the leading edge and fade, all at once, over `duration-quick`
   (`ease-out`), the pressed part last, once its press has sunk in. Then
-  the new place's parts come from the trailing side over `duration-long`
+  the new place's parts come from the trailing side over `duration-whole`
   (`ease-landing`), in waves `duration-greet` apart.
   [motion.md](motion.md#place-change-in-detail) gives the waves, the
   pressed part and the carried title. Back runs it the other way. A
@@ -330,8 +330,8 @@ builds it from views or does without:
   sparkline and progress, not an icon and a count; a tile spans any
   number of units (`rk_view_set_span`).
 - **The newer motion rules** ([motion.md](motion.md#one-curve-per-verb-the-time-by-size)):
-  rekta-core still builds views in on `ease-in` over `duration-short`
-  and `duration-moderate` and takes them out over 0.6 × `duration-short`;
+  rekta-core still builds views in over `duration-small`
+  and `duration-part` and takes them out over 0.6 × `duration-small`;
   it has no reversal in the share of the time but for a place that is
   sent away while it comes (called back while it leaves, it finishes
   leaving first), no waving field, no stretch while scrolling, no

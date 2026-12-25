@@ -136,7 +136,7 @@ static void changed(bool crossfade) {
   rk__ui_dirty(); rk__ui_settle();                         /* what is declared may read the look (rk_app_is_dark) */
 }
 
-/* A change of the whole look cross-fades over duration-short, as the web's view transition. */
+/* A change of the whole look cross-fades over duration-small, as the web's view transition. */
 static void look_changes(void) {
   for (rk_window *w = rk__windows(); w; w = w->next) rk_view_transition(w->root, RK_TRANSITION_CROSSFADE);
 }
@@ -211,7 +211,14 @@ void rk_app_set_accent(rk_color light, rk_color dark) {
   accent_check("rk_app_set_accent");
   changed(true);
 }
-bool rk_app_set_accent_named(const char *name) {
+/* The accent a name stands for: its own, or for a name that left the one in its place. */
+static const char *accent_standing(const char *name) {
+  for (int i = 0; name && i < RK_TOK_ACCENT_LEFT_COUNT; i++)
+    if (!strcmp(rk_tok_accents_left[i][0], name)) return rk_tok_accents_left[i][1];
+  return name;
+}
+bool rk_app_set_accent_named(const char *asked) {
+  const char *name = accent_standing(asked);
   for (int i = 0; name && i < RK_TOK_ACCENT_COUNT; i++) {
     if (strcmp(rk_tok_accents[i].name, name)) continue;
     look_changes();

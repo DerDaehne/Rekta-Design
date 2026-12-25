@@ -5,7 +5,7 @@
 rk_prefs rk__prefs = { .theme = RK_THEME_SYSTEM, .motion = RK_MOTION_PREF_SYSTEM, .density = RK_DENSITY_SYSTEM };
 
 const float rk__ease_base[4] = RK_TOK_EASE_BASE;
-const float rk__ease_in[4] = RK_TOK_EASE_IN;
+const float rk__ease_landing[4] = RK_TOK_EASE_LANDING;
 const float rk__ease_out[4] = RK_TOK_EASE_OUT;
 const float rk__ease_glide[4] = RK_TOK_EASE_PIVOT_GLIDE;
 
@@ -28,6 +28,14 @@ rk_color rk_color_of(rk_role role) {
   if (role == RK_ROLE_FOCUS) role = RK_ROLE_ACCENT;          /* the focus ring is the accent (docs/colour.md) */
   if ((role == RK_ROLE_ACCENT || role == RK_ROLE_ON_ACCENT) && rk__prefs.accent[k][0]) return rk__prefs.accent[k][role == RK_ROLE_ON_ACCENT];
   return rk__theme_colors(k)[role];
+}
+
+/* 10% of the neutral the words on the accent are not; the ink accent is a fill like any other (docs/colour.md). */
+rk_color rk__accent_veil(void) {
+  rk_color words = rk_color_of(RK_ROLE_ON_ACCENT);
+  bool ink = rk_color_of(RK_ROLE_ACCENT) == rk_color_of(RK_ROLE_TEXT);
+  bool ground_words = rk__contrast(words, rk_color_of(RK_ROLE_BG)) < rk__contrast(words, rk_color_of(RK_ROLE_TEXT));
+  return rk_color_of(!ink && ground_words ? RK_ROLE_HOVER : RK_ROLE_HOVER_FILL);
 }
 
 float rk_metric_of(rk_metric metric) {

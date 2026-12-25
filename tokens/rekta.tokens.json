@@ -1,7 +1,7 @@
 {
   "$description": "Rekta Design tokens: the single source. W3C Design Tokens (DTCG) format. Dimensions are logical pixels (CSS px, Android dp, Apple pt); the web build converts type, control and tile sizes to rem. Colour comes in two independent sets (light, dark), with dusk laid over them and control sizes in two densities (comfortable, compact). Fluid sizes use $type \"fluidDimension\" (a documented extension): min and max in logical px plus the share of the hosting box's width between them. Every token's usage text is its $description. Generated outputs: dist/rekta.tokens.css (web, --rk- prefix), dist/rekta.tokens.json (resolved, platform-neutral). See docs/platforms.md.",
   "color": {
-    "$description": "Light and dark are two independent sets, not variants of one token. Status colours are corrected from the prototype for contrast and colour blindness (see CHANGELOG). light-contrast and dark-contrast hold only what changes for more contrast, black what changes for the black ground of the dark theme. Dusk, a third theme the person picks, is two sets laid over light and dark (dusk-light, dusk-dark: its neutrals, glass and shading), each with its own for more contrast (dusk-light-contrast, dusk-dark-contrast) (docs/colour.md).",
+    "$description": "Light and dark are two independent sets, not variants of one token. Status colours are corrected from the prototype for contrast and colour blindness (see CHANGELOG). light-contrast and dark-contrast hold only what changes for more contrast, black what changes for the black ground of the dark theme. Dusk, a third theme the person picks, is two sets laid over light and dark (dusk-light, dusk-dark: its neutrals, the veils, disabled, glass and what lies behind a sheet), each with its own for more contrast (dusk-light-contrast, dusk-dark-contrast) (docs/colour.md).",
     "light": {
       "bg": {
         "$type": "color",
@@ -11,7 +11,7 @@
       "surface": {
         "$type": "color",
         "$value": "#efeae1",
-        "$description": "Neutral secondary ground: rows, inputs, tiles with no status. text-primary and text-contrast-high read on it."
+        "$description": "Neutral secondary ground: rows, inputs, tiles with no status. text-primary and text-quiet read on it."
       },
       "surface-2": {
         "$type": "color",
@@ -25,21 +25,39 @@
           "$value": "#1f1a14",
           "$description": "Primary text on bg, surface and on every status-*-tile fill (checked AA)."
         },
-        "contrast-low": {
-          "$type": "color",
-          "$value": "#d8d0c3",
-          "$description": "Hairlines (1px) where they structure data: a table's rows, a menu's groups (docs/layout.md). A track's empty part and disabled borders. Decorative, never the only edge of a control, never text."
-        },
-        "contrast-medium": {
+        "faint": {
           "$type": "color",
           "$value": "#6a6258",
           "$description": "Secondary borders and placeholder text on bg."
         },
-        "contrast-high": {
+        "quiet": {
           "$type": "color",
           "$value": "#554e45",
           "$description": "Secondary text on bg and surface (AA). Never on a status tile."
+        },
+        "contrast-low": {
+          "$type": "color",
+          "$value": "{color.light.line}",
+          "$deprecated": "Read color.light.line instead: the same value under its new name.",
+          "$description": "Left the names: an alias for this release."
+        },
+        "contrast-medium": {
+          "$type": "color",
+          "$value": "{color.light.text.faint}",
+          "$deprecated": "Read color.light.text.faint instead: the same value under its new name.",
+          "$description": "Left the names: an alias for this release."
+        },
+        "contrast-high": {
+          "$type": "color",
+          "$value": "{color.light.text.quiet}",
+          "$deprecated": "Read color.light.text.quiet instead: the same value under its new name.",
+          "$description": "Left the names: an alias for this release."
         }
+      },
+      "line": {
+        "$type": "color",
+        "$value": "#d8d0c3",
+        "$description": "Hairlines (1px) where they structure data: a table's rows, a menu's groups (docs/layout.md). A track's empty part and disabled borders. Decorative, never the only edge of a control, never text."
       },
       "accent": {
         "$type": "color",
@@ -55,8 +73,8 @@
         "info": {
           "full": {
             "$type": "color",
-            "$value": "#2762ec",
-            "$description": "Info (active / in progress). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes."
+            "$value": "#0a6eff",
+            "$description": "Info (active / in progress). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Hue 260° (OKLCH) in every theme, the hue that stays furthest from the other three under every kind of colour vision."
           },
           "soft": {
             "$type": "color",
@@ -66,15 +84,15 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#7da1f4",
-            "$description": "Info (active / in progress). The only large fill (a tile's whole background); text-primary on it at AA in both themes."
+            "$value": "#73a4f3",
+            "$description": "Info (active / in progress). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Hue 260° (OKLCH) in every theme, the hue that stays furthest from the other three under every kind of colour vision."
           }
         },
         "success": {
           "full": {
             "$type": "color",
             "$value": "#007b5d",
-            "$description": "Success (done). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Jade (hue shifted from green toward blue) so it never reads as error under red–green colour blindness."
+            "$description": "Success (done). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Jade (hue shifted from green toward blue) so it never reads as error under red–green colour blindness. Hue 168° (OKLCH) in every theme, jade."
           },
           "soft": {
             "$type": "color",
@@ -85,14 +103,14 @@
           "tile": {
             "$type": "color",
             "$value": "#61caa6",
-            "$description": "Success (done). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Lighter than status-error-tile in both themes."
+            "$description": "Success (done). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Lighter than status-error-tile in both themes. Hue 168° (OKLCH) in every theme, jade."
           }
         },
         "warning": {
           "full": {
             "$type": "color",
-            "$value": "#a37e00",
-            "$description": "Warning (waiting / paused). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Its light value is dark enough to hold 3:1."
+            "$value": "#9b8600",
+            "$description": "Warning (waiting / paused). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Its light value is dark enough to hold 3:1. Hue 98° (OKLCH) in every theme, halfway between error and success."
           },
           "soft": {
             "$type": "color",
@@ -102,15 +120,15 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#f8d866",
-            "$description": "Warning (waiting / paused). The only large fill (a tile's whole background); text-primary on it at AA in both themes."
+            "$value": "#f2db67",
+            "$description": "Warning (waiting / paused). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Hue 98° (OKLCH) in every theme, halfway between error and success."
           }
         },
         "error": {
           "full": {
             "$type": "color",
-            "$value": "#aa0013",
-            "$description": "Error (failed). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. In light it is the darkest status mark, so it parts from success by lightness too."
+            "$value": "#ad0002",
+            "$description": "Error (failed). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. In light it is the darkest status mark, so it parts from success by lightness too. Hue 29° (OKLCH) in every theme, a screen's own red."
           },
           "soft": {
             "$type": "color",
@@ -120,8 +138,8 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#cb6267",
-            "$description": "Error (failed). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Always the darkest status fill in both themes: failed reads apart from done without hue."
+            "$value": "#cb6457",
+            "$description": "Error (failed). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Always the darkest status fill in both themes: failed reads apart from done without hue. Hue 29° (OKLCH) in every theme, a screen's own red."
           }
         }
       },
@@ -159,18 +177,29 @@
       },
       "hover": {
         "$type": "color",
-        "$value": "rgba(148, 149, 152, 0.18)",
-        "$description": "Translucent neutral overlay laid on top of any fill for pointer hover."
+        "$value": "rgba(31, 26, 20, 0.1)",
+        "$description": "The veil of pointer hover and press on a ground (bg, surface): 10% of text-primary. On a filled part it is hover-fill."
+      },
+      "hover-fill": {
+        "$type": "color",
+        "$value": "rgba(250, 248, 244, 0.1)",
+        "$description": "The veil of pointer hover and press on a filled part (a status tile, a content fill, a toast, a primary or pressed button, a selected row): 10% of bg, so the words on a status or content fill never read worse under it."
       },
       "disabled": {
         "$type": "color",
-        "$value": "#949598",
-        "$description": "Flat grey for disabled text and borders. Never a fill."
+        "$value": "#898681",
+        "$description": "Disabled text and borders: text-primary mixed into the ground until 3:1 is left on bg and surface. Never a fill for words to read on."
+      },
+      "behind": {
+        "$type": "color",
+        "$value": "rgba(31, 26, 20, 0.7)",
+        "$description": "What lies behind a sheet or dialog: text-primary at 70%, so the words behind it fall under 3:1."
       },
       "shading": {
         "$type": "color",
-        "$value": "rgba(31, 26, 20, 0.67)",
-        "$description": "Backdrop behind a sheet or dialog."
+        "$value": "{color.light.behind}",
+        "$deprecated": "Read color.light.behind instead: the same value under its new name.",
+        "$description": "Left the names: an alias for this release."
       },
       "glass": {
         "$type": "color",
@@ -187,7 +216,7 @@
       "surface": {
         "$type": "color",
         "$value": "#2a2723",
-        "$description": "Neutral secondary ground: rows, inputs, tiles with no status. text-primary and text-contrast-high read on it."
+        "$description": "Neutral secondary ground: rows, inputs, tiles with no status. text-primary and text-quiet read on it."
       },
       "surface-2": {
         "$type": "color",
@@ -201,21 +230,39 @@
           "$value": "#f5f1ea",
           "$description": "Primary text on bg, surface and on every status-*-tile fill (checked AA)."
         },
-        "contrast-low": {
-          "$type": "color",
-          "$value": "#4b463e",
-          "$description": "Hairlines (1px) where they structure data: a table's rows, a menu's groups (docs/layout.md). A track's empty part and disabled borders. Decorative, never the only edge of a control, never text."
-        },
-        "contrast-medium": {
+        "faint": {
           "$type": "color",
           "$value": "#9a9285",
           "$description": "Secondary borders and placeholder text on bg."
         },
-        "contrast-high": {
+        "quiet": {
           "$type": "color",
           "$value": "#b8b0a4",
           "$description": "Secondary text on bg and surface (AA). Never on a status tile."
+        },
+        "contrast-low": {
+          "$type": "color",
+          "$value": "{color.dark.line}",
+          "$deprecated": "Read color.dark.line instead: the same value under its new name.",
+          "$description": "Left the names: an alias for this release."
+        },
+        "contrast-medium": {
+          "$type": "color",
+          "$value": "{color.dark.text.faint}",
+          "$deprecated": "Read color.dark.text.faint instead: the same value under its new name.",
+          "$description": "Left the names: an alias for this release."
+        },
+        "contrast-high": {
+          "$type": "color",
+          "$value": "{color.dark.text.quiet}",
+          "$deprecated": "Read color.dark.text.quiet instead: the same value under its new name.",
+          "$description": "Left the names: an alias for this release."
         }
+      },
+      "line": {
+        "$type": "color",
+        "$value": "#4b463e",
+        "$description": "Hairlines (1px) where they structure data: a table's rows, a menu's groups (docs/layout.md). A track's empty part and disabled borders. Decorative, never the only edge of a control, never text."
       },
       "accent": {
         "$type": "color",
@@ -231,8 +278,8 @@
         "info": {
           "full": {
             "$type": "color",
-            "$value": "#178bff",
-            "$description": "Info (active / in progress). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes."
+            "$value": "#3e87ff",
+            "$description": "Info (active / in progress). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Hue 260° (OKLCH) in every theme, the hue that stays furthest from the other three under every kind of colour vision."
           },
           "soft": {
             "$type": "color",
@@ -242,15 +289,15 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#244592",
-            "$description": "Info (active / in progress). The only large fill (a tile's whole background); text-primary on it at AA in both themes."
+            "$value": "#1a4792",
+            "$description": "Info (active / in progress). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Hue 260° (OKLCH) in every theme, the hue that stays furthest from the other three under every kind of colour vision."
           }
         },
         "success": {
           "full": {
             "$type": "color",
             "$value": "#00ce9d",
-            "$description": "Success (done). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Jade (hue shifted from green toward blue) so it never reads as error under red–green colour blindness."
+            "$description": "Success (done). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Jade (hue shifted from green toward blue) so it never reads as error under red–green colour blindness. Hue 168° (OKLCH) in every theme, jade."
           },
           "soft": {
             "$type": "color",
@@ -261,14 +308,14 @@
           "tile": {
             "$type": "color",
             "$value": "#337a62",
-            "$description": "Success (done). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Lighter than status-error-tile in both themes."
+            "$description": "Success (done). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Lighter than status-error-tile in both themes. Hue 168° (OKLCH) in every theme, jade."
           }
         },
         "warning": {
           "full": {
             "$type": "color",
-            "$value": "#f7cb47",
-            "$description": "Warning (waiting / paused). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Its light value is dark enough to hold 3:1."
+            "$value": "#fcda00",
+            "$description": "Warning (waiting / paused). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. Its light value is dark enough to hold 3:1. Hue 98° (OKLCH) in every theme, halfway between error and success."
           },
           "soft": {
             "$type": "color",
@@ -278,15 +325,15 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#6e5900",
-            "$description": "Warning (waiting / paused). The only large fill (a tile's whole background); text-primary on it at AA in both themes."
+            "$value": "#6a5b02",
+            "$description": "Warning (waiting / paused). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Hue 98° (OKLCH) in every theme, halfway between error and success."
           }
         },
         "error": {
           "full": {
             "$type": "color",
-            "$value": "#ff4d49",
-            "$description": "Error (failed). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. In light it is the darkest status mark, so it parts from success by lightness too."
+            "$value": "#ff5545",
+            "$description": "Error (failed). Small marks only: tag square, pulse, sparkline, progress bar. At least 3:1 on bg and surface in both themes. In light it is the darkest status mark, so it parts from success by lightness too. Hue 29° (OKLCH) in every theme, a screen's own red."
           },
           "soft": {
             "$type": "color",
@@ -296,8 +343,8 @@
           },
           "tile": {
             "$type": "color",
-            "$value": "#76171f",
-            "$description": "Error (failed). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Always the darkest status fill in both themes: failed reads apart from done without hue."
+            "$value": "#761912",
+            "$description": "Error (failed). The only large fill (a tile's whole background); text-primary on it at AA in both themes. Always the darkest status fill in both themes: failed reads apart from done without hue. Hue 29° (OKLCH) in every theme, a screen's own red."
           }
         }
       },
@@ -335,34 +382,45 @@
       },
       "hover": {
         "$type": "color",
-        "$value": "rgba(148, 149, 152, 0.18)",
-        "$description": "Translucent neutral overlay laid on top of any fill for pointer hover."
+        "$value": "rgba(245, 241, 234, 0.1)",
+        "$description": "The veil of pointer hover and press on a ground (bg, surface): 10% of text-primary. On a filled part it is hover-fill."
+      },
+      "hover-fill": {
+        "$type": "color",
+        "$value": "rgba(27, 25, 22, 0.1)",
+        "$description": "The veil of pointer hover and press on a filled part (a status tile, a content fill, a toast, a primary or pressed button, a selected row): 10% of bg, so the words on a status or content fill never read worse under it."
       },
       "disabled": {
         "$type": "color",
-        "$value": "#7e7f82",
-        "$description": "Flat grey for disabled text and borders. Never a fill."
+        "$value": "#73706c",
+        "$description": "Disabled text and borders: text-primary mixed into the ground until 3:1 is left on bg and surface. Never a fill for words to read on."
+      },
+      "behind": {
+        "$type": "color",
+        "$value": "rgba(42, 39, 35, 0.7)",
+        "$description": "What lies behind a sheet or dialog: surface at 70%, so the words behind it fall under 3:1."
       },
       "shading": {
         "$type": "color",
-        "$value": "rgba(41, 38, 34, 0.67)",
-        "$description": "Backdrop behind a sheet or dialog."
+        "$value": "{color.dark.behind}",
+        "$deprecated": "Read color.dark.behind instead: the same value under its new name.",
+        "$description": "Left the names: an alias for this release."
       },
       "glass": {
         "$type": "color",
         "$value": "rgba(27, 25, 22, 0.82)",
-        "$description": "Frosted surfaces (nav bar, app bar); use with a backdrop blur. Only text-primary and text-contrast-high stand on it: checked over white and over black. Under reduced transparency it is the ground (bg), with no blur."
+        "$description": "Frosted surfaces (nav bar, app bar); use with a backdrop blur. Only text-primary and text-quiet stand on it: checked over white and over black. Under reduced transparency it is the ground (bg), with no blur."
       }
     },
     "light-contrast": {
       "$description": "More contrast, light: the values that change from color.light when the person asks for more contrast (prefers-contrast: more, or the contrast pref). Every other light value stays. Every text pair holds 7:1, status tiles are shifted until ink holds 7:1 on them (each also gets a 2px frame in its full colour), and glass is opaque.",
       "text": {
-        "contrast-medium": {
+        "faint": {
           "$type": "color",
           "$value": "#534c42",
           "$description": "Raised to 7:1 on bg and surface."
         },
-        "contrast-high": {
+        "quiet": {
           "$type": "color",
           "$value": "#494239",
           "$description": "Raised to 7:1 on bg and surface, still a step from text-primary."
@@ -372,7 +430,7 @@
         "info": {
           "tile": {
             "$type": "color",
-            "$value": "#83a7fa",
+            "$value": "#7babfb",
             "$description": "Lightened until text-primary holds 7:1 on it, and a little past the error tile, which stays the darkest status fill."
           }
         },
@@ -386,7 +444,7 @@
         "error": {
           "tile": {
             "$type": "color",
-            "$value": "#ed8a89",
+            "$value": "#ed8c7e",
             "$description": "Lightened until text-primary holds 7:1 on it, its hue kept; still the darkest status fill."
           }
         }
@@ -427,12 +485,12 @@
     "dark-contrast": {
       "$description": "More contrast, dark: the values that change from color.dark when the person asks for more contrast. Every other dark value stays. Every text pair holds 7:1, status tiles are shifted until ink holds 7:1 on them (each also gets a 2px frame in its full colour), and glass is opaque.",
       "text": {
-        "contrast-medium": {
+        "faint": {
           "$type": "color",
           "$value": "#bab2a4",
           "$description": "Raised to 7:1 on bg and surface."
         },
-        "contrast-high": {
+        "quiet": {
           "$type": "color",
           "$value": "#d1c9bc",
           "$description": "Raised to 9:1 on surface, still a step from text-primary."
@@ -449,14 +507,14 @@
         "warning": {
           "tile": {
             "$type": "color",
-            "$value": "#664d06",
+            "$value": "#5e5108",
             "$description": "Darkened until text-primary holds 7:1 on it."
           }
         },
         "error": {
           "tile": {
             "$type": "color",
-            "$value": "#690615",
+            "$value": "#690906",
             "$description": "Darkened so the darker success tile still parts from it by lightness."
           }
         }
@@ -495,11 +553,16 @@
       }
     },
     "black": {
-      "$description": "The black ground (for OLED screens): the values that change from color.dark when the person picks it (the ground pref, never a default and never from a system setting). Only the dark theme has it, and it lies over dark-contrast as over dark. Surfaces, text, hairlines, shading, status and the accent stay the dark theme's: on black each stands off the ground by more than in dark. Glass is the ground, and nothing blurs behind it.",
+      "$description": "The black ground (for OLED screens): the values that change from color.dark when the person picks it (the ground pref, never a default and never from a system setting). Only the dark theme has it, and it lies over dark-contrast as over dark. Surfaces, text, hairlines, what lies behind a sheet, status and the accent stay the dark theme's: on black each stands off the ground by more than in dark. Glass is the ground, and nothing blurs behind it.",
       "bg": {
         "$type": "color",
         "$value": "#000000",
         "$description": "Black: an OLED screen's pixels stay off. Everything sits directly on it; text-primary reads on it."
+      },
+      "hover-fill": {
+        "$type": "color",
+        "$value": "rgba(0, 0, 0, 0.1)",
+        "$description": "10% of the ground, here black."
       },
       "glass": {
         "$type": "color",
@@ -508,7 +571,7 @@
       }
     },
     "dusk-light": {
-      "$description": "Dusk, a theme of its own made from the picture sky (site/sky.webp), its light variant: the values that change from color.light when the person picks dusk (the theme pref, never from a system setting) and the system is light. Light's steps with the sky's cool cast (OKLCH hue about 240°, chroma at most 0.022). Status, content fills, hover, disabled and the accent stay the light theme's.",
+      "$description": "Dusk, a theme of its own made from the picture sky (site/sky.webp), its light variant: the values that change from color.light when the person picks dusk (the theme pref, never from a system setting) and the system is light. Light's steps with the sky's cool cast (OKLCH hue about 240°, chroma at most 0.022). The veils and disabled are mixed from dusk's own ink and ground. Status, content fills and the accent stay the light theme's.",
       "bg": {
         "$type": "color",
         "$value": "#f5f9fc",
@@ -517,7 +580,7 @@
       "surface": {
         "$type": "color",
         "$value": "#e4ecf2",
-        "$description": "Neutral secondary ground: rows, inputs, tiles with no status. text-primary and text-contrast-high read on it."
+        "$description": "Neutral secondary ground: rows, inputs, tiles with no status. text-primary and text-quiet read on it."
       },
       "text": {
         "primary": {
@@ -525,26 +588,41 @@
           "$value": "#10181c",
           "$description": "Primary text on bg, surface and on every status-*-tile fill (checked AA)."
         },
-        "contrast-low": {
-          "$type": "color",
-          "$value": "#c7d3dc",
-          "$description": "Hairlines (1–2px) and disabled borders. Decorative separator, not for text."
-        },
-        "contrast-medium": {
+        "faint": {
           "$type": "color",
           "$value": "#5a666c",
           "$description": "Secondary borders and placeholder text on bg."
         },
-        "contrast-high": {
+        "quiet": {
           "$type": "color",
           "$value": "#475157",
           "$description": "Secondary text on bg and surface (AA). Never on a status tile."
         }
       },
-      "shading": {
+      "line": {
         "$type": "color",
-        "$value": "rgba(16, 24, 28, 0.67)",
-        "$description": "Behind a sheet: the theme's ink at 67%, as in light."
+        "$value": "#c7d3dc",
+        "$description": "Hairlines (1–2px) and disabled borders. Decorative separator, not for text."
+      },
+      "hover": {
+        "$type": "color",
+        "$value": "rgba(16, 24, 28, 0.1)",
+        "$description": "10% of text-primary, in dusk's cast."
+      },
+      "hover-fill": {
+        "$type": "color",
+        "$value": "rgba(245, 249, 252, 0.1)",
+        "$description": "10% of the ground, in dusk's cast."
+      },
+      "disabled": {
+        "$type": "color",
+        "$value": "#82888c",
+        "$description": "text-primary mixed into dusk's ground until 3:1 is left on bg and surface."
+      },
+      "behind": {
+        "$type": "color",
+        "$value": "rgba(16, 24, 28, 0.7)",
+        "$description": "Behind a sheet: dusk's ink at 70%, as in light."
       },
       "glass": {
         "$type": "color",
@@ -553,7 +631,7 @@
       }
     },
     "dusk-dark": {
-      "$description": "Dusk, its dark variant: the values that change from color.dark when the person picks dusk and the system is dark. A petrol ground from the foot of the picture sky (hue about 232°) and text with the warmth of its rose (hue about 20°), each at a chroma of at most 0.022; the hairline stays cool. Status, content fills, hover, disabled and the accent stay the dark theme's, and the black ground lies over it as over dark.",
+      "$description": "Dusk, its dark variant: the values that change from color.dark when the person picks dusk and the system is dark. A petrol ground from the foot of the picture sky (hue about 232°) and text with the warmth of its rose (hue about 20°), each at a chroma of at most 0.022; the hairline stays cool. The veils and disabled are mixed from dusk's own ink and ground. Status, content fills and the accent stay the dark theme's, and the black ground lies over it as over dark.",
       "bg": {
         "$type": "color",
         "$value": "#0e1a21",
@@ -562,7 +640,7 @@
       "surface": {
         "$type": "color",
         "$value": "#1d292f",
-        "$description": "Neutral secondary ground: rows, inputs, tiles with no status. text-primary and text-contrast-high read on it."
+        "$description": "Neutral secondary ground: rows, inputs, tiles with no status. text-primary and text-quiet read on it."
       },
       "text": {
         "primary": {
@@ -570,26 +648,41 @@
           "$value": "#faefef",
           "$description": "Primary text on bg, surface and on every status-*-tile fill (checked AA), with the rose's warmth."
         },
-        "contrast-low": {
-          "$type": "color",
-          "$value": "#3f484e",
-          "$description": "Hairlines (1–2px) and disabled borders, cool like the ground. Decorative separator, not for text."
-        },
-        "contrast-medium": {
+        "faint": {
           "$type": "color",
           "$value": "#a08e8e",
           "$description": "Secondary borders and placeholder text on bg."
         },
-        "contrast-high": {
+        "quiet": {
           "$type": "color",
           "$value": "#bdadac",
           "$description": "Secondary text on bg and surface (AA). Never on a status tile."
         }
       },
-      "shading": {
+      "line": {
         "$type": "color",
-        "$value": "rgba(32, 39, 43, 0.67)",
-        "$description": "Behind a sheet: a cool grey at 67%, as the dark theme's warm one."
+        "$value": "#3f484e",
+        "$description": "Hairlines (1–2px) and disabled borders, cool like the ground. Decorative separator, not for text."
+      },
+      "hover": {
+        "$type": "color",
+        "$value": "rgba(250, 239, 239, 0.1)",
+        "$description": "10% of text-primary, in dusk's cast."
+      },
+      "hover-fill": {
+        "$type": "color",
+        "$value": "rgba(14, 26, 33, 0.1)",
+        "$description": "10% of the ground, in dusk's cast."
+      },
+      "disabled": {
+        "$type": "color",
+        "$value": "#6e7074",
+        "$description": "text-primary mixed into dusk's ground until 3:1 is left on bg and surface."
+      },
+      "behind": {
+        "$type": "color",
+        "$value": "rgba(29, 41, 47, 0.7)",
+        "$description": "Behind a sheet: dusk's surface at 70%, as in dark."
       },
       "glass": {
         "$type": "color",
@@ -600,12 +693,12 @@
     "dusk-light-contrast": {
       "$description": "More contrast in dusk's light variant: the values that change from dusk-light, laid over light-contrast (its status tiles, plain content fills and opaque glass) when the person asks for more contrast. Every text pair holds 7:1.",
       "text": {
-        "contrast-medium": {
+        "faint": {
           "$type": "color",
           "$value": "#444f56",
           "$description": "Raised to 7:1 on bg and surface, in the same cool cast."
         },
-        "contrast-high": {
+        "quiet": {
           "$type": "color",
           "$value": "#3a444a",
           "$description": "Raised to 7:1 on bg and surface, still a step from text-primary."
@@ -615,12 +708,12 @@
     "dusk-dark-contrast": {
       "$description": "More contrast in dusk's dark variant: the values that change from dusk-dark, laid over dark-contrast (its status tiles, plain content fills and opaque glass) when the person asks for more contrast. Every text pair holds 7:1.",
       "text": {
-        "contrast-medium": {
+        "faint": {
           "$type": "color",
           "$value": "#c0aead",
           "$description": "Raised to 7:1 on bg and surface, in the same warm cast."
         },
-        "contrast-high": {
+        "quiet": {
           "$type": "color",
           "$value": "#d2c1c1",
           "$description": "Raised to 7:1 on bg and surface, still a step from text-primary."
@@ -1164,24 +1257,24 @@
       "press": {
         "$type": "duration",
         "$value": "100ms",
-        "$description": "The shortest step: anything pressed sinking under the pointer or key (it comes back over duration-short), the focus ring travelling inside a group, and the least a reversed movement takes. 0s under reduced motion, where the press is a flat, instant sink."
+        "$description": "The shortest step: anything pressed sinking under the pointer or key (it comes back over duration-small), the focus ring travelling inside a group, and the least a reversed movement takes. 0s under reduced motion, where the press is a flat, instant sink."
       },
       "quick": {
         "$type": "duration",
         "$value": "150ms",
         "$description": "Something leaving where it stood: a row, a tile, a toast, a banner, a sheet. Leaving is always shorter than arriving. Used with ease-out."
       },
-      "short": {
+      "small": {
         "$type": "duration",
         "$value": "250ms",
         "$description": "Every state change (tint, border, colour), a press coming back, a glide inside a control, something small arriving (a word in a bar, a floating surface), a side panel leaving, and each unit leaving in a place change."
       },
-      "moderate": {
+      "part": {
         "$type": "duration",
         "$value": "400ms",
         "$description": "A part of a surface arriving (a row, a toast, a banner, a message, a sheet), a glide across a surface (FLIP reflow, a level growing), a whole view gliding (the pivot strip, a panorama), news, and the arriving place of a place change."
       },
-      "long": {
+      "whole": {
         "$type": "duration",
         "$value": "600ms",
         "$description": "Something whole arriving (a tile, a window, a side panel) and live drawing: line charts, growing bars, the toast's undo line."
@@ -1189,13 +1282,13 @@
       "pivot-glide": {
         "$type": "duration",
         "$value": "500ms",
-        "$deprecated": "Read motion.duration.moderate instead: a whole view glides in the time a surface does, on ease-pivot-glide.",
+        "$deprecated": "Read motion.duration.part instead: a whole view glides in the time a surface does, on ease-pivot-glide.",
         "$description": "Left the scale; it keeps its value for this release."
       },
       "pivot-size": {
         "$type": "duration",
         "$value": "220ms",
-        "$deprecated": "Read motion.duration.short instead: a title's size is a glide inside a control, on ease-base.",
+        "$deprecated": "Read motion.duration.small instead: a title's size is a glide inside a control, on ease-base.",
         "$description": "Left the scale; it keeps its value for this release."
       },
       "stagger": {
@@ -1206,7 +1299,7 @@
       "greet": {
         "$type": "duration",
         "$value": "75ms",
-        "$description": "The step between parts that come one after another in reading order, four steps at most (the rest with the fourth): tiles building in on arrival, the parts of a side panel and the sections of a place, and live tile news when several tiles get it within duration-moderate. About 2.5 × duration-stagger."
+        "$description": "The step between parts that come one after another in reading order, four steps at most (the rest with the fourth): tiles building in on arrival, the parts of a side panel and the sections of a place, and live tile news when several tiles get it within duration-part. Half of duration-quick."
       },
       "pulse": {
         "$type": "duration",
@@ -1221,7 +1314,7 @@
       "float": {
         "$type": "duration",
         "$value": "150ms",
-        "$deprecated": "Read motion.duration.short instead: a floating surface is a small arrival, on ease-landing.",
+        "$deprecated": "Read motion.duration.small instead: a floating surface is a small arrival, on ease-landing.",
         "$description": "Left the scale; it keeps its value for this release."
       },
       "dots": {
@@ -1233,91 +1326,71 @@
         "$type": "duration",
         "$value": "3000ms",
         "$deprecated": "The beads left Rekta: a long wait that holds the whole screen is the large busy line (docs/data.md#progress). Read motion.duration.busy for a busy line.",
-        "$description": "Deprecated, for one release: One run of the beads, the calm form of the dots for a long full-screen wait: three dots cross the middle of the track on ease-in-out, one after another (motion.beads). Under reduced motion they stand still."
+        "$description": "Deprecated, for one release: One run of the beads, the calm form of the dots for a long full-screen wait: three dots cross the middle of the track on ease-base, one after another (motion.beads). Under reduced motion they stand still."
+      },
+      "short": {
+        "$type": "duration",
+        "$value": "{motion.duration.small}",
+        "$deprecated": "Read motion.duration.small instead: the same value under its new name.",
+        "$description": "Left the names: an alias for this release."
+      },
+      "moderate": {
+        "$type": "duration",
+        "$value": "{motion.duration.part}",
+        "$deprecated": "Read motion.duration.part instead: the same value under its new name.",
+        "$description": "Left the names: an alias for this release."
+      },
+      "long": {
+        "$type": "duration",
+        "$value": "{motion.duration.whole}",
+        "$deprecated": "Read motion.duration.whole instead: the same value under its new name.",
+        "$description": "Left the names: an alias for this release."
       }
     },
     "easing": {
       "base": {
         "$type": "cubicBezier",
-        "$value": [
-          0.25,
-          0.1,
-          0.25,
-          1
-        ],
-        "$description": "The same thing, changed or moved: every state change, a press, and every glide but a whole view's."
+        "$value": [0.24, 0.21, 0.15, 1],
+        "$description": "Move: something with weight stands, picks up speed and runs out as an arrival does, 1 − (1 + 7t) · e^(−7t). Every state change, a press, every glide but a whole view's, the new in an exchange, what draws itself (a line, a bar) and the live pulse."
       },
       "in": {
         "$type": "cubicBezier",
-        "$value": [
-          0,
-          0,
-          0.2,
-          1
-        ],
-        "$description": "The new in an exchange and what draws itself: the new content of a tile's news, live line drawing, the windows stepping back. What arrives takes ease-landing."
+        "$value": "{motion.easing.base}",
+        "$deprecated": "Read motion.easing.base instead: what draws itself or swings moves like everything else.",
+        "$description": "Left the curves: an alias of base for this release."
       },
       "out": {
         "$type": "cubicBezier",
-        "$value": [
-          0.4,
-          0,
-          0.5,
-          1
-        ],
-        "$description": "Things leaving and the facet change (pivot slide): leaving rows, tiles and places, the old content of a tile's news."
+        "$value": [0.3333, 0, 0.6667, 0.3333],
+        "$description": "Leave: pushed away, faster and faster, t². Things leaving and the facet change (pivot slide): leaving rows, tiles and places, the old content of a tile's news."
       },
       "in-out": {
         "$type": "cubicBezier",
-        "$value": [
-          0.42,
-          0,
-          0.58,
-          1
-        ],
-        "$description": "Even ease-in-out for a movement that swings between two rests: the live pulse. The curve CSS calls ease-in-out."
+        "$value": "{motion.easing.base}",
+        "$deprecated": "Read motion.easing.base instead: what draws itself or swings moves like everything else.",
+        "$description": "Left the curves: an alias of base for this release."
       },
       "pivot-glide": {
         "$type": "cubicBezier",
-        "$value": [
-          0.65,
-          0,
-          0.35,
-          1
-        ],
+        "$value": [0.65, 0, 0.35, 1],
         "$description": "Pronounced ease-in-out of the pivot strip glide."
       },
       "turn-out": {
         "$type": "cubicBezier",
-        "$value": [
-          0.35,
-          0,
-          0.65,
-          0.6
-        ],
+        "$value": [0.35, 0, 0.65, 0.6],
         "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Read motion.easing.out.",
         "$description": "Deprecated, for one release: Place change, leaving: a part swings away gathering speed and is still quick as it fades, so the turn reads as a push. With turnstile-out-angle."
       },
       "turn-in": {
         "$type": "cubicBezier",
-        "$value": [
-          0.22,
-          0.9,
-          0.6,
-          0.98
-        ],
+        "$value": [0.22, 0.9, 0.6, 0.98],
         "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Read motion.easing.landing.",
         "$description": "Deprecated, for one release: Place change, arriving: a part swings in quick at first and lands with a trace of speed left, so its motion ends when its animation does. With turnstile-in-angle."
       },
       "landing": {
         "$type": "cubicBezier",
-        "$value": [
-          0.1,
-          0.9,
-          0.2,
-          1
-        ],
-        "$description": "A very fast start and a long settle, ending at rest without overshoot: everything that arrives, comes from the edge or floats (90% of the way after a third of its time), and the nudge that hints at a gesture."
+        "$value": [0.15, 0.98, 0.29, 1],
+        "$description": "Arrive: it runs out like a list let go. In each seventh of the time what is left shrinks to about a third, 1 − e^(−7t), and it ends at rest without overshoot. Everything that arrives, comes from the edge or floats (90% of the way after a third of its time), and the nudge that hints at a gesture."
       }
     },
     "scroll": {
@@ -1416,7 +1489,7 @@
       "float-reveal": {
         "$type": "number",
         "$value": 0.125,
-        "$description": "A floating surface opens from the edge at its control: this share of it, on the side away from the control, is still hidden at first and is given free while it fades in (duration-short · ease-landing)."
+        "$description": "A floating surface opens from the edge at its control: this share of it, on the side away from the control, is still hidden at first and is given free while it fades in (duration-small · ease-landing)."
       },
       "slide-distance": {
         "$type": "dimension",
@@ -1432,7 +1505,7 @@
           "value": 32,
           "unit": "px"
         },
-        "$description": "Tiles building in on arrival and the parts of a place called up: how far each rises to its place (ease-landing, duration-long), far enough to be seen arriving rather than appearing. Between two places, how far each part goes sideways. As much as space-l."
+        "$description": "Tiles building in on arrival and the parts of a place called up: how far each rises to its place (ease-landing, duration-whole), far enough to be seen arriving rather than appearing. Between two places, how far each part goes sideways. As much as space-l."
       },
       "nudge-distance": {
         "$type": "dimension",
@@ -1440,7 +1513,7 @@
           "value": 16,
           "unit": "px"
         },
-        "$description": "A part that answers a gesture nobody can see (a swipe) hints at it when it is only tapped: it moves this far the gesture's way and back, duration-short each way on ease-landing. A place called up leaves this far down (ease-out, duration-quick). As much as space-m."
+        "$description": "A part that answers a gesture nobody can see (a swipe) hints at it when it is only tapped: it moves this far the gesture's way and back, duration-small each way on ease-landing. A place called up leaves this far down (ease-out, duration-quick). As much as space-m."
       },
       "tile-tilt": {
         "$type": "number",
@@ -1475,13 +1548,13 @@
       "peek-travel": {
         "$type": "number",
         "$value": 0.4,
-        "$description": "Live tile news, peek: the old content leaves upwards by this share of its own height (ease-out) while the new one rises from this far below (ease-in)."
+        "$description": "Live tile news, peek: the old content leaves upwards by this share of its own height (ease-out) while the new one rises from this far below (ease-base)."
       },
       "flip-angle": {
         "$type": "number",
         "$value": 90,
         "$deprecated": "No tile turns over any more: a new status peeks, as a new number does (docs/motion.md#news). Read motion.transform.peek-travel.",
-        "$description": "Deprecated, for one release: Live tile news, flip: the tile turns this far away around its horizontal axis (ease-out), changes, and turns back from this far on the other side (ease-in). Degrees.",
+        "$description": "Deprecated, for one release: Live tile news, flip: the tile turns this far away around its horizontal axis (ease-out), changes, and turns back from this far on the other side (ease-base). Degrees.",
         "$extensions": {
           "rekta": {
             "unit": "deg"
@@ -1510,7 +1583,7 @@
       "turn-in-whole": {
         "$type": "number",
         "$value": 0.35,
-        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Read motion.duration.short: a part is whole after it.",
+        "$deprecated": "No place turns any more: its parts go sideways (docs/motion.md#go). Read motion.duration.small: a part is whole after it.",
         "$description": "Deprecated, for one release: Place change, arriving: a part fades in over this share of its time and is whole after it."
       },
       "turn-overlap": {
@@ -1520,7 +1593,7 @@
       }
     },
     "heft": {
-      "$description": "Deprecated, for one release: Place change: a part's heft sets when it starts and how long it takes. heft = heft-tile × (area / heft-reference²)^heft-exponent, held between heft-min and heft-max; it starts (heft − heft-min) × heft-spread × duration-stagger after the turn begins and takes duration-short (leaving) or duration-moderate (arriving) × heft (docs/motion.md).",
+      "$description": "Deprecated, for one release: Place change: a part's heft sets when it starts and how long it takes. heft = heft-tile × (area / heft-reference²)^heft-exponent, held between heft-min and heft-max; it starts (heft − heft-min) × heft-spread × duration-stagger after the turn begins and takes duration-small (leaving) or duration-part (arriving) × heft (docs/motion.md).",
       "tile": {
         "$type": "number",
         "$value": 0.8,
@@ -1633,27 +1706,17 @@
       },
       "ease-arrive": {
         "$type": "cubicBezier",
-        "$value": [
-          0.1,
-          0.7,
-          0.4,
-          1
-        ],
+        "$value": [0.1, 0.7, 0.4, 1],
         "$description": "A dot flying in from the leading edge and braking into the middle."
       },
       "ease-leave": {
         "$type": "cubicBezier",
-        "$value": [
-          0.6,
-          0,
-          0.9,
-          0.3
-        ],
+        "$value": [0.6, 0, 0.9, 0.3],
         "$description": "A dot speeding off out of the middle."
       }
     },
     "beads": {
-      "$description": "Deprecated, for one release: The beads: three 6px dots that cross the middle of the track one after another, on ease-in-out over duration-beads. Shares of the track's width or of the run.",
+      "$description": "Deprecated, for one release: The beads: three 6px dots that cross the middle of the track one after another, on ease-base over duration-beads. Shares of the track's width or of the run.",
       "track": {
         "$type": "number",
         "$value": 0.8,
@@ -1770,7 +1833,7 @@
     "translucent-slight": {
       "$type": "number",
       "$value": 0.9,
-      "$description": "See-through windows, the slight step: the opacity of the whole window, its text included, over a blur of what lies behind. Here text-primary and text-contrast-high keep 4.5:1 on bg and surface over any colour behind, blended as stored sRGB values (docs/colour.md)."
+      "$description": "See-through windows, the slight step: the opacity of the whole window, its text included, over a blur of what lies behind. Here text-primary and text-quiet keep 4.5:1 on bg and surface over any colour behind, blended as stored sRGB values (docs/colour.md)."
     },
     "translucent-strong": {
       "$type": "number",

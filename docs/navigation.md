@@ -22,9 +22,9 @@ names flush left, never centred or right-aligned.
 
 Two motions play at once, not one after the other: the strip's glide
 uses a pronounced ease-in-out with clear acceleration and deceleration
-(`ease-pivot-glide`, over `duration-moderate`); the active title's size
+(`ease-pivot-glide`, over `duration-part`); the active title's size
 change is a glide inside a control, lighter and quicker (`ease-base`,
-over `duration-short`).
+over `duration-small`).
 Only the previously active and newly active titles ever change size —
 every other title stays exactly as it was. The strip's height never
 depends on which title is active: a title is sized from a fixed line
@@ -82,7 +82,7 @@ or down the leading side (`rk-pivot--side` in an `rk-side`;
 tabs can be horizontal or vertical. They are equal alternatives: same
 fixed order, same facets, same way between places. Down the side the
 titles are one size (`title`), the inactive ones at
-`text-contrast-medium`; the title in sight steps in by `space-m` and takes
+`text-faint`; the title in sight steps in by `space-m` and takes
 `text-primary`. Up and Down pick a title, Home and End the first and last.
 Compact, the list is the strip along the top again.
 
@@ -233,9 +233,9 @@ person knows where they are and what is still to come.
 
 - **Each step is its name,** `space-l` from the next, in the flow's
   order, in body size:
-  - behind: a check before the word, in `text-contrast-high`;
+  - behind: a check before the word, in `text-quiet`;
   - at hand: in `text-primary`, semibold, no mark;
-  - to come: in `text-contrast-high`, no mark.
+  - to come: in `text-quiet`, no mark.
 
   The check and the weight say it, never the grey alone. No circles, no
   numbers, no line between them.
@@ -300,7 +300,7 @@ with an icon over a lowercase word.
   `.rk-ab-places` is not shown and the pivot holds the places as always.
   A landscape phone (wide but short) keeps the pivot.
 - **Where you are:** the place you are in is in `text-primary`, the
-  others in `text-contrast-high` (on glass nothing lower, [colour.md](colour.md#text-on-glass));
+  others in `text-quiet` (on glass nothing lower, [colour.md](colour.md#text-on-glass));
   it is the current place to assistive technology (on the web
   `aria-current="page"`, which `places()` keeps on the bar's links). On a place below it (a
   detail), the place you came from stays marked, and choosing it goes
@@ -357,7 +357,7 @@ and before the product's commands.
   instead.
 - **The one in front** is marked as a place in the bar is: `text-primary`,
   and current to assistive technology (on the web `aria-current="true"`);
-  the others in `text-contrast-high` (on glass
+  the others in `text-quiet` (on glass
   nothing lower). Choosing one brings it to the front; choosing the one
   in front may minimise it. Pointing at one changes that control's state
   alone: no window is raised, lit or faded while the pointer rests on it.
@@ -395,7 +395,7 @@ and before the product's commands.
   change of the group's width, an arrival, a departure or one going
   into "more", moves the unit as the boxes around a resized box move
   ("Resize and re-flow", [motion.md](motion.md#glide)):
-  `motion.duration.moderate` · `motion.easing.base`, never a jump, and
+  `motion.duration.part` · `motion.easing.base`, never a jump, and
   at once under reduced motion. The running things and the clock move
   alike, so the gap between them stays. The state words keep the bar's
   leading edge and the middle line stands between them and the unit;
@@ -533,7 +533,7 @@ A control that opens a surface (its menu, a clock's month, the programs
 in the background, "more", a side panel) holds the press tint (`hover`)
 for as long as that surface is open, as a button whose menu is open
 does: the eye finds which control the surface belongs to. The tint
-comes and goes as every press tint does (`duration-short` ·
+comes and goes as every press tint does (`duration-small` ·
 `ease-base`), so under reduced motion it stands and goes at once. The
 control also tells assistive technology that it is expanded while the
 surface is open, and collapsed once it has closed. On the web:
@@ -599,8 +599,8 @@ edge glides if its width changes ([motion.md](motion.md), resize).
 
 The bar stays at every width, with one exception: while a window or a
 place takes the whole screen (a video, a presentation), the bar gives
-way. It glides out over its own edge, `duration-short` · `ease-out`,
-and back in the same way, `duration-moderate` · `ease-landing`, when the
+way. It glides out over its own edge, `duration-small` · `ease-out`,
+and back in the same way, `duration-part` · `ease-landing`, when the
 full screen ends; while
 out it takes no focus. The page writes `data-rk-away` on the bar. It
 has stepped aside, not gone: a key or a gesture at that edge may bring
@@ -645,7 +645,7 @@ sheet's shading: a modal surface, like every sheet (on the web
 - **Choosing:** Enter, a press or letting go of the key that called it
   brings the item to the front; the tile presses as every tile does,
   and the stack goes at once. Escape closes it and nothing changes.
-- **Motion:** it and its shading fade in over `duration-moderate` ·
+- **Motion:** it and its shading fade in over `duration-part` ·
   `ease-landing`, the
   sheet's shading; it is called up many times an hour, so nothing in it
   builds in or moves. Where the items are windows, those behind it stay
@@ -722,7 +722,7 @@ assistive technology (on the web `tips()` and the app bar's menu read
 `aria-keyshortcuts`, "Control+K Meta+K").
 
 A key's name is written, not drawn as a keycap: `meta` size, semibold,
-in `text-contrast-high`, with no frame and no fill (on the web
+in `text-quiet`, with no frame and no fill (on the web
 `<kbd class="rk-key">`). In a tooltip it takes the tooltip's word
 colour; on a selected row, the row's. More contrast raises only its
 colour; it never gains a frame.

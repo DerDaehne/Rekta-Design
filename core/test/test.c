@@ -40,24 +40,34 @@ static rk_view *col(float gap, float pad) {
 
 static void test_tokens(void) {
   CHECK(rk_color_of(RK_ROLE_BG) == 0xfaf8f4ffu, "light bg %08x", rk_color_of(RK_ROLE_BG));
-  CHECK(rk_color_of(RK_ROLE_INFO_TILE) == 0x7da1f4ffu, "info tile");
+  CHECK(rk_color_of(RK_ROLE_INFO_TILE) == 0x73a4f3ffu, "info tile");
   CHECK(rk_metric_of(RK_TILE_UNIT) == 150, "tile unit");
   CHECK(rk_metric_of(RK_CONTROL_HEIGHT) == 32, "compact control height on a desktop: %g", rk_metric_of(RK_CONTROL_HEIGHT));
   rk_app_set_density(RK_DENSITY_COMFORTABLE);
   CHECK(rk_metric_of(RK_CONTROL_HEIGHT) == 44, "comfortable control height");
   rk_app_set_density(RK_DENSITY_SYSTEM);
-  CHECK(rk_duration_of(RK_DURATION_SHORT) == 250, "short");
+  CHECK(rk_duration_of(RK_DURATION_SMALL) == 250, "short");
   rk_app_set_motion(RK_MOTION_PREF_OFF);
-  CHECK(rk_duration_of(RK_DURATION_SHORT) == 0 && rk_duration_of(RK_TIMING_TOAST) == 5000, "reduced motion zeroes motion, keeps timings");
+  CHECK(rk_duration_of(RK_DURATION_SMALL) == 0 && rk_duration_of(RK_TIMING_TOAST) == 5000, "reduced motion zeroes motion, keeps timings");
   rk_app_set_motion(RK_MOTION_PREF_SYSTEM);
   rk_app_set_theme(RK_THEME_DARK);
   CHECK(rk_color_of(RK_ROLE_BG) == 0x1b1916ffu, "dark bg");
   rk_app_set_theme(RK_THEME_SYSTEM);
-  /* CSS ease at its half way and a few known points */
-  CHECK(CLOSE_TO(rk__ease(rk__ease_base, 0.5f), 0.8024f, 0.003), "ease 0.5 = %f", rk__ease(rk__ease_base, 0.5f));
+  /* the curves half way, worked out from their rules (docs/motion.md): 1 - (1 + 7t)e^-7t, 1 - e^-7t, t^2 */
+  CHECK(CLOSE_TO(rk__ease(rk__ease_base, 0.5f), 0.8704f, 0.012), "ease-base 0.5 = %f", rk__ease(rk__ease_base, 0.5f));
   CHECK(rk__ease(rk__ease_base, 0) == 0 && rk__ease(rk__ease_base, 1) == 1, "ease ends");
-  CHECK(CLOSE_TO(rk__ease(rk__ease_in, 0.5f), 0.8392f, 0.002), "ease-in(0,0,0.2,1) 0.5 = %f", rk__ease(rk__ease_in, 0.5f));
-  CHECK(CLOSE_TO(rk__ease(rk__ease_out, 0.5f), 0.5673f, 0.002), "ease-out(0.4,0,0.5,1) 0.5 = %f", rk__ease(rk__ease_out, 0.5f));
+  CHECK(CLOSE_TO(rk__ease(rk__ease_landing, 0.5f), 0.9707f, 0.01), "ease-landing is a run-out, 1 - e^-7t: %f half way", rk__ease(rk__ease_landing, 0.5f));
+  CHECK(CLOSE_TO(rk__ease(rk__ease_out, 0.5f), 0.25f, 0.002), "ease-out 0.5 = %f", rk__ease(rk__ease_out, 0.5f));
+  /* the names that left are the new ones for one release */
+  CHECK(RK_ROLE_TEXT_LOW == RK_ROLE_LINE && RK_ROLE_TEXT_MEDIUM == RK_ROLE_TEXT_FAINT && RK_ROLE_TEXT_HIGH == RK_ROLE_TEXT_QUIET && RK_ROLE_SHADING == RK_ROLE_BEHIND, "the roles' old names");
+  CHECK(RK_DURATION_SHORT == RK_DURATION_SMALL && RK_DURATION_MODERATE == RK_DURATION_PART && RK_DURATION_LONG == RK_DURATION_WHOLE, "the durations' old names");
+  rk_app_set_motion(RK_MOTION_PREF_ON);
+  CHECK(rk_duration_of(RK_DURATION_SMALL) == 250 && rk_duration_of(RK_DURATION_PART) == 400 && rk_duration_of(RK_DURATION_WHOLE) == 600, "250, 400 and 600 ms, as before");
+  rk_app_set_motion(RK_MOTION_PREF_SYSTEM);
+  rk_app_set_theme(RK_THEME_LIGHT);
+  CHECK(rk_color_of(RK_ROLE_TEXT_QUIET) == 0x554e45ffu && rk_color_of(RK_ROLE_TEXT_FAINT) == 0x6a6258ffu && rk_color_of(RK_ROLE_LINE) == 0xd8d0c3ffu, "the quiet text, the faint text and the line, as before");
+  CHECK(rk_color_of(RK_ROLE_HOVER) == 0x1f1a141au && rk_color_of(RK_ROLE_HOVER_FILL) == 0xfaf8f41au, "the veil on a ground is ink, the one on a fill is the ground");
+  rk_app_set_theme(RK_THEME_SYSTEM);
   CHECK(rk_version() == RK_VERSION, "version");
 }
 
@@ -338,9 +348,9 @@ static void test_nudge(void) {
   rk_view_nudge(t, -1, 0);
   rk_app_run_for(60);
   CHECK(t->ptransform.translate_x < -RK_TOK_NUDGE_DISTANCE / 2 && t->ptransform.translate_y == 0, "quick away, the gesture's way (%g)", t->ptransform.translate_x);
-  rk_app_run_for(rk_duration_of(RK_DURATION_SHORT));
+  rk_app_run_for(rk_duration_of(RK_DURATION_SMALL));
   CHECK(t->ptransform.translate_x > -RK_TOK_NUDGE_DISTANCE && t->ptransform.translate_x < 0, "on its way back (%g)", t->ptransform.translate_x);
-  rk_app_run_for(rk_duration_of(RK_DURATION_SHORT));
+  rk_app_run_for(rk_duration_of(RK_DURATION_SMALL));
   CHECK(t->ptransform.translate_x == 0 && t->anims == 0, "and rests where it was, without a bounce (%g)", t->ptransform.translate_x);
   float lo = 0;
   rk_view_nudge(t, 0, 1);
@@ -1154,7 +1164,7 @@ static void test_shell(void) {
   CHECK(ts->meter && CLOSE_TO(ts->meter->pvalue, 0.4, 0.001) && !strcmp(((label *)ts->figure->state)->text, "40%"), "its meter and figure");
   rk_app_run_for(RK_TOK_TIMING_LEVEL - 500);
   rk_window_level(w, "theme", "brightness", 0.6f, "60%");
-  rk_app_run_for(rk_duration_of(RK_DURATION_MODERATE) / 2);
+  rk_app_run_for(rk_duration_of(RK_DURATION_PART) / 2);
   CHECK(w->toasts->nkids == 1 && w->toasts->kids[0] == lv && ts->meter->pvalue > 0.4f && ts->meter->pvalue < 0.6f, "the same word again: it stays and the value glides (%.2f)", ts->meter->pvalue);
   rk_app_run_for(RK_TOK_TIMING_LEVEL - 500);
   CHECK(lv->parent && !lv->leaving && !strcmp(((label *)ts->figure->state)->text, "60%"), "its time starts again with the change");
@@ -1284,7 +1294,7 @@ static void test_controls(void) {
   key(w, RK_KEY_UP, 0);
   CHECK(rk_control_value(opt) == 2 && control_changes == 5, "Up back to the last");
   rk_view_tap(tog);
-  rk_app_run_for(rk_duration_of(RK_DURATION_SHORT) / 2);
+  rk_app_run_for(rk_duration_of(RK_DURATION_SMALL) / 2);
   CHECK(rk_control_value(tog) == 1 && tog->pvalue > 0.1f && tog->pvalue < 0.9f, "the toggle turns on, its thumb on the way (%.2f)", tog->pvalue);
   rk_app_run_for(400);
   CHECK(tog->pvalue == 1, "and there");
@@ -1296,7 +1306,7 @@ static void test_controls(void) {
   r = rk__window_rect(seg);
   segments *sg = seg->state;
   click(w, (rk_point){ r.x + sg->x[2] + 10, r.y + r.h / 2 }, 10);
-  rk_app_run_for(rk_duration_of(RK_DURATION_SHORT) / 2);
+  rk_app_run_for(rk_duration_of(RK_DURATION_SMALL) / 2);
   CHECK(rk_control_value(seg) == 2 && seg->pvalue > 0.1f && seg->pvalue < 0.9f, "a segment is chosen, the ink block sliding (%.2f)", seg->pvalue);
   rk_window_focus(w, seg);
   key(w, RK_KEY_LEFT, 0); CHECK(rk_control_value(seg) == 1, "Left: the one before");
@@ -1502,21 +1512,21 @@ static void test_scroll_bar(void) {
   rk_rect r = rk__window_rect(sc), fr = rk__window_rect(first);
   float gy, gh, gx = r.x + r.w - (RAIL_W + BAR_W) / 2;       /* the grip's leading edge: 2px inside the gutter */
   thumb_of(s, r.h, &gy, &gh);
-  uint32_t low = rk__pm(rk_color_of(RK_ROLE_TEXT_LOW), 1), medium = rk__pm(rk_color_of(RK_ROLE_TEXT_MEDIUM), 1);
+  uint32_t low = rk__pm(rk_color_of(RK_ROLE_LINE), 1), medium = rk__pm(rk_color_of(RK_ROLE_TEXT_FAINT), 1);
   CHECK(low != medium, "the two greys differ");
   CHECK(BAR_W == 6 && BAR_MIN == 11 && RAIL_W == 10, "the grip is 6px across, at least 11px long, in a gutter of 10px (%g, %g, %g)", BAR_W, BAR_MIN, RAIL_W);
   CHECK(CLOSE_TO(fr.x + fr.w, r.x + r.w - RAIL_W, 0.5), "the content is laid out a gutter narrower (%g of %g)", fr.x + fr.w, r.x + r.w);
   CHECK(rk_window_view_at(w, (rk_point){ r.x + r.w - 12, r.y + 40 }) != NULL && rk_window_view_at(w, (rk_point){ r.x + r.w - 12, r.y + 40 })->cls != &rail_class, "in the content, a press reaches it");
   CHECK(rk_window_view_at(w, (rk_point){ r.x + r.w - 5, r.y + 40 }) == s->rail, "in the gutter, a press reaches the bar");
   float mid = r.y + gy + gh / 2;
-  CHECK(pixel_at(w, gx, mid) == low && pixel_at(w, gx + BAR_W - 1, mid) == low, "the grip rests in text-contrast-low, 6px across");
+  CHECK(pixel_at(w, gx, mid) == low && pixel_at(w, gx + BAR_W - 1, mid) == low, "the grip rests in line, 6px across");
   CHECK(pixel_at(w, gx - 1, mid) != low && pixel_at(w, gx + BAR_W, mid) != low, "and has nothing beside it: 2px of gutter on each side");
   CHECK(pixel_at(w, gx, r.y + gy) == low && pixel_at(w, gx + BAR_W - 1, r.y + gy + gh - 1) == low, "its corners are square");
   rk_app_run_for(50);
   w->needs_draw = false;
   bar_pointer(w, RK_EVENT_POINTER_MOVE, gx + 2, mid);
   CHECK(w->needs_draw, "the pointer coming onto the bar asks for a frame");
-  CHECK(pixel_at(w, gx, mid) == medium, "under the pointer the grip is text-contrast-medium");
+  CHECK(pixel_at(w, gx, mid) == medium, "under the pointer the grip is text-faint");
   w->needs_draw = false;
   bar_pointer(w, RK_EVENT_POINTER_MOVE, r.x + 20, mid);
   CHECK(w->needs_draw, "the pointer leaving the bar asks for a frame");
@@ -1528,7 +1538,7 @@ static void test_scroll_bar(void) {
   CHECK(w->hover != s->rail && !w->needs_draw, "the pointer moving between two plain views asks for no frame");
   bar_pointer(w, RK_EVENT_POINTER_MOVE, gx + 2, mid);
   bar_pointer(w, RK_EVENT_POINTER_DOWN, gx + 2, mid);
-  CHECK(s->dragging && pixel_at(w, gx, mid) == medium, "while dragged it is text-contrast-medium");
+  CHECK(s->dragging && pixel_at(w, gx, mid) == medium, "while dragged it is text-faint");
   bar_pointer(w, RK_EVENT_POINTER_UP, gx + 2, mid);
   done(w);
 
@@ -2183,9 +2193,9 @@ static void test_api_rules(void) {
   rk_animate_begin(RK_MOTION_MORPH);
   rk_view_animate_value(custom, 1);
   rk_animate_commit();
-  rk_app_run_for(rk_duration_of(RK_DURATION_LONG) / 2);
+  rk_app_run_for(rk_duration_of(RK_DURATION_WHOLE) / 2);
   float mid = rk_view_value(custom);
-  rk_app_run_for(rk_duration_of(RK_DURATION_LONG));
+  rk_app_run_for(rk_duration_of(RK_DURATION_WHOLE));
   CHECK(mid > 0.1f && mid < 0.99f && rk_view_value(custom) == 1, "a custom view's value moves with the morph motion (%.2f half way)", mid);
 #if !defined(_WIN32)
   was = logged;
@@ -2647,6 +2657,87 @@ static const anim *anim_of(rk_view *v, int prop) {
   return NULL;
 }
 
+static bool runs_on(rk_view *v, const float curve[4]) {
+  const anim *t = anim_of(v, RK_PROP_TRANSFORM);
+  return t && !memcmp(t->ease, curve, 4 * sizeof *curve);
+}
+
+/* What arrives sideways or comes to rest never runs on the curve of leaving, which ends at full speed. */
+static void test_arrival_curves(void) {
+  rk_window *w = window(1100, 560);
+  rk_view *detail = rk_label("Run 4182", RK_TEXT_GROUP);
+  rk_view *sp = rk_split(rk_label("runs", RK_TEXT_BODY), detail, "runs");
+  rk_window_show(w, rk_controller_create_with_view(sp, "runs"));
+  rk_app_run_for(600);
+  rk_split_reveal(sp, 1);
+  rk_app_run_for(30);
+  rk_split_reveal(sp, 1);
+  rk_app_run_for(5);
+  CHECK(runs_on(detail, rk__ease_landing), "a split's next item arrives on ease-landing");
+  done(w);
+
+  w = window(560, 560);
+  rk_controller *facets = rk_pivot();
+  rk_view *second = col(16, 0);
+  rk_pivot_add(facets, "one", col(16, 0));
+  rk_pivot_add(facets, "two", second);
+  rk_controller *places = rk_pivot();                          /* a facet pivot sits inside a place */
+  rk_pivot_add_controller(places, facets);
+  rk_window_show(w, places);
+  rk_app_run_for(600);
+  rk_pivot_select(facets, 1);
+  rk_app_run_for(5);
+  const anim *slide = anim_of(second, RK_PROP_TRANSFORM);
+  CHECK(slide && slide->from[0] == RK_TOK_SLIDE_DISTANCE && runs_on(second, rk__ease_landing), "a facet arrives on ease-landing");
+  done(w);
+
+  w = window(560, 420);
+  rk_view *root = col(16, 24), *tr = rk_add(root, rk_tree());
+  int src = rk_tree_add(tr, -1, "src");
+  rk_tree_add(tr, src, "core.c");
+  show(w, root, "tree");
+  const node *branch = &((tree *)tr->state)->nodes[src];
+  rk_tree_set_open(tr, src, true);
+  CHECK(branch->grow.ease == rk__ease_landing, "a branch opens on ease-landing");
+  rk_app_run_for(600);
+  rk_tree_set_open(tr, src, false);
+  CHECK(branch->grow.ease == rk__ease_base, "it closes on ease-base: the rows below come to rest");
+  done(w);
+}
+
+/* Pressing an accent fill lays the neutral its words are not: in dark teal the words are the ground, so the veil is
+   light and the fill gets lighter. */
+static void test_accent_veil(void) {
+  CHECK(rk__accent_veil() == rk_color_of(RK_ROLE_HOVER_FILL), "ink keeps the veil of a fill");
+  rk_app_set_accent_named("teal");
+  CHECK(rk__accent_veil() == rk_color_of(RK_ROLE_HOVER_FILL), "ink words on light teal: the ground's veil");
+  rk_app_set_theme(RK_THEME_DARK);
+  CHECK(rk__accent_veil() == rk_color_of(RK_ROLE_HOVER), "ground words on dark teal: ink's veil");
+  rk_window *w = window(420, 320);
+  rk_view *root = col(16, 24);
+  rk_view *button = rk_add(root, rk_button("run", NULL, NULL)), *tr = rk_add(root, rk_tree());
+  rk_button_set_kind(button, RK_BUTTON_PRIMARY);
+  rk_tree_add(tr, -1, "src");
+  show(w, root, "veil");
+  rk_tree_select(tr, 0);
+  rk_app_run_for(600);
+  rk_view *fills[2] = { button, tr };
+  for (int i = 0; i < 2; i++) {
+    rk_rect r = rk__window_rect(fills[i]);
+    rk_point at = { r.x + 3, r.y + rk_metric_of(RK_ROW_HEIGHT) / 2 };
+    uint32_t rest = pixel_at(w, at.x, at.y);
+    pointer(w, RK_EVENT_POINTER_DOWN, at);
+    rk_app_run_for(600);
+    uint32_t under = pixel_at(w, at.x, at.y);
+    CHECK((under >> 8 & 0xff) > (rest >> 8 & 0xff), "pressed, accent fill %d gets lighter: %08x to %08x", i, rest, under);
+    pointer(w, RK_EVENT_POINTER_UP, at);
+    rk_app_run_for(600);
+  }
+  done(w);
+  rk_app_set_theme(RK_THEME_SYSTEM);
+  rk_app_set_accent(0, 0);
+}
+
 static void watch_places(rk_window *w, rk_view **u, int n, watch *r) {
   const float landing[4] = RK_TOK_EASE_LANDING;
   memset(r, 0, sizeof *r);
@@ -2727,7 +2818,7 @@ static watch launcher_go(launcher *l) {
 }
 
 static void test_rise(void) {
-  double beat = RK_TOK_DURATION_GREET, d = rk_duration_of(RK_DURATION_LONG), fade = rk_duration_of(RK_DURATION_SHORT);
+  double beat = RK_TOK_DURATION_GREET, d = rk_duration_of(RK_DURATION_WHOLE), fade = rk_duration_of(RK_DURATION_SMALL);
   launcher l = launcher_make(false);
   watch r = launcher_go(&l);
   CHECK(r.entered && r.rested, "a place called up is entered and every part comes to rest");
@@ -2738,7 +2829,7 @@ static void test_rise(void) {
     whole = whole && r.dur[i] == d && r.fade[i] == fade && r.fade_begin[i] == r.begin[i];
   }
   CHECK(way, "each part rises arrive-distance from below on ease-landing (%g, %g px)", r.x0[0], r.y0[0]);
-  CHECK(whole, "over the whole duration-long, whole after duration-short (%g, %g ms)", r.dur[0], r.fade[0]);
+  CHECK(whole, "over the whole duration-whole, whole after duration-small (%g, %g ms)", r.dur[0], r.fade[0]);
   CHECK(r.begin[0] == 0 && r.begin[1] == 0 && r.begin[2] == 0, "the title comes with the first section, at once (%g, %g, %g)", r.begin[0], r.begin[1], r.begin[2]);
   CHECK(r.begin[3] == beat && r.begin[4] == beat && r.begin[5] == 2 * beat && r.begin[6] == 2 * beat && r.begin[7] == 3 * beat, "then section by section, a beat apart, each heading with its tiles (%g, %g, %g, %g, %g)", r.begin[3], r.begin[4], r.begin[5], r.begin[6], r.begin[7]);
   done(l.w);
@@ -2783,7 +2874,7 @@ static void test_called_leaves(void) {
   for (int i = 0; i < PARTS; i++) same = same && o.at[i] == 0 && o.dur[i] == quick && o.x[i] == 0 && o.y[i] == RK_TOK_NUDGE_DISTANCE;
   CHECK(same, "it leaves all at once: every part nudge-distance down, fading, over duration-quick on ease-out (%g px, %g ms, after %g)", o.y[0], o.dur[0], o.at[PARTS - 1]);
   watch_places(l.w, l.homes, 2, &r);
-  CHECK(r.entered && r.rested && r.turn == 0 && r.y0[0] == 0 && r.x0[0] == 0 && r.begin[1] == 0 && r.fade[0] == rk_duration_of(RK_DURATION_SHORT), "the place before it comes back where it stood, by the fade alone (%g px, %g ms)", r.y0[0], r.fade[0]);
+  CHECK(r.entered && r.rested && r.turn == 0 && r.y0[0] == 0 && r.x0[0] == 0 && r.begin[1] == 0 && r.fade[0] == rk_duration_of(RK_DURATION_SMALL), "the place before it comes back where it stood, by the fade alone (%g px, %g ms)", r.y0[0], r.fade[0]);
   done(l.w);
   /* a press that has just begun sinks first */
   l = launcher_make(false);
@@ -2815,7 +2906,7 @@ static void test_sideways(bool called) {
   watch r;
   watch_places(l.w, l.units, PARTS, &r);
   CHECK(r.entered && r.rested && r.turn == 0 && r.x0[0] == away && r.x0[7] == away && r.y0[0] == 0, "the next comes from the trailing side (%g, %g px)", r.x0[0], r.y0[0]);
-  CHECK(r.begin[0] == 0 && r.begin[3] == beat && r.begin[7] == 3 * beat && r.dur[0] == rk_duration_of(RK_DURATION_LONG), "in waves, over duration-long (%g, %g, %g ms)", r.begin[3], r.begin[7], r.dur[0]);
+  CHECK(r.begin[0] == 0 && r.begin[3] == beat && r.begin[7] == 3 * beat && r.dur[0] == rk_duration_of(RK_DURATION_WHOLE), "in waves, over duration-whole (%g, %g, %g ms)", r.begin[3], r.begin[7], r.dur[0]);
   rk_places_back(l.pl);
   o = leaving_of(l.units, PARTS);
   CHECK(o.all && o.x[0] == away && o.x[7] == away && o.y[0] == 0, "back, it goes the other way (%g px)", o.x[0]);
@@ -3038,7 +3129,7 @@ static void test_news_order(void) {
   rk_app_run_for(300);
   float s[6];
   for (int i = 0; i < 6; i++) s[i] = t[i]->transition_t;
-  float g = (float)(RK_TOK_DURATION_GREET / rk_duration_of(RK_DURATION_MODERATE));
+  float g = (float)(RK_TOK_DURATION_GREET / rk_duration_of(RK_DURATION_PART));
   CHECK(s[0] > 0 && fabsf(s[0] - s[1] - g) < 0.01f && fabsf(s[1] - s[2] - g) < 0.01f && fabsf(s[2] - s[3] - g) < 0.01f && s[3] == s[4] && s[4] == s[5] && s[5] > 0,
         "tile news goes in reading order, duration-greet apart, four steps: %.3f %.3f %.3f %.3f %.3f %.3f", s[0], s[1], s[2], s[3], s[4], s[5]);
   CHECK(fabsf(other->transition_t - s[0]) < 0.01f, "another window's news keeps its own order (%.3f)", other->transition_t);
@@ -3995,8 +4086,8 @@ static void test_product_overrides(void) {
   CHECK(rk_metric_of(RK_PIVOT_WIDE) == 1300 && rk_duration_of(RK_TIMING_STALE) == 30000, "size.pivot-wide and timing.stale from the tokens");
   int was = logged;
   rk_app_set_metric(RK_SPACE_M, 3);
-  rk_app_set_timing(RK_DURATION_SHORT, 1);
-  CHECK(logged == was + 2 && rk_metric_of(RK_SPACE_M) == 16 && rk_duration_of(RK_DURATION_SHORT) == 250, "the design's own values are said, not set");
+  rk_app_set_timing(RK_DURATION_SMALL, 1);
+  CHECK(logged == was + 2 && rk_metric_of(RK_SPACE_M) == 16 && rk_duration_of(RK_DURATION_SMALL) == 250, "the design's own values are said, not set");
   rk_app_set_timing(RK_TIMING_STALE, 60000);
   rk_app_set_motion(RK_MOTION_PREF_OFF);
   CHECK(rk_duration_of(RK_TIMING_STALE) == 60000, "a product's stale timing, kept under reduced motion");
@@ -4170,7 +4261,7 @@ static void test_button_words_edges(void) {
   show(w, page, "button words, edges");
   rk_app_run_for(100);
   rk_color grey = rk_color_of(RK_ROLE_DISABLED);
-  CHECK(pixels_of(w, rk__window_rect(quiet), rk_color_of(RK_ROLE_TEXT_HIGH)) > 20, "a quiet button's word is text-high");
+  CHECK(pixels_of(w, rk__window_rect(quiet), rk_color_of(RK_ROLE_TEXT_QUIET)) > 20, "a quiet button's word is text-high");
   CHECK(CLOSE_TO(rk__window_rect(danger).w - rk__window_rect(plain).w, RK_FIX_TAG_SQUARE + rk_metric_of(RK_SPACE_S), 1.0f), "a destructive button is wider by its square and gap (%g)", rk__window_rect(danger).w - rk__window_rect(plain).w);
   CHECK(pixels_of(w, rk__window_rect(gone), rk_color_of(RK_ROLE_ERROR_FULL)) == 0 && pixels_of(w, rk__window_rect(gone), grey) >= (int)(RK_FIX_TAG_SQUARE * RK_FIX_TAG_SQUARE), "a disabled destructive button's square is grey");
   CHECK(pixels_of(w, leading_edge(nope), grey) == 0 && pixels_of(w, leading_edge(nope), rk_color_of(RK_ROLE_ACCENT)) == 0, "a disabled primary button has no fill and no frame");
@@ -4189,7 +4280,7 @@ static void test_button_words_edges(void) {
 }
 
 static void test_contrast(void) {
-  rk_color high = rk_color_of(RK_ROLE_TEXT_HIGH), tile = rk_color_of(RK_ROLE_ERROR_TILE), bg = rk_color_of(RK_ROLE_BG);
+  rk_color high = rk_color_of(RK_ROLE_TEXT_QUIET), tile = rk_color_of(RK_ROLE_ERROR_TILE), bg = rk_color_of(RK_ROLE_BG);
   rk_window *w = window(400, 240);
   rk_view *page = col(16, 16);
   rk_view *grid = rk_add(page, rk_tile_grid());
@@ -4201,7 +4292,7 @@ static void test_contrast(void) {
   CHECK(pixels_of(w, rk__window_rect(t), full) == 0, "no frame on a status tile in the normal case");
   rk_app_set_contrast(true);
   rk_app_run_for(400);
-  CHECK(rk_color_of(RK_ROLE_TEXT_HIGH) != high && rk__contrast(rk_color_of(RK_ROLE_TEXT_HIGH), rk_color_of(RK_ROLE_SURFACE)) >= 7, "more contrast: secondary text at 7:1 on surface (%.2f)", rk__contrast(rk_color_of(RK_ROLE_TEXT_HIGH), rk_color_of(RK_ROLE_SURFACE)));
+  CHECK(rk_color_of(RK_ROLE_TEXT_QUIET) != high && rk__contrast(rk_color_of(RK_ROLE_TEXT_QUIET), rk_color_of(RK_ROLE_SURFACE)) >= 7, "more contrast: secondary text at 7:1 on surface (%.2f)", rk__contrast(rk_color_of(RK_ROLE_TEXT_QUIET), rk_color_of(RK_ROLE_SURFACE)));
   CHECK(rk_color_of(RK_ROLE_ERROR_TILE) != tile && rk__contrast(rk_color_of(RK_ROLE_TEXT), rk_color_of(RK_ROLE_ERROR_TILE)) >= 7, "the error tile shifted until ink holds 7:1");
   CHECK(rk_color_of(RK_ROLE_GLASS) == bg && rk_color_of(RK_ROLE_BG) == bg, "glass is the ground");
   CHECK(pixels_of(w, rk__window_rect(t), rk_color_of(RK_ROLE_ERROR_FULL)) > 100, "a status tile is framed in its full colour (%d pixels)", pixels_of(w, rk__window_rect(t), rk_color_of(RK_ROLE_ERROR_FULL)));
@@ -4211,7 +4302,7 @@ static void test_contrast(void) {
   rk_app_set_theme(RK_THEME_SYSTEM);
   rk_app_set_contrast(false);
   rk_app_run_for(400);
-  CHECK(rk_color_of(RK_ROLE_TEXT_HIGH) == high && rk_color_of(RK_ROLE_ERROR_TILE) == tile, "and back");
+  CHECK(rk_color_of(RK_ROLE_TEXT_QUIET) == high && rk_color_of(RK_ROLE_ERROR_TILE) == tile, "and back");
   done(w);
 }
 
@@ -4225,8 +4316,8 @@ static void test_black(void) {
   CHECK(rk_color_of(RK_ROLE_SURFACE) == 0x2a2723ffu && rk_color_of(RK_ROLE_TEXT) == 0xf5f1eaffu, "surface and text stay the dark theme's");
   CHECK(rk_color_of(RK_ROLE_ACCENT) == rk_color_of(RK_ROLE_TEXT) && rk_color_of(RK_ROLE_ON_ACCENT) == 0x000000ffu, "ink, with the black ground's colour on it");
   rk_app_set_contrast(true);
-  CHECK(rk_color_of(RK_ROLE_BG) == 0x000000ffu && rk__contrast(rk_color_of(RK_ROLE_TEXT_MEDIUM), rk_color_of(RK_ROLE_SURFACE)) >= 7, "over more contrast too");
-  CHECK(rk_app_set_accent_named("teal") && rk_color_of(RK_ROLE_ACCENT) == 0x0daeacffu, "a named accent takes its dark pair");
+  CHECK(rk_color_of(RK_ROLE_BG) == 0x000000ffu && rk__contrast(rk_color_of(RK_ROLE_TEXT_FAINT), rk_color_of(RK_ROLE_SURFACE)) >= 7, "over more contrast too");
+  CHECK(rk_app_set_accent_named("teal") && rk_color_of(RK_ROLE_ACCENT) == 0x3fb4b2ffu, "a named accent takes its dark pair");
   rk_app_set_accent(0, 0);
   rk_app_set_contrast(false);
   rk_app_set_black(false);
@@ -4280,25 +4371,32 @@ static void test_checked_ink(void) {
 /* The accent's rules and the named accents (docs/colour.md), and content fills in a tile grid (docs/tiles.md). */
 static void test_accents(void) {
   double chroma;
-  CHECK(CLOSE_TO(rk__hue(0x2762ecffu, &chroma), 263.393, 1e-2) && CLOSE_TO(chroma, 0.217, 1e-3), "OKLCH hue and chroma, as color.mjs (%f, %f)", rk__hue(0x2762ecffu, NULL), chroma);
+  CHECK(CLOSE_TO(rk__hue(0x3355aaffu, &chroma), 265.014, 1e-2) && CLOSE_TO(chroma, 0.142, 1e-3), "OKLCH hue and chroma, as color.mjs (%f, %f)", rk__hue(0x3355aaffu, NULL), chroma);
   int was = logged;
   rk_app_set_accent(0x7a2a8cffu, 0xd39be0ffu);
   CHECK(logged == was, "the docs' plum holds every rule (%s)", logged == was ? "" : logged_last);
   CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x7a2a8cffu && rk_color_of(RK_ROLE_ON_ACCENT) == 0xfaf8f4ffu, "the text on a dark accent is the ground");
-  rk_app_set_accent(0x2762ecffu, 0);
+  rk_app_set_accent(0x0a6effffu, 0);
   CHECK(logged > was && strstr(logged_last, "hue") && strstr(logged_last, "info"), "an accent in a status's hue is said: %s", logged_last);
-  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x2762ecffu, "and still set");
+  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x0a6effffu, "and still set");
   was = logged;
   CHECK(rk_app_set_accent_named("teal") && logged == was, "a named accent");
-  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x009694ffu && rk_color_of(RK_ROLE_ON_ACCENT) == 0x010205ffu, "teal with ink on it in light");
+  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x009392ffu && rk_color_of(RK_ROLE_ON_ACCENT) == 0x1f1a14ffu, "teal with ink on it in light");
   rk_app_set_theme(RK_THEME_DARK);
-  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x00aba9ffu, "its dark value in dark");
+  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x0b9695ffu, "its dark value in dark");
   rk_app_set_contrast(true);
-  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x0daeacffu && rk__contrast(rk_color_of(RK_ROLE_ACCENT), rk_color_of(RK_ROLE_ON_ACCENT)) >= 7, "its own pair at 7:1 under more contrast");
+  CHECK(rk_color_of(RK_ROLE_ACCENT) == 0x3fb4b2ffu && rk__contrast(rk_color_of(RK_ROLE_ACCENT), rk_color_of(RK_ROLE_ON_ACCENT)) >= 7, "its own pair at 7:1 under more contrast");
   rk_app_set_contrast(false);
   rk_app_set_theme(RK_THEME_SYSTEM);
   was = logged;
-  CHECK(!rk_app_set_accent_named("plum") && logged == was + 1 && rk_color_of(RK_ROLE_ACCENT) == 0x009694ffu, "a name that is not one: said, the accent stays");
+  CHECK(!rk_app_set_accent_named("lime") && logged == was + 1 && rk_color_of(RK_ROLE_ACCENT) == 0x009392ffu, "a name that is not one: said, the accent stays");
+  /* names that left stand for the accent in their place, and say nothing */
+  static const struct { const char *left; rk_color light; } gone[3] = { { "mauve", 0x8455beffu }, { "pink", 0xd6539affu }, { "magenta", 0xd6539affu } };
+  was = logged;
+  for (int i = 0; i < 3; i++) {
+    rk_app_set_accent_named("ink");
+    CHECK(rk_app_set_accent_named(gone[i].left) && rk_color_of(RK_ROLE_ACCENT) == gone[i].light && logged == was, "%s leads to its successor (%08x)", gone[i].left, rk_color_of(RK_ROLE_ACCENT));
+  }
   rk_app_set_accent(0, 0);
   CHECK(rk_color_of(RK_ROLE_ACCENT) == rk_color_of(RK_ROLE_TEXT), "0, 0: ink again");
 
@@ -4567,6 +4665,8 @@ static void launch(void *user) {
   test_split();
   test_split_compact_change();
   test_split_reveal();
+  test_arrival_curves();
+  test_accent_veil();
   test_sort();
   test_drop();
   test_notify();

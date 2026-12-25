@@ -192,5 +192,5 @@ Next: date ranges, rich text, and rekta-core level with the web again
 - **Figtree** (bundled with the site in `site/fonts/figtree/`): SIL Open
   Font License 1.1, see [`site/fonts/figtree/OFL.txt`](site/fonts/figtree/OFL.txt).
 
-Some token values derive from another system published under Apache-2.0;
-[NOTICE](NOTICE) has the details, also of the typeface.
+[NOTICE](NOTICE) says where the token values, the typeface and the picture
+come from.

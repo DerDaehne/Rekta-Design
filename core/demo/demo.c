@@ -247,11 +247,11 @@ static void chart_draw(rk_view *v, rk_canvas *c, void *state) {
   k = k < 0 ? 0 : k > 1 ? 1 : k;
   float base = b.h - 18, w = (b.w - 6 * 8) / 7;
   static const char *const days[7] = { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" };
-  rk_canvas_fill_rect(c, (rk_rect){ 0, base, b.w, 1 }, rk_color_of(RK_ROLE_TEXT_LOW));
+  rk_canvas_fill_rect(c, (rk_rect){ 0, base, b.w, 1 }, rk_color_of(RK_ROLE_LINE));
   for (int i = 0; i < 7; i++) {
     float h = (ch->from[i] + (ch->to[i] - ch->from[i]) * k) * (base - 8);
-    rk_canvas_fill_rect(c, (rk_rect){ i * (w + 8), base - h, w, h }, rk_color_of(i == 3 ? RK_ROLE_TEXT : RK_ROLE_TEXT_MEDIUM));
-    rk_canvas_text(c, days[i], (rk_point){ i * (w + 8), base + 2 }, RK_TEXT_META, rk_color_of(RK_ROLE_TEXT_HIGH));
+    rk_canvas_fill_rect(c, (rk_rect){ i * (w + 8), base - h, w, h }, rk_color_of(i == 3 ? RK_ROLE_TEXT : RK_ROLE_TEXT_FAINT));
+    rk_canvas_text(c, days[i], (rk_point){ i * (w + 8), base + 2 }, RK_TEXT_META, rk_color_of(RK_ROLE_TEXT_QUIET));
   }
 }
 static rk_size chart_measure(rk_view *v, rk_size available, void *state) {

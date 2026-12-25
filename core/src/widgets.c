@@ -8,7 +8,7 @@ static rk_role status_tile(rk_status s) {
   switch (s) { case RK_STATUS_INFO: return RK_ROLE_INFO_TILE; case RK_STATUS_SUCCESS: return RK_ROLE_SUCCESS_TILE; case RK_STATUS_WARNING: return RK_ROLE_WARNING_TILE; case RK_STATUS_ERROR: return RK_ROLE_ERROR_TILE; default: return RK_ROLE_SURFACE; }
 }
 rk_role rk__status_full(rk_status s) {
-  switch (s) { case RK_STATUS_INFO: return RK_ROLE_INFO_FULL; case RK_STATUS_SUCCESS: return RK_ROLE_SUCCESS_FULL; case RK_STATUS_WARNING: return RK_ROLE_WARNING_FULL; case RK_STATUS_ERROR: return RK_ROLE_ERROR_FULL; default: return RK_ROLE_TEXT_MEDIUM; }
+  switch (s) { case RK_STATUS_INFO: return RK_ROLE_INFO_FULL; case RK_STATUS_SUCCESS: return RK_ROLE_SUCCESS_FULL; case RK_STATUS_WARNING: return RK_ROLE_WARNING_FULL; case RK_STATUS_ERROR: return RK_ROLE_ERROR_FULL; default: return RK_ROLE_TEXT_FAINT; }
 }
 static rk_color with_alpha(rk_color c, float a) { return (c & 0xffffff00u) | (rk_color)((c & 255) * a + 0.5f); }
 
@@ -97,11 +97,11 @@ static void button_draw(rk_view *v, rk_canvas *c, void *st) {
   bool off = rk__view_disabled(v);
   rk_color ink = rk_color_of(RK_ROLE_TEXT), bg = 0;
   if (b->kind == RK_BUTTON_PRIMARY && !off) { bg = rk_color_of(RK_ROLE_ACCENT); ink = rk_color_of(RK_ROLE_ON_ACCENT); }
-  if (b->kind == RK_BUTTON_QUIET) ink = rk_color_of(RK_ROLE_TEXT_HIGH);
+  if (b->kind == RK_BUTTON_QUIET) ink = rk_color_of(RK_ROLE_TEXT_QUIET);
   if (b->kind == BUTTON_TOAST) ink = rk_color_of(RK_ROLE_BG);
   if (off) ink = rk_color_of(RK_ROLE_DISABLED);
   if (bg) rk_canvas_fill_round_rect(c, r, rk_metric_of(RK_RADIUS_S), bg);
-  if (v->pressed && !off) rk_canvas_fill_round_rect(c, r, b->kind == BUTTON_TOAST ? 0 : rk_metric_of(RK_RADIUS_S), rk_color_of(RK_ROLE_HOVER));
+  if (v->pressed && !off) rk_canvas_fill_round_rect(c, r, b->kind == BUTTON_TOAST ? 0 : rk_metric_of(RK_RADIUS_S), bg ? rk__accent_veil() : rk_color_of(b->kind == BUTTON_TOAST ? RK_ROLE_HOVER_FILL : RK_ROLE_HOVER));
   bool unfilled = b->kind == RK_BUTTON_DEFAULT || b->kind == RK_BUTTON_QUIET || b->kind == RK_BUTTON_DESTRUCTIVE || (b->kind == RK_BUTTON_PRIMARY && off);
   if (rk__prefs.contrast && unfilled) rk__canvas_ring(c, r, 0, 2, ink);   /* a button is its word; more contrast brings its frame back */
   if (b->kind == BUTTON_TOAST) rk_canvas_fill_rect(c, (rk_rect){ 0, 12, 1, r.h - 24 }, with_alpha(ink, 0.2f));
@@ -232,7 +232,7 @@ static void tile_draw(rk_view *v, rk_canvas *c, void *st) {
   y -= sh;
   if (v->transition == RK_TRANSITION_PEEK + 1) {
     /* a new number peeks in: the old stat leaves upwards as the new one rises, inside the tile */
-    float tt = v->transition_t, e0 = rk__ease(rk__ease_out, RK_MIN(1.0f, tt / 0.6f)), e1 = rk__ease(rk__ease_in, RK_CLAMP((tt - 0.2f) / 0.8f, 0.0f, 1.0f));
+    float tt = v->transition_t, e0 = rk__ease(rk__ease_out, RK_MIN(1.0f, tt / 0.6f)), e1 = rk__ease(rk__ease_base, RK_CLAMP((tt - 0.2f) / 0.8f, 0.0f, 1.0f));
     float a = c->alpha;
     rk_canvas_push_clip(c, (rk_rect){ 0, 0, W, H });
     c->alpha = a * (1 - e0);
@@ -359,7 +359,7 @@ static void set_value(rk_view *v, float value) {
   v->value = value;
   if (rk__view_visible(v) && !rk__reduced()) {
     float from = v->pvalue;
-    rk__animate(v, RK_PROP_VALUE, &from, &value, 1, rk_duration_of(RK_DURATION_MODERATE), 0, rk__ease_base);
+    rk__animate(v, RK_PROP_VALUE, &from, &value, 1, rk_duration_of(RK_DURATION_PART), 0, rk__ease_base);
   } else { rk__anim_cancel(v, RK_PROP_VALUE); v->pvalue = value; }
   rk__view_dirty(v);
 }
@@ -388,10 +388,10 @@ static rk_size row_measure(rk_view *v, rk_size avail, void *st) {
 static void row_draw(rk_view *v, rk_canvas *c, void *st) {
   row *r = st;
   float W = v->pframe.w, H = v->pframe.h;
-  rk_color rule = rk_color_of(RK_ROLE_TEXT_LOW);
+  rk_color rule = rk_color_of(RK_ROLE_LINE);
   if (r->lifted) {                                         /* picked up: a floating surface, bg and a 1 px edge, no shadow */
     rk_canvas_fill_rect(c, (rk_rect){ 0, 0, W, H }, rk_color_of(RK_ROLE_BG));
-    rk_canvas_stroke_rect(c, (rk_rect){ 0, 0, W, H }, 1, rk_color_of(RK_ROLE_TEXT_MEDIUM));
+    rk_canvas_stroke_rect(c, (rk_rect){ 0, 0, W, H }, 1, rk_color_of(RK_ROLE_TEXT_FAINT));
   } else {
     rk_canvas_fill_rect(c, (rk_rect){ 0, 0, W, 1 }, rule);
     if (rk__rows_last(v)) rk_canvas_fill_rect(c, (rk_rect){ 0, H - 1, W, 1 }, rule);
@@ -412,7 +412,7 @@ static void row_draw(rk_view *v, rk_canvas *c, void *st) {
   } else if (r->meta) {
     rk_textfmt mf = rk__textfmt(RK_TEXT_META, 0);
     float mw = rk__text_width(r->meta, -1, &mf);
-    rk__text_draw(c, r->meta, -1, right - mw, base - rk__text_ascent(&mf), &mf, rk_color_of(RK_ROLE_TEXT_HIGH));
+    rk__text_draw(c, r->meta, -1, right - mw, base - rk__text_ascent(&mf), &mf, rk_color_of(RK_ROLE_TEXT_QUIET));
   }
 }
 static void row_layout(rk_view *v, void *st) { row *r = st; if (r->grip) rk__set_frame(r->grip, (rk_rect){ 0, 0, 24, v->frame.h }); }
@@ -664,10 +664,10 @@ typedef struct titlebar { rk_window *w; float inset; bool maximized; } titlebar;
 static void titlebar_draw(rk_view *v, rk_canvas *c, void *st) {
   titlebar *tb = st;
   float H = v->pframe.h;
-  rk_canvas_fill_rect(c, (rk_rect){ 0, H - 1, v->pframe.w, 1 }, rk_color_of(RK_ROLE_TEXT_LOW));
+  rk_canvas_fill_rect(c, (rk_rect){ 0, H - 1, v->pframe.w, 1 }, rk_color_of(RK_ROLE_LINE));
   rk_textfmt name = rk__textfmt(RK_TEXT_LABEL, 0), place = rk__textfmt(RK_TEXT_SMALL, 0);
   /* another window is the active one: the name steps back to the place's colour; the hairline and buttons stay */
-  rk_role ink = tb->w->inactive ? RK_ROLE_TEXT_HIGH : RK_ROLE_TEXT;
+  rk_role ink = tb->w->inactive ? RK_ROLE_TEXT_QUIET : RK_ROLE_TEXT;
   name.color = ink; place.weight = RK_TOK_WEIGHT_LIGHT; place.line = name.line;
   float x = tb->inset + rk_metric_of(RK_SPACE_S) + 4, ty = (H - name.size * name.line) / 2;
   const char *title = tb->w->title && *tb->w->title ? tb->w->title : "Rekta";
@@ -676,9 +676,9 @@ static void titlebar_draw(rk_view *v, rk_canvas *c, void *st) {
   rk_controller *root = tb->w->controller;
   const char *pl = root ? rk__controller_shown_title(root) : NULL;
   if (pl && *pl) {
-    rk__text_draw(c, "/", -1, x, ty, &place, rk_color_of(RK_ROLE_TEXT_MEDIUM));
+    rk__text_draw(c, "/", -1, x, ty, &place, rk_color_of(RK_ROLE_TEXT_FAINT));
     x += rk__text_width("/", -1, &place) + rk_metric_of(RK_SPACE_S);
-    rk__text_draw(c, pl, -1, x, ty, &place, rk_color_of(RK_ROLE_TEXT_HIGH));
+    rk__text_draw(c, pl, -1, x, ty, &place, rk_color_of(RK_ROLE_TEXT_QUIET));
   }
 }
 

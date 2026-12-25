@@ -208,10 +208,10 @@ export function groundSamples({ data, width, height }) {
 
 // Rekta's advice on a ground in one theme (a theme of rekta.tokens.json, resolved): bands are the colours glass may lie
 // over, cells the colours of each cell of the grid. It never refuses a ground; what it advises against is said in words,
-// and the lowest contrast of text-primary and text-contrast-high on the glass over a band is reported, for information.
+// and the lowest contrast of text-primary and text-quiet on the glass over a band is reported, for information.
 export function groundCheck(bands, cells, theme) {
   const glass = bands.map((b) => over(theme.glass, b));
-  const text = Math.min(...glass.flatMap((g) => [contrast(theme['text-primary'], g), contrast(theme['text-contrast-high'], g)]));
+  const text = Math.min(...glass.flatMap((g) => [contrast(theme['text-primary'], g), contrast(theme['text-quiet'], g)]));
   const chroma = Math.max(...glass.map((g) => oklch(g)[1]));
   const busy = cells.filter((cell) => { const y = cell.map(luminance); return (Math.max(...y) + 0.05) / (Math.min(...y) + 0.05) > GROUND.inside; }).length / cells.length;
   const calm = busy <= GROUND.busy, grey = chroma < APART.grey, advice = [];

@@ -457,11 +457,11 @@ static void field_draw(rk_view *v, rk_canvas *c, void *st) {
   rk_window *w = rk__view_window(v);
   bool focused = w && w->focus == v;
   rk_rect box = input_rect(v, f);
-  if (f->label) { rk_textfmt l = label_fmt(); rk__text_draw(c, f->label, -1, 0, 0, &l, rk_color_of(RK_ROLE_TEXT_HIGH)); }
+  if (f->label) { rk_textfmt l = label_fmt(); rk__text_draw(c, f->label, -1, 0, 0, &l, rk_color_of(RK_ROLE_TEXT_QUIET)); }
   /* the input: 1px border in text-medium, the text colour while focused, 2px in error-full for an error */
   float bw = f->error ? 2 : 1, r = rk_metric_of(RK_RADIUS_S);
   bool off = rk__view_disabled(v);
-  rk_color border = rk_color_of(off ? RK_ROLE_DISABLED : f->error ? RK_ROLE_ERROR_FULL : focused ? RK_ROLE_TEXT : RK_ROLE_TEXT_MEDIUM);
+  rk_color border = rk_color_of(off ? RK_ROLE_DISABLED : f->error ? RK_ROLE_ERROR_FULL : focused ? RK_ROLE_TEXT : RK_ROLE_TEXT_FAINT);
   rk_canvas_fill_round_rect(c, box, r, border);
   rk_canvas_fill_round_rect(c, (rk_rect){ box.x + bw, box.y + bw, box.w - 2 * bw, box.h - 2 * bw }, RK_MAX(0.0f, r - bw), rk_color_of(RK_ROLE_BG));
   if (focused) rk__focus_ring(c, box, 4);
@@ -471,7 +471,7 @@ static void field_draw(rk_view *v, rk_canvas *c, void *st) {
   float lh = line_h(f), x0 = box.x + PAD - f->scroll, y0 = box.y + input_pad_y(f) - f->scroll_y;
   rk_color ink = rk_color_of(off ? RK_ROLE_DISABLED : RK_ROLE_TEXT);
   rk_canvas_push_clip(c, multi(f) ? (rk_rect){ box.x + bw, box.y + bw, box.w - 2 * bw, box.h - 2 * bw } : (rk_rect){ box.x + bw, box.y, box.w - 2 * bw, box.h });
-  if (!f->len && f->placeholder) rk__text_draw(c, f->placeholder, -1, box.x + PAD, y0, &t, rk_color_of(RK_ROLE_TEXT_MEDIUM));
+  if (!f->len && f->placeholder) rk__text_draw(c, f->placeholder, -1, box.x + PAD, y0, &t, rk_color_of(RK_ROLE_TEXT_FAINT));
   int lo = sel_lo(f), hi = sel_hi(f), ck = line_of(f, f->caret);
   bool composing = focused && f->preedit;
   int first = RK_MAX(0, (int)floorf(f->scroll_y / lh)), last = RK_MIN(f->nlines - 1, (int)floorf((f->scroll_y + box.h) / lh));
@@ -506,7 +506,7 @@ static void field_draw(rk_view *v, rk_canvas *c, void *st) {
     rk_textfmt h = hint_fmt();
     float hy = box.y + box.h + rk_metric_of(RK_SPACE_XS), hx = 0;
     if (f->error) { rk_canvas_fill_rect(c, (rk_rect){ 0, hy + (h.size * h.line - 8) / 2, 8, 8 }, rk_color_of(RK_ROLE_ERROR_FULL)); hx = 14; }
-    rk__text_draw(c, f->hint, -1, hx, hy, &h, rk_color_of(f->error ? RK_ROLE_TEXT : RK_ROLE_TEXT_HIGH));
+    rk__text_draw(c, f->hint, -1, hx, hy, &h, rk_color_of(f->error ? RK_ROLE_TEXT : RK_ROLE_TEXT_QUIET));
   }
 }
 

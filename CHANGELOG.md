@@ -7,6 +7,89 @@ it; each entry says how.
 
 ## Unreleased
 
+Rekta's values are its own now: status colours, accents, curves and the
+veil of hover each follow a rule you can read in the docs. A few names
+changed with them. Nothing moves differently in order, distance or time.
+
+Coming from 0.8: update, and look at your app once. Look closer if you
+
+- read one of the renamed tokens (the table under "Deprecated"): both
+  names work for this release, the old ones go with the next;
+- set a renamed token yourself, such as `--rk-shading` or
+  `--rk-duration-short`: set the new name, for Rekta no longer reads the
+  old one;
+- set `--rk-hover`: set `--rk-hover-fill` too;
+- let people pick an accent: `mauve`, `pink` and `magenta` are gone from
+  the list, `plum` and `rose` are new;
+- draw your own hover on a status tile, a content fill or a filled button;
+- have an accent of your own whose words are the ground (white words on a
+  dark accent in light, dark words on a light one in dark): set
+  `--rk-accent-veil: var(--rk-hover)` beside `--rk-accent`, in each theme
+  and contrast set you give it, or its words read worse under the pointer
+  (`--check-product` warns);
+- have an accent of your own called `plum` or `rose`: Rekta has one of that
+  name now, so give yours another.
+
+### Added
+
+- **A veil for filled parts** (colour.md): `color.*.hover-fill`
+  (`--rk-hover-fill`, `RK_ROLE_HOVER_FILL`), 10% of the ground. Under
+  the pointer, the words on a status tile now read better instead of
+  worse.
+- **The accents `plum` and `rose`.** `accentSuccessors` in
+  `rekta.tokens.json` says which accent takes the place of a name that
+  left.
+- **`--check` works out Rekta's own rules** (curves, veils, disabled, what
+  lies behind a sheet, status hues, durations, spacing) and names file and
+  line when a value once taken from another system comes back.
+
+### Changed
+
+- **Status colours** (colour.md): one hue per status in every theme and in
+  both forms. Info, warning and error change a little; success stays. In
+  light, info and success are easier to tell apart, also for someone who
+  confuses blue and yellow; info stands a little paler on the ground
+  (3.7:1 on a surface).
+- **Accents:** ink and the five hues of the content fills (`teal`,
+  `steel`, `violet`, `plum`, `rose`), each with new values. A stored or
+  written `mauve` shows `violet`, `pink` and `magenta` show `rose`.
+- **Curves** (motion.md): `motion.easing.landing`, `base` and `out` have
+  new values. What arrives looks almost as before; what leaves starts
+  slower and ends faster. A line or bar that draws itself, a tile's new
+  content and the live pulse run on `base`. Durations, distances, the
+  beat of what comes one after another, scrolling and `pivot-glide` stay.
+- **Hover** is 10% of the text colour instead of a fixed grey.
+- **Disabled** text is easier to read: 3:1 on the ground and on a surface
+  (2.5:1 in light before). Dusk has greys and veils of its own.
+- **Behind a sheet** the page is a little fainter (70% instead of 67%).
+- **rekta-core:** what arrives there (a place, a sheet, a menu, a tip) runs
+  on `ease-landing`, as on the web.
+- **What arrives sideways** (a facet, the next item, a split's detail) runs
+  on the curve of arriving, `motion.easing.landing`, and what comes to rest
+  without arriving (the windows behind a full-screen place, the rows below
+  a closing branch) on `motion.easing.base`: `motion.easing.out` ends at
+  full speed.
+- **On an accent fill the veil** is 10% of the neutral the words are not, so
+  words on a coloured accent never read worse than at rest. A product with
+  an accent of its own whose words are the ground sets
+  `--rk-accent-veil: var(--rk-hover)`.
+
+### Deprecated
+
+| Old name | New name |
+|---|---|
+| `color.*.text.contrast-high` · `--rk-text-contrast-high` · `RK_ROLE_TEXT_HIGH` | `color.*.text.quiet` · `--rk-text-quiet` · `RK_ROLE_TEXT_QUIET` |
+| `color.*.text.contrast-medium` · `--rk-text-contrast-medium` · `RK_ROLE_TEXT_MEDIUM` | `color.*.text.faint` · `--rk-text-faint` · `RK_ROLE_TEXT_FAINT` |
+| `color.*.text.contrast-low` · `--rk-text-contrast-low` · `RK_ROLE_TEXT_LOW` | `color.*.line` · `--rk-line` · `RK_ROLE_LINE` |
+| `color.*.shading` · `--rk-shading` · `RK_ROLE_SHADING` | `color.*.behind` · `--rk-behind` · `RK_ROLE_BEHIND` |
+| `motion.duration.short` · `--rk-duration-short` · `RK_DURATION_SHORT` | `motion.duration.small` · `--rk-duration-small` · `RK_DURATION_SMALL` |
+| `motion.duration.moderate` · `--rk-duration-moderate` · `RK_DURATION_MODERATE` | `motion.duration.part` · `--rk-duration-part` · `RK_DURATION_PART` |
+| `motion.duration.long` · `--rk-duration-long` · `RK_DURATION_LONG` | `motion.duration.whole` · `--rk-duration-whole` · `RK_DURATION_WHOLE` |
+| `motion.easing.in`, `motion.easing.in-out` · `--rk-ease-in`, `--rk-ease-in-out` | `motion.easing.base` · `--rk-ease-base` |
+
+The old names stand for the new ones until the next release;
+`deprecated` in `rekta.tokens.json` lists them.
+
 ### Fixed
 
 - **Installed on a phone or tablet, nothing shows blurred behind the status

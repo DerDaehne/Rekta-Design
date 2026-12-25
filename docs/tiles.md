@@ -278,7 +278,7 @@ its controls below.
 A tile that opens something tilts back towards where it is pressed, by
 up to `motion.transform.tile-tilt` (8°), and shrinks to
 `tile-press-scale` over `duration-press`; pressed in the middle it sinks
-straight back. It comes back over `duration-short`. A quick tap still
+straight back. It comes back over `duration-small`. A quick tap still
 shows the whole sink. While pressed, its hit area grows by `space-m`, so
 a release on the edge that moved away still lands. Dragging, or
 selecting text in the tile, never activates it. On touch, the press

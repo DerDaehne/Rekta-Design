@@ -46,8 +46,8 @@ only while a section reaches out of the window
   scrollbar that is only its grip: no track, no arrows, square corners,
   `size.scrollbar-thickness` (6px) across and at least
   `size.scrollbar-grip-min` (11px) along, whatever the content's length.
-  At rest the grip is `text-contrast-low`; under the pointer and while
-  dragged it is `text-contrast-medium`. It stands as long as the content
+  At rest the grip is `line`; under the pointer and while
+  dragged it is `text-faint`. It stands as long as the content
   overflows and never fades in or out: motion does not hide information.
   It has a gutter of its own, as wide as the platforms' classic thin bar
   reserves (10px), with the grip inset 2px in it: the content is narrower
@@ -64,7 +64,7 @@ only while a section reaches out of the window
   are equally thick.
   A platform with a native thin scrollbar uses it and gives it only
   Rekta's colour. On the web every scroller asks for it:
-  `scrollbar-width: thin` and `scrollbar-color: var(--rk-text-contrast-low) transparent`
+  `scrollbar-width: thin` and `scrollbar-color: var(--rk-line) transparent`
   (the colour is set on the root and inherited; sheets, the side panel,
   the session bar, `.rk-float`, the palette's list, the table wrap, the
   split panes, the panorama and its sections and the page itself). The
@@ -106,10 +106,14 @@ Stacked (compact), one section stands `space-xl` below the one before
 it, with no line between: its title starts the next group. Sideways,
 the sections stand `space-xl` apart, as above.
 
+The steps double from 4px while they part things (4, 8, 16, 32);
+`space-xl` is `space-l` and `space-m` together (48px) and parts whole
+sections.
+
 ## Lines only where they structure data
 
 A line parts groups, never the rows of a list. A hairline (1px
-`text-contrast-low`) stands in two places and nowhere else:
+`line`) stands in two places and nowhere else:
 
 - between a table's rows and under its head (`rk-table`): the eye
   follows a row across its columns, and where a narrow table stacks,
@@ -139,7 +143,7 @@ strip, the neutral banner. The line is quiet on purpose (1.44:1 on the
 light ground, 1.87:1 on the dark), so it is never the only edge of a
 control. A resizable divider draws nothing at rest; it shows while it is
 hovered, focused or dragged. `node scripts/build.mjs --check` holds the
-stylesheet to this list: every read of `text-contrast-low`, in a
+stylesheet to this list: every read of `line`, in a
 border, an outline, a shadow, a fill or any other property, is one of
 these lines, the app bar's edge in those three states only, or draws no edge at all (a track, a meter, a scrollbar, a
 chart's grid, a row picture's frame). A table's head that
@@ -262,7 +266,9 @@ columns and detail, not margin.
 
 `breakpoint.sideways-scroll-min` (760px), with `breakpoint.short-height`
 (480px), is the one structural breakpoint: it divides the two
-window-size classes above.
+window-size classes above. 760px is what a section needs before going
+sideways makes sense: four tiles with their gaps (624px), a margin on both
+sides (96px) and 40px of the next section, so one sees that it goes on.
 
 ## How large screens show more
 
