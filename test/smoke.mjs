@@ -154,6 +154,18 @@ const heldTurns = (p) => p.evaluate(() => {
   const drop = () => document.getAnimations().filter((a) => a.animationName && !a.effect.pseudoElement && !named(a)).forEach((a) => a.cancel());
   const then = (change) => (...given) => { const done = change(...given); drop(); return done && done.then(drop); };
   window.heldTurn = { leave: then(Rekta.turn.leave), enter: then(Rekta.turn.enter), finish: then(Rekta.turn.finish) };
+  // Runs a change with its motions held at set shares of their way and reads at each, however slow the frames are.
+  window.turnHeld = async (place, way, options, read) => {
+    const done = window.heldTurn[way](place, options);
+    const runs = place.getAnimations({ subtree: true }).filter((a) => /^rk-(rise|leave)/.test(a.animationName));
+    for (const share of [0, 0.5, 0.9]) {
+      runs.forEach((a) => { const t = a.effect.getTiming(); a.pause(); a.currentTime = t.delay + t.duration * share; });
+      read();
+    }
+    runs.forEach((a) => a.finish());
+    await done;
+    return runs.length > 0;
+  };
 });
 // A place called up (motion.md): drives Rekta.turn on places of its own and reads what each part is given and where it
 // goes. The motions are read at a set time, not in the frames of a busy machine.
@@ -275,19 +287,21 @@ async function calledRound(p) {
   await heldTurns(p);
   const round = await p.evaluate(async () => {
     const html = '<h1 class="rk-title">A place</h1><h2 class="rk-group">one</h2><p>a</p>', m = window.calledUp(html), other = window.calledUp(html), title = m.querySelector('h1');
-    const quick = Rekta.tokens.ms('--rk-duration-quick'), short = Rekta.tokens.ms('--rk-duration-small'), at = (time) => title.getAnimations().forEach((a) => { a.pause(); a.currentTime = time; });
+    const quick = Rekta.tokens.ms('--rk-duration-quick'), short = Rekta.tokens.ms('--rk-duration-small'), press = Rekta.tokens.ms('--rk-duration-press'), at = (time) => title.getAnimations().forEach((a) => { a.pause(); a.currentTime = time; });
     const seen = (el = title) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return { x: x.m41, y: x.m42, o: +s.opacity }; }, time = (el, n) => parseFloat(el.style.getPropertyValue(n));
     const midway = (o) => { m.hidden = true; const coming = heldTurn.enter(m, o); at(90); return coming; };
-    const side = { page: true }, r = { quick, short };
+    const side = { page: true }, r = { quick, short, press };
     midway(side); r.page = seen(); let going = heldTurn.leave(m, { ...side, back: true }); r.pageGone = seen();
-    at(60); r.goes = seen(); let coming = heldTurn.enter(m, side); r.pageBack = seen(); r.fade = time(title, '--_rk-turn-fade'); await coming; await going;
+    at(110); r.goes = seen(); let coming = heldTurn.enter(m, side); r.pageBack = seen(); r.fade = time(title, '--_rk-turn-fade'); await coming; await going;
+    midway(side); going = heldTurn.leave(m, { ...side, back: true }); at(20); r.barelyGone = seen().o; coming = heldTurn.enter(m, side); r.floor = time(title, '--_rk-turn-fade'); await coming; await going;
     midway(); r.mid = seen().o; going = heldTurn.leave(other); r.otherTime = time(other.querySelector('h1'), '--_rk-turn-duration'); await going;
     midway(); heldTurn.finish(); await new Promise((done) => setTimeout(done, 30)); going = heldTurn.leave(m); r.later = { ...seen(), d: time(title, '--_rk-turn-duration') }; await going;
     m.remove(); other.remove(); return r;
   });
   const same = (a, b) => Math.abs(a.x - b.x) < 0.1 && Math.abs(a.y - b.y) < 0.1 && Math.abs(a.o - b.o) < 0.02;
   ok(round.page.x > 1 && round.page.o < 1 && same(round.page, round.pageGone) && round.goes.x > round.page.x && round.goes.o > 0 && same(round.goes, round.pageBack), 'turned round midway between two pages, a part goes on from where it stands at its side, both ways', JSON.stringify(round));
-  ok(Math.abs(round.fade - round.short * (1 - round.goes.o)) < 1, 'called back, a part comes up to whole in the share of the time that is left', JSON.stringify(round));
+  ok(round.short * (1 - round.goes.o) > round.press + 30 && Math.abs(round.fade - round.short * (1 - round.goes.o)) < 1, 'called back, a part comes up to whole in the share of the time that is left', JSON.stringify(round));
+  ok(round.short * (1 - round.barelyGone) < round.press - 30 && round.floor === round.press, 'called back when it has barely gone, a part comes up in no less than a press takes', JSON.stringify(round));
   ok(round.mid < 1 && round.otherTime === round.quick, 'where one place was broken off means nothing to another', JSON.stringify(round));
   ok(round.later.o === 1 && round.later.y === 0 && round.later.d === round.quick, 'a place broken off and left later goes from its rest', JSON.stringify(round));
 
@@ -399,14 +413,11 @@ async function noSidewaysScroll(p) {
       const box = name === 'place' ? m : m.querySelector('div'), was = box.style.overflowX, said = new Set();
       let seen = 0;
       for (const [way, back] of [['enter', false], ['leave', false], ['enter', true], ['leave', true]]) {
-        let going = true;
-        const done = Rekta.turn[way](m, { back }).then(() => { going = false; });
-        while (going) {
-          await new Promise((next) => requestAnimationFrame(next));
-          const wider = going && box.scrollWidth > box.clientWidth;
-          if (wider) { seen += 1; if (/auto|scroll/.test(getComputedStyle(box).overflowX)) said.add(`${way}${back ? ' back' : ''}`); }
-        }
-        await done;
+        await window.turnHeld(m, way, { back }, () => {
+          if (box.scrollWidth <= box.clientWidth) return;
+          seen += 1;
+          if (/auto|scroll/.test(getComputedStyle(box).overflowX)) said.add(`${way}${back ? ' back' : ''}`);
+        });
       }
       m.hidden = false;
       out[name] = { offered: [...said], seen, kept: box.style.overflowX === was };
@@ -414,7 +425,7 @@ async function noSidewaysScroll(p) {
     }
     return out;
   });
-  for (const [name, x] of Object.entries(r)) ok(x.seen > 0 && !x.offered.length && x.kept, `a ${name} that scrolls downwards offers no sideways scrolling in any frame of a change, and is as before after it`, JSON.stringify(x));
+  for (const [name, x] of Object.entries(r)) ok(x.seen > 0 && !x.offered.length && x.kept, `a ${name} that scrolls downwards offers no sideways scrolling at any moment of a change, and is as before after it`, JSON.stringify(x));
 }
 // A box in it that really scrolls sideways (a wide table) goes on doing so through the change.
 async function widePartScrolls(p) {
@@ -423,10 +434,8 @@ async function widePartScrolls(p) {
     m.innerHTML = '<h1 class="rk-title">T</h1><div style="width:300px;overflow-x:auto"><ul class="rk-rows" style="width:900px"><li class="rk-row">row</li><li class="rk-row">row</li></ul></div>'; m.hidden = true; document.body.append(m);
     const box = m.querySelector('div'), said = new Set();
     for (const way of ['enter', 'leave']) {
-      let going = true, frames = 0;
-      const done = Rekta.turn[way](m).then(() => { going = false; });
-      while (going) { said.add(getComputedStyle(box).overflowX); frames += 1; await new Promise((next) => requestAnimationFrame(next)); }
-      await done; if (frames < 3) said.add(`${way} without motion`);
+      const moved = await window.turnHeld(m, way, {}, () => said.add(getComputedStyle(box).overflowX));
+      if (!moved) said.add(`${way} without motion`);
     }
     m.remove(); return [...said].join();
   });
