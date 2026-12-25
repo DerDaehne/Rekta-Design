@@ -2648,8 +2648,8 @@ const p = await open();
 {
   for (const colorScheme of ['light', 'dark']) {
     const p = await open({ colorScheme });
-    await p.click('#flow-next');
-    ok(await p.evaluate(() => document.querySelector('#flow-body').getAnimations()[0].effect.getTiming().easing === getComputedStyle(document.documentElement).getPropertyValue('--rk-ease-landing').trim()), 'the next step of the showcase flow arrives on the curve of arriving');
+    // Pressed and read in one go: a busy machine may end the motion before a second call reads it.
+    ok(await p.evaluate(() => { document.querySelector('#flow-next').click(); return document.querySelector('#flow-body').getAnimations()[0].effect.getTiming().easing === getComputedStyle(document.documentElement).getPropertyValue('--rk-ease-landing').trim(); }), 'the next step of the showcase flow arrives on the curve of arriving');
     await p.waitForTimeout(700);
     const row = await p.evaluate(() => {
       const probe = document.createElement('i'); document.querySelector('.rk').append(probe);
@@ -5916,18 +5916,23 @@ const sy = await open();
   // The session, the lock screen and signing in again.
   await sy.click('#session-open'); await sy.waitForTimeout(400);
   ok(await sy.evaluate(() => { const d = document.querySelector('#session'); return d.open && d.querySelector('.rk-btn--primary').value === 'lock' && Math.round(d.getBoundingClientRect().width) === document.documentElement.clientWidth; }), 'session: a bar across the top, lock first');
-  await sy.click('#session [value=lock]');
+  // The windows' motion starts after a press or a wait: it is made long, so no busy machine misses it, then finished.
+  const holdStep = () => sy.evaluate(() => document.documentElement.style.setProperty('--rk-duration-part', '20000ms'));
+  const endStep = () => sy.evaluate(() => { document.documentElement.style.removeProperty('--rk-duration-part'); document.getAnimations().forEach((a) => a.effect.getComputedTiming().activeDuration === 20000 && a.finish()); });
+  await holdStep(); await sy.click('#session [value=lock]');
   const stepping = () => sy.evaluate(() => { const a = document.querySelector('#desk').getAnimations()[0]; return a ? a.effect.getTiming().easing === getComputedStyle(document.documentElement).getPropertyValue('--rk-ease-base').trim() : null; });
   ok(await until(sy, async () => (await stepping()) === true, 5000), 'locking: the windows step back and come to rest');
+  await endStep();
   await until(sy, () => sy.evaluate(() => !document.querySelector('#lock').hidden && document.querySelector('#desk').inert && document.activeElement.id === 'lock-pw'), 5000);
   const locked = await sy.evaluate(() => ({ shown: !document.querySelector('#lock').hidden, display: document.querySelector('#lock-time').matches('.rk-display'), size: parseFloat(getComputedStyle(document.querySelector('#lock-time')).fontSize), inert: document.querySelector('#desk').inert, focus: document.activeElement.id }));
   ok(locked.shown && locked.display && locked.size >= 80 && locked.inert && locked.focus === 'lock-pw', 'lock: the lock screen with the time in the display step; the desktop behind it is inert', JSON.stringify(locked));
   await sy.click('#lock-in'); await sy.waitForTimeout(300);
   ok(await sy.evaluate(() => /Type the password/.test(document.querySelector('#lock-form').textContent) && document.querySelector('#lock-pw').getAttribute('aria-invalid') === 'true'), 'an empty password is refused at the field');
   await sy.fill('#lock-pw', 'x');
-  await watchFor(sy, () => !document.querySelector('#lock-dots').hidden); await sy.click('#lock-in');
+  await watchFor(sy, () => !document.querySelector('#lock-dots').hidden); await holdStep(); await sy.click('#lock-in');
   ok(await cameUp(sy), 'signing in: the dots run');
   ok(await until(sy, async () => (await stepping()) === true, 15000), 'signing in: the windows come forward and come to rest');
+  await endStep();
   ok(await until(sy, () => sy.evaluate(() => document.querySelector('#lock').hidden && !document.querySelector('#desk').inert), 15000), 'then the desktop is back');
   // The recent stack: the one before the current one has focus; Enter brings it to the front.
   await sy.click('#recent-open'); await sy.waitForTimeout(400);
