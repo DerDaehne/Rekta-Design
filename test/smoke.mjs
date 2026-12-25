@@ -154,14 +154,19 @@ const heldTurns = (p) => p.evaluate(() => {
   const drop = () => document.getAnimations().filter((a) => a.animationName && !a.effect.pseudoElement && !named(a)).forEach((a) => a.cancel());
   const then = (change) => (...given) => { const done = change(...given); drop(); return done && done.then(drop); };
   window.heldTurn = { leave: then(Rekta.turn.leave), enter: then(Rekta.turn.enter), finish: then(Rekta.turn.finish) };
-  // Runs a change with its motions held at set shares of their way and reads at each, however slow the frames are.
+  // Runs a change with its motions held, reads at set shares of their way and after its whole length, however slow the frames are.
   window.turnHeld = async (place, way, options, read) => {
     const done = window.heldTurn[way](place, options);
     const runs = place.getAnimations({ subtree: true }).filter((a) => /^rk-(rise|leave)/.test(a.animationName));
-    for (const share of [0, 0.5, 0.9]) {
+    const readAt = (share) => {
       runs.forEach((a) => { const t = a.effect.getTiming(); a.pause(); a.currentTime = t.delay + t.duration * share; });
       read();
-    }
+    };
+    [0, 0.5, 0.9].forEach(readAt);
+    // Real time passes too, up to just before the timer that ends a leaving change: a hold lifted early is seen.
+    const whole = Math.max(0, ...runs.map((a) => a.effect.getComputedTiming().endTime));
+    await new Promise((r) => setTimeout(r, whole - 20));
+    [0, 0.9].forEach(readAt); // a part that comes is furthest out at the start, one that goes at the end
     runs.forEach((a) => a.finish());
     await done;
     return runs.length > 0;
@@ -413,11 +418,12 @@ async function noSidewaysScroll(p) {
       const box = name === 'place' ? m : m.querySelector('div'), was = box.style.overflowX, said = new Set();
       let seen = 0;
       for (const [way, back] of [['enter', false], ['leave', false], ['enter', true], ['leave', true]]) {
-        await window.turnHeld(m, way, { back }, () => {
+        const moved = await window.turnHeld(m, way, { back }, () => {
           if (box.scrollWidth <= box.clientWidth) return;
           seen += 1;
           if (/auto|scroll/.test(getComputedStyle(box).overflowX)) said.add(`${way}${back ? ' back' : ''}`);
         });
+        if (!moved) said.add(`${way}${back ? ' back' : ''} without motion`);
       }
       m.hidden = false;
       out[name] = { offered: [...said], seen, kept: box.style.overflowX === was };
