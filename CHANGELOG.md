@@ -122,6 +122,11 @@ The old names stand for the new ones until the next release;
 - **The same arrow from the same tile leads to the same tile.** Where two
   tiles below share as much of it, `grid()` takes the first in reading
   order; a fraction of a pixel no longer decides.
+- **You stay where you read when the window changes its class.** A
+  panorama that turns from stacked to side by side lost the section and
+  began at the first; turned the other way at the very top, it scrolled
+  away what stands above it. A short first section is now the current one
+  at the very top, as at the start side by side.
 
 ## 0.8.0 — 2026-12-24
 

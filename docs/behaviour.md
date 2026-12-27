@@ -584,7 +584,8 @@ Sideways:
   gap between the sections a little, as it measures them, so at least
   `space-xl` of the next one shows ([layout.md](layout.md#panorama)).
 - When the window-size class or that gap changes, the current section
-  stays current.
+  stays current. At the very top of the page the current section is the
+  first, and the page stays at the top.
 - A section of the panorama that overflows grows by its scrollbar's
   gutter, so its content keeps its width and its tile columns
   ([layout.md](layout.md#panorama)); `panorama()` measures the gutter

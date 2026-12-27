@@ -1070,8 +1070,15 @@ export function panorama(el, { pivot = null } = {}) {
     else sec.scrollIntoView({ behavior: instant || !ms('--rk-duration-small') ? 'instant' : 'smooth', block: 'start' });
     if (focus) focusHeading(sec);
   }
+  // How far what holds the panorama is scrolled down: the window, or a place that scrolls itself.
+  function scrolledDown() {
+    let y = 0;
+    for (let n = el.parentElement; n; n = n.parentElement) y += n.scrollTop;
+    return y;
+  }
   function follow() {
-    if (clicked) return;
+    // Stacked turned sideways or back, the browser has moved the page by itself: fit() goes to the section read before.
+    if (clicked || sideways() !== wasSideways) return;
     const list = sections();
     if (!list.length) return;
     let active = list[0];
@@ -1082,7 +1089,7 @@ export function panorama(el, { pivot = null } = {}) {
       // first third of the width).
       if (Math.abs(el.scrollLeft) <= 1) active = list[0];
       else if (Math.abs(el.scrollLeft) >= el.scrollWidth - el.clientWidth - 1) active = list[list.length - 1];
-    } else {
+    } else if (scrolledDown() > 1) {                                                  // at the very top it is the first
       const edge = px('--rk-topedge-h') + num('--rk-banner-h') + num('--rk-pivot-h'), reach = innerHeight / 3;
       for (const s of list) if (s.getBoundingClientRect().top - edge <= reach) active = s;
     }
@@ -1184,8 +1191,7 @@ export function panorama(el, { pivot = null } = {}) {
   // strip's coming and going turns the answer.
   function allInView() {
     if (sideways()) return el.hasAttribute('data-rk-fit');
-    let bottom = el.getBoundingClientRect().bottom;
-    for (let n = el.parentElement; n; n = n.parentElement) bottom += n.scrollTop;
+    let bottom = el.getBoundingClientRect().bottom + scrolledDown();
     if (pivot && pivot.getClientRects().length) { const c = getComputedStyle(pivot); bottom -= pivot.offsetHeight + parseFloat(c.marginTop) + parseFloat(c.marginBottom); }
     return bottom + px('--rk-appbar-height') <= innerHeight;
   }
@@ -1202,7 +1208,10 @@ export function panorama(el, { pivot = null } = {}) {
     // a new gap between the sections.
     const now = sideways();
     if (now !== wasSideways || (now && el.scrollLeft > 0 && el.style.getPropertyValue('--_rk-sec-gap') !== was)) {
-      wasSideways = now; if (current) goTo(current, { focus: false, instant: true }); clicked = false;
+      wasSideways = now;
+      // At the very top the page stays there, with what stands above the panorama.
+      if (current && (now || current !== list[0] || scrolledDown() > 1)) goTo(current, { focus: false, instant: true });
+      clicked = false;
     }
   }
   // A section strip that sticks (compact, a direct child of the place) publishes its height, so focus and section

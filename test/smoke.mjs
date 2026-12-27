@@ -1251,6 +1251,41 @@ ok(+(await text(p, '[data-live=fps] [data-v]')) > 0, 'the live tile measures fra
 }
 });
 
+// The section being read stays when the window's class changes, both ways; whoever stood at the very top stays there, with
+// what is above the panorama (layout.md, "Window-size classes").
+block('panorama-reading-place', 4, async () => {
+  const lines = [1, 12, 40, 25, 18], NARROW = { width: 466, height: 678 }, WIDE = { width: 900, height: 800 };
+  const page = `<style>@container rk (min-width: 760px) { .rk-panorama { height: 560px } } .rk-place { min-height: 0 }</style><div id="room"><main class="rk-place"><header style="height:136px">shelf</header><nav class="rk-pivot" id="nav">${lines.map((_, i) => `<a href="#s${i}">section ${i}</a>`).join('')}</nav>`
+    + `<div class="rk-panorama" id="pan" aria-label="sections">${lines.map((n, i) => `<section class="rk-sec" id="s${i}"><h2 class="rk-group">section ${i}</h2>${'<p>line</p>'.repeat(n)}</section>`).join('')}<div class="rk-panorama-end"></div></div></main></div>`;
+  const at = (p) => p.evaluate(() => { const el = document.getElementById('pan'), side = getComputedStyle(el).display === 'flex', r = document.getElementById(window.pan.current.id).getBoundingClientRect(); return { current: window.pan.current.id, side, y: Math.round(scrollY), x: Math.round(el.scrollLeft), edge: Math.round(side ? r.left : r.top) }; });
+  const read = (p, i) => p.evaluate((n) => { const el = document.getElementById('pan'), r = document.getElementById(`s${n}`).getBoundingClientRect(); if (getComputedStyle(el).display === 'flex') el.scrollTo({ left: el.scrollLeft + r.left - 32, behavior: 'instant' }); else scrollTo({ top: scrollY + r.top - 50, behavior: 'instant' }); }, i);
+  const start = async (size) => { const p = await bare(page, { viewport: size }); await p.evaluate(() => { window.pan = Rekta.panorama(document.getElementById('pan'), { pivot: document.getElementById('nav') }); }); await p.waitForTimeout(200); return p; };
+  const seen = [];
+  for (const [from, to] of [[NARROW, WIDE], [WIDE, NARROW]]) for (const i of [1, 2, 4]) {
+    const p = await start(from); await read(p, i); await p.waitForTimeout(200); const was = await at(p);
+    await p.setViewportSize(to); await p.waitForTimeout(300); const is = await at(p);
+    seen.push({ i, was: was.current, ...is }); await p.close();
+  }
+  ok(seen.every((s) => s.was === `s${s.i}` && s.current === s.was && s.edge >= 0 && s.edge < 60), 'beginning, middle and end, both ways: the section read stays, at its edge', JSON.stringify(seen));
+  {
+    const p = await start(WIDE); await p.setViewportSize(NARROW); await p.waitForTimeout(300); const stacked = await at(p);
+    // Less above it, and the second section reaches the first third of the window too.
+    await p.evaluate(() => { document.querySelector('header').style.height = '20px'; scrollTo({ top: 900, behavior: 'instant' }); }); await p.waitForTimeout(200); await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await p.waitForTimeout(200);
+    const back = await at(p); await p.setViewportSize(WIDE); await p.waitForTimeout(300); const wide = await at(p);
+    ok(stacked.y === 0 && stacked.current === 's0', 'at the very top nothing scrolls away when the sections stack', JSON.stringify(stacked));
+    ok(back.current === 's0' && wide.current === 's0' && wide.x === 0, 'at the very top it is the first section, however short, and side by side it stands at the start', JSON.stringify({ back, wide }));
+    await p.close();
+  }
+  {
+    // The browser moves a page that has become shorter by itself, and its scroll event comes before the panorama has been measured.
+    const p = await start({ width: 1000, height: 678 });
+    await p.evaluate(() => { document.getElementById('room').style.width = '466px'; }); await p.waitForTimeout(200); await read(p, 3); await p.waitForTimeout(200); const was = await at(p);
+    await p.evaluate(() => { document.getElementById('room').style.width = ''; void document.getElementById('pan').getBoundingClientRect(); }); await p.waitForTimeout(300); const is = await at(p);
+    ok(was.current === 's3' && !was.side && is.side && is.current === 's3' && is.x > 0, 'a page that becomes shorter does not lose the section before the panorama goes to it', JSON.stringify({ was, is }));
+    await p.close();
+  }
+});
+
 // Tile grids (#129): one tab stop; the arrows by position, the shared row or column first, a tie to the better-aligned
 // one, on into the next grid of the panorama, no wrap; Home End; letters jump (#134). A fixture with a known layout.
 block('tile-grids', 3, async () => {
