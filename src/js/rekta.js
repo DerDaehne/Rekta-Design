@@ -61,6 +61,12 @@ export const version = '0.8.0';
 const docEl = () => document.documentElement;
 function css(name, el = docEl()) { return getComputedStyle(el).getPropertyValue(name).trim(); }
 function ms(name, el) { const v = css(name, el); return (parseFloat(v) || 0) * (/ms$/.test(v) ? 1 : 1000); }
+// Runs measure once the web fonts are in; the function it returns calls that off, for a part destroyed before they are.
+function onFonts(measure) {
+  let wanted = true;
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (wanted) measure(); });
+  return () => { wanted = false; };
+}
 function num(name, el) { return parseFloat(css(name, el)) || 0; }
 // A length token in px, whatever unit it is written in (rem follows the root's font size).
 // A length token in px, whatever it is written as: px and rem directly, anything else (calc(), a var() of a calc(), em)
@@ -1227,17 +1233,17 @@ export function panorama(el, { pivot = null } = {}) {
   addEventListener('scroll', queue, { passive: true });
   for (const ev of ['wheel', 'touchstart', 'keydown']) el.addEventListener(ev, userScroll, { passive: true });
   if (pivot) { pivot.addEventListener('click', pivotClick); pivot.addEventListener('wheel', stripWheel, { passive: false }); pivotScale(pivot); }
-  if (document.fonts) document.fonts.ready.then(fit);
+  const noFonts = onFonts(fit);
   if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) el.tabIndex = 0;
   // Focusable, it is a landmark the keys act on: a region, and a region needs a name to be announced as one.
   if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
   if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) console.warn('Rekta.panorama(): give the panorama an aria-label or aria-labelledby; it takes focus, and a region without a name is announced as nothing', el);
-  requestAnimationFrame(() => { fit(); mark(current); });
+  const first = requestAnimationFrame(() => { fit(); mark(current); });
   return {
     goTo,
     get current() { return current; },
     destroy() {
-      ro.disconnect(); mo.disconnect(); removeEventListener('resize', fit); clearTimeout(letGo); release();
+      noFonts(); cancelAnimationFrame(first); ro.disconnect(); mo.disconnect(); removeEventListener('resize', fit); clearTimeout(letGo); release();
       el.removeEventListener('wheel', wheel); el.removeEventListener('keydown', key); el.removeEventListener('scroll', queue);
       removeEventListener('scroll', queue);
       if (pivot) { pivot.removeEventListener('click', pivotClick); pivot.removeEventListener('wheel', stripWheel); }
@@ -1515,7 +1521,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
   last = Math.max(0, chosen());
   sync({ quiet: true });
   resize();
-  if (document.fonts) document.fonts.ready.then(resize);
+  const noFonts = onFonts(resize);
   return {
     select,
     sync: () => sync(),
@@ -1524,7 +1530,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     layout: resize,
     destroy() {
       el.removeEventListener('click', click); el.removeEventListener('keydown', key); el.removeEventListener('wheel', stripWheel); ro.disconnect(); gro.disconnect(); mo.disconnect();
-      cancelAnimationFrame(frame); stripAside(false);
+      noFonts(); cancelAnimationFrame(frame); stripAside(false);
       if (watched) { watched.removeEventListener('scroll', scrolled); watched.removeEventListener('wheel', stage); }
     },
   };
@@ -1624,8 +1630,8 @@ export function strip(el) {
   ro.observe(el);
   el.addEventListener('wheel', stripWheel, { passive: false });
   layout();
-  if (document.fonts) document.fonts.ready.then(layout);
-  return { layout, destroy() { mo.disconnect(); ro.disconnect(); cancelAnimationFrame(frame); el.removeEventListener('wheel', stripWheel); } };
+  const noFonts = onFonts(layout);
+  return { layout, destroy() { noFonts(); mo.disconnect(); ro.disconnect(); cancelAnimationFrame(frame); el.removeEventListener('wheel', stripWheel); } };
 }
 
 // Toaster ------------------------------------------------------------------------------------------------------------
@@ -3301,11 +3307,11 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
   mo.observe(el, { childList: true });
   watch();
   layout(); remember();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+  const noFonts = onFonts(relayout);
   return {
     layout() { layout(); remember(); },
     destroy() {
-      cancelAnimationFrame(frame); ro.disconnect(); kro.disconnect(); mo.disconnect(); m.destroy();
+      noFonts(); cancelAnimationFrame(frame); ro.disconnect(); kro.disconnect(); mo.disconnect(); m.destroy();
       more.removeEventListener('pointerdown', rebuild); more.removeEventListener('keydown', rebuild); pop.remove();
       markPlaces(el, false);
     },

@@ -7046,6 +7046,39 @@ block('wide-pivot-scroll', 1, async () => {
   await c.close();
 });
 
+// A page of its own with nothing but this markup, the stylesheets and rekta.js, not started.
+async function bare(html, opts = {}) {
+  const p = await outlast(await (await browser.newContext({ viewport: { width: 1280, height: 800 }, ...opts })).newPage());
+  p.on('pageerror', (e) => errors.push(`${running}: ${e.message}`));
+  p.close = () => p.context().close();
+  await p.goto(`${base}none`);
+  await p.setContent(`<!doctype html><link rel="stylesheet" href="${site}rekta.tokens.css"><link rel="stylesheet" href="${site}rekta.fonts.css"><link rel="stylesheet" href="${site}rekta.css"><style>body { margin: 0 }</style><body class="rk">${html}`);
+  await p.addScriptTag({ url: `${site}rekta.global.js` });
+  return p;
+}
+
+// A part destroyed before the fonts are in measures nothing afterwards: it may be out of the page by then.
+block('destroyed-before-fonts', 2, async () => {
+  const titles = (tag, n) => Array.from({ length: n }, (_, i) => (tag === 'a' ? `<a href="#s${i}">title ${i}</a>` : `<button role="tab" aria-controls="p${i}" aria-selected="${!i}">title ${i}</button>`)).join('');
+  const p = await bare(`<div class="rk-appbar" id="bar"><nav class="rk-ab-places"><a class="rk-ab" href="#">here</a></nav><button class="rk-ab rk-ab-more" type="button" hidden>more</button></div>
+    <main class="rk-place"><nav class="rk-pivot" id="nav">${titles('a', 2)}</nav><div class="rk-panorama" id="pan" aria-label="sections"><section class="rk-sec" id="s0">one</section><section class="rk-sec" id="s1">two</section></div></main>
+    <nav class="rk-pivot" id="strip">${titles('a', 2)}</nav>
+    <div style="width:1280px"><div class="rk-pivot" role="tablist" id="tabs" aria-label="facets">${titles('button', 2)}</div><div id="row"><div role="tabpanel" id="p0">a</div><div role="tabpanel" id="p1">b</div></div></div>`);
+  const seen = await p.evaluate(async () => {
+    const $ = (id) => document.getElementById(id), later = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));
+    const bar = Rekta.appbar($('bar')); bar.destroy(); $('bar').remove();
+    Rekta.panorama($('pan'), { pivot: $('nav') }).destroy();
+    Rekta.strip($('strip')).destroy(); $('strip').removeAttribute('data-rk-measured');
+    Rekta.pivot($('tabs')).destroy(); $('tabs').removeAttribute('data-rk-measured');
+    for (const el of [$('nav'), $('pan')]) el.removeAttribute('data-rk-fit');
+    await document.fonts.ready; await later();
+    return { places: document.documentElement.hasAttribute('data-rk-places'), pan: $('pan').hasAttribute('data-rk-fit') || $('nav').hasAttribute('data-rk-fit'), strip: $('strip').hasAttribute('data-rk-measured'), pivot: $('tabs').hasAttribute('data-rk-measured') };
+  });
+  ok(!seen.places, 'an app bar destroyed and taken away before the fonts are in leaves the top strip of the places alone', JSON.stringify(seen));
+  ok(!seen.pan && !seen.strip && !seen.pivot, 'nor does a destroyed panorama, strip or pivot measure again', JSON.stringify(seen));
+  await p.close();
+});
+
 // Work with progress (sound.md): its toast comes without a sound, its end too, and only its failure sounds, as a refusal.
 // Every tone and every toast's words are noted in the page as they come, so the machine's speed does not matter.
 block('work-with-progress', 4, async () => {

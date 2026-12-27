@@ -109,6 +109,9 @@ The old names stand for the new ones until the next release;
     your own takes it away, and a gradient as its ground repeats there.
 
   New hooks: `--rk-topedge-h`, `--rk-topedge-fill`.
+- **A part you destroy early stays quiet.** An app bar destroyed before
+  the web fonts were in measured itself once more and hid the places' top
+  strip for good. The same holds for `panorama()`, `pivot()` and `strip()`.
 
 ## 0.8.0 — 2026-12-24
 
