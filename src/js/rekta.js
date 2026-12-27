@@ -670,6 +670,8 @@ export const turn = {
     const from = stoodIn(place);
     return new Promise((resolve) => {
       place.hidden = false;
+      // A split has no width while its place is away: it settles which panes show before the parts are counted.
+      place.querySelectorAll('.rk-split').forEach((s) => { if (s._rkSync) s._rkSync(); });
       // A place you return to comes back as you left it: no second build-in, no redraw, and no tile still easing out of
       // the way it left, from which its title would be measured.
       if (arriving) arrive(place);
@@ -2941,11 +2943,13 @@ export function split(el, { key = null } = {}) {
     if (handle) { handle.setAttribute('aria-valuenow', String(w)); handle.setAttribute('aria-valuemin', String(Math.round(min))); handle.setAttribute('aria-valuemax', String(Math.round(max))); }
     if (remember) store.set(w);
   }
+  // Ends a change between the two panes; one of the place around them is not the split's to end.
+  const endOwn = () => { if (turning && (turning.place === list || turning.place === detail)) turn.finish(); };
   function sync() {
     const now = isSideways();
     if (now === was) return;
     was = now;
-    turn.finish();
+    endOwn();
     if (now) { list.hidden = false; detail.hidden = false; }
     else { list.hidden = showing !== 'list'; detail.hidden = showing !== 'detail'; }
   }
@@ -2957,7 +2961,7 @@ export function split(el, { key = null } = {}) {
     if (isSideways()) return;
     const from = which === 'detail' ? list : detail, to = which === 'detail' ? detail : list, back = which === 'list';
     const mine = ++gen;
-    turn.finish();                                          /* a pane still leaving is hidden now, and called back from where it stood */
+    endOwn();                                               /* a pane still leaving is hidden now, and called back from where it stood */
     if (!animate) { from.hidden = true; to.hidden = false; if (focus) focus.focus({ preventScroll: true }); return; }
     if (!from.hidden) await turn.leave(from, { back });
     if (mine === gen) await turn.enter(to, { back, focus, arriving: false });
@@ -2988,6 +2992,7 @@ export function split(el, { key = null } = {}) {
   }
   const ro = new ResizeObserver(() => { sync(); if (isSideways() && handle) setWidth(list.getBoundingClientRect().width, false); });
   ro.observe(el);
+  el._rkSync = sync;
   const saved = store.get();
   if (saved) el.style.setProperty('--rk-split-w', `${saved}px`);
   sync();
@@ -2996,7 +3001,7 @@ export function split(el, { key = null } = {}) {
     get sideways() { return isSideways(); },
     get showing() { return showing; },
     destroy() {
-      ro.disconnect();
+      ro.disconnect(); delete el._rkSync;
       if (handle) { handle.removeEventListener('pointerdown', down); handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); handle.removeEventListener('keydown', keydown); handle.removeEventListener('dblclick', reset); }
     },
   };

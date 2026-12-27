@@ -7112,6 +7112,35 @@ block('titles-keep-moving', 3, async () => {
   await p.close();
 });
 
+// A place that holds a split comes as every place does: the split, wide at last, settles its panes before the change and
+// ends only a change of its own (motion.md, "Go").
+block('place-with-split', 2, async () => {
+  const p = await bare(`<main class="rk-place" id="from"><h1 class="rk-title">from</h1></main><main class="rk-place" id="to" hidden><h1 class="rk-title">to</h1><div class="rk-split" id="split"><section class="rk-split-list"><p id="in-list">list</p></section><div class="rk-split-handle"></div><section class="rk-split-detail"><p id="in-detail">detail</p></section></div></main>`);
+  const seen = await p.evaluate(async () => {
+    document.documentElement.style.setProperty('--rk-duration-whole', '20000ms');
+    const $ = (id) => document.getElementById(id), frames = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
+    const coming = () => ['in-list', 'in-detail'].map((id) => $(id).dataset.rkTurn === 'rise' && $(id).getAnimations().some((a) => a.playState === 'running')), out = {};
+    window.split = Rekta.split($('split'));
+    await frames(3); await Rekta.turn.leave($('from')); Rekta.turn.enter($('to')); await frames(6);
+    out.first = { running: Rekta.turn.running, coming: coming() };
+    Rekta.turn.finish(); $('to').hidden = true; await frames(3); Rekta.turn.enter($('to'), { back: true }); await frames(6);
+    out.again = { running: Rekta.turn.running, coming: coming() };
+    Rekta.turn.finish(); return out;
+  });
+  ok([seen.first, seen.again].every((s) => s.running && s.coming.every(Boolean)), 'a place with a wide split comes in waves, both panes with it, the first time and again', JSON.stringify(seen));
+  await p.setViewportSize({ width: 600, height: 800 });
+  const compact = await p.evaluate(async () => {
+    const [list, detail] = [...document.querySelectorAll('.rk-split-list, .rk-split-detail')], frames = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
+    await frames(3); const one = !list.hidden && detail.hidden;
+    document.documentElement.style.setProperty('--rk-duration-quick', '20000ms'); window.split.show('detail'); await frames(3);
+    return { one, running: Rekta.turn.running };
+  });
+  await p.setViewportSize({ width: 1280, height: 800 });
+  const widened = await p.evaluate(async () => { for (let i = 0; i < 6; i += 1) await new Promise((r) => requestAnimationFrame(r)); const [list, detail] = [...document.querySelectorAll('.rk-split-list, .rk-split-detail')]; return { list: list.hidden, detail: detail.hidden, leaving: !!document.querySelector('[data-rk-turn="leave"]') }; });
+  ok(compact.one && compact.running && !widened.list && !widened.detail && !widened.leaving, 'a window that widens still ends the change between the split\'s own panes', JSON.stringify({ ...compact, ...widened }));
+  await p.close();
+});
+
 // Work with progress (sound.md): its toast comes without a sound, its end too, and only its failure sounds, as a refusal.
 // Every tone and every toast's words are noted in the page as they come, so the machine's speed does not matter.
 block('work-with-progress', 4, async () => {
