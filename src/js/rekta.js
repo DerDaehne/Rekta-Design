@@ -3776,7 +3776,8 @@ export function grid(el) {
     for (const t of list) t.tabIndex = t === stop ? 0 : -1;
   }
   // The nearest tile from `from` in the direction [dx, dy]: wholly that way, sharing the row (or column) before not,
-  // then by the gap to it, then by how much of its row (column) it shares. One that shares none counts only while it
+  // then by the gap to it, then by how much of its row (column) it shares; within 1px of each other, the first in reading
+  // order. One that shares none counts only while it
   // lies more that way than across (within 45°), so → reaches the next section's grid and ↓ at a grid's foot stays.
   function nearest(from, [dx, dy]) {
     const a = from.getBoundingClientRect();
@@ -3790,7 +3791,7 @@ export function grid(el) {
       const mx = (b.left + b.right - a.left - a.right) / 2, my = (b.top + b.bottom - a.top - a.bottom) / 2;
       if (shared <= 0 && Math.abs(dx ? my : mx) > Math.abs(dx ? mx : my)) continue;
       const k = shared > 0 ? [0, gap, -shared] : [1, gap - 2 * shared, 0];
-      if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] - 1 || (Math.abs(k[1] - bk[1]) <= 1 && k[2] < bk[2])))) { best = t; bk = k; }
+      if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] - 1 || (Math.abs(k[1] - bk[1]) <= 1 && k[2] < bk[2] - 1)))) { best = t; bk = k; }
     }
     return best;
   }

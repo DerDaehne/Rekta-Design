@@ -1294,6 +1294,17 @@ const p = await open();
 }
 });
 
+// From a wide tile to two below it that share as much of it to within a fraction of a pixel: the first in reading order.
+block('tile-grid-tie', 1, async () => {
+  const at = (id, left, top, width) => `<a class="rk-tile" href="#" id="${id}" style="position:absolute;left:${left}px;top:${top}px;width:${width}px;height:100px">${id}</a>`;
+  const p = await bare(`<div class="rk-tiles" id="grid" style="display:block;position:relative;height:320px">${at('wide', 0, 0, 208)}${at('first', 0, 108, 100)}${at('second', 107.6, 108, 100.4)}${at('foot', 0, 216, 208)}</div>`);
+  await p.evaluate(() => Rekta.grid(document.getElementById('grid')));
+  const from = async (id, key) => { await p.focus(`#${id}`); await p.keyboard.press(key); return focused(p); };
+  const seen = [await from('wide', 'ArrowDown'), await from('foot', 'ArrowUp'), await from('second', 'ArrowUp')];
+  ok(seen.join() === 'first,first,wide', 'between two tiles equally near, the arrow takes the first in reading order', seen.join());
+  await p.close();
+});
+
 // Tiles: a button tile opens a sheet.
 block('facets', 9, async () => {
 const p = await open();

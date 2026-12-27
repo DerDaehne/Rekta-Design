@@ -119,6 +119,9 @@ The old names stand for the new ones until the next release;
 - **A place with a split comes in waves like any other.** A wide list with
   its detail beside it ended the place change it stood in, and the place
   was simply there. `split()` now ends only a change of its own.
+- **The same arrow from the same tile leads to the same tile.** Where two
+  tiles below share as much of it, `grid()` takes the first in reading
+  order; a fraction of a pixel no longer decides.
 
 ## 0.8.0 — 2026-12-24
 
