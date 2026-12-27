@@ -112,6 +112,10 @@ The old names stand for the new ones until the next release;
 - **A part you destroy early stays quiet.** An app bar destroyed before
   the web fonts were in measured itself once more and hid the places' top
   strip for good. The same holds for `panorama()`, `pivot()` and `strip()`.
+- **A pivot's titles grow and shrink on every change** (GitHub issue 227).
+  Where the next facet was taller or shorter than the one before, they
+  jumped to their size. They are measured anew only when their words, their
+  face or their size change.
 
 ## 0.8.0 — 2026-12-24
 

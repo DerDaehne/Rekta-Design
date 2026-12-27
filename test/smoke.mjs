@@ -7079,6 +7079,39 @@ block('destroyed-before-fonts', 2, async () => {
   await p.close();
 });
 
+// A facet of another height moves the titles as one of the same height does (motion.md): only a new width, face or word
+// measures them again, and that applies at once.
+block('titles-keep-moving', 3, async () => {
+  const facets = (id, heights) => `<div class="rk-pivot" role="tablist" id="${id}" aria-label="${id}">${heights.map((h, i) => `<button role="tab" aria-controls="${id}-${i}" aria-selected="${!i}">title ${i}</button>`).join('')}</div><div>${heights.map((h, i) => `<div role="tabpanel" id="${id}-${i}" style="height:${h}px" ${i ? 'hidden' : ''}>facet</div>`).join('')}</div>`;
+  const p = await bare(`<main class="rk-place" id="place">${facets('same', [80, 80])}${facets('other', [80, 400, 20])}</main>`);
+  const grown = await p.evaluate(async () => {
+    document.documentElement.style.setProperty('--rk-duration-small', '20000ms');
+    await document.fonts.ready;
+    const frames = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
+    const scale = (el) => new DOMMatrix(getComputedStyle(el).transform).a, out = {};
+    const pivots = Object.fromEntries(['same', 'other'].map((id) => [id, Rekta.pivot(document.getElementById(id))]));
+    await frames(4);
+    for (const [id, i] of [['same', 1], ['other', 1], ['other', 2], ['other', 0]]) {
+      pivots[id].select(i); await frames(6);
+      const t = document.getElementById(id).children[i];
+      out[`${id} ${i}`] = { scale: scale(t), moving: t.getAnimations().some((a) => a.transitionProperty === 'transform') };
+      for (const title of t.parentElement.children) title.getAnimations().forEach((a) => a.finish());
+      await frames(1);
+    }
+    return out;
+  });
+  ok(Object.values(grown).every((g) => g.moving && g.scale < 0.99), 'every facet change moves the titles, whatever the heights', JSON.stringify(grown));
+  const again = await p.evaluate(async () => {
+    const strip = document.getElementById('other'), t = strip.children[1], frames = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
+    const fits = () => Math.abs(parseFloat(t.style.getPropertyValue('--_rk-w')) - t.offsetWidth) < 1 && !t.getAnimations().some((a) => a.transitionProperty === 'margin-inline-end' || a.transitionProperty === 'margin-right'), was = t.offsetWidth, out = {};
+    t.textContent = 'title 1 with more words'; await frames(4); out.words = t.offsetWidth > was + 20 && fits();
+    const wide = t.offsetWidth; strip.style.setProperty('--_rk-active', '20px'); await frames(4); out.size = t.offsetWidth < wide - 20 && fits();
+    return out;
+  });
+  ok(again.words && again.size, 'other words and another size are measured again, at once', JSON.stringify(again));
+  await p.close();
+});
+
 // Work with progress (sound.md): its toast comes without a sound, its end too, and only its failure sounds, as a refusal.
 // Every tone and every toast's words are noted in the page as they come, so the machine's speed does not matter.
 block('work-with-progress', 4, async () => {

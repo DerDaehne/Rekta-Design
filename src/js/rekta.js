@@ -1264,32 +1264,40 @@ function stripWheel(e) {
 // Inactive titles scale down from the active title's line box by the pivot scale (the token --rk-pivot-scale). They
 // scale about the baseline, so every title stands on the active one's: the distance from the baseline to the line
 // box's bottom (the face's descent and half the leading) is measured in the page, in --_rk-base, the transform's origin.
+const lying = new WeakMap();                                         // the way a measured strip lay: a row or a column
 function pivotScale(strip) {
   if (!strip.getClientRects().length) return;
+  const titles = [...strip.querySelectorAll(':scope > a, :scope > button')], way = getComputedStyle(strip).flexDirection;
   // Measuring is not a change to show: from the stylesheet's measure-free sizes (font-size) to the scale the first time,
   // and a new width after a resize or a font load, apply at once.
-  const titles = [...strip.querySelectorAll(':scope > a, :scope > button')];
-  for (const el of titles) el.style.transition = 'none';
-  strip.setAttribute('data-rk-measured', '');
-  const item = strip.querySelector('a, button');
-  if (item) {
-    // A line in the title's font with an empty inline block on its baseline: the block's foot is the baseline.
-    const line = document.createElement('span'), mark = document.createElement('span');
-    line.dataset.rkProbe = '';
-    line.style.cssText = 'position:absolute;visibility:hidden;display:block;white-space:nowrap';
-    const look = getComputedStyle(item);
-    for (const k of ['font-family', 'font-size', 'font-weight', 'font-style', 'font-feature-settings', 'font-variant-numeric', 'line-height']) line.style.setProperty(k, look.getPropertyValue(k));   // a computed `font` is empty once font-feature-settings is set
-    line.textContent = 'x';
-    mark.style.cssText = 'display:inline-block;width:0;height:0';
-    line.appendChild(mark);
-    strip.appendChild(line);
-    const base = line.getBoundingClientRect().bottom - mark.getBoundingClientRect().bottom;
-    line.remove();
-    if (base >= 0) strip.style.setProperty('--_rk-base', `${base.toFixed(2)}px`);
-  }
-  for (const el of titles) if (el.offsetWidth) el.style.setProperty('--_rk-w', `${el.offsetWidth}px`);
+  const still = () => titles.forEach((el) => { el.style.transition = 'none'; });
+  const known = strip.hasAttribute('data-rk-measured') && lying.get(strip) === way;
+  if (!known) { still(); strip.setAttribute('data-rk-measured', ''); lying.set(strip, way); }
+  const base = pivotBase(strip), widths = titles.map((el) => (el.offsetWidth ? `${el.offsetWidth}px` : el.style.getPropertyValue('--_rk-w')));
+  // Whatever asked for it (a facet of another height, a page that grew), the same measures leave the titles' motion alone.
+  if (known && base === strip.style.getPropertyValue('--_rk-base') && titles.every((el, i) => el.style.getPropertyValue('--_rk-w') === widths[i])) return;
+  still();
+  strip.style.setProperty('--_rk-base', base);
+  titles.forEach((el, i) => el.style.setProperty('--_rk-w', widths[i]));
   void strip.offsetWidth;
   for (const el of titles) el.style.transition = '';
+}
+function pivotBase(strip) {
+  const item = strip.querySelector('a, button');
+  if (!item) return '';
+  // A line in the title's font with an empty inline block on its baseline: the block's foot is the baseline.
+  const line = document.createElement('span'), mark = document.createElement('span');
+  line.dataset.rkProbe = '';
+  line.style.cssText = 'position:absolute;visibility:hidden;display:block;white-space:nowrap';
+  const look = getComputedStyle(item);
+  for (const k of ['font-family', 'font-size', 'font-weight', 'font-style', 'font-feature-settings', 'font-variant-numeric', 'line-height']) line.style.setProperty(k, look.getPropertyValue(k));   // a computed `font` is empty once font-feature-settings is set
+  line.textContent = 'x';
+  mark.style.cssText = 'display:inline-block;width:0;height:0';
+  line.appendChild(mark);
+  strip.appendChild(line);
+  const base = line.getBoundingClientRect().bottom - mark.getBoundingClientRect().bottom;
+  line.remove();
+  return base >= 0 ? `${base.toFixed(2)}px` : strip.style.getPropertyValue('--_rk-base');
 }
 // Measured in layout, not on screen: a place on its way in is moved, and its titles' boxes on screen with it.
 function pivotFit(strip) {
