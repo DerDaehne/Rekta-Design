@@ -700,6 +700,7 @@ static void event(rk_window *w, const rk_event *e) {
         rk__menus_close(w);
         h = hit_window(w, e->position.x, e->position.y);
       }
+      if (w->sheets->nkids && !w->floats->nkids) h = rk__sheets_press(w, e->position) ? w->sheets : hit_window(w, e->position.x, e->position.y);
       if (e->button == 1) {                                        /* a right click: the nearest context menu */
         rk_view *t = h;
         while (t && !(t->menu && t->access != RK_ACCESS_BUTTON)) t = t->parent;

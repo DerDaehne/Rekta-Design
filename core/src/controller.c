@@ -1655,6 +1655,19 @@ static void user_dismiss(rk_controller *sheet) { rk_retain(sheet); rk_controller
 /* A sheet that is leaving has its answer: a further close request (Escape, the shading) changes none and asks nothing,
    it only ends the leaving at once (docs/behaviour.md, sheet()). Ending its motion ends it: sheet_gone runs. */
 static void sheet_finish(rk_controller *sheet) { if (sheet->sheet_left) rk__anim_cancel(sheet->sheet_left, RK_PROP_TRANSFORM); }
+/* A press while a sheet leaves: in its box it does nothing (true), so a double click on its button never presses what lies
+   beneath; anywhere else it ends the leaving and goes on to what is there (docs/states.md, "What leaves is decided"). */
+bool rk__sheets_press(rk_window *w, rk_point p) {
+  for (int i = w->sheets->nkids - 1; i >= 0; i = RK_MIN(i, w->sheets->nkids) - 1) {
+    rk_view *box = w->sheets->kids[i];
+    if (!box->owner) continue;
+    if (!box->leaving) return false;
+    rk_rect r = rk__window_rect(box);
+    if (p.x >= r.x && p.y >= r.y && p.x < r.x + r.w && p.y < r.y + r.h) return true;
+    rk__anim_cancel(box, RK_PROP_TRANSFORM);                 /* sheet_gone runs: its shading goes too */
+  }
+  return false;
+}
 static void shade_tap(rk_view *v, void *user) { (void)v; rk_controller *sheet = user; if (sheet->sheet_left) sheet_finish(sheet); else user_dismiss(sheet); }
 
 rk_view *rk__first_focusable(rk_view *v) {
@@ -1741,7 +1754,7 @@ void rk_controller_dismiss(rk_controller *sheet) {
   t1.translate_y -= 16;
   if (shade) rk__animate(shade, RK_PROP_OPACITY, &s0, &a1, 1, d, 0, rk__ease_out);
   rk__animate(box, RK_PROP_OPACITY, &a0, &a1, 1, d, 0, rk__ease_out);
-  box->leaving = true;                                      /* the shading still takes a tap: it ends the leaving */
+  box->leaving = true;                                      /* a press beside it ends the leaving (rk__sheets_press) */
   sheet->sheet_box = sheet->sheet_shade = NULL;            /* presented again, it gets a box of its own */
   sheet->sheet_left = box;
   gone_box *g = rk__alloc(sizeof *g);

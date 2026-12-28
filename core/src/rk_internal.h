@@ -428,6 +428,7 @@ bool rk__window_key(rk_window *w, const rk_event *e);     /* window-level keys: 
 rk_view *rk__controller_key_view(rk_controller *c);       /* where keys go when nothing has focus */
 void rk__reveal(rk_view *v);                               /* scroll it into view (keyboard focus) */
 void rk__reveal_rect(rk_view *v, rk_rect r);               /* a part of it, in its own coordinates */
+bool rk__sheets_press(rk_window *w, rk_point p);           /* a press while a sheet leaves: true when its box took it */
 rk_view *rk__first_focusable(rk_view *v);                  /* itself or the first view in it that takes focus */
 /* A controller that only holds another (a declared window's host): what it holds counts as held by its parent, so a
    pivot in it still picks the place. */
