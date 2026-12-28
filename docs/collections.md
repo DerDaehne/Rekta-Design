@@ -8,7 +8,12 @@ no other list has: they lead the eye across the columns
 
 - **Head:** in the kicker's voice (`rk-font-size-small`, semibold,
   `rk-text-quiet`) with a hairline below. It sticks to the top of
-  whatever scrolls the table (a section, a split's pane).
+  whatever scrolls the table (a section, a split's pane). Where the page
+  itself scrolls it, the head sticks below what holds the window's top
+  (an installed phone's or tablet's opaque edge, the banner, a section
+  strip), so the columns keep their names; the app says which table
+  that is. On the web: `data-rk-rolls="page"` on the `.rk-table`.
+  Without it the head sticks to the very top of what scrolls.
 - **Sort:** a head cell that sorts holds a button (`rk-sort`) and
   `aria-sort`. The sorted column turns `rk-text-primary` with a small
   triangle pointing the way it sorts. A click sorts ascending, the next

@@ -42,6 +42,10 @@ Coming from 0.8: update, and look at your app once. Look closer if you
 - **`--check` works out Rekta's own rules** (curves, veils, disabled, what
   lies behind a sheet, status hues, durations, spacing) and names file and
   line when a value once taken from another system comes back.
+- **Column names that stay in sight on an installed tablet**
+  (collections.md): `data-rk-rolls="page"` on a `.rk-table` says that the
+  page itself scrolls it. Its head then sticks below the opaque top edge,
+  the banner and a section strip. Without the attribute nothing changes.
 
 ### Changed
 

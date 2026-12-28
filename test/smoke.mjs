@@ -3623,8 +3623,8 @@ const topEdge = (p) => p.evaluate(() => {
 
 // Every way a table can stand in an application, by what scrolls it. For each: how far its head stands from the top of
 // the box that scrolls it, once scrolled (null: the page scrolls it, or narrow its rows stack), and how many px of the first row it covers at rest.
-const TABLE_HEADS = async () => {
-  const table = `<table class="rk-table"><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(60)}</tbody></table>`;
+const TABLE_HEADS = async (attribute = '') => {
+  const table = `<table class="rk-table"${attribute}><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(60)}</tbody></table>`;
   const box = 'height:300px;overflow-y:auto', place = (inner) => `<div class="rk-place">${inner}</div>`;
   const layouts = {
     page: place(table), section: place(`<section class="rk-sec">${table}</section>`), facet: place(`<div class="rk-facets"><div data-rk-narrow><div role="tabpanel">${table}</div></div></div>`),
@@ -3736,6 +3736,36 @@ block('top-edge-safe-area', 12, async () => {
   });
   ok(own, "an embedded page's own element is hidden too");
   await framed.close();
+});
+
+// A page that says a table rolls with it (data-rk-rolls="page") sees its columns' names below all that holds the top.
+block('table-rolls-with-the-page', 12, async () => {
+  const stuck = (p, attribute) => p.evaluate(async (a) => {
+    const d = document.createElement('div'); d.className = 'rk-place'; d.style.background = 'var(--rk-bg)';
+    d.innerHTML = `<table class="rk-table"${a}><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(90)}</tbody></table>`;
+    document.querySelector('.rk').append(d); const head = d.querySelector('th'), top = (el) => Math.round(el.getBoundingClientRect().top);
+    scrollTo({ top: scrollY + top(d) - 200, behavior: 'instant' }); await window.outlast(100);
+    const row = d.querySelector('tbody tr'), rest = Math.round(head.getBoundingClientRect().bottom) - top(row);
+    scrollTo({ top: scrollY + 700, behavior: 'instant' }); await window.outlast(200);
+    const root = getComputedStyle(document.documentElement), at = head.getBoundingClientRect(), seen = { top: top(head), holds: ['--rk-topedge-h', '--rk-banner-h', '--rk-pivot-h'].reduce((n, k) => n + (parseFloat(root.getPropertyValue(k)) || 0), 0), rest, shows: document.elementFromPoint(at.left + 5, at.bottom - 4) === head };
+    d.remove(); scrollTo({ top: 0, behavior: 'instant' }); return seen;
+  }, attribute);
+  for (const [what, viewport] of [['a tablet', { width: 1180, height: 820 }], ['an upright tablet', { width: 820, height: 1180 }], ['a phone held sideways', { width: 844, height: 390 }]]) {
+    const p = await installed({ ...TABLET, viewport }, 59), plain = await stuck(p, ''), told = await stuck(p, ' data-rk-rolls="page"');
+    ok(plain.top === 0 && !plain.shows, `${what}, installed: a table that says nothing keeps its head at the top`, JSON.stringify(plain));
+    ok(told.top === 59 && told.shows && told.rest <= 1, `${what}, installed: the head of a table that rolls with the page sticks below the top edge, and covers no row at rest`, JSON.stringify(told));
+    if (viewport.width === 1180) {
+      const heads = await p.evaluate(TABLE_HEADS), same = await p.evaluate(TABLE_HEADS, ' data-rk-rolls="page"'), ours = ['section', 'facet', 'wrap', 'split pane', 'wide facets'];
+      ok(ours.every((k) => JSON.stringify(heads[k]) === JSON.stringify(same[k])) && ours.some((k) => same[k].stuck !== null), 'in a box of Rekta that scrolls it the head stands where it did, over no row', JSON.stringify({ heads, same }));
+      await p.evaluate(() => document.documentElement.style.setProperty('--rk-banner-h', '40px'));
+      const below = await stuck(p, ' data-rk-rolls="page"');
+      ok(below.top === 99, 'and below a banner that holds the top', JSON.stringify(below));
+    }
+    await p.close();
+  }
+  const tab = await open({ ...TABLET }), none = await stuck(tab, ' data-rk-rolls="page"');
+  ok(none.top === none.holds, 'in a browser tab nothing is left above it', JSON.stringify(none));
+  await tab.close();
 });
 
 block('top-edge-surfaces', 12, async () => {
