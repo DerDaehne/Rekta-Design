@@ -5789,6 +5789,17 @@ function topEdge() {
   } };
 }
 
+// The system's bar around the page takes its colour from <meta name="theme-color">, whose media knows only the system's
+// setting: here it follows the ground that shows, whatever theme, ground or contrast the user chose.
+function themeColour() {
+  const write = () => { const bg = css('--rk-bg'); if (bg) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { if (m.content !== bg) m.content = bg; }); };
+  const system = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)'].map((q) => matchMedia(q)), chosen = new MutationObserver(write);
+  system.forEach((q) => q.addEventListener('change', write));
+  chosen.observe(docEl(), { attributes: true, attributeFilter: ['data-theme', 'data-ground', 'data-contrast'] });
+  write();
+  return { destroy() { system.forEach((q) => q.removeEventListener('change', write)); chosen.disconnect(); } };
+}
+
 // Start --------------------------------------------------------------------------------------------------------------
 // The defaults for a page: restore the user's prefs, press on tiles, sheets, steppers, sliders, switches, tile grids
 // (one tab stop, arrows), row pictures that cannot be shown, and the first paint's build-in. An embedded page whose host
@@ -5798,7 +5809,7 @@ export function start({ root = document, restore = true, locale: tag = '', strin
   if (focusFallback) fallbackFocus = focusFallback;
   if (words) setStrings(words);
   if (restore) prefs.restore();
-  const parts = [press(root), folds(root), topEdge()];
+  const parts = [press(root), folds(root), topEdge(), themeColour()];
   root.querySelectorAll('dialog.rk-sheet').forEach((d) => parts.push(sheet(d)));
   root.querySelectorAll('.rk-stepper').forEach((s) => parts.push(stepper(s)));
   root.querySelectorAll('.rk-tiles').forEach((g) => { if (!g.hasAttribute('data-rk-select') && g.querySelector(OPENS)) parts.push(grid(g)); });

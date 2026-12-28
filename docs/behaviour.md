@@ -319,6 +319,7 @@ cannot be shown a transparent pixel for its source, so no browser draws
 its broken-picture sign there ([collections.md](collections.md#a-picture-in-a-row)),
 puts the top edge (`.rk-topedge`, [shell.md](shell.md#installing-and-offline))
 first in the page's first `.rk` where the page has none of its own,
+keeps every `<meta name="theme-color">` on the `--rk-bg` that shows,
 and marks the first paint as an arrival. Returns `{ destroy }`.
 The top edge belongs to the whole page, whatever `root` is: an added one
 stays until the last `start()` is destroyed.

@@ -46,6 +46,11 @@ Coming from 0.8: update, and look at your app once. Look closer if you
   (collections.md): `data-rk-rolls="page"` on a `.rk-table` says that the
   page itself scrolls it. Its head then sticks below the opaque top edge,
   the banner and a section strip. Without the attribute nothing changes.
+- **The system's bar around an installed app follows the ground** (shell.md):
+  `start()` keeps your `theme-color` metas on the `--rk-bg` that shows,
+  whatever theme, ground or contrast the person chose. Remove a script of
+  yours that did it. The values in your metas and your manifest are only for
+  the first picture: check that they are today's `color.*.bg`.
 
 ### Changed
 

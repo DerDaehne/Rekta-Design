@@ -7264,6 +7264,20 @@ block('place-with-split', 2, async () => {
   await p.close();
 });
 
+// The system's bar around an installed app has the colour of the ground that shows, whoever chose it (shell.md).
+block('theme-colour', 2, async () => {
+  const p = await bare('<p>page</p>');
+  await p.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<meta name="theme-color" content="#111111" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#222222" media="(prefers-color-scheme: dark)">'); document.documentElement.dataset.motion = 'off'; window.started = Rekta.start({ restore: false }); });
+  const now = async () => { await p.waitForTimeout(100); return p.evaluate(() => { const metas = [...new Set([...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content))].join(), bg = getComputedStyle(document.documentElement).getPropertyValue('--rk-bg').trim(); return { metas, bg, same: metas === bg }; }); };
+  const seen = { start: await now() }, set = async (name, value) => { await p.evaluate(([n, v]) => Rekta.prefs.set(n, v), [name, value]); seen[`${name} ${value}`] = await now(); };
+  await set('theme', 'dark'); await set('ground', 'black'); await set('ground', 'normal'); await set('theme', 'dusk'); await set('contrast', 'more'); await set('theme', 'system'); await set('contrast', 'system');
+  await p.emulateMedia({ colorScheme: 'dark' }); seen['system dark'] = await now();
+  ok(Object.values(seen).every((s) => s.same) && new Set(Object.values(seen).map((s) => s.bg)).size >= 4, 'theme-color follows the ground through theme, black ground, contrast and the system', JSON.stringify(seen));
+  await p.evaluate(() => window.started.destroy()); await p.emulateMedia({ colorScheme: 'light' }); const after = await now();
+  ok(!after.same, 'stopped, it follows no more', JSON.stringify(after));
+  await p.close();
+});
+
 // Work with progress (sound.md): its toast comes without a sound, its end too, and only its failure sounds, as a refusal.
 // Every tone and every toast's words are noted in the page as they come, so the machine's speed does not matter.
 block('work-with-progress', 4, async () => {
