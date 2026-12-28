@@ -3739,27 +3739,36 @@ block('top-edge-safe-area', 12, async () => {
 });
 
 // A page that says a table rolls with it (data-rk-rolls="page") sees its columns' names below all that holds the top.
-block('table-rolls-with-the-page', 12, async () => {
-  const stuck = (p, attribute) => p.evaluate(async (a) => {
+block('table-rolls-with-the-page', 17, async () => {
+  const ROLLS = ' data-rk-rolls="page"', stuck = (p, attribute, wrap = false) => p.evaluate(async ([a, wrapped]) => {
     const d = document.createElement('div'); d.className = 'rk-place'; d.style.background = 'var(--rk-bg)';
-    d.innerHTML = `<table class="rk-table"${a}><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(90)}</tbody></table>`;
+    d.innerHTML = `<div${wrapped ? ' class="rk-table-wrap"' : ''}><table class="rk-table"${a}><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(90)}</tbody></table></div>`;
     document.querySelector('.rk').append(d); const head = d.querySelector('th'), top = (el) => Math.round(el.getBoundingClientRect().top);
     scrollTo({ top: scrollY + top(d) - 200, behavior: 'instant' }); await window.outlast(100);
     const row = d.querySelector('tbody tr'), rest = Math.round(head.getBoundingClientRect().bottom) - top(row);
     scrollTo({ top: scrollY + 700, behavior: 'instant' }); await window.outlast(200);
     const root = getComputedStyle(document.documentElement), at = head.getBoundingClientRect(), seen = { top: top(head), holds: ['--rk-topedge-h', '--rk-banner-h', '--rk-pivot-h'].reduce((n, k) => n + (parseFloat(root.getPropertyValue(k)) || 0), 0), rest, shows: document.elementFromPoint(at.left + 5, at.bottom - 4) === head };
     d.remove(); scrollTo({ top: 0, behavior: 'instant' }); return seen;
-  }, attribute);
+  }, [attribute, wrap]);
   for (const [what, viewport] of [['a tablet', { width: 1180, height: 820 }], ['an upright tablet', { width: 820, height: 1180 }], ['a phone held sideways', { width: 844, height: 390 }]]) {
     const p = await installed({ ...TABLET, viewport }, 59), plain = await stuck(p, ''), told = await stuck(p, ' data-rk-rolls="page"');
     ok(plain.top === 0 && !plain.shows, `${what}, installed: a table that says nothing keeps its head at the top`, JSON.stringify(plain));
     ok(told.top === 59 && told.shows && told.rest <= 1, `${what}, installed: the head of a table that rolls with the page sticks below the top edge, and covers no row at rest`, JSON.stringify(told));
+    const wrapped = await stuck(p, ROLLS, true);
+    if (viewport.height > 480) ok(wrapped.top === 59 && wrapped.shows && wrapped.rest <= 1, `${what}, installed: so does one in a wrapper that scrolls nothing there`, JSON.stringify(wrapped));
+    else {
+      ok(wrapped.top < 0 && wrapped.rest <= 1, `${what}, installed: in a wrapper that scrolls it the head covers no row`, JSON.stringify(wrapped));
+      await p.evaluate(() => document.documentElement.style.setProperty('--rk-banner-h', '40px')); const low = await stuck(p, ROLLS);
+      ok(low.top === 59 && low.shows, `${what}, installed: a banner that rolls away there leaves no gap above the head`, JSON.stringify(low));
+    }
     if (viewport.width === 1180) {
       const heads = await p.evaluate(TABLE_HEADS), same = await p.evaluate(TABLE_HEADS, ' data-rk-rolls="page"'), ours = ['section', 'facet', 'wrap', 'split pane', 'wide facets'];
       ok(ours.every((k) => JSON.stringify(heads[k]) === JSON.stringify(same[k])) && ours.some((k) => same[k].stuck !== null), 'in a box of Rekta that scrolls it the head stands where it did, over no row', JSON.stringify({ heads, same }));
       await p.evaluate(() => document.documentElement.style.setProperty('--rk-banner-h', '40px'));
       const below = await stuck(p, ' data-rk-rolls="page"');
       ok(below.top === 99, 'and below a banner that holds the top', JSON.stringify(below));
+      await p.setViewportSize({ width: 2000, height: 1000 }); const wide = (await p.evaluate(TABLE_HEADS, ROLLS))['split pane'];
+      ok(wide.stuck === 0 && wide.covered === 0, 'in a pane wide enough for its columns the head sticks to the pane', JSON.stringify(wide));
     }
     await p.close();
   }

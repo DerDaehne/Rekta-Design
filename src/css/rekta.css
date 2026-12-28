@@ -1141,12 +1141,13 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-table th[aria-sort='ascending'] .rk-sort::after, .rk-table th[aria-sort='descending'] .rk-sort::after { content: ''; border: 4px solid transparent; }
 .rk-table th[aria-sort='ascending'] .rk-sort::after { border-top-width: 0; border-bottom-color: currentColor; }
 .rk-table th[aria-sort='descending'] .rk-sort::after { border-bottom-width: 0; border-top-color: currentColor; }
-.rk-table-wrap { overflow-x: auto; overscroll-behavior-x: contain; }
+.rk-table-wrap { --_rk-head: 0px; overflow-x: auto; overscroll-behavior-x: contain; }
 /* A stylesheet cannot tell what scrolls a table, so a page says it: data-rk-rolls="page" on a table that rolls with the
-   page. Its head then sticks below all that sticks at the window's top. In a box of Rekta's that scrolls it, the head
-   still sticks to that box (a section and a split's pane side by side: below). */
-.rk-table[data-rk-rolls='page'] thead th { top: calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px) + var(--rk-pivot-h, 0px)); }
-:is(.rk-table-wrap, .rk-sheet, .rk-float, [data-rk-scroll], [data-rk-wide]:not(.rk-pivot) > [role='tabpanel']) .rk-table[data-rk-rolls='page'] thead th { top: 0; }
+   page. Its head then sticks below all that sticks at the window's top. A box of Rekta's that scrolls says so to the
+   tables in it (--_rk-head), and their heads still stick to that box (a split's pane side by side: below; a section
+   there has its own rule). */
+.rk-table[data-rk-rolls='page'] thead th { top: var(--_rk-head, calc(var(--rk-topedge-h, 0px) + var(--rk-banner-h, 0px) + var(--rk-pivot-h, 0px))); }
+:is(.rk-sheet, .rk-float, [data-rk-scroll], [data-rk-wide]:not(.rk-pivot) > [role='tabpanel']) { --_rk-head: 0px; }
 
 /* Search and filters: a row above a list or table. The search field leads; each filter is a button that says what it
    keeps ("status: failed, done", or "status: any") and opens a menu of checkbox items; "clear filters" shows while
@@ -1635,7 +1636,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
 @media (max-height: 480px) {
   .rk-banner, .rk-place > .rk-pivot { position: static; }
   :root { scroll-padding-top: var(--rk-topedge-h, 0px); }
-  .rk-table[data-rk-rolls='page'] thead th { top: var(--rk-topedge-h, 0px); }
+  .rk-table[data-rk-rolls='page'] thead th { top: var(--_rk-head, var(--rk-topedge-h, 0px)); }
 }
 /* Compact viewport: toasts rise from the app bar, sheets from the bottom edge. */
 @media (max-width: 759.98px), (max-height: 480px) {
@@ -1759,7 +1760,6 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
     .rk-sec + .rk-sec { padding-top: var(--rk-space-xl); }
     /* A table head sticks to the section's top edge, not below its padding. */
     .rk-sec .rk-table thead th { top: calc(-1 * var(--rk-space-xl)); }
-    .rk-split > :is(.rk-split-list, .rk-split-detail) .rk-table[data-rk-rolls='page'] thead th { top: 0; }
     /* Lets the last section reach the left edge; gone when everything fits. */
     .rk-panorama-end { flex: 0 0 max(0px, calc(100% - var(--rk-sec-w, calc(3 * var(--rk-tile-unit) + 2 * var(--rk-space-s) + 2 * var(--rk-space-xl))) - var(--_rk-end-gutter, 0px) - var(--_rk-sec-gap, var(--rk-space-xl)))); }
     .rk-panorama[data-rk-fit] > .rk-panorama-end { display: none; }
@@ -1769,7 +1769,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
       display: grid; min-height: 0;
       grid-template-columns: minmax(var(--rk-pane-min), var(--rk-split-w, calc(4 * var(--rk-tile-unit) + 3 * var(--rk-space-s)))) 1px minmax(var(--rk-pane-min), 1fr);
     }
-    .rk-split > :is(.rk-split-list, .rk-split-detail) { min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+    .rk-split > :is(.rk-split-list, .rk-split-detail) { --_rk-head: 0px; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
     .rk-split-handle { display: block; position: relative; z-index: 2; width: 9px; margin-inline: -4px; cursor: col-resize; touch-action: none; }
     .rk-split-handle::after {
       content: ''; position: absolute; inset: 0 auto 0 50%; width: 1px; transform: translateX(-50%); background: transparent;
@@ -1778,7 +1778,7 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
     .rk-split-handle:focus-visible::after, .rk-split-handle[data-rk-dragging]::after { width: 2px; background-color: var(--rk-text-faint); }
     .rk-split-handle:focus-visible { outline-offset: -2px; }
     .rk-split-detail .rk-split-back { display: none; }
-    .rk-table-wrap { overflow-x: visible; }
+    .rk-table-wrap { --_rk-head: inherit; overflow-x: visible; }   /* it scrolls nothing here */
   }
 }
 @media (min-width: 2560px) {
