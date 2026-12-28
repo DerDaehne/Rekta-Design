@@ -464,9 +464,18 @@ From bottom to top:
   has gone, not as it starts to leave. Report the result of an action
   taken in a sheet after the sheet has closed, not as a toast beneath
   its shading.
-- A sheet's answer is given as it starts to leave. A close request
-  while it leaves (the shading, Escape, another button) changes no
-  answer and asks nothing: it only ends the leaving at once.
+- **What leaves is decided.** A sheet's answer is given as it starts to
+  leave. From then on it takes no press, no key and no text, and the
+  page behind it takes presses again: a press there does what it says,
+  and the sheet is gone at once. A key does nothing until the focus is
+  back, so an answer pressed too late never counts; Escape only ends the
+  leaving at once. Nothing changes the answer or asks again. This holds
+  on every platform and for every surface that stands over another (a
+  sheet, a side panel, a question, a menu, the palette); one that goes
+  without a motion has it for nothing.
+- **"Keep editing" leads back into the field.** When a sheet has asked
+  about unsaved input and stays, the focus returns to the field that had
+  it, also when a press on the shading took it from there.
 - **Every sheet has a visible way out**: its safe answer, or a close
   button named "close" at its top corner. Escape and the shading are not
   enough: a touch screen may have neither key nor gesture, and a sheet

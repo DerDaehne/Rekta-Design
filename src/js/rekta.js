@@ -2056,12 +2056,18 @@ function rise(parts) {
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms('--rk-duration-small'), delay, easing, fill: 'backwards' });
   });
 }
+// Runs a change that moves the focus by itself (close(), showModal(), showPopover()) without the page hearing of it.
+function unheard(change) {
+  const types = ['focus', 'blur', 'focusin', 'focusout'], stop = (e) => e.stopImmediatePropagation();
+  types.forEach((t) => addEventListener(t, stop, true));
+  try { change(); } finally { types.forEach((t) => removeEventListener(t, stop, true)); }
+}
 export function sheet(dialog, opts = {}) {
   const had = sheets.get(dialog);
   if (had) { Object.assign(had.opts, opts); return had.api; }
   const o = { dirty: null, ...opts };
   const close = HTMLDialogElement.prototype.close;
-  let leaving = null, ask = null, before = null, drag = null;
+  let leaving = null, ask = null, before = null, last = null, drag = null, opener = null, loose = false;
   // How it comes and goes, and how much of its way it has left behind (gone, 0 to 1): a side panel whole from its side,
   // a sheet in a compact window whole from the bottom edge (the stylesheet says so), any other a little from above.
   function way(now) {
@@ -2070,8 +2076,56 @@ export function sheet(dialog, opts = {}) {
     if (foot) return { foot, whole: true, arrive: '--rk-duration-part', leave: '--rk-duration-small', gone: Math.max(0, at.m42) / (dialog.offsetHeight || 1), away: { transform: 'translateY(100%)' } };
     return { foot, whole: false, arrive: '--rk-duration-part', leave: '--rk-duration-quick', gone: 1 - now.opacity, away: { opacity: 0, transform: 'translateY(-16px)' } };
   }
-  // The answer is given as the sheet starts to leave. A further close request while it leaves (a tap on the shading,
-  // Escape, another button) changes no answer and asks nothing: it only ends the leaving at once.
+  // What leaves is decided (docs/states.md, "Layers"). A modal dialog blocks the page until it closes, so it closes as it
+  // starts to leave and stands on in the top layer as a popover, which blocks nothing; its close event waits until it has
+  // gone, and so does the focus. Keeping its box all along, it keeps what is scrolled in it.
+  function boxed(change) {
+    const { display } = dialog.style, at = document.activeElement;
+    unheard(() => {
+      dialog.style.display = getComputedStyle(dialog).display;
+      change();
+      dialog.style.display = display;
+      if (dialog.contains(at)) at.focus({ preventScroll: true });
+    });
+  }
+  const letPage = () => boxed(() => {
+    const early = (e) => { if (e.target !== dialog || !e.isTrusted) return; e.stopImmediatePropagation(); [window, dialog].forEach((t) => t.removeEventListener('close', early, true)); };
+    [window, dialog].forEach((t) => t.addEventListener('close', early, true));
+    close.call(dialog);
+    opener = document.activeElement;
+    opener?.blur();
+    dialog.popover = 'manual'; dialog.showPopover();
+    dialog.setAttribute('open', '');
+    loose = true;
+  });
+  const blockPage = () => boxed(() => {
+    dialog.hidePopover(); dialog.removeAttribute('popover'); dialog.removeAttribute('open');
+    opener?.focus({ preventScroll: true });      // showModal() notes what has the focus, to give it back
+    showModal.call(dialog);
+    loose = false;
+  });
+  function closeNow(value) {
+    const at = document.activeElement, mine = !at || at === document.body || dialog.contains(at);
+    close.call(dialog, value);
+    if (!loose) return;
+    loose = false;
+    dialog.hidePopover(); dialog.removeAttribute('popover');
+    if (mine && opener?.isConnected) opener.focus({ preventScroll: true });
+  }
+  // While it leaves: a key does nothing, wherever the focus is still the sheet's, but Escape ends the leaving at once; so
+  // does a press, which goes to the page.
+  const INPUT = ['pointerdown', 'keydown', 'keypress', 'keyup', 'beforeinput', 'click'];
+  const unanswered = (e) => {
+    if (!leaving || !e.isTrusted) return;
+    if (e.type === 'pointerdown') { leaving.end(); return; }
+    if (!dialog.contains(e.target) && (e.type === 'click' || (e.target !== document.body && e.target !== opener))) return;
+    if (!(e.ctrlKey || e.metaKey || e.altKey)) e.preventDefault();
+    if (e.type !== 'keyup') e.stopImmediatePropagation();
+    if (e.type === 'keydown' && e.key === 'Escape') leaving.end();
+  };
+  const deafen = (on) => INPUT.forEach((t) => (on ? addEventListener(t, unanswered, true) : removeEventListener(t, unanswered, true)));
+  // The answer is given as the sheet starts to leave. A further close request while it leaves (a press outside,
+  // Escape, close()) changes no answer and asks nothing: it only ends the leaving at once.
   function leaveThen(value) {
     if (!dialog.open) return;
     if (leaving) { leaving.end(); return; }
@@ -2084,6 +2138,8 @@ export function sheet(dialog, opts = {}) {
     // The sheet and its shading leave together, as they came, easing out: duration-quick, and duration-small for the long
     // way of what leaves whole.
     const ease = css('--rk-ease-out'), at = w.whole ? { transform: now.transform } : { opacity: now.opacity, transform: now.transform };
+    if (canPopover && !dialog.hasAttribute('popover') && dialog.matches(':modal')) letPage();
+    deafen(true);
     const anims = [dialog.animate([at, w.away], { duration: time, easing: ease, fill: 'forwards' })];
     try { anims.push(dialog.animate([{ opacity: shade }, { opacity: 0 }], { duration: time, easing: ease, fill: 'forwards', pseudoElement: '::backdrop' })); } catch { /* no pseudo-element animation */ }
     dropDrag();
@@ -2091,7 +2147,7 @@ export function sheet(dialog, opts = {}) {
       value, anims,
       end() {
         if (leaving !== run) return;
-        leaving = null; dialog.removeAttribute('data-rk-phase'); close.call(dialog, value); anims.forEach((a) => a.cancel());
+        leaving = null; deafen(false); dialog.removeAttribute('data-rk-phase'); closeNow(value); anims.forEach((a) => a.cancel());
       },
     };
     finished(anims).then(run.end);
@@ -2099,13 +2155,14 @@ export function sheet(dialog, opts = {}) {
   // Called back while it leaves, it turns round where it stands and stays; its answer is taken back.
   function comeBack() {
     const { anims } = leaving;
-    leaving = null; dialog.removeAttribute('data-rk-phase'); turnBack(anims);
+    leaving = null; deafen(false); dialog.removeAttribute('data-rk-phase'); turnBack(anims);
   }
   const endArrival = () => dialog.getAnimations({ subtree: true }).filter((a) => a.animationName && a.effect.target === dialog).forEach((a) => a.finish());
   // Back to its place from where these animations hold it, in the share of its arrival's time that the way takes.
   function turnBack(anims) {
     const now = getComputedStyle(dialog), at = { opacity: now.opacity, transform: now.transform }, shade = getComputedStyle(dialog, '::backdrop').opacity, w = way(now);
     const t = { duration: timeFor(ms(w.arrive), w.gone), easing: css('--rk-ease-landing') };
+    if (loose) blockPage();
     anims.forEach((a) => a.cancel());
     endArrival();     // an arrival it was sent away from
     if (!t.duration) return;
@@ -2170,7 +2227,9 @@ export function sheet(dialog, opts = {}) {
   const isDirty = () => { try { return !!(o.dirty && o.dirty()); } catch { return false; } };
   function askFirst(value) {
     if (ask) return;
-    before = document.activeElement;
+    // A press on the shading takes the focus from the field before it asks.
+    const at = document.activeElement;
+    before = dialog.contains(at) && at !== dialog ? at : last;
     const id = uid('rk-ask');
     ask = document.createElement('div');
     ask.className = 'rk-sheet-ask'; ask.setAttribute('role', 'group'); ask.setAttribute('aria-labelledby', id);
@@ -2221,7 +2280,8 @@ export function sheet(dialog, opts = {}) {
     if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !(ask || isDirty())) return;
     e.preventDefault(); request('cancel');
   };
-  const closed = () => { unask(false); dropDrag(); if (vv) overKeyboard(); };
+  const focused = (e) => { if (e.target !== dialog && !ask?.contains(e.target)) last = e.target; };
+  const closed = () => { last = null; unask(false); dropDrag(); if (vv) overKeyboard(); };
   if (!dialog.hasAttribute('closedby')) dialog.setAttribute('closedby', 'any');
   dialog.close = (value) => leaveThen(value);
   // The page behind stops scrolling while the sheet is open; the root keeps its scrollbar's room as padding
@@ -2229,6 +2289,7 @@ export function sheet(dialog, opts = {}) {
   const showModal = HTMLDialogElement.prototype.showModal;
   dialog.showModal = () => { if (leaving) { comeBack(); return; } docEl().style.setProperty('--rk-scrollbar', `${Math.max(0, innerWidth - docEl().clientWidth)}px`); showModal.call(dialog); if (vv) overKeyboard(); if (dialog.classList.contains('rk-sheet--side')) rise(partsOf(dialog)); };
   dialog.addEventListener('keydown', key);
+  dialog.addEventListener('focusin', focused);
   dialog.addEventListener('click', click);
   dialog.addEventListener('submit', submit);
   dialog.addEventListener('cancel', cancel);
@@ -2241,7 +2302,7 @@ export function sheet(dialog, opts = {}) {
     destroy() {
       unask(false); sheets.delete(dialog);
       dialog.removeEventListener('click', click); dialog.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.removeEventListener('close', closed);
-      dialog.removeEventListener('keydown', key);
+      dialog.removeEventListener('keydown', key); dialog.removeEventListener('focusin', focused);
       dropDrag();
       dialog.removeEventListener('touchstart', grab); dialog.removeEventListener('touchmove', draw); dialog.removeEventListener('touchend', letGo); dialog.removeEventListener('touchcancel', letGo);
       if (vv) { vv.removeEventListener('resize', overKeyboard); vv.removeEventListener('scroll', overKeyboard); dialog.style.removeProperty('--_rk-keyboard'); }
@@ -3410,7 +3471,8 @@ export function confirm({ title, text = '', kicker = '', ok = tx('ok'), cancel =
       sh.destroy();
       resolve(d.returnValue === 'ok');
       setTimeout(() => d.remove(), ms('--rk-duration-small'));
-      if (opener && opener.isConnected && !opener.closest('[hidden]')) opener.focus({ preventScroll: true });
+      const at = document.activeElement;                  // a press on the page while the sheet left keeps the focus it took
+      if ((!at || at === document.body || d.contains(at)) && opener && opener.isConnected && !opener.closest('[hidden]')) opener.focus({ preventScroll: true });
     }, { once: true });
     d.showModal();
   });

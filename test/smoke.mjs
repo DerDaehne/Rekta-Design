@@ -4686,6 +4686,53 @@ const dirtyLeave = await p.evaluate(async () => {
 ok(dirtyLeave.leaving && !dirtyLeave.asked && !dirtyLeave.open && dirtyLeave.value === 'save', 'a close request while a dirty sheet leaves asks nothing and keeps its answer', JSON.stringify(dirtyLeave));
 });
 
+// What leaves is decided (states.md, "Layers"): from the first moment a sheet takes no key and no press, the page behind
+// takes presses, and all that waits for its end (its close event, the focus) still does.
+block('sheet-leaving', 9, async () => {
+  const page = '<button class="rk-btn" id="opener">open</button><button class="rk-btn" id="behind" style="position:absolute;left:40px;top:600px">behind</button><div style="height:2000px"></div>'
+    + '<dialog class="rk-sheet" id="s" aria-labelledby="t"><form method="dialog"><h2 class="rk-group" id="t">Delete 12 runs?</h2><div id="long" style="height:60px;overflow:auto"><p style="height:400px">long</p></div><p class="rk-actions"><button class="rk-btn rk-btn--primary" value="cancel" id="no">keep</button><button class="rk-btn" value="ok" id="yes">delete</button></p></form></dialog>';
+  for (const [name, viewport, side] of [['a sheet', { width: 1280, height: 800 }, false], ['a side panel', { width: 1280, height: 800 }, true], ['a sheet at the bottom edge', { width: 390, height: 844 }, false]]) {
+    let p;
+    const ready = async () => { p = await bare(page, { viewport }); await p.evaluate((side) => {
+      const d = document.getElementById('s'); d.classList.toggle('rk-sheet--side', side); Rekta.sheet(d);
+      window.log = []; const note = (what) => window.log.push(what);
+      d.addEventListener('close', () => note(`close ${d.returnValue}`)); d.addEventListener('click', (e) => { if (e.target.id === 'yes') note('yes'); });
+      document.getElementById('behind').addEventListener('click', () => note('behind')); document.addEventListener('focusin', (e) => note(`focus ${e.target.id}`));
+      document.getElementById('opener').addEventListener('click', () => d.showModal());
+    }, side); };
+    await ready();
+    const slow = (on) => p.evaluate((v) => ['quick', 'small'].forEach((n) => (v ? document.documentElement.style.setProperty(`--rk-duration-${n}`, '30000ms') : document.documentElement.style.removeProperty(`--rk-duration-${n}`))), on);
+    const comes = async () => { await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900); await p.focus('#yes'); await slow(true); await p.evaluate(() => { document.getElementById('long').scrollTop = 90; window.log = []; }); };
+    const see = () => p.evaluate(() => { const d = document.getElementById('s'), r = d.getBoundingClientRect(), o = getComputedStyle(d); return { open: d.open, modal: d.matches(':modal'), popover: d.hasAttribute('popover'), phase: d.dataset.rkPhase || '', focus: document.activeElement.id, log: window.log.join(), answer: d.returnValue, scrolled: document.getElementById('long').scrollTop, box: [r.width, r.height].map(Math.round).join('x'), display: d.style.display }; });
+    await comes(); const stood = await see();
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100); const leaving = await see();
+    ok(leaving.open && leaving.phase === 'leaving' && !leaving.modal && leaving.focus === 'yes' && leaving.log === '' && leaving.scrolled === 90 && leaving.box === stood.box && leaving.display === '', `${name} that starts to leave stands as it stood, says nothing yet and blocks the page no longer`, JSON.stringify({ stood, leaving }));
+    await p.keyboard.press('Enter'); await p.keyboard.press('Space'); await p.waitForTimeout(100); const keyed = await see();
+    ok(keyed.log === '' && keyed.phase === 'leaving' && keyed.answer === leaving.answer, `${name}: a key while it leaves presses no button of it`, JSON.stringify(keyed));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100); const ended = await see();
+    ok(!ended.open && !ended.popover && ended.log === 'focus opener,close cancel' && ended.focus === 'opener', `${name}: Escape while it leaves ends that at once; it closes once, and the focus goes back`, JSON.stringify(ended));
+    await p.close(); await ready(); await comes(); await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+    const at = await (await p.$('#behind')).boundingBox(); await p.mouse.click(at.x + 5, at.y + 5); await p.waitForTimeout(100); const pressed = await see();
+    ok(!pressed.open && pressed.focus === 'behind' && pressed.log.includes('behind') && pressed.log.includes('close cancel') && !pressed.log.includes('yes'), `${name}: a press on the page while it leaves reaches the page and keeps the focus there`, JSON.stringify(pressed));
+    await p.close(); await ready(); await comes(); await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+    await slow(false); await p.evaluate(() => document.getElementById('s').showModal()); await p.waitForTimeout(900); const back = await see();
+    await p.keyboard.press('Escape'); await until(p, async () => !(await see()).open); await p.waitForTimeout(100); const gone = await see();
+    ok(back.open && back.modal && !back.popover && back.focus === 'yes' && back.scrolled === 90 && back.log === '' && gone.focus === 'opener' && gone.log === 'focus opener,close cancel', `${name} called back while it leaves is modal again, keeps its focus, and gives it back in the end`, JSON.stringify({ back, gone }));
+    await p.close();
+  }
+  {
+    const p = await bare('<button class="rk-btn" id="opener">open</button><dialog class="rk-sheet" id="s" aria-labelledby="t"><form method="dialog"><h2 class="rk-group" id="t">Edit</h2><input class="rk-input" id="field" aria-label="name" value="changed"></form></dialog>', { viewport: { width: 390, height: 844 } });
+    await p.evaluate(() => { Rekta.sheet(document.getElementById('s'), { dirty: () => true }); document.getElementById('s').showModal(); }); await p.waitForTimeout(700);
+    await p.focus('#field'); await p.mouse.click(200, 60); await p.waitForTimeout(700);
+    const ask = await p.evaluate(() => { const parts = [...document.querySelectorAll('.rk-sheet-ask > *')].map((el) => el.getBoundingClientRect()); return parts.slice(1).map((r, i) => Math.round(r.top - parts[i].bottom)).join(); });
+    const space = await p.evaluate(() => ['--rk-space-xs', '--rk-space-m'].map((n) => Rekta.tokens.px(n)).join());
+    ok(ask === space, 'the question about unsaved input is spaced as any sheet: its kicker, its title, its buttons', `${ask} / ${space}`);
+    await p.click('.rk-sheet-ask .rk-btn--primary'); await p.waitForTimeout(300);
+    ok((await focused(p)) === 'field', '"keep editing" after a press on the shading leads back into the field', await focused(p));
+    await p.close();
+  }
+});
+
 // Tokens: a table in a split; the current token in the address; selection; filters in the address; the divider.
 // (Places in the app bar, as a phone app has them: the router marks the place you are at.)
 block('token-table', 4, async () => {

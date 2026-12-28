@@ -1308,7 +1308,10 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-sheet[open]::backdrop { animation: rk-shade-in var(--rk-duration-part) var(--rk-ease-landing) both; }
 @keyframes rk-shade-in { from { opacity: 0; } }
 .rk-sheet > * + *, .rk-sheet form > * + * { margin-top: var(--rk-space-m); }
+.rk-sheet .rk-sheet-ask > * + * { margin-top: var(--rk-space-m); }
 .rk-sheet .rk-kicker + * { margin-top: var(--rk-space-xs); }
+/* What leaves is decided: no press reaches it, the page behind takes them (sheet()). */
+.rk-sheet[data-rk-phase='leaving'] { pointer-events: none; }
 /* The page behind stops scrolling; the scrollbar's room is kept as padding (--rk-scrollbar, which sheet() measures as
    it opens), not as a reserved gutter: a gutter narrows the box a modal is laid out in, and a phone-wide sheet stood
    15px short of the right edge with classic scrollbars. */

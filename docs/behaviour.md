@@ -233,7 +233,7 @@ them:
 | `data-rk-over` | a drop zone | Files are dragged over it. |
 | `data-rk-live` | a live region | `fresh`, `stale` or `offline`. |
 | `data-rk-held` | a live region | Held still while the pointer rests on it or focus is in it. |
-| `data-rk-phase="leaving"` | a sheet | Leaving, before it closes. |
+| `data-rk-phase="leaving"` | a sheet | Leaving, before it closes: it takes no input any more. |
 | `data-rk-asking` | a sheet | It asks before unsaved input goes (`sheet(dialog, { dirty })`). |
 | `data-rk-unselecting` | the app bar | Its own commands coming back after the selection mode. |
 | `data-rk-sliding` | segments, the chosen label | The ink block is sliding to the new choice. |
@@ -920,10 +920,13 @@ shading cancels where `closedby` is not supported. Use
 the way it came before it closes (`data-rk-phase="leaving"`), its
 shading fading with it: `close()`, Escape and a `method=dialog` form all
 wait for it, and `close` fires after. The answer (`returnValue`) is given
-as it starts to leave: a further close request while it leaves (a tap on
-the shading, Escape, another button, `close()`) changes no answer and
-asks nothing, it only ends the leaving at once. Focus goes back once it
-has gone. `showModal()` while it leaves calls it back: it turns round
+as it starts to leave. From then on the sheet takes no press, key or text,
+and the page behind takes presses: meanwhile the dialog is no longer
+modal but an open `popover="manual"`, so `:modal` does not match it (a
+browser without popovers keeps it modal). A press on the page, Escape or
+`close()` changes no answer and asks nothing, it only ends the leaving at
+once. Focus goes back once it has gone, unless a press has put it
+elsewhere. `showModal()` while it leaves calls it back: it turns round
 where it stands and stays open, no `close` fires and the answer is
 taken back.
 
@@ -931,7 +934,8 @@ With `dirty` (a function), a close request while it returns true
 (Escape, the shading, a `method=dialog` submit with `value="cancel"`)
 asks first, inside the sheet (`.rk-sheet-ask`; the sheet gets
 `data-rk-asking` and shows only the question): `discardTitle` with
-"keep editing" (primary, focused) and "discard changes" (the destructive
+"keep editing" (primary, focused; focus then returns to the field that
+had it) and "discard changes" (the destructive
 button, `data-status="error"`). Another close
 request while it asks keeps editing. `start()` attaches every sheet, so
 call `sheet(dialog, { dirty })` afterwards: it updates the options of the

@@ -127,6 +127,16 @@ The old names stand for the new ones until the next release;
   began at the first; turned the other way at the very top, it scrolled
   away what stands above it. A short first section is now the current one
   at the very top, as at the start side by side.
+- **What leaves is decided** (states.md, "Layers"). While a sheet, a side
+  panel or a question left, its keys and buttons still worked, and a press
+  on the page behind was lost. Now it takes no input from the first moment
+  and the page behind takes presses again. Nothing changes in how it
+  leaves; `close` and the focus still come once it has gone. Look at code
+  of yours that asks for `:modal` meanwhile: a leaving sheet is an open
+  popover, no longer modal.
+- **"Keep editing" leads back into the field**, also after a press on the
+  shading, and the question about unsaved input has a sheet's spacing: its
+  title and its buttons no longer touch.
 
 ## 0.8.0 — 2026-12-24
 
