@@ -3631,6 +3631,7 @@ const TABLE_HEADS = async (attribute = '') => {
     wrap: place(`<div class="rk-table-wrap">${table}</div>`), 'own box': place(`<div style="${box}">${table}</div>`),
     'application shell': `<div style="${box}">${place(table)}</div>`, 'place that scrolls': `<div class="rk-place" style="${box}">${table}</div>`,
     'split pane': place(`<div class="rk-split" style="height:300px"><div class="rk-split-list">list</div><div class="rk-split-handle"></div><div class="rk-split-detail rk-place">${table}</div></div>`),
+    'scroll box': place(`<div data-rk-scroll="box" style="${box}">${table}</div>`),
     'wide facets': `<div class="rk-place" data-rk-wide style="max-height:300px"><div role="tabpanel">${table}</div></div>`,
   };
   const scroller = (e) => { for (let b = e.parentElement; b !== document.body; b = b.parentElement) if (/auto|scroll/.test(getComputedStyle(b).overflowY) && b.scrollHeight > b.clientHeight + 1) return b; return null; };
@@ -3762,8 +3763,8 @@ block('table-rolls-with-the-page', 17, async () => {
       ok(low.top === 59 && low.shows, `${what}, installed: a banner that rolls away there leaves no gap above the head`, JSON.stringify(low));
     }
     if (viewport.width === 1180) {
-      const heads = await p.evaluate(TABLE_HEADS), same = await p.evaluate(TABLE_HEADS, ' data-rk-rolls="page"'), ours = ['section', 'facet', 'wrap', 'split pane', 'wide facets'];
-      ok(ours.every((k) => JSON.stringify(heads[k]) === JSON.stringify(same[k])) && ours.some((k) => same[k].stuck !== null), 'in a box of Rekta that scrolls it the head stands where it did, over no row', JSON.stringify({ heads, same }));
+      const heads = await p.evaluate(TABLE_HEADS), same = await p.evaluate(TABLE_HEADS, ' data-rk-rolls="page"'), ours = ['section', 'facet', 'wrap', 'split pane', 'wide facets', 'scroll box'];
+      ok(ours.every((k) => JSON.stringify(heads[k]) === JSON.stringify(same[k])) && ours.some((k) => same[k].stuck !== null) && same['scroll box'].stuck === 0, 'in a box of Rekta that scrolls it the head stands where it did, over no row', JSON.stringify({ heads, same }));
       await p.evaluate(() => document.documentElement.style.setProperty('--rk-banner-h', '40px'));
       const below = await stuck(p, ' data-rk-rolls="page"');
       ok(below.top === 99, 'and below a banner that holds the top', JSON.stringify(below));
