@@ -113,7 +113,15 @@ drag area.
 - **Manifest:** a name, a start URL and scope of `./`, `standalone` with
   the window-controls overlay first, a background and theme colour per
   theme (`theme-color` metas), an SVG icon, 192 and 512px PNGs and a
-  maskable one (its content inside the safe zone).
+  maskable one (its content inside the safe zone). The values are the
+  ground's, `color.*.bg` in `rekta.tokens.json`; the manifest's
+  background, which has no theme, takes the light one.
+- **The system's bar around the app has the colour of the ground that
+  shows,** also when the person chose another theme, the black ground or
+  more contrast than the system asks for, and when the system changes. On
+  the web: write a `theme-color` meta for light and one for dark, for the
+  first picture; from `start()` on, each holds the `--rk-bg` that shows.
+  A page without one gets none.
 - **Service worker:** caches every file of the app on install, so the
   app opens offline; serves from the cache first. Its version is a hash
   of the files, so every change makes a new one.

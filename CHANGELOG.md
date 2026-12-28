@@ -42,6 +42,21 @@ Coming from 0.8: update, and look at your app once. Look closer if you
 - **`--check` works out Rekta's own rules** (curves, veils, disabled, what
   lies behind a sheet, status hues, durations, spacing) and names file and
   line when a value once taken from another system comes back.
+- **Column names that stay in sight on an installed tablet**
+  (collections.md): `data-rk-rolls="page"` on a `.rk-table` says that the
+  page itself scrolls it. Its head then sticks below the opaque top edge,
+  the banner and a section strip. Without the attribute nothing changes.
+- **The system's bar around an installed app follows the ground** (shell.md):
+  `start()` keeps your `theme-color` metas on the `--rk-bg` that shows,
+  whatever theme, ground or contrast the person chose. Remove a script of
+  yours that did it. The values in your metas and your manifest are only for
+  the first picture: check that they are today's `color.*.bg`.
+- **A control in the app bar that opens a popover of yours shows it**
+  (navigation.md): `appbar()` writes `aria-expanded` on a `.rk-ab` with
+  `popovertarget`, so it keeps its tint while the popover is open.
+- **Where the focus goes after a deletion you asked about** (forms.md):
+  `focusAfterRemoval(list, item, remove)` takes the entry out and leads the
+  focus on, as `removable()` does.
 
 ### Changed
 
@@ -109,6 +124,48 @@ The old names stand for the new ones until the next release;
     your own takes it away, and a gradient as its ground repeats there.
 
   New hooks: `--rk-topedge-h`, `--rk-topedge-fill`.
+- **A part you destroy early stays quiet.** An app bar destroyed before
+  the web fonts were in measured itself once more and hid the places' top
+  strip for good. The same holds for `panorama()`, `pivot()` and `strip()`.
+- **A pivot's titles grow and shrink on every change** (GitHub issue 227).
+  Where the next facet was taller or shorter than the one before, they
+  jumped to their size. They are measured anew only when their words, their
+  face or their size change.
+- **A place with a split comes in waves like any other.** A wide list with
+  its detail beside it ended the place change it stood in, and the place
+  was simply there. `split()` now ends only a change of its own.
+- **The same arrow from the same tile leads to the same tile.** Where two
+  tiles below share as much of it, `grid()` takes the first in reading
+  order; a fraction of a pixel no longer decides.
+- **You stay where you read when the window changes its class.** A
+  panorama that turns from stacked to side by side lost the section and
+  began at the first; turned the other way at the very top, it scrolled
+  away what stands above it. A short first section is now the current one
+  at the very top, as at the start side by side.
+- **A panorama that goes gives its section strip's room back.**
+  `panorama().destroy()` takes `--rk-pivot-h` away, or leaves it to another
+  panorama whose strip still sticks. Before, it stayed, and what sticks or
+  is jumped to below the strip stood that much too low.
+- **What leaves is decided** (states.md, "Layers"). While a sheet, a side
+  panel or a question left, its keys and buttons still worked, and a press
+  on the page behind was lost. Now it takes no input from the first moment
+  and the page behind takes presses again; a press where the sheet stood
+  does nothing until it is gone, however far it has moved, so a double
+  click on its button presses nothing beneath. Nothing changes in how it
+  leaves, nor in where it is scrolled to; `close` and the focus still come
+  once it has gone. Meanwhile the dialog is an open popover, no longer
+  modal. Look at code of yours that
+  - asks for `:modal` while a sheet leaves;
+  - listens to `beforetoggle` or `toggle` on a sheet's dialog, or on the
+    document in the capture phase: a sheet that leaves, or is called back,
+    fires more of them than before. `close` still fires once.
+
+  rekta-core does the same: a press beside a leaving sheet reaches what is
+  there, one where it stood does nothing, nor does it answer a sheet that
+  came over it.
+- **"Keep editing" leads back into the field**, also after a press on the
+  shading, and the question about unsaved input has a sheet's spacing: its
+  title and its buttons no longer touch.
 
 ## 0.8.0 — 2026-12-24
 

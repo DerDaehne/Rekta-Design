@@ -225,6 +225,7 @@ them:
 | `data-rk-give` | the control in the middle of an app bar (written by the page) | `aside`: before a running thing moves into "more", it leaves the centre towards the trailing side by as much room as that side leaves free (`appbar()`, `docs/navigation.md`). |
 | `data-rk-runs` | the app bar (written by the page) | `recent`: it shows a few running things by last use, the one used last first; next to a control in the middle every running thing stands as one group against its leading edge, one unit with it in the middle of the bar (`docs/navigation.md`). |
 | `aria-busy` | a `.rk-region` | Loading (`busy()`). |
+| `data-rk-rolls` | a `.rk-table` (written by the page) | `page`: the page itself scrolls it, so its head sticks below the top edge, the banner and the section strip. In a section, a facet or a pane that scrolls by itself, a `.rk-table-wrap` in a narrow place or a short window (where it scrolls), a sheet or a `[data-rk-scroll]` box it changes nothing. Do not set it on a table in a scrolling box of your own: its head would stand that far below the box's top, over a row. |
 | `data-rk-select` | a list or table body | Its items are chosen by a press on the item itself (`select()`). |
 | `aria-selected` | an item of it | `true` when selected: the accent fill and the checkmark. |
 | `data-rk-press` | an item of it | It nudges when pressed (`press()`). |
@@ -233,7 +234,7 @@ them:
 | `data-rk-over` | a drop zone | Files are dragged over it. |
 | `data-rk-live` | a live region | `fresh`, `stale` or `offline`. |
 | `data-rk-held` | a live region | Held still while the pointer rests on it or focus is in it. |
-| `data-rk-phase="leaving"` | a sheet | Leaving, before it closes. |
+| `data-rk-phase="leaving"` | a sheet | Leaving, before it closes: it takes no input any more. |
 | `data-rk-asking` | a sheet | It asks before unsaved input goes (`sheet(dialog, { dirty })`). |
 | `data-rk-unselecting` | the app bar | Its own commands coming back after the selection mode. |
 | `data-rk-sliding` | segments, the chosen label | The ink block is sliding to the new choice. |
@@ -275,7 +276,7 @@ them:
 | `--rk-split-w` | the page, `split()` | The width of a split's list pane; the handle writes it while dragged. |
 | `--rk-accent-veil` | a named accent, or the product with its own accent | The veil of hover and press on an accent fill ([colour.md](colour.md)): `var(--rk-hover-fill)` when unset, `var(--rk-hover)` where the words on the accent are the ground. |
 | `--rk-banner-h` | `banner()` | `scroll-padding`, the sticky strip, toasts without anchor positioning. |
-| `--rk-pivot-h` | `panorama()` | `scroll-padding` under a sticky section strip. |
+| `--rk-pivot-h` | `panorama()` | `scroll-padding` under a sticky section strip; gone with the last panorama whose strip sticks. |
 | `--rk-topedge-h` | the stylesheet | The height the system reserves at the top (at least 12px in an app installed on a phone or tablet), `0px` in an embedded page; before the script and in a page without the element, what the system reports ([shell.md](shell.md#installing-and-offline)): `scroll-padding`, the banner, the section strip, toasts, sheets, a page's own sticky header (`top: var(--rk-topedge-h, 0px)`). |
 | `--rk-topedge-fill` | the page | The colour behind the status bar of an installed phone, for a stage that begins right below; the ground's when unset. |
 | `--rk-toast-left` | `toaster()`, or the page | What is left of a toast's undo window, 1 to 0: the countdown line along the toast's foot. A page without the script sets it with the figure. |
@@ -318,6 +319,7 @@ cannot be shown a transparent pixel for its source, so no browser draws
 its broken-picture sign there ([collections.md](collections.md#a-picture-in-a-row)),
 puts the top edge (`.rk-topedge`, [shell.md](shell.md#installing-and-offline))
 first in the page's first `.rk` where the page has none of its own,
+keeps every `<meta name="theme-color">` on the `--rk-bg` that shows,
 and marks the first paint as an arrival. Returns `{ destroy }`.
 The top edge belongs to the whole page, whatever `root` is: an added one
 stays until the last `start()` is destroyed.
@@ -584,7 +586,8 @@ Sideways:
   gap between the sections a little, as it measures them, so at least
   `space-xl` of the next one shows ([layout.md](layout.md#panorama)).
 - When the window-size class or that gap changes, the current section
-  stays current.
+  stays current. At the very top of the page the current section is the
+  first, and the page stays at the top.
 - A section of the panorama that overflows grows by its scrollbar's
   gutter, so its content keeps its width and its tile columns
   ([layout.md](layout.md#panorama)); `panorama()` measures the gutter
@@ -919,18 +922,27 @@ shading cancels where `closedby` is not supported. Use
 the way it came before it closes (`data-rk-phase="leaving"`), its
 shading fading with it: `close()`, Escape and a `method=dialog` form all
 wait for it, and `close` fires after. The answer (`returnValue`) is given
-as it starts to leave: a further close request while it leaves (a tap on
-the shading, Escape, another button, `close()`) changes no answer and
-asks nothing, it only ends the leaving at once. Focus goes back once it
-has gone. `showModal()` while it leaves calls it back: it turns round
-where it stands and stays open, no `close` fires and the answer is
-taken back.
+as it starts to leave. From then on the sheet takes no press, key or text,
+and the page behind takes presses: meanwhile the dialog is no longer
+modal but an open `popover="manual"`, so `:modal` does not match it (a
+browser without popovers keeps it modal). So a leaving dialog also fires
+`beforetoggle` and `toggle`, as a popover does: do not take them for its
+opening or closing. A press in the box where it stood as it began to leave
+does nothing, wherever it has moved since; the click that ends that press
+does nothing either, even once the sheet has gone. A press beside that
+box, Escape or `close()` changes no answer and asks nothing, it only ends
+the leaving at once. Focus goes back once it has gone, unless a press has
+put it elsewhere. `showModal()` while it leaves calls it back: it turns
+round where it stands and stays open, no `close` fires and the answer is
+taken back. Taken out of the page as it starts to leave, it has gone:
+`close` fires at once.
 
 With `dirty` (a function), a close request while it returns true
 (Escape, the shading, a `method=dialog` submit with `value="cancel"`)
 asks first, inside the sheet (`.rk-sheet-ask`; the sheet gets
 `data-rk-asking` and shows only the question): `discardTitle` with
-"keep editing" (primary, focused) and "discard changes" (the destructive
+"keep editing" (primary, focused; focus then returns to the field that
+had it) and "discard changes" (the destructive
 button, `data-status="error"`). Another close
 request while it asks keeps editing. `start()` attaches every sheet, so
 call `sheet(dialog, { dirty })` afterwards: it updates the options of the
@@ -1088,7 +1100,9 @@ anywhere; `trigger` (the app bar's "go to") toggles it too. Returns
 
 Moves the app bar's controls that do not fit into the menu of `more` (a
 `.rk-ab.rk-ab-more` button, shown only while needed); writes
-`data-rk-overflow` on each moved control. Returns `{ layout(), destroy }`.
+`data-rk-overflow` on each moved control, and `aria-expanded` on each
+control whose `popovertarget` opens and closes. Returns
+`{ layout(), destroy }`.
 
 - **Order.** The lowest `data-rk-priority` moves first; a control
   without one has 0, so it goes before any with a positive number.
@@ -1376,6 +1390,19 @@ list and hides with it (a "dismiss all" button): call it when the
 control has focus and goes.
 
 The list gets `data-rk-removable`. Returns `{ remove(item), focusBefore(), destroy }`.
+
+### `focusAfterRemoval(list, item, remove, { items })`
+
+The focus step of `removable()` alone, for entries that go only after a
+question. Calls `remove()`, which takes `item` out of `list` at once,
+and, when the focus was in it, moves the focus as above. Call it once the
+answer is there and, where a server deletes, once it has agreed:
+
+```js
+if (await Rekta.confirm({ title: 'Delete the key "laptop"?', ok: 'delete the key', cancel: 'keep it', safe: 'cancel' })) {
+  Rekta.focusAfterRemoval(list, row, () => row.remove());
+}
+```
 
 ### `copyable(el, { toaster, text })`
 

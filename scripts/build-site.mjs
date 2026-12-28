@@ -117,6 +117,9 @@ for (const f of readdirSync(site)) {
   if (/\.(css|js|png|svg|webp|webmanifest)$/.test(f) && f !== 'sw.js') copyFileSync(join(site, f), join(out, f));
 }
 for (const f of readdirSync(dist)) if (f.startsWith('rekta.')) copyFileSync(join(dist, f), join(out, f));
+// A visitor downloads the stylesheet's rules, not its comments: they are half of it on the wire. Its first line stays.
+const [title, ...rules] = readFileSync(join(dist, 'rekta.css'), 'utf8').split('\n');
+write('rekta.css', `${title}\n${rules.join('\n').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*\n/g, '\n')}`);
 cpSync(join(dist, 'fonts'), join(out, 'fonts'), { recursive: true });
 // The service worker caches every file of the site but the film, a page under the address people open; its version is a hash of them, so each change makes a new one.
 const files = [];

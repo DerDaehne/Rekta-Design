@@ -61,6 +61,12 @@ export const version = '0.8.0';
 const docEl = () => document.documentElement;
 function css(name, el = docEl()) { return getComputedStyle(el).getPropertyValue(name).trim(); }
 function ms(name, el) { const v = css(name, el); return (parseFloat(v) || 0) * (/ms$/.test(v) ? 1 : 1000); }
+// Runs measure once the web fonts are in; the function it returns calls that off, for a part destroyed before they are.
+function onFonts(measure) {
+  let wanted = true;
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (wanted) measure(); });
+  return () => { wanted = false; };
+}
 function num(name, el) { return parseFloat(css(name, el)) || 0; }
 // A length token in px, whatever unit it is written in (rem follows the root's font size).
 // A length token in px, whatever it is written as: px and rem directly, anything else (calc(), a var() of a calc(), em)
@@ -664,6 +670,8 @@ export const turn = {
     const from = stoodIn(place);
     return new Promise((resolve) => {
       place.hidden = false;
+      // A split has no width while its place is away: it settles which panes show before the parts are counted.
+      place.querySelectorAll('.rk-split').forEach((s) => { if (s._rkSync) s._rkSync(); });
       // A place you return to comes back as you left it: no second build-in, no redraw, and no tile still easing out of
       // the way it left, from which its title would be measured.
       if (arriving) arrive(place);
@@ -1033,6 +1041,11 @@ function keepGutter(s, g) {
 // wheel falls through. Keys on the focused panorama: ← → PageUp PageDown jump a section, Home End to the ends.
 // A pivot of section links follows the scroll; choosing a link aligns that section flush left (or as far as the
 // panorama scrolls) and moves focus to its heading. When everything fits, nothing scrolls (data-rk-fit).
+const strips = new Map();                                            // panorama → its sticking strip's height, the last measured last
+function publishStrip() {
+  const height = [...strips.values()].pop();
+  if (height === undefined) docEl().style.removeProperty('--rk-pivot-h'); else docEl().style.setProperty('--rk-pivot-h', `${height}px`);
+}
 export function panorama(el, { pivot = null } = {}) {
   const sections = () => [...el.querySelectorAll(':scope > .rk-sec')];
   const sideways = () => getComputedStyle(el).display === 'flex' && getComputedStyle(el).overflowX !== 'visible';
@@ -1062,8 +1075,15 @@ export function panorama(el, { pivot = null } = {}) {
     else sec.scrollIntoView({ behavior: instant || !ms('--rk-duration-small') ? 'instant' : 'smooth', block: 'start' });
     if (focus) focusHeading(sec);
   }
+  // How far what holds the panorama is scrolled down: the window, or a place that scrolls itself.
+  function scrolledDown() {
+    let y = 0;
+    for (let n = el.parentElement; n; n = n.parentElement) y += n.scrollTop;
+    return y;
+  }
   function follow() {
-    if (clicked) return;
+    // Stacked turned sideways or back, the browser has moved the page by itself: fit() goes to the section read before.
+    if (clicked || sideways() !== wasSideways) return;
     const list = sections();
     if (!list.length) return;
     let active = list[0];
@@ -1074,7 +1094,7 @@ export function panorama(el, { pivot = null } = {}) {
       // first third of the width).
       if (Math.abs(el.scrollLeft) <= 1) active = list[0];
       else if (Math.abs(el.scrollLeft) >= el.scrollWidth - el.clientWidth - 1) active = list[list.length - 1];
-    } else {
+    } else if (scrolledDown() > 1) {                                                  // at the very top it is the first
       const edge = px('--rk-topedge-h') + num('--rk-banner-h') + num('--rk-pivot-h'), reach = innerHeight / 3;
       for (const s of list) if (s.getBoundingClientRect().top - edge <= reach) active = s;
     }
@@ -1176,8 +1196,7 @@ export function panorama(el, { pivot = null } = {}) {
   // strip's coming and going turns the answer.
   function allInView() {
     if (sideways()) return el.hasAttribute('data-rk-fit');
-    let bottom = el.getBoundingClientRect().bottom;
-    for (let n = el.parentElement; n; n = n.parentElement) bottom += n.scrollTop;
+    let bottom = el.getBoundingClientRect().bottom + scrolledDown();
     if (pivot && pivot.getClientRects().length) { const c = getComputedStyle(pivot); bottom -= pivot.offsetHeight + parseFloat(c.marginTop) + parseFloat(c.marginBottom); }
     return bottom + px('--rk-appbar-height') <= innerHeight;
   }
@@ -1194,18 +1213,23 @@ export function panorama(el, { pivot = null } = {}) {
     // a new gap between the sections.
     const now = sideways();
     if (now !== wasSideways || (now && el.scrollLeft > 0 && el.style.getPropertyValue('--_rk-sec-gap') !== was)) {
-      wasSideways = now; if (current) goTo(current, { focus: false, instant: true }); clicked = false;
+      wasSideways = now;
+      // At the very top the page stays there, with what stands above the panorama.
+      if (current && (now || current !== list[0] || scrolledDown() > 1)) goTo(current, { focus: false, instant: true });
+      clicked = false;
     }
   }
   // A section strip that sticks (compact, a direct child of the place) publishes its height, so focus and section
   // jumps land below it.
-  let wrote = false;
   function stickyStrip() {
     if (!pivot) return;
     const sticky = pivot.getClientRects().length && pivot.parentElement.classList.contains('rk-place') && getComputedStyle(pivot).position === 'sticky';
-    if (sticky) { docEl().style.setProperty('--rk-pivot-h', `${pivot.offsetHeight}px`); wrote = true; }
-    else if (wrote) { docEl().style.removeProperty('--rk-pivot-h'); wrote = false; }
+    if (!sticky) { dropStrip(); return; }
+    strips.delete(el); strips.set(el, pivot.offsetHeight);
+    publishStrip();
   }
+  // Only its own: another panorama's strip may still stick.
+  function dropStrip() { if (strips.delete(el)) publishStrip(); }
   // The last observer entry of each section: its box changes when its bar comes or goes, and it says the bar's width
   // whatever gutter is written. A section not reported yet keeps its gutter until it is.
   const bars = new WeakMap();
@@ -1227,17 +1251,17 @@ export function panorama(el, { pivot = null } = {}) {
   addEventListener('scroll', queue, { passive: true });
   for (const ev of ['wheel', 'touchstart', 'keydown']) el.addEventListener(ev, userScroll, { passive: true });
   if (pivot) { pivot.addEventListener('click', pivotClick); pivot.addEventListener('wheel', stripWheel, { passive: false }); pivotScale(pivot); }
-  if (document.fonts) document.fonts.ready.then(fit);
+  const noFonts = onFonts(fit);
   if (el.tabIndex < 0 && !el.hasAttribute('tabindex')) el.tabIndex = 0;
   // Focusable, it is a landmark the keys act on: a region, and a region needs a name to be announced as one.
   if (!el.hasAttribute('role')) el.setAttribute('role', 'region');
   if (!el.hasAttribute('aria-label') && !el.hasAttribute('aria-labelledby')) console.warn('Rekta.panorama(): give the panorama an aria-label or aria-labelledby; it takes focus, and a region without a name is announced as nothing', el);
-  requestAnimationFrame(() => { fit(); mark(current); });
+  const first = requestAnimationFrame(() => { fit(); mark(current); });
   return {
     goTo,
     get current() { return current; },
     destroy() {
-      ro.disconnect(); mo.disconnect(); removeEventListener('resize', fit); clearTimeout(letGo); release();
+      noFonts(); cancelAnimationFrame(first); dropStrip(); ro.disconnect(); mo.disconnect(); removeEventListener('resize', fit); clearTimeout(letGo); release();
       el.removeEventListener('wheel', wheel); el.removeEventListener('keydown', key); el.removeEventListener('scroll', queue);
       removeEventListener('scroll', queue);
       if (pivot) { pivot.removeEventListener('click', pivotClick); pivot.removeEventListener('wheel', stripWheel); }
@@ -1258,32 +1282,40 @@ function stripWheel(e) {
 // Inactive titles scale down from the active title's line box by the pivot scale (the token --rk-pivot-scale). They
 // scale about the baseline, so every title stands on the active one's: the distance from the baseline to the line
 // box's bottom (the face's descent and half the leading) is measured in the page, in --_rk-base, the transform's origin.
+const lying = new WeakMap();                                         // the way a measured strip lay: a row or a column
 function pivotScale(strip) {
   if (!strip.getClientRects().length) return;
+  const titles = [...strip.querySelectorAll(':scope > a, :scope > button')], way = getComputedStyle(strip).flexDirection;
   // Measuring is not a change to show: from the stylesheet's measure-free sizes (font-size) to the scale the first time,
   // and a new width after a resize or a font load, apply at once.
-  const titles = [...strip.querySelectorAll(':scope > a, :scope > button')];
-  for (const el of titles) el.style.transition = 'none';
-  strip.setAttribute('data-rk-measured', '');
-  const item = strip.querySelector('a, button');
-  if (item) {
-    // A line in the title's font with an empty inline block on its baseline: the block's foot is the baseline.
-    const line = document.createElement('span'), mark = document.createElement('span');
-    line.dataset.rkProbe = '';
-    line.style.cssText = 'position:absolute;visibility:hidden;display:block;white-space:nowrap';
-    const look = getComputedStyle(item);
-    for (const k of ['font-family', 'font-size', 'font-weight', 'font-style', 'font-feature-settings', 'font-variant-numeric', 'line-height']) line.style.setProperty(k, look.getPropertyValue(k));   // a computed `font` is empty once font-feature-settings is set
-    line.textContent = 'x';
-    mark.style.cssText = 'display:inline-block;width:0;height:0';
-    line.appendChild(mark);
-    strip.appendChild(line);
-    const base = line.getBoundingClientRect().bottom - mark.getBoundingClientRect().bottom;
-    line.remove();
-    if (base >= 0) strip.style.setProperty('--_rk-base', `${base.toFixed(2)}px`);
-  }
-  for (const el of titles) if (el.offsetWidth) el.style.setProperty('--_rk-w', `${el.offsetWidth}px`);
+  const still = () => titles.forEach((el) => { el.style.transition = 'none'; });
+  const known = strip.hasAttribute('data-rk-measured') && lying.get(strip) === way;
+  if (!known) { still(); strip.setAttribute('data-rk-measured', ''); lying.set(strip, way); }
+  const base = pivotBase(strip), widths = titles.map((el) => (el.offsetWidth ? `${el.offsetWidth}px` : el.style.getPropertyValue('--_rk-w')));
+  // Whatever asked for it (a facet of another height, a page that grew), the same measures leave the titles' motion alone.
+  if (known && base === strip.style.getPropertyValue('--_rk-base') && titles.every((el, i) => el.style.getPropertyValue('--_rk-w') === widths[i])) return;
+  still();
+  strip.style.setProperty('--_rk-base', base);
+  titles.forEach((el, i) => el.style.setProperty('--_rk-w', widths[i]));
   void strip.offsetWidth;
   for (const el of titles) el.style.transition = '';
+}
+function pivotBase(strip) {
+  const item = strip.querySelector('a, button');
+  if (!item) return '';
+  // A line in the title's font with an empty inline block on its baseline: the block's foot is the baseline.
+  const line = document.createElement('span'), mark = document.createElement('span');
+  line.dataset.rkProbe = '';
+  line.style.cssText = 'position:absolute;visibility:hidden;display:block;white-space:nowrap';
+  const look = getComputedStyle(item);
+  for (const k of ['font-family', 'font-size', 'font-weight', 'font-style', 'font-feature-settings', 'font-variant-numeric', 'line-height']) line.style.setProperty(k, look.getPropertyValue(k));   // a computed `font` is empty once font-feature-settings is set
+  line.textContent = 'x';
+  mark.style.cssText = 'display:inline-block;width:0;height:0';
+  line.appendChild(mark);
+  strip.appendChild(line);
+  const base = line.getBoundingClientRect().bottom - mark.getBoundingClientRect().bottom;
+  line.remove();
+  return base >= 0 ? `${base.toFixed(2)}px` : strip.style.getPropertyValue('--_rk-base');
 }
 // Measured in layout, not on screen: a place on its way in is moved, and its titles' boxes on screen with it.
 function pivotFit(strip) {
@@ -1515,7 +1547,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
   last = Math.max(0, chosen());
   sync({ quiet: true });
   resize();
-  if (document.fonts) document.fonts.ready.then(resize);
+  const noFonts = onFonts(resize);
   return {
     select,
     sync: () => sync(),
@@ -1524,7 +1556,7 @@ export function pivot(el, { onSelect, turn: placeTurn = null, gone = 'select' } 
     layout: resize,
     destroy() {
       el.removeEventListener('click', click); el.removeEventListener('keydown', key); el.removeEventListener('wheel', stripWheel); ro.disconnect(); gro.disconnect(); mo.disconnect();
-      cancelAnimationFrame(frame); stripAside(false);
+      noFonts(); cancelAnimationFrame(frame); stripAside(false);
       if (watched) { watched.removeEventListener('scroll', scrolled); watched.removeEventListener('wheel', stage); }
     },
   };
@@ -1624,8 +1656,8 @@ export function strip(el) {
   ro.observe(el);
   el.addEventListener('wheel', stripWheel, { passive: false });
   layout();
-  if (document.fonts) document.fonts.ready.then(layout);
-  return { layout, destroy() { mo.disconnect(); ro.disconnect(); cancelAnimationFrame(frame); el.removeEventListener('wheel', stripWheel); } };
+  const noFonts = onFonts(layout);
+  return { layout, destroy() { noFonts(); mo.disconnect(); ro.disconnect(); cancelAnimationFrame(frame); el.removeEventListener('wheel', stripWheel); } };
 }
 
 // Toaster ------------------------------------------------------------------------------------------------------------
@@ -2031,12 +2063,33 @@ function rise(parts) {
     el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms('--rk-duration-small'), delay, easing, fill: 'backwards' });
   });
 }
+// Runs a change that moves the focus by itself (close(), showModal(), showPopover()) without the page hearing of it.
+function unheard(change) {
+  const types = ['focus', 'blur', 'focusin', 'focusout'], stop = (e) => e.stopImmediatePropagation();
+  types.forEach((t) => addEventListener(t, stop, true));
+  try { change(); } finally { types.forEach((t) => removeEventListener(t, stop, true)); }
+}
+// Takes the rest of a press from the page after its pointerdown, up to the click that ends it, but not a later press nor a
+// click by key (its detail is 0).
+function swallowPress() {
+  const rest = ['touchstart', 'touchmove', 'touchend', 'pointerup', 'mousedown', 'mouseup', 'click', 'auxclick', 'dblclick'];
+  const end = () => { rest.forEach((t) => removeEventListener(t, stop, true)); removeEventListener('pointerdown', end, true); };
+  const stop = (e) => {
+    if (!e.isTrusted || (e.type.endsWith('click') && e.detail === 0)) return;
+    e.stopImmediatePropagation();
+    if (!e.type.startsWith('touch')) e.preventDefault();      // no focus, no link; a finger may still scroll
+    if (e.type.endsWith('click')) setTimeout(end);      // a dblclick follows it at once
+  };
+  rest.forEach((t) => addEventListener(t, stop, { capture: true, passive: t.startsWith('touch') }));
+  addEventListener('pointerdown', end, true);
+}
+const inBox = (r, e) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
 export function sheet(dialog, opts = {}) {
   const had = sheets.get(dialog);
   if (had) { Object.assign(had.opts, opts); return had.api; }
   const o = { dirty: null, ...opts };
   const close = HTMLDialogElement.prototype.close;
-  let leaving = null, ask = null, before = null, drag = null;
+  let leaving = null, ask = null, before = null, last = null, drag = null, opener = null, loose = false;
   // How it comes and goes, and how much of its way it has left behind (gone, 0 to 1): a side panel whole from its side,
   // a sheet in a compact window whole from the bottom edge (the stylesheet says so), any other a little from above.
   function way(now) {
@@ -2045,8 +2098,60 @@ export function sheet(dialog, opts = {}) {
     if (foot) return { foot, whole: true, arrive: '--rk-duration-part', leave: '--rk-duration-small', gone: Math.max(0, at.m42) / (dialog.offsetHeight || 1), away: { transform: 'translateY(100%)' } };
     return { foot, whole: false, arrive: '--rk-duration-part', leave: '--rk-duration-quick', gone: 1 - now.opacity, away: { opacity: 0, transform: 'translateY(-16px)' } };
   }
-  // The answer is given as the sheet starts to leave. A further close request while it leaves (a tap on the shading,
-  // Escape, another button) changes no answer and asks nothing: it only ends the leaving at once.
+  // What leaves is decided (docs/states.md, "Layers"). A modal dialog blocks the page until it closes, so it closes as it
+  // starts to leave and stands on in the top layer as a popover, which blocks nothing; its close event waits until it has
+  // gone, and so does the focus. Keeping its box all along, it keeps what is scrolled in it.
+  function boxed(change) {
+    const { inert, style: { display } } = dialog, at = document.activeElement;
+    unheard(() => {
+      dialog.style.display = getComputedStyle(dialog).display;
+      dialog.inert = true;                       // else opening focuses its first control and scrolls to it
+      try { change(); } finally { dialog.inert = inert; dialog.style.display = display; }
+      if (dialog.contains(at)) at.focus({ preventScroll: true });
+    });
+  }
+  const letPage = () => boxed(() => {
+    const early = (e) => { if (e.target !== dialog || !e.isTrusted) return; e.stopImmediatePropagation(); [window, dialog].forEach((t) => t.removeEventListener('close', early, true)); };
+    [window, dialog].forEach((t) => t.addEventListener('close', early, true));
+    close.call(dialog);
+    opener = document.activeElement;
+    opener?.blur();
+    loose = true;
+    dialog.popover = 'manual'; dialog.showPopover();
+    dialog.setAttribute('open', '');
+  });
+  const blockPage = () => boxed(() => {
+    loose = false;
+    dialog.hidePopover(); dialog.removeAttribute('popover'); dialog.removeAttribute('open');
+    opener?.focus({ preventScroll: true });      // showModal() notes what has the focus, to give it back
+    showModal.call(dialog);
+  });
+  function closeNow(value) {
+    const at = document.activeElement, mine = !at || at === document.body || dialog.contains(at);
+    close.call(dialog, value);
+    if (!loose) return;
+    loose = false;
+    dialog.hidePopover(); dialog.removeAttribute('popover');
+    if (mine && opener?.isConnected) opener.focus({ preventScroll: true });
+  }
+  // While it leaves: a key does nothing, wherever the focus is still the sheet's, but Escape ends the leaving at once; so
+  // does a press beside the box where it stood as it began to leave, which goes to the page. One in that box does nothing,
+  // however far the sheet has moved: a double click on its button must not press what lies behind.
+  const INPUT = ['pointerdown', 'keydown', 'keypress', 'keyup', 'beforeinput', 'click'];
+  const unanswered = (e) => {
+    if (!leaving || !e.isTrusted) return;
+    if (e.type === 'pointerdown') {
+      if (dialog.isConnected && inBox(leaving.stood, e)) { e.stopImmediatePropagation(); swallowPress(); } else leaving.end();
+      return;
+    }
+    if (!dialog.contains(e.target) && (e.type === 'click' || (e.target !== document.body && e.target !== opener))) return;
+    if (!(e.ctrlKey || e.metaKey || e.altKey)) e.preventDefault();
+    if (e.type !== 'keyup') e.stopImmediatePropagation();
+    if (e.type === 'keydown' && e.key === 'Escape') leaving.end();
+  };
+  const deafen = (on) => INPUT.forEach((t) => (on ? addEventListener(t, unanswered, true) : removeEventListener(t, unanswered, true)));
+  // The answer is given as the sheet starts to leave. A further close request while it leaves (a press outside,
+  // Escape, close()) changes no answer and asks nothing: it only ends the leaving at once.
   function leaveThen(value) {
     if (!dialog.open) return;
     if (leaving) { leaving.end(); return; }
@@ -2059,14 +2164,20 @@ export function sheet(dialog, opts = {}) {
     // The sheet and its shading leave together, as they came, easing out: duration-quick, and duration-small for the long
     // way of what leaves whole.
     const ease = css('--rk-ease-out'), at = w.whole ? { transform: now.transform } : { opacity: now.opacity, transform: now.transform };
+    const stood = dialog.getBoundingClientRect();
+    if (canPopover && !dialog.hasAttribute('popover') && dialog.matches(':modal')) {
+      // The app took the dialog out of the page as it heard it close: nothing is left that could leave.
+      try { letPage(); } catch { dropDrag(); dialog.removeAttribute('data-rk-phase'); dialog.setAttribute('open', ''); closeNow(value); return; }
+    }
+    deafen(true);
     const anims = [dialog.animate([at, w.away], { duration: time, easing: ease, fill: 'forwards' })];
     try { anims.push(dialog.animate([{ opacity: shade }, { opacity: 0 }], { duration: time, easing: ease, fill: 'forwards', pseudoElement: '::backdrop' })); } catch { /* no pseudo-element animation */ }
     dropDrag();
     const run = leaving = {
-      value, anims,
+      value, anims, stood,
       end() {
         if (leaving !== run) return;
-        leaving = null; dialog.removeAttribute('data-rk-phase'); close.call(dialog, value); anims.forEach((a) => a.cancel());
+        leaving = null; deafen(false); dialog.removeAttribute('data-rk-phase'); closeNow(value); anims.forEach((a) => a.cancel());
       },
     };
     finished(anims).then(run.end);
@@ -2074,14 +2185,14 @@ export function sheet(dialog, opts = {}) {
   // Called back while it leaves, it turns round where it stands and stays; its answer is taken back.
   function comeBack() {
     const { anims } = leaving;
-    leaving = null; dialog.removeAttribute('data-rk-phase'); turnBack(anims);
+    leaving = null; deafen(false); dialog.removeAttribute('data-rk-phase'); turnBack(anims);
   }
   const endArrival = () => dialog.getAnimations({ subtree: true }).filter((a) => a.animationName && a.effect.target === dialog).forEach((a) => a.finish());
   // Back to its place from where these animations hold it, in the share of its arrival's time that the way takes.
   function turnBack(anims) {
     const now = getComputedStyle(dialog), at = { opacity: now.opacity, transform: now.transform }, shade = getComputedStyle(dialog, '::backdrop').opacity, w = way(now);
     const t = { duration: timeFor(ms(w.arrive), w.gone), easing: css('--rk-ease-landing') };
-    anims.forEach((a) => a.cancel());
+    try { if (loose) blockPage(); } finally { anims.forEach((a) => a.cancel()); }
     endArrival();     // an arrival it was sent away from
     if (!t.duration) return;
     dialog.animate([at, { opacity: 1, transform: 'none' }], t);
@@ -2145,7 +2256,9 @@ export function sheet(dialog, opts = {}) {
   const isDirty = () => { try { return !!(o.dirty && o.dirty()); } catch { return false; } };
   function askFirst(value) {
     if (ask) return;
-    before = document.activeElement;
+    // A press on the shading takes the focus from the field before it asks.
+    const at = document.activeElement;
+    before = dialog.contains(at) && at !== dialog ? at : last;
     const id = uid('rk-ask');
     ask = document.createElement('div');
     ask.className = 'rk-sheet-ask'; ask.setAttribute('role', 'group'); ask.setAttribute('aria-labelledby', id);
@@ -2175,8 +2288,7 @@ export function sheet(dialog, opts = {}) {
   }
   const click = (e) => {
     if ('closedBy' in HTMLDialogElement.prototype || e.target !== dialog || dialog.getAttribute('closedby') === 'closerequest') return;
-    const r = dialog.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) request('cancel');
+    if (!inBox(dialog.getBoundingClientRect(), e)) request('cancel');
   };
   const submit = (e) => {
     if (e.target.getAttribute('method') !== 'dialog' || e.defaultPrevented) return;
@@ -2196,7 +2308,8 @@ export function sheet(dialog, opts = {}) {
     if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !(ask || isDirty())) return;
     e.preventDefault(); request('cancel');
   };
-  const closed = () => { unask(false); dropDrag(); if (vv) overKeyboard(); };
+  const focused = (e) => { if (e.target !== dialog && !ask?.contains(e.target)) last = e.target; };
+  const closed = () => { last = null; unask(false); dropDrag(); if (vv) overKeyboard(); };
   if (!dialog.hasAttribute('closedby')) dialog.setAttribute('closedby', 'any');
   dialog.close = (value) => leaveThen(value);
   // The page behind stops scrolling while the sheet is open; the root keeps its scrollbar's room as padding
@@ -2204,6 +2317,7 @@ export function sheet(dialog, opts = {}) {
   const showModal = HTMLDialogElement.prototype.showModal;
   dialog.showModal = () => { if (leaving) { comeBack(); return; } docEl().style.setProperty('--rk-scrollbar', `${Math.max(0, innerWidth - docEl().clientWidth)}px`); showModal.call(dialog); if (vv) overKeyboard(); if (dialog.classList.contains('rk-sheet--side')) rise(partsOf(dialog)); };
   dialog.addEventListener('keydown', key);
+  dialog.addEventListener('focusin', focused);
   dialog.addEventListener('click', click);
   dialog.addEventListener('submit', submit);
   dialog.addEventListener('cancel', cancel);
@@ -2216,7 +2330,7 @@ export function sheet(dialog, opts = {}) {
     destroy() {
       unask(false); sheets.delete(dialog);
       dialog.removeEventListener('click', click); dialog.removeEventListener('submit', submit); dialog.removeEventListener('cancel', cancel); dialog.removeEventListener('close', closed);
-      dialog.removeEventListener('keydown', key);
+      dialog.removeEventListener('keydown', key); dialog.removeEventListener('focusin', focused);
       dropDrag();
       dialog.removeEventListener('touchstart', grab); dialog.removeEventListener('touchmove', draw); dialog.removeEventListener('touchend', letGo); dialog.removeEventListener('touchcancel', letGo);
       if (vv) { vv.removeEventListener('resize', overKeyboard); vv.removeEventListener('scroll', overKeyboard); dialog.style.removeProperty('--_rk-keyboard'); }
@@ -2927,11 +3041,13 @@ export function split(el, { key = null } = {}) {
     if (handle) { handle.setAttribute('aria-valuenow', String(w)); handle.setAttribute('aria-valuemin', String(Math.round(min))); handle.setAttribute('aria-valuemax', String(Math.round(max))); }
     if (remember) store.set(w);
   }
+  // Ends a change between the two panes; one of the place around them is not the split's to end.
+  const endOwn = () => { if (turning && (turning.place === list || turning.place === detail)) turn.finish(); };
   function sync() {
     const now = isSideways();
     if (now === was) return;
     was = now;
-    turn.finish();
+    endOwn();
     if (now) { list.hidden = false; detail.hidden = false; }
     else { list.hidden = showing !== 'list'; detail.hidden = showing !== 'detail'; }
   }
@@ -2943,7 +3059,7 @@ export function split(el, { key = null } = {}) {
     if (isSideways()) return;
     const from = which === 'detail' ? list : detail, to = which === 'detail' ? detail : list, back = which === 'list';
     const mine = ++gen;
-    turn.finish();                                          /* a pane still leaving is hidden now, and called back from where it stood */
+    endOwn();                                               /* a pane still leaving is hidden now, and called back from where it stood */
     if (!animate) { from.hidden = true; to.hidden = false; if (focus) focus.focus({ preventScroll: true }); return; }
     if (!from.hidden) await turn.leave(from, { back });
     if (mine === gen) await turn.enter(to, { back, focus, arriving: false });
@@ -2974,6 +3090,7 @@ export function split(el, { key = null } = {}) {
   }
   const ro = new ResizeObserver(() => { sync(); if (isSideways() && handle) setWidth(list.getBoundingClientRect().width, false); });
   ro.observe(el);
+  el._rkSync = sync;
   const saved = store.get();
   if (saved) el.style.setProperty('--rk-split-w', `${saved}px`);
   sync();
@@ -2982,7 +3099,7 @@ export function split(el, { key = null } = {}) {
     get sideways() { return isSideways(); },
     get showing() { return showing; },
     destroy() {
-      ro.disconnect();
+      ro.disconnect(); delete el._rkSync;
       if (handle) { handle.removeEventListener('pointerdown', down); handle.removeEventListener('pointermove', move); handle.removeEventListener('pointerup', up); handle.removeEventListener('pointercancel', up); handle.removeEventListener('keydown', keydown); handle.removeEventListener('dblclick', reset); }
     },
   };
@@ -3296,17 +3413,24 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
   const kro = new ResizeObserver((entries) => {
     if (entries.some((e) => sizes.get(e.target) !== Math.round(e.target.getBoundingClientRect().width))) relayoutNow();
   });
-  const watch = () => kids().forEach((c) => kro.observe(c));
+  // A control that opens a popover of the page's own (popovertarget) says whether it is open, as menu() does on its
+  // trigger: the browser tells only assistive technology, not the stylesheet.
+  const told = new Set(), openers = () => [...el.querySelectorAll('.rk-ab')].filter((c) => c.popoverTargetElement);
+  const tell = (c, open) => { if (!c.hasAttribute('aria-expanded')) told.add(c); c.setAttribute('aria-expanded', String(open)); };
+  const toggled = (e) => openers().forEach((c) => { if (c.popoverTargetElement === e.target) tell(c, e.newState === 'open'); });
+  document.addEventListener('toggle', toggled, true);       // it does not bubble
+  const watch = () => { kids().forEach((c) => kro.observe(c)); openers().forEach((c) => { if (!c.hasAttribute('aria-expanded')) tell(c, isOpen(c.popoverTargetElement)); }); };
   const mo = new MutationObserver(() => { watch(); relayout(); });   // places or commands a framework renders later
   mo.observe(el, { childList: true });
   watch();
   layout(); remember();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
+  const noFonts = onFonts(relayout);
   return {
     layout() { layout(); remember(); },
     destroy() {
-      cancelAnimationFrame(frame); ro.disconnect(); kro.disconnect(); mo.disconnect(); m.destroy();
+      noFonts(); cancelAnimationFrame(frame); ro.disconnect(); kro.disconnect(); mo.disconnect(); m.destroy();
       more.removeEventListener('pointerdown', rebuild); more.removeEventListener('keydown', rebuild); pop.remove();
+      document.removeEventListener('toggle', toggled, true); told.forEach((c) => { if (!c.hasAttribute('aria-haspopup')) c.removeAttribute('aria-expanded'); });
       markPlaces(el, false);
     },
   };
@@ -3382,7 +3506,8 @@ export function confirm({ title, text = '', kicker = '', ok = tx('ok'), cancel =
       sh.destroy();
       resolve(d.returnValue === 'ok');
       setTimeout(() => d.remove(), ms('--rk-duration-small'));
-      if (opener && opener.isConnected && !opener.closest('[hidden]')) opener.focus({ preventScroll: true });
+      const at = document.activeElement;                  // a press on the page while the sheet left keeps the focus it took
+      if ((!at || at === document.body || d.contains(at)) && opener && opener.isConnected && !opener.closest('[hidden]')) opener.focus({ preventScroll: true });
     }, { once: true });
     d.showModal();
   });
@@ -3757,7 +3882,8 @@ export function grid(el) {
     for (const t of list) t.tabIndex = t === stop ? 0 : -1;
   }
   // The nearest tile from `from` in the direction [dx, dy]: wholly that way, sharing the row (or column) before not,
-  // then by the gap to it, then by how much of its row (column) it shares. One that shares none counts only while it
+  // then by the gap to it, then by how much of its row (column) it shares; within 1px of each other, the first in reading
+  // order. One that shares none counts only while it
   // lies more that way than across (within 45°), so → reaches the next section's grid and ↓ at a grid's foot stays.
   function nearest(from, [dx, dy]) {
     const a = from.getBoundingClientRect();
@@ -3771,7 +3897,7 @@ export function grid(el) {
       const mx = (b.left + b.right - a.left - a.right) / 2, my = (b.top + b.bottom - a.top - a.bottom) / 2;
       if (shared <= 0 && Math.abs(dx ? my : mx) > Math.abs(dx ? mx : my)) continue;
       const k = shared > 0 ? [0, gap, -shared] : [1, gap - 2 * shared, 0];
-      if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] - 1 || (Math.abs(k[1] - bk[1]) <= 1 && k[2] < bk[2])))) { best = t; bk = k; }
+      if (!bk || k[0] < bk[0] || (k[0] === bk[0] && (k[1] < bk[1] - 1 || (Math.abs(k[1] - bk[1]) <= 1 && k[2] < bk[2] - 1)))) { best = t; bk = k; }
     }
     return best;
   }
@@ -4206,20 +4332,25 @@ function copyButton(kicker) {
 // go past half its width it leaves that way (left: true: it has gone from sight, so remove it at once, with no
 // leave() of its own), else it glides back. A drag starts only sideways and never from the window's edges, where a
 // phone's back gesture begins; a click that ends one is cancelled, so dragging never activates.
-export function removable(list, { items = ':scope > li, :scope > tr', onRemove = () => {} } = {}) {
-  const entries = () => [...list.querySelectorAll(items)].filter((x) => !x.hidden);
+const ENTRIES = ':scope > li, :scope > tr';
+const entriesOf = (list, items) => [...list.querySelectorAll(items)].filter((x) => !x.hidden);
+// focusAfterRemoval(list, item, remove, { items }): runs remove() and leads the focus on from the entry that goes, as
+// removable() does; for a list whose entries go only after a question (docs/forms.md, "Dialog levels").
+export function focusAfterRemoval(list, item, remove, { items = ENTRIES } = {}) {
+  const focusable = (x) => (x.matches('[tabindex], a[href], button') ? x : x.querySelector('[tabindex]:not([tabindex="-1"]), a[href], button:not([data-rk-remove])') || x);
+  const all = entriesOf(list, items), i = all.indexOf(item), next = all[i + 1] || all[i - 1] || null;
+  const hadFocus = item.contains(document.activeElement);
+  remove();
+  if (!hadFocus) return;
+  const rest = entriesOf(list, items).filter((x) => x !== item), to = next && next.isConnected ? next : rest[Math.min(i, rest.length - 1)];
+  if (!to) { focusStopBefore(list); return; }
+  const f = focusable(to); if (f.tabIndex < 0 && !f.hasAttribute('tabindex')) f.tabIndex = -1; f.focus();
+}
+export function removable(list, { items = ENTRIES, onRemove = () => {} } = {}) {
+  const entries = () => entriesOf(list, items);
   const entryOf = (t) => { const x = t && t.closest && t.closest(items.split(',').map((s) => s.trim().replace(/^:scope > /, '')).join(', ')); return x && list.contains(x) && entries().includes(x) ? x : null; };
   const away = () => (getComputedStyle(list).direction === 'rtl' ? -1 : 1);
-  const focusable = (x) => (x.matches('[tabindex], a[href], button') ? x : x.querySelector('[tabindex]:not([tabindex="-1"]), a[href], button:not([data-rk-remove])') || x);
-  function remove(item, left) {
-    const all = entries(), i = all.indexOf(item), next = all[i + 1] || all[i - 1] || null;
-    const hadFocus = item.contains(document.activeElement);
-    onRemove(item, { left });
-    if (!hadFocus) return;
-    const rest = entries().filter((x) => x !== item), to = next && next.isConnected ? next : rest[Math.min(i, rest.length - 1)];
-    if (!to) { focusBefore(); return; }
-    const f = focusable(to); if (f.tabIndex < 0 && !f.hasAttribute('tabindex')) f.tabIndex = -1; f.focus();
-  }
+  const remove = (item, left) => focusAfterRemoval(list, item, () => onRemove(item, { left }), { items });
   const focusBefore = () => focusStopBefore(list);
   const click = (e) => {
     const b = e.target.closest && e.target.closest('[data-rk-remove]'), item = b && entryOf(b);
@@ -5698,6 +5829,17 @@ function topEdge() {
   } };
 }
 
+// The system's bar around the page takes its colour from <meta name="theme-color">, whose media knows only the system's
+// setting: here it follows the ground that shows, whatever theme, ground or contrast the user chose.
+function themeColour() {
+  const write = () => { const bg = css('--rk-bg'); if (bg) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { if (m.content !== bg) m.content = bg; }); };
+  const system = ['(prefers-color-scheme: dark)', '(prefers-contrast: more)'].map((q) => matchMedia(q)), chosen = new MutationObserver(write);
+  system.forEach((q) => q.addEventListener('change', write));
+  chosen.observe(docEl(), { attributes: true, attributeFilter: ['data-theme', 'data-ground', 'data-contrast'] });
+  write();
+  return { destroy() { system.forEach((q) => q.removeEventListener('change', write)); chosen.disconnect(); } };
+}
+
 // Start --------------------------------------------------------------------------------------------------------------
 // The defaults for a page: restore the user's prefs, press on tiles, sheets, steppers, sliders, switches, tile grids
 // (one tab stop, arrows), row pictures that cannot be shown, and the first paint's build-in. An embedded page whose host
@@ -5707,7 +5849,7 @@ export function start({ root = document, restore = true, locale: tag = '', strin
   if (focusFallback) fallbackFocus = focusFallback;
   if (words) setStrings(words);
   if (restore) prefs.restore();
-  const parts = [press(root), folds(root), topEdge()];
+  const parts = [press(root), folds(root), topEdge(), themeColour()];
   root.querySelectorAll('dialog.rk-sheet').forEach((d) => parts.push(sheet(d)));
   root.querySelectorAll('.rk-stepper').forEach((s) => parts.push(stepper(s)));
   root.querySelectorAll('.rk-tiles').forEach((g) => { if (!g.hasAttribute('data-rk-select') && g.querySelector(OPENS)) parts.push(grid(g)); });

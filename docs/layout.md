@@ -15,6 +15,8 @@ width, not the window's.
 When the class changes (a window is resized, a phone turns, a pane
 opens), the current section stays current: the panorama re-aligns to
 it rather than keeping a pixel offset that now points somewhere else.
+Whoever stood at the very top stands there afterwards too, with what is
+above the panorama in sight.
 
 ## Panorama
 

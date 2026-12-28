@@ -1251,6 +1251,41 @@ ok(+(await text(p, '[data-live=fps] [data-v]')) > 0, 'the live tile measures fra
 }
 });
 
+// The section being read stays when the window's class changes, both ways; whoever stood at the very top stays there, with
+// what is above the panorama (layout.md, "Window-size classes").
+block('panorama-reading-place', 4, async () => {
+  const lines = [1, 12, 40, 25, 18], NARROW = { width: 466, height: 678 }, WIDE = { width: 900, height: 800 };
+  const page = `<style>@container rk (min-width: 760px) { .rk-panorama { height: 560px } } .rk-place { min-height: 0 }</style><div id="room"><main class="rk-place"><header style="height:136px">shelf</header><nav class="rk-pivot" id="nav">${lines.map((_, i) => `<a href="#s${i}">section ${i}</a>`).join('')}</nav>`
+    + `<div class="rk-panorama" id="pan" aria-label="sections">${lines.map((n, i) => `<section class="rk-sec" id="s${i}"><h2 class="rk-group">section ${i}</h2>${'<p>line</p>'.repeat(n)}</section>`).join('')}<div class="rk-panorama-end"></div></div></main></div>`;
+  const at = (p) => p.evaluate(() => { const el = document.getElementById('pan'), side = getComputedStyle(el).display === 'flex', r = document.getElementById(window.pan.current.id).getBoundingClientRect(); return { current: window.pan.current.id, side, y: Math.round(scrollY), x: Math.round(el.scrollLeft), edge: Math.round(side ? r.left : r.top) }; });
+  const read = (p, i) => p.evaluate((n) => { const el = document.getElementById('pan'), r = document.getElementById(`s${n}`).getBoundingClientRect(); if (getComputedStyle(el).display === 'flex') el.scrollTo({ left: el.scrollLeft + r.left - 32, behavior: 'instant' }); else scrollTo({ top: scrollY + r.top - 50, behavior: 'instant' }); }, i);
+  const start = async (size) => { const p = await bare(page, { viewport: size }); await p.evaluate(() => { window.pan = Rekta.panorama(document.getElementById('pan'), { pivot: document.getElementById('nav') }); }); await p.waitForTimeout(200); return p; };
+  const seen = [];
+  for (const [from, to] of [[NARROW, WIDE], [WIDE, NARROW]]) for (const i of [1, 2, 4]) {
+    const p = await start(from); await read(p, i); await p.waitForTimeout(200); const was = await at(p);
+    await p.setViewportSize(to); await p.waitForTimeout(300); const is = await at(p);
+    seen.push({ i, was: was.current, ...is }); await p.close();
+  }
+  ok(seen.every((s) => s.was === `s${s.i}` && s.current === s.was && s.edge >= 0 && s.edge < 60), 'beginning, middle and end, both ways: the section read stays, at its edge', JSON.stringify(seen));
+  {
+    const p = await start(WIDE); await p.setViewportSize(NARROW); await p.waitForTimeout(300); const stacked = await at(p);
+    // Less above it, and the second section reaches the first third of the window too.
+    await p.evaluate(() => { document.querySelector('header').style.height = '20px'; scrollTo({ top: 900, behavior: 'instant' }); }); await p.waitForTimeout(200); await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await p.waitForTimeout(200);
+    const back = await at(p); await p.setViewportSize(WIDE); await p.waitForTimeout(300); const wide = await at(p);
+    ok(stacked.y === 0 && stacked.current === 's0', 'at the very top nothing scrolls away when the sections stack', JSON.stringify(stacked));
+    ok(back.current === 's0' && wide.current === 's0' && wide.x === 0, 'at the very top it is the first section, however short, and side by side it stands at the start', JSON.stringify({ back, wide }));
+    await p.close();
+  }
+  {
+    // The browser moves a page that has become shorter by itself, and its scroll event comes before the panorama has been measured.
+    const p = await start({ width: 1000, height: 678 });
+    await p.evaluate(() => { document.getElementById('room').style.width = '466px'; }); await p.waitForTimeout(200); await read(p, 3); await p.waitForTimeout(200); const was = await at(p);
+    await p.evaluate(() => { document.getElementById('room').style.width = ''; void document.getElementById('pan').getBoundingClientRect(); }); await p.waitForTimeout(300); const is = await at(p);
+    ok(was.current === 's3' && !was.side && is.side && is.current === 's3' && is.x > 0, 'a page that becomes shorter does not lose the section before the panorama goes to it', JSON.stringify({ was, is }));
+    await p.close();
+  }
+});
+
 // Tile grids (#129): one tab stop; the arrows by position, the shared row or column first, a tie to the better-aligned
 // one, on into the next grid of the panorama, no wrap; Home End; letters jump (#134). A fixture with a known layout.
 block('tile-grids', 3, async () => {
@@ -1292,6 +1327,17 @@ const p = await open();
   ok(await p.evaluate(() => !document.activeElement.closest('#t-pan .rk-tiles:first-child')), 'Tab leaves the grid', await p.evaluate(() => document.activeElement.id || document.activeElement.tagName));
   await p.evaluate(() => { window.tGrids.forEach((g) => g.destroy()); document.querySelector('#t-pan').remove(); });
 }
+});
+
+// From a wide tile to two below it that share as much of it to within a fraction of a pixel: the first in reading order.
+block('tile-grid-tie', 1, async () => {
+  const at = (id, left, top, width) => `<a class="rk-tile" href="#" id="${id}" style="position:absolute;left:${left}px;top:${top}px;width:${width}px;height:100px">${id}</a>`;
+  const p = await bare(`<div class="rk-tiles" id="grid" style="display:block;position:relative;height:320px">${at('wide', 0, 0, 208)}${at('first', 0, 108, 100)}${at('second', 107.6, 108, 100.4)}${at('foot', 0, 216, 208)}</div>`);
+  await p.evaluate(() => Rekta.grid(document.getElementById('grid')));
+  const from = async (id, key) => { await p.focus(`#${id}`); await p.keyboard.press(key); return focused(p); };
+  const seen = [await from('wide', 'ArrowDown'), await from('foot', 'ArrowUp'), await from('second', 'ArrowUp')];
+  ok(seen.join() === 'first,first,wide', 'between two tiles equally near, the arrow takes the first in reading order', seen.join());
+  await p.close();
 });
 
 // Tiles: a button tile opens a sheet.
@@ -3577,14 +3623,15 @@ const topEdge = (p) => p.evaluate(() => {
 
 // Every way a table can stand in an application, by what scrolls it. For each: how far its head stands from the top of
 // the box that scrolls it, once scrolled (null: the page scrolls it, or narrow its rows stack), and how many px of the first row it covers at rest.
-const TABLE_HEADS = async () => {
-  const table = `<table class="rk-table"><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(60)}</tbody></table>`;
+const TABLE_HEADS = async (attribute = '') => {
+  const table = `<table class="rk-table"${attribute}><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(60)}</tbody></table>`;
   const box = 'height:300px;overflow-y:auto', place = (inner) => `<div class="rk-place">${inner}</div>`;
   const layouts = {
     page: place(table), section: place(`<section class="rk-sec">${table}</section>`), facet: place(`<div class="rk-facets"><div data-rk-narrow><div role="tabpanel">${table}</div></div></div>`),
     wrap: place(`<div class="rk-table-wrap">${table}</div>`), 'own box': place(`<div style="${box}">${table}</div>`),
     'application shell': `<div style="${box}">${place(table)}</div>`, 'place that scrolls': `<div class="rk-place" style="${box}">${table}</div>`,
     'split pane': place(`<div class="rk-split" style="height:300px"><div class="rk-split-list">list</div><div class="rk-split-handle"></div><div class="rk-split-detail rk-place">${table}</div></div>`),
+    'scroll box': place(`<div data-rk-scroll="box" style="${box}">${table}</div>`),
     'wide facets': `<div class="rk-place" data-rk-wide style="max-height:300px"><div role="tabpanel">${table}</div></div>`,
   };
   const scroller = (e) => { for (let b = e.parentElement; b !== document.body; b = b.parentElement) if (/auto|scroll/.test(getComputedStyle(b).overflowY) && b.scrollHeight > b.clientHeight + 1) return b; return null; };
@@ -3690,6 +3737,45 @@ block('top-edge-safe-area', 12, async () => {
   });
   ok(own, "an embedded page's own element is hidden too");
   await framed.close();
+});
+
+// A page that says a table rolls with it (data-rk-rolls="page") sees its columns' names below all that holds the top.
+block('table-rolls-with-the-page', 17, async () => {
+  const ROLLS = ' data-rk-rolls="page"', stuck = (p, attribute, wrap = false) => p.evaluate(async ([a, wrapped]) => {
+    const d = document.createElement('div'); d.className = 'rk-place'; d.style.background = 'var(--rk-bg)';
+    d.innerHTML = `<div${wrapped ? ' class="rk-table-wrap"' : ''}><table class="rk-table"${a}><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(90)}</tbody></table></div>`;
+    document.querySelector('.rk').append(d); const head = d.querySelector('th'), top = (el) => Math.round(el.getBoundingClientRect().top);
+    scrollTo({ top: scrollY + top(d) - 200, behavior: 'instant' }); await window.outlast(100);
+    const row = d.querySelector('tbody tr'), rest = Math.round(head.getBoundingClientRect().bottom) - top(row);
+    scrollTo({ top: scrollY + 700, behavior: 'instant' }); await window.outlast(200);
+    const root = getComputedStyle(document.documentElement), at = head.getBoundingClientRect(), seen = { top: top(head), holds: ['--rk-topedge-h', '--rk-banner-h', '--rk-pivot-h'].reduce((n, k) => n + (parseFloat(root.getPropertyValue(k)) || 0), 0), rest, shows: document.elementFromPoint(at.left + 5, at.bottom - 4) === head };
+    d.remove(); scrollTo({ top: 0, behavior: 'instant' }); return seen;
+  }, [attribute, wrap]);
+  for (const [what, viewport] of [['a tablet', { width: 1180, height: 820 }], ['an upright tablet', { width: 820, height: 1180 }], ['a phone held sideways', { width: 844, height: 390 }]]) {
+    const p = await installed({ ...TABLET, viewport }, 59), plain = await stuck(p, ''), told = await stuck(p, ' data-rk-rolls="page"');
+    ok(plain.top === 0 && !plain.shows, `${what}, installed: a table that says nothing keeps its head at the top`, JSON.stringify(plain));
+    ok(told.top === 59 && told.shows && told.rest <= 1, `${what}, installed: the head of a table that rolls with the page sticks below the top edge, and covers no row at rest`, JSON.stringify(told));
+    const wrapped = await stuck(p, ROLLS, true);
+    if (viewport.height > 480) ok(wrapped.top === 59 && wrapped.shows && wrapped.rest <= 1, `${what}, installed: so does one in a wrapper that scrolls nothing there`, JSON.stringify(wrapped));
+    else {
+      ok(wrapped.top < 0 && wrapped.rest <= 1, `${what}, installed: in a wrapper that scrolls it the head covers no row`, JSON.stringify(wrapped));
+      await p.evaluate(() => document.documentElement.style.setProperty('--rk-banner-h', '40px')); const low = await stuck(p, ROLLS);
+      ok(low.top === 59 && low.shows, `${what}, installed: a banner that rolls away there leaves no gap above the head`, JSON.stringify(low));
+    }
+    if (viewport.width === 1180) {
+      const heads = await p.evaluate(TABLE_HEADS), same = await p.evaluate(TABLE_HEADS, ' data-rk-rolls="page"'), ours = ['section', 'facet', 'wrap', 'split pane', 'wide facets', 'scroll box'];
+      ok(ours.every((k) => JSON.stringify(heads[k]) === JSON.stringify(same[k])) && ours.some((k) => same[k].stuck !== null) && same['scroll box'].stuck === 0, 'in a box of Rekta that scrolls it the head stands where it did, over no row', JSON.stringify({ heads, same }));
+      await p.evaluate(() => document.documentElement.style.setProperty('--rk-banner-h', '40px'));
+      const below = await stuck(p, ' data-rk-rolls="page"');
+      ok(below.top === 99, 'and below a banner that holds the top', JSON.stringify(below));
+      await p.setViewportSize({ width: 2000, height: 1000 }); const wide = (await p.evaluate(TABLE_HEADS, ROLLS))['split pane'];
+      ok(wide.stuck === 0 && wide.covered === 0, 'in a pane wide enough for its columns the head sticks to the pane', JSON.stringify(wide));
+    }
+    await p.close();
+  }
+  const tab = await open({ ...TABLET }), none = await stuck(tab, ' data-rk-rolls="page"');
+  ok(none.top === none.holds, 'in a browser tab nothing is left above it', JSON.stringify(none));
+  await tab.close();
 });
 
 block('top-edge-surfaces', 12, async () => {
@@ -4638,6 +4724,184 @@ const dirtyLeave = await p.evaluate(async () => {
   return out;
 });
 ok(dirtyLeave.leaving && !dirtyLeave.asked && !dirtyLeave.open && dirtyLeave.value === 'save', 'a close request while a dirty sheet leaves asks nothing and keeps its answer', JSON.stringify(dirtyLeave));
+});
+
+// What leaves is decided (states.md, "Layers"): from the first moment a sheet takes no key and no press, the page behind
+// takes presses, and all that waits for its end (its close event, the focus) still does.
+block('sheet-leaving', 9, async () => {
+  const page = '<button class="rk-btn" id="opener">open</button><button class="rk-btn" id="behind" style="position:absolute;left:40px;top:600px">behind</button><div style="height:2000px"></div>'
+    + '<dialog class="rk-sheet" id="s" aria-labelledby="t"><form method="dialog"><h2 class="rk-group" id="t">Delete 12 runs?</h2><div id="long" style="height:60px;overflow:auto"><p style="height:400px">long</p></div><p class="rk-actions"><button class="rk-btn rk-btn--primary" value="cancel" id="no">keep</button><button class="rk-btn" value="ok" id="yes">delete</button></p></form></dialog>';
+  for (const [name, viewport, side] of [['a sheet', { width: 1280, height: 800 }, false], ['a side panel', { width: 1280, height: 800 }, true], ['a sheet at the bottom edge', { width: 390, height: 844 }, false]]) {
+    let p;
+    const ready = async () => { p = await bare(page, { viewport }); await p.evaluate((side) => {
+      const d = document.getElementById('s'); d.classList.toggle('rk-sheet--side', side); Rekta.sheet(d);
+      window.log = []; const note = (what) => window.log.push(what);
+      d.addEventListener('close', () => note(`close ${d.returnValue}`)); d.addEventListener('click', (e) => { if (e.target.id === 'yes') note('yes'); });
+      document.getElementById('behind').addEventListener('click', () => note('behind')); document.addEventListener('focusin', (e) => note(`focus ${e.target.id}`));
+      document.getElementById('opener').addEventListener('click', () => d.showModal());
+    }, side); };
+    await ready();
+    const slow = (on) => p.evaluate((v) => ['quick', 'small'].forEach((n) => (v ? document.documentElement.style.setProperty(`--rk-duration-${n}`, '30000ms') : document.documentElement.style.removeProperty(`--rk-duration-${n}`))), on);
+    const comes = async () => { await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900); await p.focus('#yes'); await slow(true); await p.evaluate(() => { document.getElementById('long').scrollTop = 90; window.log = []; }); };
+    const see = () => p.evaluate(() => { const d = document.getElementById('s'), r = d.getBoundingClientRect(), o = getComputedStyle(d); return { open: d.open, modal: d.matches(':modal'), popover: d.hasAttribute('popover'), phase: d.dataset.rkPhase || '', focus: document.activeElement.id, log: window.log.join(), answer: d.returnValue, scrolled: document.getElementById('long').scrollTop, box: [r.width, r.height].map(Math.round).join('x'), display: d.style.display }; });
+    await comes(); const stood = await see();
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100); const leaving = await see();
+    ok(leaving.open && leaving.phase === 'leaving' && !leaving.modal && leaving.focus === 'yes' && leaving.log === '' && leaving.scrolled === 90 && leaving.box === stood.box && leaving.display === '', `${name} that starts to leave stands as it stood, says nothing yet and blocks the page no longer`, JSON.stringify({ stood, leaving }));
+    await p.keyboard.press('Enter'); await p.keyboard.press('Space'); await p.waitForTimeout(100); const keyed = await see();
+    ok(keyed.log === '' && keyed.phase === 'leaving' && keyed.answer === leaving.answer, `${name}: a key while it leaves presses no button of it`, JSON.stringify(keyed));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100); const ended = await see();
+    ok(!ended.open && !ended.popover && ended.log === 'focus opener,close cancel' && ended.focus === 'opener', `${name}: Escape while it leaves ends that at once; it closes once, and the focus goes back`, JSON.stringify(ended));
+    await p.close(); await ready(); await comes(); await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+    const at = await (await p.$('#behind')).boundingBox(); await p.mouse.click(at.x + 5, at.y + 5); await p.waitForTimeout(100); const pressed = await see();
+    ok(!pressed.open && pressed.focus === 'behind' && pressed.log.includes('behind') && pressed.log.includes('close cancel') && !pressed.log.includes('yes'), `${name}: a press on the page while it leaves reaches the page and keeps the focus there`, JSON.stringify(pressed));
+    await p.close(); await ready(); await comes(); await p.keyboard.press('Escape'); await p.waitForTimeout(100);
+    await slow(false); await p.evaluate(() => document.getElementById('s').showModal()); await p.waitForTimeout(900); const back = await see();
+    await p.keyboard.press('Escape'); await until(p, async () => !(await see()).open); await p.waitForTimeout(100); const gone = await see();
+    ok(back.open && back.modal && !back.popover && back.focus === 'yes' && back.scrolled === 90 && back.log === '' && gone.focus === 'opener' && gone.log === 'focus opener,close cancel', `${name} called back while it leaves is modal again, keeps its focus, and gives it back in the end`, JSON.stringify({ back, gone }));
+    await p.close();
+  }
+  {
+    const p = await bare('<button class="rk-btn" id="opener">open</button><dialog class="rk-sheet" id="s" aria-labelledby="t"><form method="dialog"><h2 class="rk-group" id="t">Edit</h2><input class="rk-input" id="field" aria-label="name" value="changed"></form></dialog>', { viewport: { width: 390, height: 844 } });
+    await p.evaluate(() => { Rekta.sheet(document.getElementById('s'), { dirty: () => true }); document.getElementById('s').showModal(); }); await p.waitForTimeout(700);
+    await p.focus('#field'); await p.mouse.click(200, 60); await p.waitForTimeout(700);
+    const ask = await p.evaluate(() => { const parts = [...document.querySelectorAll('.rk-sheet-ask > *')].map((el) => el.getBoundingClientRect()); return parts.slice(1).map((r, i) => Math.round(r.top - parts[i].bottom)).join(); });
+    const space = await p.evaluate(() => ['--rk-space-xs', '--rk-space-m'].map((n) => Rekta.tokens.px(n)).join());
+    ok(ask === space, 'the question about unsaved input is spaced as any sheet: its kicker, its title, its buttons', `${ask} / ${space}`);
+    await p.click('.rk-sheet-ask .rk-btn--primary'); await p.waitForTimeout(300);
+    ok((await focused(p)) === 'field', '"keep editing" after a press on the shading leads back into the field', await focused(p));
+    await p.close();
+  }
+});
+
+// A sheet over a page that is one button, and that page with the sheet attached; what is pressed is noted in window.log.
+const SHEETS = [['a sheet', { width: 1280, height: 800 }, false], ['a side panel', { width: 1280, height: 800 }, true], ['a sheet at the bottom edge', { width: 390, height: 844 }, false]];
+const OVER_PAGE = '<style>#beneath { position: fixed; inset: 0; width: 100%; height: 100% } @keyframes long { to { opacity: 0.5 } } #busy { animation: long 100s linear }</style><button id="beneath">beneath</button><button class="rk-btn" id="opener" style="position:relative;margin-left:80px">open</button>'
+  + `<dialog class="rk-sheet" id="s" closedby="closerequest" aria-labelledby="t"><form method="dialog"><h2 class="rk-group" id="t">Read</h2><input class="rk-input" id="field" aria-label="name"><p class="rk-actions"><button class="rk-btn" value="ok" id="yes">ok</button></p><p id="busy">busy</p>${'<p>a line of words</p>'.repeat(80)}</form></dialog>`;
+const slow = (p, on) => p.evaluate((v) => ['quick', 'small'].forEach((n) => (v ? document.documentElement.style.setProperty(`--rk-duration-${n}`, '30000ms') : document.documentElement.style.removeProperty(`--rk-duration-${n}`))), on);
+async function overPage(viewport, side, opts = {}) {
+  const p = await bare(OVER_PAGE, { viewport, ...opts });
+  await p.evaluate((aside) => {
+    const d = document.getElementById('s'), note = (what) => () => window.log.push(what);
+    d.classList.toggle('rk-sheet--side', aside); Rekta.sheet(d); window.log = [];
+    document.getElementById('beneath').addEventListener('click', note('beneath')); document.getElementById('opener').addEventListener('click', () => d.showModal());
+  }, side);
+  return p;
+}
+
+// A press in the box of a leaving sheet does nothing at all, one beside it is the page's; called back, the sheet stands
+// where it was read.
+block('sheet-leaving-place', 12, async () => {
+  for (const [name, viewport, side] of SHEETS) {
+    const p = await overPage(viewport, side);
+    const comes = async () => { await slow(p, false); await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900); await p.focus('#field'); await slow(p, true); };
+    const see = () => p.evaluate(() => { const d = document.getElementById('s'); return { at: d.scrollTop, open: d.open, phase: d.dataset.rkPhase || '', focus: document.activeElement.id, log: window.log.join(), busy: Math.round(document.getElementById('busy').getAnimations()[0]?.currentTime / 100), inert: d.inert }; });
+    await comes(); await p.evaluate(() => { document.getElementById('s').scrollTop = 700; document.getElementById('busy').getAnimations()[0].currentTime = 50000; });
+    await p.keyboard.press('Escape'); await p.waitForTimeout(100); const leaving = await see();
+    await slow(p, false); await p.evaluate(() => document.getElementById('s').showModal()); await p.waitForTimeout(900); const back = await see();
+    ok(leaving.phase === 'leaving' && back.open && !back.phase && [leaving, back].every((s) => s.at === 700 && s.focus === 'field' && s.busy >= 500 && !s.inert), `${name} scrolled down stands where it is read as it leaves, and when it is called back`, JSON.stringify({ leaving, back }));
+    await p.evaluate(() => { document.getElementById('s').scrollTop = 0; }); await slow(p, true);
+    const yes = await (await p.$('#yes')).boundingBox(); await p.mouse.dblclick(yes.x + 10, yes.y + 10); await p.waitForTimeout(100); const twice = { ...await see(), under: await p.evaluate(([x, y]) => document.elementFromPoint(x, y).id, [yes.x + 10, yes.y + 10]) };
+    ok(twice.log === '' && twice.under === 's' && twice.phase === 'leaving' && twice.open, `${name}: a double click on its button presses nothing beneath it nor in it, and the sheet goes on leaving`, JSON.stringify(twice));
+    await p.mouse.click(10, 10); await p.waitForTimeout(100); const beside = await see();
+    ok(beside.log === 'beneath' && !beside.open && beside.focus === 'beneath', `${name}: a press beside it reaches the page and ends the leaving`, JSON.stringify(beside));
+    await comes(); await p.evaluate(() => { document.activeElement.blur(); document.getElementById('s').close(); }); await p.waitForTimeout(100); const nowhere = await see();
+    await p.evaluate(() => { document.getElementById('beneath').focus(); document.getElementById('s').close(); }); await p.waitForTimeout(100); const app = await see();
+    ok(nowhere.phase === 'leaving' && nowhere.focus === '' && !app.open && app.focus === 'beneath', `${name}: the focus does not go back before it has gone, nor from where the app put it meanwhile`, JSON.stringify({ nowhere, app }));
+    await p.close();
+  }
+});
+
+// With the real durations: the second press of a double click on a sheet's button comes while the sheet moves away under
+// the pointer. Where it stood, that press does nothing until the sheet is gone; beside, the page has it at once.
+block('sheet-second-press', 14, async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const comes = async (p) => { await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900); await p.evaluate(() => { window.log = []; window.downs = []; }); };
+  const watch = (p) => p.evaluate(() => addEventListener('pointerdown', (e) => {
+    const d = document.getElementById('s'), r = d.getBoundingClientRect();
+    window.downs.push({ leaving: d.dataset.rkPhase === 'leaving', off: e.clientX < r.left || e.clientY < r.top });
+  }, true));
+  // Tries again where a busy machine let the second press come only once the sheet was gone. held: how long it is held.
+  const twice = async (p, { held = 0, gap = 150, touch = false, second = null } = {}) => {
+    let seen;
+    for (let i = 0; i < 12 && !seen?.leaving; i += 1) {
+      await comes(p);
+      const r = await (await p.$('#yes')).boundingBox(), at = [r.x + 10, r.y + 10], then = second || at;
+      if (touch) { await p.touchscreen.tap(...at); await wait(gap); await p.touchscreen.tap(...then); } else {
+        await p.mouse.click(...at); await wait(gap); await p.mouse.move(...then); await p.mouse.down(); await wait(held); await p.mouse.up();
+      }
+      await wait(450);
+      seen = await p.evaluate(() => ({ ...window.downs[1], log: window.log.join(), focus: document.activeElement.id, open: document.getElementById('s').open }));
+    }
+    return seen;
+  };
+  for (const [name, viewport, side] of SHEETS) {
+    const p = await overPage(viewport, side), whole = side || viewport.width < 760, gap = whole ? 150 : 70; await watch(p);
+    const quick = await twice(p, { gap }), held = await twice(p, { gap, held: 400 });
+    ok([quick, held].every((s) => s.leaving && s.off === whole && s.log === '' && s.focus === 'opener' && !s.open), `${name}: the second press of a double click where it stood presses nothing beneath, let go at once or once the sheet is gone`, JSON.stringify({ quick, held }));
+    const beside = await twice(p, { gap, second: [10, 10] });
+    ok(beside.leaving && beside.log === 'beneath' && beside.focus === 'beneath', `${name}: a second press beside it is the page's`, JSON.stringify(beside));
+    await p.close();
+    const f = await overPage(viewport, side, { hasTouch: true }); await watch(f);
+    const finger = await twice(f, { gap, touch: true }), away = await twice(f, { gap, touch: true, second: [10, 10] });
+    ok(finger.leaving && finger.log === '' && finger.focus === 'opener' && away.leaving && away.log === 'beneath', `${name}: so it is for a finger`, JSON.stringify({ finger, away }));
+    await f.close();
+  }
+  const p = await overPage(...SHEETS[1].slice(1)), log = () => p.evaluate(() => window.log.splice(0).join());
+  const leave = async () => { await slow(p, false); await comes(p); await slow(p, true); const r = await (await p.$('#yes')).boundingBox(); await p.evaluate(() => { document.getElementById('s').close(); document.getElementById('beneath').focus(); }); await p.mouse.move(r.x + 10, r.y + 10); };
+  await leave(); await p.keyboard.press('Enter'); const keyed = await log();
+  await p.mouse.down(); await p.keyboard.press('Enter'); const between = await log(); await p.mouse.up(); const pressed = await log();
+  ok(keyed === 'beneath' && between === 'beneath' && pressed === '', 'a button of the page pressed by key works while the sheet leaves, also while a press there does nothing', JSON.stringify({ keyed, between, pressed }));
+  await p.mouse.down(); await p.evaluate(() => { const b = document.getElementById('beneath'); b.remove(); document.getElementById('s').close(); document.body.prepend(b); }); await p.mouse.up(); await p.waitForTimeout(100); const none = await log();
+  await p.mouse.down(); await p.mouse.up(); const later = await log();
+  ok(none === '' && later === 'beneath', 'the next press after one that ended in no click is the page\'s', JSON.stringify({ none, later }));
+  await leave(); await p.mouse.down(); await p.mouse.up(); await slow(p, false); await p.evaluate(() => document.getElementById('s').showModal()); await p.waitForTimeout(900);
+  await p.mouse.down(); await p.mouse.up(); await until(p, () => p.evaluate(() => !document.getElementById('s').open));
+  const back = await p.evaluate(() => ({ open: document.getElementById('s').open, answer: document.getElementById('s').returnValue, log: window.log.join() }));
+  ok(!back.open && back.answer === 'ok' && back.log === '', 'called back, the sheet takes a press on its button again', JSON.stringify(back));
+  await leave(); await p.evaluate(() => document.getElementById('s').remove()); await p.mouse.down(); await p.mouse.up(); const without = await log();
+  ok(without === 'beneath', 'where the app has taken the leaving sheet away, a press is the page\'s', without);
+  await p.close();
+  const q = await overPage(...SHEETS[0].slice(1));
+  await slow(q, true); await q.evaluate(() => { const d = document.getElementById('s'); d.inert = true; d.showModal(); d.close(); }); await q.waitForTimeout(100);
+  const own = await q.evaluate(() => { const d = document.getElementById('s'), away = d.inert; d.showModal(); return { phase: d.dataset.rkPhase || '', away, back: d.inert }; });
+  ok(own.phase === '' && own.away && own.back, 'a sheet the app made inert stays so as it leaves and when it is called back', JSON.stringify(own));
+  await q.close();
+});
+
+// An app may take the dialog out of the page while it leaves: the sheet put back and opened again is as good as new.
+block('sheet-taken-out', 2, async () => {
+  const p = await overPage(...SHEETS[0].slice(1)), closes = () => p.evaluate(() => window.log.filter((x) => x === 'close').length);
+  await p.evaluate(() => { window.taken = document.getElementById('s'); window.taken.addEventListener('close', () => window.log.push('close')); });
+  const again = async () => {
+    await slow(p, false); await p.evaluate(() => { document.body.append(window.taken); window.log = []; }); await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+    const open = await p.evaluate(() => { const d = window.taken, c = getComputedStyle(d); return { inert: d.inert, focus: document.activeElement.id, modal: d.matches(':modal'), shows: c.opacity === '1' && c.display !== 'none' && d.getBoundingClientRect().top >= -1, phase: d.dataset.rkPhase || '', popover: d.hasAttribute('popover'), display: d.style.display }; });
+    await p.keyboard.press('Escape'); await until(p, async () => (await closes()) > 0); await p.waitForTimeout(100);
+    return { ...open, closes: await closes(), after: await p.evaluate(() => document.activeElement.id) };
+  };
+  const good = (s) => !s.inert && s.focus === 'field' && s.modal && s.shows && !s.phase && !s.popover && s.display === '' && s.closes === 1 && s.after === 'opener';
+  await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900); await slow(p, true);
+  const thrown = await p.evaluate(() => { const d = window.taken; d.close(); d.remove(); try { d.showModal(); return ''; } catch (e) { return e.name; } });
+  ok(thrown === 'InvalidStateError', 'called back while it is out of the page, a sheet says so as any dialog does', thrown);
+  const called = await again();
+  ok(good(called), 'and put back, it opens, takes input and closes as before', JSON.stringify(called));
+  await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+  const heard = await p.evaluate(() => { const d = window.taken; window.log = []; d.addEventListener('beforetoggle', () => d.remove(), { once: true }); try { d.close('done'); return ''; } catch (e) { return e.name; } });
+  await until(p, async () => (await closes()) > 0); await p.waitForTimeout(300);
+  const gone = await p.evaluate(() => ({ closes: window.log.filter((x) => x === 'close').length, answer: window.taken.returnValue }));
+  ok(heard === '' && gone.closes === 1 && gone.answer === 'done', 'a sheet the app takes out as it starts to leave has gone: it closes once, with its answer', JSON.stringify({ heard, ...gone }));
+  const listened = await again();
+  ok(good(listened), 'and put back, it too opens, takes input and closes as before', JSON.stringify(listened));
+  await p.close();
+});
+
+block('confirm-pressed-elsewhere', 1, async () => {
+  const p = await bare('<button class="rk-btn" id="opener">open</button><button class="rk-btn" id="other" style="position:absolute;left:40px;top:600px">other</button>');
+  await p.evaluate(() => document.getElementById('opener').addEventListener('click', async () => { window.answer = await Rekta.confirm({ title: 'Delete it?', ok: 'delete', cancel: 'keep' }); }));
+  await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+  await p.evaluate(() => document.documentElement.style.setProperty('--rk-duration-quick', '30000ms')); await p.click('dialog[open] button[value="ok"]'); await p.waitForTimeout(100);
+  await p.click('#other'); await until(p, () => p.evaluate(() => window.answer !== undefined)); const seen = await p.evaluate(() => ({ answer: window.answer, focus: document.activeElement.id }));
+  ok(seen.answer === true && seen.focus === 'other', 'a press on the page while a question leaves keeps the answer, and the focus where it was pressed', JSON.stringify(seen));
+  await p.close();
 });
 
 // Tokens: a table in a split; the current token in the address; selection; filters in the address; the divider.
@@ -7044,6 +7308,188 @@ block('wide-pivot-scroll', 1, async () => {
   const chosen = await until(s, () => s.evaluate(() => window.pv.wide && window.told.length > 0 && document.querySelector('[aria-selected=true]').id === `t${window.told.at(-1)}`), 15000);
   ok(glides && stands && was < 500 && chosen, 'a wide pivot whose downward glide the wheel has stopped still follows a sideways scroll', JSON.stringify({ glides, stands, was, told: await s.evaluate(() => window.told) }));
   await c.close();
+});
+
+// A page of its own with nothing but this markup, the stylesheets and rekta.js, not started.
+async function bare(html, opts = {}) {
+  const p = await outlast(await (await browser.newContext({ viewport: { width: 1280, height: 800 }, ...opts })).newPage());
+  p.on('pageerror', (e) => errors.push(`${running}: ${e.message}`));
+  p.close = () => p.context().close();
+  await p.goto(`${base}none`);
+  await p.setContent(`<!doctype html><link rel="stylesheet" href="${site}rekta.tokens.css"><link rel="stylesheet" href="${site}rekta.fonts.css"><link rel="stylesheet" href="${site}rekta.css"><style>body { margin: 0 }</style><body class="rk">${html}`);
+  await p.addScriptTag({ url: `${site}rekta.global.js` });
+  return p;
+}
+
+// A panorama that goes takes the room of its section strip with it: what sticks below that strip has it back.
+block('strip-room-goes', 2, async () => {
+  const place = (n) => `<main class="rk-place" id="place-${n}"><nav class="rk-pivot" id="nav-${n}"><a href="#${n}0">one</a><a href="#${n}1">two</a></nav><div class="rk-panorama" id="pan-${n}" aria-label="sections"><section class="rk-sec" id="${n}0">${'<p>line</p>'.repeat(60)}</section><section class="rk-sec" id="${n}1">two</section></div></main>`;
+  const p = await bare(`<style>:root { --rk-topedge-h: 59px }</style>${place('a')}<main class="rk-place" id="table"><table class="rk-table" data-rk-rolls="page"><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(90)}</tbody></table></main>`, { viewport: { width: 390, height: 844 } });
+  const room = () => p.evaluate(() => document.documentElement.style.getPropertyValue('--rk-pivot-h'));
+  await p.evaluate(() => { window.show = (n) => Rekta.panorama(document.getElementById(`pan-${n}`), { pivot: document.getElementById(`nav-${n}`) }); window.a = window.show('a'); }); await p.waitForTimeout(200);
+  const had = await room();
+  await p.evaluate((next) => { document.getElementById('place-a').insertAdjacentHTML('afterend', next); window.b = window.show('b'); }, place('b')); await p.waitForTimeout(200);
+  await p.evaluate(() => { window.a.destroy(); document.getElementById('place-a').remove(); }); const next = await room();
+  ok(parseFloat(had) > 0 && parseFloat(next) > 0, 'a panorama that goes leaves the room of the next place alone', JSON.stringify({ had, next }));
+  await p.evaluate(() => { window.b.destroy(); document.getElementById('place-b').remove(); }); await p.setViewportSize({ width: 1180, height: 820 }); await p.evaluate(() => scrollTo({ top: 900, behavior: 'instant' })); await p.waitForTimeout(200);
+  const top = await p.evaluate(() => Math.round(document.querySelector('th').getBoundingClientRect().top)), left = await room();
+  ok(left === '' && top === 59, 'the last one takes it away, and a table head sticks right below the top edge', JSON.stringify({ left, top }));
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(([a, b]) => { document.getElementById('table').insertAdjacentHTML('beforebegin', a + b); document.getElementById('nav-b').style.paddingBottom = '40px'; window.a = window.show('a'); window.b = window.show('b'); }, [place('a'), place('b')]); await p.waitForTimeout(200);
+  const both = await room(), tall = await p.evaluate(() => ['nav-a', 'nav-b'].map((id) => `${document.getElementById(id).offsetHeight}px`));
+  await p.evaluate(() => window[document.documentElement.style.getPropertyValue('--rk-pivot-h') === `${document.getElementById('nav-b').offsetHeight}px` ? 'b' : 'a'].destroy()); const one = await room();
+  await p.evaluate(() => { window.a.destroy(); window.b.destroy(); }); const no = await room();
+  ok(tall[0] !== tall[1] && tall.includes(both) && one === tall.find((h) => h !== both) && no === '', 'of two strips that stick at once, the one that stays keeps its room when the other goes', JSON.stringify({ tall, both, one, no }));
+  await p.close();
+});
+
+// A part destroyed before the fonts are in measures nothing afterwards: it may be out of the page by then.
+block('destroyed-before-fonts', 2, async () => {
+  const titles = (tag, n) => Array.from({ length: n }, (_, i) => (tag === 'a' ? `<a href="#s${i}">title ${i}</a>` : `<button role="tab" aria-controls="p${i}" aria-selected="${!i}">title ${i}</button>`)).join('');
+  const p = await bare(`<div class="rk-appbar" id="bar"><nav class="rk-ab-places"><a class="rk-ab" href="#">here</a></nav><button class="rk-ab rk-ab-more" type="button" hidden>more</button></div>
+    <main class="rk-place"><nav class="rk-pivot" id="nav">${titles('a', 2)}</nav><div class="rk-panorama" id="pan" aria-label="sections"><section class="rk-sec" id="s0">one</section><section class="rk-sec" id="s1">two</section></div></main>
+    <nav class="rk-pivot" id="strip">${titles('a', 2)}</nav>
+    <div style="width:1280px"><div class="rk-pivot" role="tablist" id="tabs" aria-label="facets">${titles('button', 2)}</div><div id="row"><div role="tabpanel" id="p0">a</div><div role="tabpanel" id="p1">b</div></div></div>`);
+  const seen = await p.evaluate(async () => {
+    const $ = (id) => document.getElementById(id), later = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r))));
+    const bar = Rekta.appbar($('bar')); bar.destroy(); $('bar').remove();
+    Rekta.panorama($('pan'), { pivot: $('nav') }).destroy();
+    Rekta.strip($('strip')).destroy(); $('strip').removeAttribute('data-rk-measured');
+    Rekta.pivot($('tabs')).destroy(); $('tabs').removeAttribute('data-rk-measured');
+    for (const el of [$('nav'), $('pan')]) el.removeAttribute('data-rk-fit');
+    await document.fonts.ready; await later();
+    return { places: document.documentElement.hasAttribute('data-rk-places'), pan: $('pan').hasAttribute('data-rk-fit') || $('nav').hasAttribute('data-rk-fit'), strip: $('strip').hasAttribute('data-rk-measured'), pivot: $('tabs').hasAttribute('data-rk-measured') };
+  });
+  ok(!seen.places, 'an app bar destroyed and taken away before the fonts are in leaves the top strip of the places alone', JSON.stringify(seen));
+  ok(!seen.pan && !seen.strip && !seen.pivot, 'nor does a destroyed panorama, strip or pivot measure again', JSON.stringify(seen));
+  await p.close();
+});
+
+// A facet of another height moves the titles as one of the same height does (motion.md): only a new width, face or word
+// measures them again, and that applies at once.
+block('titles-keep-moving', 5, async () => {
+  const facets = (id, heights) => `<div class="rk-pivot" role="tablist" id="${id}" aria-label="${id}">${heights.map((h, i) => `<button role="tab" aria-controls="${id}-${i}" aria-selected="${!i}">title ${i}</button>`).join('')}</div><div>${heights.map((h, i) => `<div role="tabpanel" id="${id}-${i}" style="height:${h}px" ${i ? 'hidden' : ''}>facet</div>`).join('')}</div>`;
+  const p = await bare(`<main class="rk-place" id="place">${facets('same', [80, 80])}${facets('other', [80, 400, 20])}</main>`);
+  const grown = await p.evaluate(async () => {
+    document.documentElement.style.setProperty('--rk-duration-small', '20000ms');
+    await document.fonts.ready;
+    const frames = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
+    const scale = (el) => new DOMMatrix(getComputedStyle(el).transform).a, out = {};
+    const pivots = Object.fromEntries(['same', 'other'].map((id) => [id, Rekta.pivot(document.getElementById(id))]));
+    await frames(4);
+    for (const [id, i] of [['same', 1], ['other', 1], ['other', 2], ['other', 0]]) {
+      pivots[id].select(i); await frames(6);
+      const t = document.getElementById(id).children[i];
+      out[`${id} ${i}`] = { scale: scale(t), moving: t.getAnimations().some((a) => a.transitionProperty === 'transform') };
+      for (const title of t.parentElement.children) title.getAnimations().forEach((a) => a.finish());
+      await frames(1);
+    }
+    return out;
+  });
+  ok(Object.values(grown).every((g) => g.moving && g.scale < 0.99), 'every facet change moves the titles, whatever the heights', JSON.stringify(grown));
+  const again = await p.evaluate(async () => {
+    const strip = document.getElementById('other'), t = strip.children[1], frames = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
+    const fits = () => Math.abs(parseFloat(t.style.getPropertyValue('--_rk-w')) - t.offsetWidth) < 1 && !t.getAnimations().some((a) => a.transitionProperty === 'margin-inline-end' || a.transitionProperty === 'margin-right'), was = t.offsetWidth, out = {};
+    t.textContent = 'title 1 with more words'; await frames(4); out.words = t.offsetWidth > was + 20 && fits();
+    const wide = t.offsetWidth; strip.style.setProperty('--_rk-active', '20px'); await frames(4); out.size = t.offsetWidth < wide - 20 && fits();
+    return out;
+  });
+  ok(again.words && again.size, 'other words and another size are measured again, at once', JSON.stringify(again));
+  const base = await p.evaluate(async () => {
+    const strip = document.getElementById('other'), read = () => parseFloat(strip.style.getPropertyValue('--_rk-base')), was = read(), wide = strip.children[1].style.getPropertyValue('--_rk-w');
+    document.head.insertAdjacentHTML('beforeend', '<style>#other > button { line-height: 3 }</style>'); for (let i = 0; i < 4; i += 1) await new Promise((r) => requestAnimationFrame(r));
+    return { was, is: read(), sameWidth: wide === strip.children[1].style.getPropertyValue('--_rk-w') };
+  });
+  ok(base.sameWidth && base.is > base.was + 5, 'a taller line moves the baseline the titles stand on, though no width changes', JSON.stringify(base));
+  await p.close();
+  const s = await bare('<main class="rk-place"><div class="rk-side"><div class="rk-pivot rk-pivot--side" role="tablist" id="side" aria-label="side"><button role="tab" aria-controls="f0" aria-selected="true">title 0</button><button role="tab" aria-controls="f1" aria-selected="false">title 1</button></div><div><div role="tabpanel" id="f0">facet</div><div role="tabpanel" id="f1" hidden>facet</div></div></div></main>');
+  await s.evaluate(() => { document.documentElement.style.setProperty('--rk-duration-small', '20000ms'); Rekta.pivot(document.getElementById('side')); }); await s.waitForTimeout(200);
+  await s.setViewportSize({ width: 1280, height: 400 }); await s.waitForTimeout(200);     // the titles measure the same there
+  const row = await s.evaluate(() => { const strip = document.getElementById('side'), t = strip.children[1]; return { way: getComputedStyle(strip).flexDirection, scale: new DOMMatrix(getComputedStyle(t).transform).a, moving: t.getAnimations().map((a) => a.transitionProperty) }; });
+  ok(row.way === 'row' && row.scale < 0.99 && !row.moving.includes('transform'), 'titles down the side that become a row have their sizes at once', JSON.stringify(row));
+  await s.close();
+});
+
+// A place that holds a split comes as every place does: the split, wide at last, settles its panes before the change and
+// ends only a change of its own (motion.md, "Go").
+block('place-with-split', 3, async () => {
+  const p = await bare(`<main class="rk-place" id="from"><h1 class="rk-title">from</h1></main><main class="rk-place" id="to" hidden><h1 class="rk-title">to</h1><div class="rk-split" id="split"><section class="rk-split-list"><p id="in-list">list</p></section><div class="rk-split-handle"></div><section class="rk-split-detail"><p id="in-detail">detail</p></section></div></main>`);
+  const seen = await p.evaluate(async () => {
+    document.documentElement.style.setProperty('--rk-duration-whole', '20000ms');
+    const $ = (id) => document.getElementById(id), frames = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
+    const coming = () => ['in-list', 'in-detail'].map((id) => $(id).dataset.rkTurn === 'rise' && $(id).getAnimations().some((a) => a.playState === 'running')), out = {};
+    window.split = Rekta.split($('split'));
+    await frames(3); await Rekta.turn.leave($('from')); Rekta.turn.enter($('to')); await frames(6);
+    out.first = { running: Rekta.turn.running, coming: coming() };
+    Rekta.turn.finish(); $('to').hidden = true; await frames(3); Rekta.turn.enter($('to'), { back: true }); await frames(6);
+    out.again = { running: Rekta.turn.running, coming: coming() };
+    Rekta.turn.finish(); return out;
+  });
+  ok([seen.first, seen.again].every((s) => s.running && s.coming.every(Boolean)), 'a place with a wide split comes in waves, both panes with it, the first time and again', JSON.stringify(seen));
+  // A window that narrows or widens, and a pane picked at once, change the split's panes only: the place goes on coming.
+  const during = [], change = () => p.evaluate(async () => { Rekta.turn.finish(); const to = document.getElementById('to'); to.hidden = true; await new Promise((r) => requestAnimationFrame(r)); Rekta.turn.enter(to); });
+  const goesOn = () => p.evaluate(async () => { for (let i = 0; i < 6; i += 1) await new Promise((r) => requestAnimationFrame(r)); return `${window.split.sideways} ${Rekta.turn.running} ${!!document.querySelector('#to [data-rk-turn="rise"]')}`; });
+  await change(); await p.setViewportSize({ width: 600, height: 800 }); during.push(await goesOn());
+  await change(); await p.evaluate(() => { window.split.show('detail', { animate: false }); }); during.push(await goesOn());
+  await change(); await p.setViewportSize({ width: 1280, height: 800 }); during.push(await goesOn());
+  ok(during.join() === 'false true true,false true true,true true true', 'nor does a split that changes its class, or shows its other pane at once, end the change of its place', during.join());
+  await p.setViewportSize({ width: 600, height: 800 }); await p.evaluate(() => { Rekta.turn.finish(); window.split.show('list', { animate: false }); });
+  const compact = await p.evaluate(async () => {
+    const [list, detail] = [...document.querySelectorAll('.rk-split-list, .rk-split-detail')], frames = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
+    await frames(3); const one = !list.hidden && detail.hidden;
+    document.documentElement.style.setProperty('--rk-duration-quick', '20000ms'); window.split.show('detail'); await frames(3);
+    return { one, running: Rekta.turn.running };
+  });
+  await p.setViewportSize({ width: 1280, height: 800 });
+  const widened = await p.evaluate(async () => { for (let i = 0; i < 6; i += 1) await new Promise((r) => requestAnimationFrame(r)); const [list, detail] = [...document.querySelectorAll('.rk-split-list, .rk-split-detail')]; return { list: list.hidden, detail: detail.hidden, leaving: !!document.querySelector('[data-rk-turn="leave"]') }; });
+  ok(compact.one && compact.running && !widened.list && !widened.detail && !widened.leaving, 'a window that widens still ends the change between the split\'s own panes', JSON.stringify({ ...compact, ...widened }));
+  await p.close();
+});
+
+// The system's bar around an installed app has the colour of the ground that shows, whoever chose it (shell.md).
+block('theme-colour', 3, async () => {
+  const p = await bare('<p>page</p>');
+  await p.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<meta name="theme-color" content="#111111" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#222222" media="(prefers-color-scheme: dark)">'); document.documentElement.dataset.motion = 'off'; window.started = Rekta.start({ restore: false }); });
+  const now = async () => { await p.waitForTimeout(100); return p.evaluate(() => { const metas = [...new Set([...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content))].join(), bg = getComputedStyle(document.documentElement).getPropertyValue('--rk-bg').trim(); return { metas, bg, same: metas === bg }; }); };
+  const seen = { start: await now() }, set = async (name, value) => { await p.evaluate(([n, v]) => Rekta.prefs.set(n, v), [name, value]); seen[`${name} ${value}`] = await now(); };
+  await set('theme', 'dark'); await set('ground', 'black'); await set('ground', 'normal'); await set('theme', 'dusk'); await set('contrast', 'more'); await set('theme', 'system'); await set('contrast', 'system');
+  await p.emulateMedia({ colorScheme: 'dark' }); seen['system dark'] = await now();
+  ok(Object.values(seen).every((s) => s.same) && new Set(Object.values(seen).map((s) => s.bg)).size >= 4, 'theme-color follows the ground through theme, black ground, contrast and the system', JSON.stringify(seen));
+  await p.emulateMedia({ colorScheme: 'light' }); await set('theme', 'light'); const calm = await now();
+  await p.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<style>:root[data-contrast="more"] { --rk-bg: #ffffff }</style>'); document.documentElement.dataset.contrast = 'more'; }); const more = await now();
+  ok(calm.same && more.same && more.bg !== calm.bg, 'and through contrast alone, where a product has a ground of its own for it', JSON.stringify({ calm, more })); await set('contrast', 'system'); await set('theme', 'system');
+  await p.evaluate(() => window.started.destroy()); await p.emulateMedia({ colorScheme: 'dark' }); const after = await now();
+  ok(!after.same, 'stopped, it follows no more', JSON.stringify(after));
+  await p.close();
+});
+
+// A control of the app bar that opens a popover of the page's own holds its tint while that is open (navigation.md, "A
+// control whose surface is open").
+block('app-bar-popover', 2, async () => {
+  const p = await bare('<div class="rk-appbar" id="bar"><button class="rk-ab" id="one" popovertarget="pop">one</button><button class="rk-ab" id="plain">plain</button><button class="rk-ab rk-ab-more" hidden>more</button></div><div id="pop" popover>surface</div><div id="other" popover>other</div>');
+  await p.evaluate(() => { document.documentElement.dataset.motion = 'off'; window.bar = Rekta.appbar(document.getElementById('bar')); });
+  const see = async () => { await p.mouse.move(5, 5); await p.waitForTimeout(100); return p.evaluate(() => [...document.querySelectorAll('#one, #two, #plain')].map((c) => `${c.id} ${c.getAttribute('aria-expanded')} ${getComputedStyle(c).backgroundColor !== getComputedStyle(document.getElementById('plain')).backgroundColor}`).join()); };
+  const shut = await see(); await p.click('#one'); const open = await see(); await p.keyboard.press('Escape'); const closed = await see();
+  ok(shut === 'one false false,plain null false' && open === 'one true true,plain null false' && closed === shut, 'a control with popovertarget is expanded, and tinted, while its popover is open', [shut, open, closed].join(' / '));
+  await p.evaluate(() => { const b = document.createElement('button'); b.className = 'rk-ab'; b.id = 'two'; b.textContent = 'two'; b.setAttribute('popovertarget', 'other'); document.getElementById('one').after(b); });
+  await p.waitForTimeout(100); await p.click('#two'); const late = await see();
+  ok(late === 'one false false,two true true,plain null false', 'one that comes later too, and each only for its own', late);
+  await p.evaluate(() => { document.getElementById('other').hidePopover(); window.bar.destroy(); }); await p.click('#one'); const gone = await see();
+  ok(gone.startsWith('one null') && gone.includes('two null'), 'a destroyed bar writes nothing more and takes back what it wrote', gone);
+  await p.close();
+});
+
+// After a deletion that was asked about, the focus goes on from the entry that went (forms.md, "Dialog levels").
+block('focus-after-deletion', 3, async () => {
+  const p = await bare('<button class="rk-btn" id="before">before</button><ul class="rk-rows" id="list">' + ['a', 'b', 'c'].map((n) => `<li id="${n}"><span>${n}</span><button class="rk-btn" id="del-${n}">delete</button></li>`).join('') + '</ul>');
+  await p.evaluate(() => {
+    const list = document.getElementById('list');
+    list.addEventListener('click', async (e) => { const row = e.target.closest('li'); if (row && await Rekta.confirm({ title: 'Delete it?', ok: 'delete', cancel: 'keep', safe: 'cancel' })) { Rekta.focusAfterRemoval(list, row, () => row.remove()); window.went = row.id; } });
+  });
+  const remove = async (n) => { await p.focus(`#del-${n}`); await p.keyboard.press('Enter'); await until(p, () => p.evaluate(() => !!document.querySelector('dialog[open]'))); await p.waitForTimeout(500); await p.click('dialog[open] button[value="ok"]'); await until(p, () => p.evaluate((id) => window.went === id, n)); return focused(p); };
+  const seen = [await remove('b'), await remove('c'), await remove('a')];
+  ok(seen.join() === 'del-c,del-a,before', 'to the next entry, at the end to the one before, after the last to the control before the list', seen.join());
+  await p.close();
 });
 
 // Work with progress (sound.md): its toast comes without a sound, its end too, and only its failure sounds, as a refusal.

@@ -315,6 +315,10 @@ How much an action asks depends on what it costs to take back:
 | Cannot be undone, small | A sheet whose button repeats the verb; the safe answer is primary | delete one draft |
 | Cannot be undone, wide | The same sheet, naming what will go ("12 runs and their logs") | delete a project |
 
+After a confirmed deletion the focus goes where it goes after any removal
+([collections.md](collections.md#removing-entries)), not to the button
+that went with its entry (on the web: `focusAfterRemoval()`).
+
 Prefer making an action undoable over asking about it. A sheet never
 asks "Are you sure?": it names the action and its consequence.
 
