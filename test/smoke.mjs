@@ -7356,7 +7356,7 @@ block('theme-colour', 3, async () => {
   ok(Object.values(seen).every((s) => s.same) && new Set(Object.values(seen).map((s) => s.bg)).size >= 4, 'theme-color follows the ground through theme, black ground, contrast and the system', JSON.stringify(seen));
   await p.emulateMedia({ colorScheme: 'light' }); await set('theme', 'light'); const calm = await now();
   await p.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<style>:root[data-contrast="more"] { --rk-bg: #ffffff }</style>'); document.documentElement.dataset.contrast = 'more'; }); const more = await now();
-  ok(calm.same && more.same && more.bg !== calm.bg, 'and through contrast alone, where a product has a ground of its own for it', JSON.stringify({ calm, more })); await set('contrast', 'system');
+  ok(calm.same && more.same && more.bg !== calm.bg, 'and through contrast alone, where a product has a ground of its own for it', JSON.stringify({ calm, more })); await set('contrast', 'system'); await set('theme', 'system');
   await p.evaluate(() => window.started.destroy()); await p.emulateMedia({ colorScheme: 'dark' }); const after = await now();
   ok(!after.same, 'stopped, it follows no more', JSON.stringify(after));
   await p.close();
