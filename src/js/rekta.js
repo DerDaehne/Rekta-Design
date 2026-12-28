@@ -3385,7 +3385,13 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
   const kro = new ResizeObserver((entries) => {
     if (entries.some((e) => sizes.get(e.target) !== Math.round(e.target.getBoundingClientRect().width))) relayoutNow();
   });
-  const watch = () => kids().forEach((c) => kro.observe(c));
+  // A control that opens a popover of the page's own (popovertarget) says whether it is open, as menu() does on its
+  // trigger: the browser tells only assistive technology, not the stylesheet.
+  const told = new Set(), openers = () => [...el.querySelectorAll('.rk-ab')].filter((c) => c.popoverTargetElement);
+  const tell = (c, open) => { if (!c.hasAttribute('aria-expanded')) told.add(c); c.setAttribute('aria-expanded', String(open)); };
+  const toggled = (e) => openers().forEach((c) => { if (c.popoverTargetElement === e.target) tell(c, e.newState === 'open'); });
+  document.addEventListener('toggle', toggled, true);       // it does not bubble
+  const watch = () => { kids().forEach((c) => kro.observe(c)); openers().forEach((c) => { if (!c.hasAttribute('aria-expanded')) tell(c, isOpen(c.popoverTargetElement)); }); };
   const mo = new MutationObserver(() => { watch(); relayout(); });   // places or commands a framework renders later
   mo.observe(el, { childList: true });
   watch();
@@ -3396,6 +3402,7 @@ export function appbar(el, { more = el.querySelector('.rk-ab-more') } = {}) {
     destroy() {
       noFonts(); cancelAnimationFrame(frame); ro.disconnect(); kro.disconnect(); mo.disconnect(); m.destroy();
       more.removeEventListener('pointerdown', rebuild); more.removeEventListener('keydown', rebuild); pop.remove();
+      document.removeEventListener('toggle', toggled, true); told.forEach((c) => { if (!c.hasAttribute('aria-haspopup')) c.removeAttribute('aria-expanded'); });
       markPlaces(el, false);
     },
   };

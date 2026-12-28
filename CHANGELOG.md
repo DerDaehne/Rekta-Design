@@ -51,6 +51,9 @@ Coming from 0.8: update, and look at your app once. Look closer if you
   whatever theme, ground or contrast the person chose. Remove a script of
   yours that did it. The values in your metas and your manifest are only for
   the first picture: check that they are today's `color.*.bg`.
+- **A control in the app bar that opens a popover of yours shows it**
+  (navigation.md): `appbar()` writes `aria-expanded` on a `.rk-ab` with
+  `popovertarget`, so it keeps its tint while the popover is open.
 
 ### Changed
 

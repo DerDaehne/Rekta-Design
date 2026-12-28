@@ -7278,6 +7278,22 @@ block('theme-colour', 2, async () => {
   await p.close();
 });
 
+// A control of the app bar that opens a popover of the page's own holds its tint while that is open (navigation.md, "A
+// control whose surface is open").
+block('app-bar-popover', 2, async () => {
+  const p = await bare('<div class="rk-appbar" id="bar"><button class="rk-ab" id="one" popovertarget="pop">one</button><button class="rk-ab" id="plain">plain</button><button class="rk-ab rk-ab-more" hidden>more</button></div><div id="pop" popover>surface</div><div id="other" popover>other</div>');
+  await p.evaluate(() => { document.documentElement.dataset.motion = 'off'; window.bar = Rekta.appbar(document.getElementById('bar')); });
+  const see = async () => { await p.mouse.move(5, 5); await p.waitForTimeout(100); return p.evaluate(() => [...document.querySelectorAll('#one, #two, #plain')].map((c) => `${c.id} ${c.getAttribute('aria-expanded')} ${getComputedStyle(c).backgroundColor !== getComputedStyle(document.getElementById('plain')).backgroundColor}`).join()); };
+  const shut = await see(); await p.click('#one'); const open = await see(); await p.keyboard.press('Escape'); const closed = await see();
+  ok(shut === 'one false false,plain null false' && open === 'one true true,plain null false' && closed === shut, 'a control with popovertarget is expanded, and tinted, while its popover is open', [shut, open, closed].join(' / '));
+  await p.evaluate(() => { const b = document.createElement('button'); b.className = 'rk-ab'; b.id = 'two'; b.textContent = 'two'; b.setAttribute('popovertarget', 'other'); document.getElementById('one').after(b); });
+  await p.waitForTimeout(100); await p.click('#two'); const late = await see();
+  ok(late === 'one false false,two true true,plain null false', 'one that comes later too, and each only for its own', late);
+  await p.evaluate(() => { document.getElementById('other').hidePopover(); window.bar.destroy(); }); await p.click('#one'); const gone = await see();
+  ok(gone.startsWith('one null') && gone.includes('two null'), 'a destroyed bar writes nothing more and takes back what it wrote', gone);
+  await p.close();
+});
+
 // Work with progress (sound.md): its toast comes without a sound, its end too, and only its failure sounds, as a refusal.
 // Every tone and every toast's words are noted in the page as they come, so the machine's speed does not matter.
 block('work-with-progress', 4, async () => {

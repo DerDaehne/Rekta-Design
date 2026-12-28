@@ -1095,7 +1095,9 @@ anywhere; `trigger` (the app bar's "go to") toggles it too. Returns
 
 Moves the app bar's controls that do not fit into the menu of `more` (a
 `.rk-ab.rk-ab-more` button, shown only while needed); writes
-`data-rk-overflow` on each moved control. Returns `{ layout(), destroy }`.
+`data-rk-overflow` on each moved control, and `aria-expanded` on each
+control whose `popovertarget` opens and closes. Returns
+`{ layout(), destroy }`.
 
 - **Order.** The lowest `data-rk-priority` moves first; a control
   without one has 0, so it goes before any with a positive number.

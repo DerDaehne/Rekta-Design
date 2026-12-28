@@ -538,8 +538,9 @@ comes and goes as every press tint does (`duration-small` ·
 control also tells assistive technology that it is expanded while the
 surface is open, and collapsed once it has closed. On the web:
 `aria-expanded="true"` on the `.rk-ab`; `menu()`, `palette()` and
-`appbar()`'s "more" write it on their control, and a page that opens a
-surface by itself (a popover, a side panel) writes it.
+`appbar()`'s "more" write it on their control, `appbar()` also on a
+control with `popovertarget`, and a page that opens a surface in another
+way (a side panel) writes it.
 
 ### A control in the middle
 
