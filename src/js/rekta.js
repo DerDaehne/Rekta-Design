@@ -1041,6 +1041,7 @@ function keepGutter(s, g) {
 // wheel falls through. Keys on the focused panorama: ← → PageUp PageDown jump a section, Home End to the ends.
 // A pivot of section links follows the scroll; choosing a link aligns that section flush left (or as far as the
 // panorama scrolls) and moves focus to its heading. When everything fits, nothing scrolls (data-rk-fit).
+let stripOf = null;                                                  // the panorama whose strip --rk-pivot-h measures
 export function panorama(el, { pivot = null } = {}) {
   const sections = () => [...el.querySelectorAll(':scope > .rk-sec')];
   const sideways = () => getComputedStyle(el).display === 'flex' && getComputedStyle(el).overflowX !== 'visible';
@@ -1216,13 +1217,14 @@ export function panorama(el, { pivot = null } = {}) {
   }
   // A section strip that sticks (compact, a direct child of the place) publishes its height, so focus and section
   // jumps land below it.
-  let wrote = false;
   function stickyStrip() {
     if (!pivot) return;
     const sticky = pivot.getClientRects().length && pivot.parentElement.classList.contains('rk-place') && getComputedStyle(pivot).position === 'sticky';
-    if (sticky) { docEl().style.setProperty('--rk-pivot-h', `${pivot.offsetHeight}px`); wrote = true; }
-    else if (wrote) { docEl().style.removeProperty('--rk-pivot-h'); wrote = false; }
+    if (sticky) { docEl().style.setProperty('--rk-pivot-h', `${pivot.offsetHeight}px`); stripOf = el; }
+    else dropStrip();
   }
+  // Only its own: another place's panorama may have written its strip meanwhile.
+  function dropStrip() { if (stripOf === el) { docEl().style.removeProperty('--rk-pivot-h'); stripOf = null; } }
   // The last observer entry of each section: its box changes when its bar comes or goes, and it says the bar's width
   // whatever gutter is written. A section not reported yet keeps its gutter until it is.
   const bars = new WeakMap();
@@ -1254,7 +1256,7 @@ export function panorama(el, { pivot = null } = {}) {
     goTo,
     get current() { return current; },
     destroy() {
-      noFonts(); cancelAnimationFrame(first); ro.disconnect(); mo.disconnect(); removeEventListener('resize', fit); clearTimeout(letGo); release();
+      noFonts(); cancelAnimationFrame(first); dropStrip(); ro.disconnect(); mo.disconnect(); removeEventListener('resize', fit); clearTimeout(letGo); release();
       el.removeEventListener('wheel', wheel); el.removeEventListener('keydown', key); el.removeEventListener('scroll', queue);
       removeEventListener('scroll', queue);
       if (pivot) { pivot.removeEventListener('click', pivotClick); pivot.removeEventListener('wheel', stripWheel); }

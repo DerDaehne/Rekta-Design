@@ -7226,6 +7226,22 @@ async function bare(html, opts = {}) {
   return p;
 }
 
+// A panorama that goes takes the room of its section strip with it: what sticks below that strip has it back.
+block('strip-room-goes', 2, async () => {
+  const place = (n) => `<main class="rk-place" id="place-${n}"><nav class="rk-pivot" id="nav-${n}"><a href="#${n}0">one</a><a href="#${n}1">two</a></nav><div class="rk-panorama" id="pan-${n}" aria-label="sections"><section class="rk-sec" id="${n}0">${'<p>line</p>'.repeat(60)}</section><section class="rk-sec" id="${n}1">two</section></div></main>`;
+  const p = await bare(`<style>:root { --rk-topedge-h: 59px }</style>${place('a')}<main class="rk-place" id="table"><table class="rk-table" data-rk-rolls="page"><thead><tr><th>name</th></tr></thead><tbody>${'<tr><td>a row</td></tr>'.repeat(90)}</tbody></table></main>`, { viewport: { width: 390, height: 844 } });
+  const room = () => p.evaluate(() => document.documentElement.style.getPropertyValue('--rk-pivot-h'));
+  await p.evaluate(() => { window.show = (n) => Rekta.panorama(document.getElementById(`pan-${n}`), { pivot: document.getElementById(`nav-${n}`) }); window.a = window.show('a'); }); await p.waitForTimeout(200);
+  const had = await room();
+  await p.evaluate((next) => { document.getElementById('place-a').insertAdjacentHTML('afterend', next); window.b = window.show('b'); }, place('b')); await p.waitForTimeout(200);
+  await p.evaluate(() => { window.a.destroy(); document.getElementById('place-a').remove(); }); const next = await room();
+  ok(parseFloat(had) > 0 && parseFloat(next) > 0, 'a panorama that goes leaves the room of the next place alone', JSON.stringify({ had, next }));
+  await p.evaluate(() => { window.b.destroy(); document.getElementById('place-b').remove(); }); await p.setViewportSize({ width: 1180, height: 820 }); await p.evaluate(() => scrollTo({ top: 900, behavior: 'instant' })); await p.waitForTimeout(200);
+  const top = await p.evaluate(() => Math.round(document.querySelector('th').getBoundingClientRect().top)), left = await room();
+  ok(left === '' && top === 59, 'the last one takes it away, and a table head sticks right below the top edge', JSON.stringify({ left, top }));
+  await p.close();
+});
+
 // A part destroyed before the fonts are in measures nothing afterwards: it may be out of the page by then.
 block('destroyed-before-fonts', 2, async () => {
   const titles = (tag, n) => Array.from({ length: n }, (_, i) => (tag === 'a' ? `<a href="#s${i}">title ${i}</a>` : `<button role="tab" aria-controls="p${i}" aria-selected="${!i}">title ${i}</button>`)).join('');
