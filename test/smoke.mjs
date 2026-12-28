@@ -7266,7 +7266,7 @@ block('destroyed-before-fonts', 2, async () => {
 
 // A facet of another height moves the titles as one of the same height does (motion.md): only a new width, face or word
 // measures them again, and that applies at once.
-block('titles-keep-moving', 3, async () => {
+block('titles-keep-moving', 5, async () => {
   const facets = (id, heights) => `<div class="rk-pivot" role="tablist" id="${id}" aria-label="${id}">${heights.map((h, i) => `<button role="tab" aria-controls="${id}-${i}" aria-selected="${!i}">title ${i}</button>`).join('')}</div><div>${heights.map((h, i) => `<div role="tabpanel" id="${id}-${i}" style="height:${h}px" ${i ? 'hidden' : ''}>facet</div>`).join('')}</div>`;
   const p = await bare(`<main class="rk-place" id="place">${facets('same', [80, 80])}${facets('other', [80, 400, 20])}</main>`);
   const grown = await p.evaluate(async () => {
@@ -7294,12 +7294,24 @@ block('titles-keep-moving', 3, async () => {
     return out;
   });
   ok(again.words && again.size, 'other words and another size are measured again, at once', JSON.stringify(again));
+  const base = await p.evaluate(async () => {
+    const strip = document.getElementById('other'), read = () => parseFloat(strip.style.getPropertyValue('--_rk-base')), was = read(), wide = strip.children[1].style.getPropertyValue('--_rk-w');
+    document.head.insertAdjacentHTML('beforeend', '<style>#other > button { line-height: 3 }</style>'); for (let i = 0; i < 4; i += 1) await new Promise((r) => requestAnimationFrame(r));
+    return { was, is: read(), sameWidth: wide === strip.children[1].style.getPropertyValue('--_rk-w') };
+  });
+  ok(base.sameWidth && base.is > base.was + 5, 'a taller line moves the baseline the titles stand on, though no width changes', JSON.stringify(base));
   await p.close();
+  const s = await bare('<main class="rk-place"><div class="rk-side"><div class="rk-pivot rk-pivot--side" role="tablist" id="side" aria-label="side"><button role="tab" aria-controls="f0" aria-selected="true">title 0</button><button role="tab" aria-controls="f1" aria-selected="false">title 1</button></div><div><div role="tabpanel" id="f0">facet</div><div role="tabpanel" id="f1" hidden>facet</div></div></div></main>');
+  await s.evaluate(() => { document.documentElement.style.setProperty('--rk-duration-small', '20000ms'); Rekta.pivot(document.getElementById('side')); }); await s.waitForTimeout(200);
+  await s.setViewportSize({ width: 1280, height: 400 }); await s.waitForTimeout(200);     // the titles measure the same there
+  const row = await s.evaluate(() => { const strip = document.getElementById('side'), t = strip.children[1]; return { way: getComputedStyle(strip).flexDirection, scale: new DOMMatrix(getComputedStyle(t).transform).a, moving: t.getAnimations().map((a) => a.transitionProperty) }; });
+  ok(row.way === 'row' && row.scale < 0.99 && !row.moving.includes('transform'), 'titles down the side that become a row have their sizes at once', JSON.stringify(row));
+  await s.close();
 });
 
 // A place that holds a split comes as every place does: the split, wide at last, settles its panes before the change and
 // ends only a change of its own (motion.md, "Go").
-block('place-with-split', 2, async () => {
+block('place-with-split', 3, async () => {
   const p = await bare(`<main class="rk-place" id="from"><h1 class="rk-title">from</h1></main><main class="rk-place" id="to" hidden><h1 class="rk-title">to</h1><div class="rk-split" id="split"><section class="rk-split-list"><p id="in-list">list</p></section><div class="rk-split-handle"></div><section class="rk-split-detail"><p id="in-detail">detail</p></section></div></main>`);
   const seen = await p.evaluate(async () => {
     document.documentElement.style.setProperty('--rk-duration-whole', '20000ms');
@@ -7313,7 +7325,14 @@ block('place-with-split', 2, async () => {
     Rekta.turn.finish(); return out;
   });
   ok([seen.first, seen.again].every((s) => s.running && s.coming.every(Boolean)), 'a place with a wide split comes in waves, both panes with it, the first time and again', JSON.stringify(seen));
-  await p.setViewportSize({ width: 600, height: 800 });
+  // A window that narrows or widens, and a pane picked at once, change the split's panes only: the place goes on coming.
+  const during = [], change = () => p.evaluate(async () => { Rekta.turn.finish(); const to = document.getElementById('to'); to.hidden = true; await new Promise((r) => requestAnimationFrame(r)); Rekta.turn.enter(to); });
+  const goesOn = () => p.evaluate(async () => { for (let i = 0; i < 6; i += 1) await new Promise((r) => requestAnimationFrame(r)); return `${window.split.sideways} ${Rekta.turn.running} ${!!document.querySelector('#to [data-rk-turn="rise"]')}`; });
+  await change(); await p.setViewportSize({ width: 600, height: 800 }); during.push(await goesOn());
+  await change(); await p.evaluate(() => { window.split.show('detail', { animate: false }); }); during.push(await goesOn());
+  await change(); await p.setViewportSize({ width: 1280, height: 800 }); during.push(await goesOn());
+  ok(during.join() === 'false true true,false true true,true true true', 'nor does a split that changes its class, or shows its other pane at once, end the change of its place', during.join());
+  await p.setViewportSize({ width: 600, height: 800 }); await p.evaluate(() => { Rekta.turn.finish(); window.split.show('list', { animate: false }); });
   const compact = await p.evaluate(async () => {
     const [list, detail] = [...document.querySelectorAll('.rk-split-list, .rk-split-detail')], frames = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((r) => requestAnimationFrame(r)); };
     await frames(3); const one = !list.hidden && detail.hidden;
@@ -7327,7 +7346,7 @@ block('place-with-split', 2, async () => {
 });
 
 // The system's bar around an installed app has the colour of the ground that shows, whoever chose it (shell.md).
-block('theme-colour', 2, async () => {
+block('theme-colour', 3, async () => {
   const p = await bare('<p>page</p>');
   await p.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<meta name="theme-color" content="#111111" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#222222" media="(prefers-color-scheme: dark)">'); document.documentElement.dataset.motion = 'off'; window.started = Rekta.start({ restore: false }); });
   const now = async () => { await p.waitForTimeout(100); return p.evaluate(() => { const metas = [...new Set([...document.querySelectorAll('meta[name="theme-color"]')].map((m) => m.content))].join(), bg = getComputedStyle(document.documentElement).getPropertyValue('--rk-bg').trim(); return { metas, bg, same: metas === bg }; }); };
@@ -7335,7 +7354,10 @@ block('theme-colour', 2, async () => {
   await set('theme', 'dark'); await set('ground', 'black'); await set('ground', 'normal'); await set('theme', 'dusk'); await set('contrast', 'more'); await set('theme', 'system'); await set('contrast', 'system');
   await p.emulateMedia({ colorScheme: 'dark' }); seen['system dark'] = await now();
   ok(Object.values(seen).every((s) => s.same) && new Set(Object.values(seen).map((s) => s.bg)).size >= 4, 'theme-color follows the ground through theme, black ground, contrast and the system', JSON.stringify(seen));
-  await p.evaluate(() => window.started.destroy()); await p.emulateMedia({ colorScheme: 'light' }); const after = await now();
+  await p.emulateMedia({ colorScheme: 'light' }); await set('theme', 'light'); const calm = await now();
+  await p.evaluate(() => { document.head.insertAdjacentHTML('beforeend', '<style>:root[data-contrast="more"] { --rk-bg: #ffffff }</style>'); document.documentElement.dataset.contrast = 'more'; }); const more = await now();
+  ok(calm.same && more.same && more.bg !== calm.bg, 'and through contrast alone, where a product has a ground of its own for it', JSON.stringify({ calm, more })); await set('contrast', 'system');
+  await p.evaluate(() => window.started.destroy()); await p.emulateMedia({ colorScheme: 'dark' }); const after = await now();
   ok(!after.same, 'stopped, it follows no more', JSON.stringify(after));
   await p.close();
 });
