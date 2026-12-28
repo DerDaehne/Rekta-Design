@@ -7240,6 +7240,12 @@ block('strip-room-goes', 2, async () => {
   await p.evaluate(() => { window.b.destroy(); document.getElementById('place-b').remove(); }); await p.setViewportSize({ width: 1180, height: 820 }); await p.evaluate(() => scrollTo({ top: 900, behavior: 'instant' })); await p.waitForTimeout(200);
   const top = await p.evaluate(() => Math.round(document.querySelector('th').getBoundingClientRect().top)), left = await room();
   ok(left === '' && top === 59, 'the last one takes it away, and a table head sticks right below the top edge', JSON.stringify({ left, top }));
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(([a, b]) => { document.getElementById('table').insertAdjacentHTML('beforebegin', a + b); document.getElementById('nav-b').style.paddingBottom = '40px'; window.a = window.show('a'); window.b = window.show('b'); }, [place('a'), place('b')]); await p.waitForTimeout(200);
+  const both = await room(), tall = await p.evaluate(() => ['nav-a', 'nav-b'].map((id) => `${document.getElementById(id).offsetHeight}px`));
+  await p.evaluate(() => window[document.documentElement.style.getPropertyValue('--rk-pivot-h') === `${document.getElementById('nav-b').offsetHeight}px` ? 'b' : 'a'].destroy()); const one = await room();
+  await p.evaluate(() => { window.a.destroy(); window.b.destroy(); }); const no = await room();
+  ok(tall[0] !== tall[1] && tall.includes(both) && one === tall.find((h) => h !== both) && no === '', 'of two strips that stick at once, the one that stays keeps its room when the other goes', JSON.stringify({ tall, both, one, no }));
   await p.close();
 });
 

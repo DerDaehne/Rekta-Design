@@ -142,6 +142,10 @@ The old names stand for the new ones until the next release;
   began at the first; turned the other way at the very top, it scrolled
   away what stands above it. A short first section is now the current one
   at the very top, as at the start side by side.
+- **A panorama that goes gives its section strip's room back.**
+  `panorama().destroy()` takes `--rk-pivot-h` away, or leaves it to another
+  panorama whose strip still sticks. Before, it stayed, and what sticks or
+  is jumped to below the strip stood that much too low.
 - **What leaves is decided** (states.md, "Layers"). While a sheet, a side
   panel or a question left, its keys and buttons still worked, and a press
   on the page behind was lost. Now it takes no input from the first moment

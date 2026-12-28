@@ -276,7 +276,7 @@ them:
 | `--rk-split-w` | the page, `split()` | The width of a split's list pane; the handle writes it while dragged. |
 | `--rk-accent-veil` | a named accent, or the product with its own accent | The veil of hover and press on an accent fill ([colour.md](colour.md)): `var(--rk-hover-fill)` when unset, `var(--rk-hover)` where the words on the accent are the ground. |
 | `--rk-banner-h` | `banner()` | `scroll-padding`, the sticky strip, toasts without anchor positioning. |
-| `--rk-pivot-h` | `panorama()` | `scroll-padding` under a sticky section strip. |
+| `--rk-pivot-h` | `panorama()` | `scroll-padding` under a sticky section strip; gone with the last panorama whose strip sticks. |
 | `--rk-topedge-h` | the stylesheet | The height the system reserves at the top (at least 12px in an app installed on a phone or tablet), `0px` in an embedded page; before the script and in a page without the element, what the system reports ([shell.md](shell.md#installing-and-offline)): `scroll-padding`, the banner, the section strip, toasts, sheets, a page's own sticky header (`top: var(--rk-topedge-h, 0px)`). |
 | `--rk-topedge-fill` | the page | The colour behind the status bar of an installed phone, for a stage that begins right below; the ground's when unset. |
 | `--rk-toast-left` | `toaster()`, or the page | What is left of a toast's undo window, 1 to 0: the countdown line along the toast's foot. A page without the script sets it with the figure. |

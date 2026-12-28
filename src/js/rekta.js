@@ -1041,7 +1041,11 @@ function keepGutter(s, g) {
 // wheel falls through. Keys on the focused panorama: ← → PageUp PageDown jump a section, Home End to the ends.
 // A pivot of section links follows the scroll; choosing a link aligns that section flush left (or as far as the
 // panorama scrolls) and moves focus to its heading. When everything fits, nothing scrolls (data-rk-fit).
-let stripOf = null;                                                  // the panorama whose strip --rk-pivot-h measures
+const strips = new Map();                                            // panorama → its sticking strip's height, the last measured last
+function publishStrip() {
+  const height = [...strips.values()].pop();
+  if (height === undefined) docEl().style.removeProperty('--rk-pivot-h'); else docEl().style.setProperty('--rk-pivot-h', `${height}px`);
+}
 export function panorama(el, { pivot = null } = {}) {
   const sections = () => [...el.querySelectorAll(':scope > .rk-sec')];
   const sideways = () => getComputedStyle(el).display === 'flex' && getComputedStyle(el).overflowX !== 'visible';
@@ -1220,11 +1224,12 @@ export function panorama(el, { pivot = null } = {}) {
   function stickyStrip() {
     if (!pivot) return;
     const sticky = pivot.getClientRects().length && pivot.parentElement.classList.contains('rk-place') && getComputedStyle(pivot).position === 'sticky';
-    if (sticky) { docEl().style.setProperty('--rk-pivot-h', `${pivot.offsetHeight}px`); stripOf = el; }
-    else dropStrip();
+    if (!sticky) { dropStrip(); return; }
+    strips.delete(el); strips.set(el, pivot.offsetHeight);
+    publishStrip();
   }
-  // Only its own: another place's panorama may have written its strip meanwhile.
-  function dropStrip() { if (stripOf === el) { docEl().style.removeProperty('--rk-pivot-h'); stripOf = null; } }
+  // Only its own: another panorama's strip may still stick.
+  function dropStrip() { if (strips.delete(el)) publishStrip(); }
   // The last observer entry of each section: its box changes when its bar comes or goes, and it says the bar's width
   // whatever gutter is written. A section not reported yet keeps its gutter until it is.
   const bars = new WeakMap();
