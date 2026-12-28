@@ -420,6 +420,10 @@ export declare function removable(list: HTMLElement, options?: {
   onRemove?: (item: HTMLElement, how: { left: boolean }) => void;
 }): Destroyable & { remove(item: HTMLElement): void; focusBefore(): void };
 
+/** Runs `remove`, which takes `item` out of `list` at once, and leads the focus on as `removable()` does: to the next
+ * entry, the one before at the end, else to the control before the list. For a deletion that was asked about first. */
+export declare function focusAfterRemoval(list: HTMLElement, item: HTMLElement, remove: () => void, options?: { items?: string }): void;
+
 export declare function virtual(el: HTMLElement, options: {
   count?: number;
   render: (i: number, row: HTMLElement) => void;

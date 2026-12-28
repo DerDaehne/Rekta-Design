@@ -54,6 +54,9 @@ Coming from 0.8: update, and look at your app once. Look closer if you
 - **A control in the app bar that opens a popover of yours shows it**
   (navigation.md): `appbar()` writes `aria-expanded` on a `.rk-ab` with
   `popovertarget`, so it keeps its tint while the popover is open.
+- **Where the focus goes after a deletion you asked about** (forms.md):
+  `focusAfterRemoval(list, item, remove)` takes the entry out and leads the
+  focus on, as `removable()` does.
 
 ### Changed
 

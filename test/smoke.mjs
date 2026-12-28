@@ -7294,6 +7294,19 @@ block('app-bar-popover', 2, async () => {
   await p.close();
 });
 
+// After a deletion that was asked about, the focus goes on from the entry that went (forms.md, "Dialog levels").
+block('focus-after-deletion', 3, async () => {
+  const p = await bare('<button class="rk-btn" id="before">before</button><ul class="rk-rows" id="list">' + ['a', 'b', 'c'].map((n) => `<li id="${n}"><span>${n}</span><button class="rk-btn" id="del-${n}">delete</button></li>`).join('') + '</ul>');
+  await p.evaluate(() => {
+    const list = document.getElementById('list');
+    list.addEventListener('click', async (e) => { const row = e.target.closest('li'); if (row && await Rekta.confirm({ title: 'Delete it?', ok: 'delete', cancel: 'keep', safe: 'cancel' })) { Rekta.focusAfterRemoval(list, row, () => row.remove()); window.went = row.id; } });
+  });
+  const remove = async (n) => { await p.focus(`#del-${n}`); await p.keyboard.press('Enter'); await until(p, () => p.evaluate(() => !!document.querySelector('dialog[open]'))); await p.waitForTimeout(500); await p.click('dialog[open] button[value="ok"]'); await until(p, () => p.evaluate((id) => window.went === id, n)); return focused(p); };
+  const seen = [await remove('b'), await remove('c'), await remove('a')];
+  ok(seen.join() === 'del-c,del-a,before', 'to the next entry, at the end to the one before, after the last to the control before the list', seen.join());
+  await p.close();
+});
+
 // Work with progress (sound.md): its toast comes without a sound, its end too, and only its failure sounds, as a refusal.
 // Every tone and every toast's words are noted in the page as they come, so the machine's speed does not matter.
 block('work-with-progress', 4, async () => {

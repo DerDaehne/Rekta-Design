@@ -1386,6 +1386,19 @@ control has focus and goes.
 
 The list gets `data-rk-removable`. Returns `{ remove(item), focusBefore(), destroy }`.
 
+### `focusAfterRemoval(list, item, remove, { items })`
+
+The focus step of `removable()` alone, for entries that go only after a
+question. Calls `remove()`, which takes `item` out of `list` at once,
+and, when the focus was in it, moves the focus as above. Call it once the
+answer is there and, where a server deletes, once it has agreed:
+
+```js
+if (await Rekta.confirm({ title: 'Delete the key "laptop"?', ok: 'delete the key', cancel: 'keep it', safe: 'cancel' })) {
+  Rekta.focusAfterRemoval(list, row, () => row.remove());
+}
+```
+
 ### `copyable(el, { toaster, text })`
 
 `el` is a `.rk-statement` of values to copy

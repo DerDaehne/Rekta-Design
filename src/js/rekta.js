@@ -4304,20 +4304,25 @@ function copyButton(kicker) {
 // go past half its width it leaves that way (left: true: it has gone from sight, so remove it at once, with no
 // leave() of its own), else it glides back. A drag starts only sideways and never from the window's edges, where a
 // phone's back gesture begins; a click that ends one is cancelled, so dragging never activates.
-export function removable(list, { items = ':scope > li, :scope > tr', onRemove = () => {} } = {}) {
-  const entries = () => [...list.querySelectorAll(items)].filter((x) => !x.hidden);
+const ENTRIES = ':scope > li, :scope > tr';
+const entriesOf = (list, items) => [...list.querySelectorAll(items)].filter((x) => !x.hidden);
+// focusAfterRemoval(list, item, remove, { items }): runs remove() and leads the focus on from the entry that goes, as
+// removable() does; for a list whose entries go only after a question (docs/forms.md, "Dialog levels").
+export function focusAfterRemoval(list, item, remove, { items = ENTRIES } = {}) {
+  const focusable = (x) => (x.matches('[tabindex], a[href], button') ? x : x.querySelector('[tabindex]:not([tabindex="-1"]), a[href], button:not([data-rk-remove])') || x);
+  const all = entriesOf(list, items), i = all.indexOf(item), next = all[i + 1] || all[i - 1] || null;
+  const hadFocus = item.contains(document.activeElement);
+  remove();
+  if (!hadFocus) return;
+  const rest = entriesOf(list, items).filter((x) => x !== item), to = next && next.isConnected ? next : rest[Math.min(i, rest.length - 1)];
+  if (!to) { focusStopBefore(list); return; }
+  const f = focusable(to); if (f.tabIndex < 0 && !f.hasAttribute('tabindex')) f.tabIndex = -1; f.focus();
+}
+export function removable(list, { items = ENTRIES, onRemove = () => {} } = {}) {
+  const entries = () => entriesOf(list, items);
   const entryOf = (t) => { const x = t && t.closest && t.closest(items.split(',').map((s) => s.trim().replace(/^:scope > /, '')).join(', ')); return x && list.contains(x) && entries().includes(x) ? x : null; };
   const away = () => (getComputedStyle(list).direction === 'rtl' ? -1 : 1);
-  const focusable = (x) => (x.matches('[tabindex], a[href], button') ? x : x.querySelector('[tabindex]:not([tabindex="-1"]), a[href], button:not([data-rk-remove])') || x);
-  function remove(item, left) {
-    const all = entries(), i = all.indexOf(item), next = all[i + 1] || all[i - 1] || null;
-    const hadFocus = item.contains(document.activeElement);
-    onRemove(item, { left });
-    if (!hadFocus) return;
-    const rest = entries().filter((x) => x !== item), to = next && next.isConnected ? next : rest[Math.min(i, rest.length - 1)];
-    if (!to) { focusBefore(); return; }
-    const f = focusable(to); if (f.tabIndex < 0 && !f.hasAttribute('tabindex')) f.tabIndex = -1; f.focus();
-  }
+  const remove = (item, left) => focusAfterRemoval(list, item, () => onRemove(item, { left }), { items });
   const focusBefore = () => focusStopBefore(list);
   const click = (e) => {
     const b = e.target.closest && e.target.closest('[data-rk-remove]'), item = b && entryOf(b);
