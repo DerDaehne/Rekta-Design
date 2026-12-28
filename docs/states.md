@@ -467,7 +467,9 @@ From bottom to top:
 - **What leaves is decided.** A sheet's answer is given as it starts to
   leave. From then on it takes no press, no key and no text, and the
   page behind it takes presses again: a press there does what it says,
-  and the sheet is gone at once. A key does nothing until the focus is
+  and the sheet is gone at once. A press inside the leaving sheet's own
+  box does nothing at all, so a double click on its button never presses
+  what lies behind it. A key does nothing until the focus is
   back, so an answer pressed too late never counts; Escape only ends the
   leaving at once. Nothing changes the answer or asks again. This holds
   on every platform and for every surface that stands over another (a

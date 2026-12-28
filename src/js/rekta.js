@@ -2080,10 +2080,12 @@ export function sheet(dialog, opts = {}) {
   // starts to leave and stands on in the top layer as a popover, which blocks nothing; its close event waits until it has
   // gone, and so does the focus. Keeping its box all along, it keeps what is scrolled in it.
   function boxed(change) {
-    const { display } = dialog.style, at = document.activeElement;
+    const { inert, style: { display } } = dialog, at = document.activeElement;
     unheard(() => {
       dialog.style.display = getComputedStyle(dialog).display;
+      dialog.inert = true;                       // else opening focuses its first control and scrolls to it
       change();
+      dialog.inert = inert;
       dialog.style.display = display;
       if (dialog.contains(at)) at.focus({ preventScroll: true });
     });
@@ -2113,11 +2115,12 @@ export function sheet(dialog, opts = {}) {
     if (mine && opener?.isConnected) opener.focus({ preventScroll: true });
   }
   // While it leaves: a key does nothing, wherever the focus is still the sheet's, but Escape ends the leaving at once; so
-  // does a press, which goes to the page.
+  // does a press outside its box, which goes to the page. One in its box does nothing: a double click on its button must
+  // not press what lies behind.
   const INPUT = ['pointerdown', 'keydown', 'keypress', 'keyup', 'beforeinput', 'click'];
   const unanswered = (e) => {
     if (!leaving || !e.isTrusted) return;
-    if (e.type === 'pointerdown') { leaving.end(); return; }
+    if (e.type === 'pointerdown' && (!dialog.contains(e.target) || outside(e))) { leaving.end(); return; }
     if (!dialog.contains(e.target) && (e.type === 'click' || (e.target !== document.body && e.target !== opener))) return;
     if (!(e.ctrlKey || e.metaKey || e.altKey)) e.preventDefault();
     if (e.type !== 'keyup') e.stopImmediatePropagation();
@@ -2257,10 +2260,10 @@ export function sheet(dialog, opts = {}) {
     if (ask) { unask(true); return; }
     if (isDirty()) askFirst(value); else leaveThen(value);
   }
+  const outside = (e) => { const r = dialog.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
   const click = (e) => {
     if ('closedBy' in HTMLDialogElement.prototype || e.target !== dialog || dialog.getAttribute('closedby') === 'closerequest') return;
-    const r = dialog.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) request('cancel');
+    if (outside(e)) request('cancel');
   };
   const submit = (e) => {
     if (e.target.getAttribute('method') !== 'dialog' || e.defaultPrevented) return;

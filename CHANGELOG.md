@@ -145,10 +145,18 @@ The old names stand for the new ones until the next release;
 - **What leaves is decided** (states.md, "Layers"). While a sheet, a side
   panel or a question left, its keys and buttons still worked, and a press
   on the page behind was lost. Now it takes no input from the first moment
-  and the page behind takes presses again. Nothing changes in how it
-  leaves; `close` and the focus still come once it has gone. Look at code
-  of yours that asks for `:modal` meanwhile: a leaving sheet is an open
-  popover, no longer modal.
+  and the page behind takes presses again; a press inside the leaving
+  sheet's own box does nothing, so a double click on its button presses
+  nothing beneath. Nothing changes in how it leaves, nor in where it is
+  scrolled to; `close` and the focus still come once it has gone. Meanwhile
+  the dialog is an open popover, no longer modal. Look at code of yours that
+  - asks for `:modal` while a sheet leaves;
+  - listens to `beforetoggle` or `toggle` on a sheet's dialog, or on the
+    document in the capture phase: a sheet that leaves, or is called back,
+    fires more of them than before. `close` still fires once.
+
+  rekta-core does the same: a press beside a leaving sheet reaches what is
+  there, one in its box does nothing.
 - **"Keep editing" leads back into the field**, also after a press on the
   shading, and the question about unsaved input has a sheet's spacing: its
   title and its buttons no longer touch.

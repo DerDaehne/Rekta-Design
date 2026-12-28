@@ -925,9 +925,11 @@ wait for it, and `close` fires after. The answer (`returnValue`) is given
 as it starts to leave. From then on the sheet takes no press, key or text,
 and the page behind takes presses: meanwhile the dialog is no longer
 modal but an open `popover="manual"`, so `:modal` does not match it (a
-browser without popovers keeps it modal). A press on the page, Escape or
-`close()` changes no answer and asks nothing, it only ends the leaving at
-once. Focus goes back once it has gone, unless a press has put it
+browser without popovers keeps it modal). So a leaving dialog also fires
+`beforetoggle` and `toggle`, as a popover does: do not take them for its
+opening or closing. A press inside its box does nothing. A press on the
+page, Escape or `close()` changes no answer and asks nothing, it only ends
+the leaving at once. Focus goes back once it has gone, unless a press has put it
 elsewhere. `showModal()` while it leaves calls it back: it turns round
 where it stands and stays open, no `close` fires and the answer is
 taken back.
