@@ -4773,15 +4773,26 @@ block('sheet-leaving', 9, async () => {
   }
 });
 
+// A sheet over a page that is one button, and that page with the sheet attached; what is pressed is noted in window.log.
+const SHEETS = [['a sheet', { width: 1280, height: 800 }, false], ['a side panel', { width: 1280, height: 800 }, true], ['a sheet at the bottom edge', { width: 390, height: 844 }, false]];
+const OVER_PAGE = '<style>#beneath { position: fixed; inset: 0; width: 100%; height: 100% } @keyframes long { to { opacity: 0.5 } } #busy { animation: long 100s linear }</style><button id="beneath">beneath</button><button class="rk-btn" id="opener" style="position:relative;margin-left:80px">open</button>'
+  + `<dialog class="rk-sheet" id="s" closedby="closerequest" aria-labelledby="t"><form method="dialog"><h2 class="rk-group" id="t">Read</h2><input class="rk-input" id="field" aria-label="name"><p class="rk-actions"><button class="rk-btn" value="ok" id="yes">ok</button></p><p id="busy">busy</p>${'<p>a line of words</p>'.repeat(80)}</form></dialog>`;
+const slow = (p, on) => p.evaluate((v) => ['quick', 'small'].forEach((n) => (v ? document.documentElement.style.setProperty(`--rk-duration-${n}`, '30000ms') : document.documentElement.style.removeProperty(`--rk-duration-${n}`))), on);
+async function overPage(viewport, side, opts = {}) {
+  const p = await bare(OVER_PAGE, { viewport, ...opts });
+  await p.evaluate((aside) => {
+    const d = document.getElementById('s'), note = (what) => () => window.log.push(what);
+    d.classList.toggle('rk-sheet--side', aside); Rekta.sheet(d); window.log = [];
+    document.getElementById('beneath').addEventListener('click', note('beneath')); document.getElementById('opener').addEventListener('click', () => d.showModal());
+  }, side);
+  return p;
+}
+
 // A press in the box of a leaving sheet does nothing at all, one beside it is the page's; called back, the sheet stands
 // where it was read.
 block('sheet-leaving-place', 12, async () => {
-  const page = '<style>#beneath { position: fixed; inset: 0; width: 100%; height: 100% } @keyframes long { to { opacity: 0.5 } } #busy { animation: long 100s linear }</style><button id="beneath">beneath</button><button class="rk-btn" id="opener" style="position:relative;margin-left:80px">open</button>'
-    + `<dialog class="rk-sheet" id="s" closedby="closerequest" aria-labelledby="t"><form method="dialog"><h2 class="rk-group" id="t">Read</h2><input class="rk-input" id="field" aria-label="name"><p class="rk-actions"><button class="rk-btn" value="ok" id="yes">ok</button></p><p id="busy">busy</p>${'<p>a line of words</p>'.repeat(80)}</form></dialog>`;
-  const slow = (p, on) => p.evaluate((v) => ['quick', 'small'].forEach((n) => (v ? document.documentElement.style.setProperty(`--rk-duration-${n}`, '30000ms') : document.documentElement.style.removeProperty(`--rk-duration-${n}`))), on);
-  for (const [name, viewport, side] of [['a sheet', { width: 1280, height: 800 }, false], ['a side panel', { width: 1280, height: 800 }, true], ['a sheet at the bottom edge', { width: 390, height: 844 }, false]]) {
-    const p = await bare(page, { viewport });
-    await p.evaluate((aside) => { const d = document.getElementById('s'); d.classList.toggle('rk-sheet--side', aside); Rekta.sheet(d); window.log = []; document.getElementById('beneath').addEventListener('click', () => window.log.push('beneath')); document.getElementById('opener').addEventListener('click', () => d.showModal()); }, side);
+  for (const [name, viewport, side] of SHEETS) {
+    const p = await overPage(viewport, side);
     const comes = async () => { await slow(p, false); await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900); await p.focus('#field'); await slow(p, true); };
     const see = () => p.evaluate(() => { const d = document.getElementById('s'); return { at: d.scrollTop, open: d.open, phase: d.dataset.rkPhase || '', focus: document.activeElement.id, log: window.log.join(), busy: Math.round(document.getElementById('busy').getAnimations()[0]?.currentTime / 100), inert: d.inert }; });
     await comes(); await p.evaluate(() => { document.getElementById('s').scrollTop = 700; document.getElementById('busy').getAnimations()[0].currentTime = 50000; });
@@ -4798,6 +4809,89 @@ block('sheet-leaving-place', 12, async () => {
     ok(nowhere.phase === 'leaving' && nowhere.focus === '' && !app.open && app.focus === 'beneath', `${name}: the focus does not go back before it has gone, nor from where the app put it meanwhile`, JSON.stringify({ nowhere, app }));
     await p.close();
   }
+});
+
+// With the real durations: the second press of a double click on a sheet's button comes while the sheet moves away under
+// the pointer. Where it stood, that press does nothing until the sheet is gone; beside, the page has it at once.
+block('sheet-second-press', 14, async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const comes = async (p) => { await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900); await p.evaluate(() => { window.log = []; window.downs = []; }); };
+  const watch = (p) => p.evaluate(() => addEventListener('pointerdown', (e) => {
+    const d = document.getElementById('s'), r = d.getBoundingClientRect();
+    window.downs.push({ leaving: d.dataset.rkPhase === 'leaving', off: e.clientX < r.left || e.clientY < r.top });
+  }, true));
+  // Tries again where a busy machine let the second press come only once the sheet was gone. held: how long it is held.
+  const twice = async (p, { held = 0, gap = 150, touch = false, second = null } = {}) => {
+    let seen;
+    for (let i = 0; i < 12 && !seen?.leaving; i += 1) {
+      await comes(p);
+      const r = await (await p.$('#yes')).boundingBox(), at = [r.x + 10, r.y + 10], then = second || at;
+      if (touch) { await p.touchscreen.tap(...at); await wait(gap); await p.touchscreen.tap(...then); } else {
+        await p.mouse.click(...at); await wait(gap); await p.mouse.move(...then); await p.mouse.down(); await wait(held); await p.mouse.up();
+      }
+      await wait(450);
+      seen = await p.evaluate(() => ({ ...window.downs[1], log: window.log.join(), focus: document.activeElement.id, open: document.getElementById('s').open }));
+    }
+    return seen;
+  };
+  for (const [name, viewport, side] of SHEETS) {
+    const p = await overPage(viewport, side), whole = side || viewport.width < 760, gap = whole ? 150 : 70; await watch(p);
+    const quick = await twice(p, { gap }), held = await twice(p, { gap, held: 400 });
+    ok([quick, held].every((s) => s.leaving && s.off === whole && s.log === '' && s.focus === 'opener' && !s.open), `${name}: the second press of a double click where it stood presses nothing beneath, let go at once or once the sheet is gone`, JSON.stringify({ quick, held }));
+    const beside = await twice(p, { gap, second: [10, 10] });
+    ok(beside.leaving && beside.log === 'beneath' && beside.focus === 'beneath', `${name}: a second press beside it is the page's`, JSON.stringify(beside));
+    await p.close();
+    const f = await overPage(viewport, side, { hasTouch: true }); await watch(f);
+    const finger = await twice(f, { gap, touch: true }), away = await twice(f, { gap, touch: true, second: [10, 10] });
+    ok(finger.leaving && finger.log === '' && finger.focus === 'opener' && away.leaving && away.log === 'beneath', `${name}: so it is for a finger`, JSON.stringify({ finger, away }));
+    await f.close();
+  }
+  const p = await overPage(...SHEETS[1].slice(1)), log = () => p.evaluate(() => window.log.splice(0).join());
+  const leave = async () => { await slow(p, false); await comes(p); await slow(p, true); const r = await (await p.$('#yes')).boundingBox(); await p.evaluate(() => { document.getElementById('s').close(); document.getElementById('beneath').focus(); }); await p.mouse.move(r.x + 10, r.y + 10); };
+  await leave(); await p.keyboard.press('Enter'); const keyed = await log();
+  await p.mouse.down(); await p.keyboard.press('Enter'); const between = await log(); await p.mouse.up(); const pressed = await log();
+  ok(keyed === 'beneath' && between === 'beneath' && pressed === '', 'a button of the page pressed by key works while the sheet leaves, also while a press there does nothing', JSON.stringify({ keyed, between, pressed }));
+  await p.mouse.down(); await p.evaluate(() => { const b = document.getElementById('beneath'); b.remove(); document.getElementById('s').close(); document.body.prepend(b); }); await p.mouse.up(); await p.waitForTimeout(100); const none = await log();
+  await p.mouse.down(); await p.mouse.up(); const later = await log();
+  ok(none === '' && later === 'beneath', 'the next press after one that ended in no click is the page\'s', JSON.stringify({ none, later }));
+  await leave(); await p.mouse.down(); await p.mouse.up(); await slow(p, false); await p.evaluate(() => document.getElementById('s').showModal()); await p.waitForTimeout(900);
+  await p.mouse.down(); await p.mouse.up(); await until(p, () => p.evaluate(() => !document.getElementById('s').open));
+  const back = await p.evaluate(() => ({ open: document.getElementById('s').open, answer: document.getElementById('s').returnValue, log: window.log.join() }));
+  ok(!back.open && back.answer === 'ok' && back.log === '', 'called back, the sheet takes a press on its button again', JSON.stringify(back));
+  await leave(); await p.evaluate(() => document.getElementById('s').remove()); await p.mouse.down(); await p.mouse.up(); const without = await log();
+  ok(without === 'beneath', 'where the app has taken the leaving sheet away, a press is the page\'s', without);
+  await p.close();
+  const q = await overPage(...SHEETS[0].slice(1));
+  await slow(q, true); await q.evaluate(() => { const d = document.getElementById('s'); d.inert = true; d.showModal(); d.close(); }); await q.waitForTimeout(100);
+  const own = await q.evaluate(() => { const d = document.getElementById('s'), away = d.inert; d.showModal(); return { phase: d.dataset.rkPhase || '', away, back: d.inert }; });
+  ok(own.phase === '' && own.away && own.back, 'a sheet the app made inert stays so as it leaves and when it is called back', JSON.stringify(own));
+  await q.close();
+});
+
+// An app may take the dialog out of the page while it leaves: the sheet put back and opened again is as good as new.
+block('sheet-taken-out', 2, async () => {
+  const p = await overPage(...SHEETS[0].slice(1)), closes = () => p.evaluate(() => window.log.filter((x) => x === 'close').length);
+  await p.evaluate(() => { window.taken = document.getElementById('s'); window.taken.addEventListener('close', () => window.log.push('close')); });
+  const again = async () => {
+    await slow(p, false); await p.evaluate(() => { document.body.append(window.taken); window.log = []; }); await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+    const open = await p.evaluate(() => { const d = window.taken, c = getComputedStyle(d); return { inert: d.inert, focus: document.activeElement.id, modal: d.matches(':modal'), shows: c.opacity === '1' && c.display !== 'none' && d.getBoundingClientRect().top >= -1, phase: d.dataset.rkPhase || '', popover: d.hasAttribute('popover'), display: d.style.display }; });
+    await p.keyboard.press('Escape'); await until(p, async () => (await closes()) > 0); await p.waitForTimeout(100);
+    return { ...open, closes: await closes(), after: await p.evaluate(() => document.activeElement.id) };
+  };
+  const good = (s) => !s.inert && s.focus === 'field' && s.modal && s.shows && !s.phase && !s.popover && s.display === '' && s.closes === 1 && s.after === 'opener';
+  await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900); await slow(p, true);
+  const thrown = await p.evaluate(() => { const d = window.taken; d.close(); d.remove(); try { d.showModal(); return ''; } catch (e) { return e.name; } });
+  ok(thrown === 'InvalidStateError', 'called back while it is out of the page, a sheet says so as any dialog does', thrown);
+  const called = await again();
+  ok(good(called), 'and put back, it opens, takes input and closes as before', JSON.stringify(called));
+  await p.focus('#opener'); await p.keyboard.press('Enter'); await p.waitForTimeout(900);
+  const heard = await p.evaluate(() => { const d = window.taken; window.log = []; d.addEventListener('beforetoggle', () => d.remove(), { once: true }); try { d.close('done'); return ''; } catch (e) { return e.name; } });
+  await until(p, async () => (await closes()) > 0); await p.waitForTimeout(300);
+  const gone = await p.evaluate(() => ({ closes: window.log.filter((x) => x === 'close').length, answer: window.taken.returnValue }));
+  ok(heard === '' && gone.closes === 1 && gone.answer === 'done', 'a sheet the app takes out as it starts to leave has gone: it closes once, with its answer', JSON.stringify({ heard, ...gone }));
+  const listened = await again();
+  ok(good(listened), 'and put back, it too opens, takes input and closes as before', JSON.stringify(listened));
+  await p.close();
 });
 
 block('confirm-pressed-elsewhere', 1, async () => {

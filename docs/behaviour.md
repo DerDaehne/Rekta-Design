@@ -927,12 +927,15 @@ and the page behind takes presses: meanwhile the dialog is no longer
 modal but an open `popover="manual"`, so `:modal` does not match it (a
 browser without popovers keeps it modal). So a leaving dialog also fires
 `beforetoggle` and `toggle`, as a popover does: do not take them for its
-opening or closing. A press inside its box does nothing. A press on the
-page, Escape or `close()` changes no answer and asks nothing, it only ends
-the leaving at once. Focus goes back once it has gone, unless a press has put it
-elsewhere. `showModal()` while it leaves calls it back: it turns round
-where it stands and stays open, no `close` fires and the answer is
-taken back.
+opening or closing. A press in the box where it stood as it began to leave
+does nothing, wherever it has moved since; the click that ends that press
+does nothing either, even once the sheet has gone. A press beside that
+box, Escape or `close()` changes no answer and asks nothing, it only ends
+the leaving at once. Focus goes back once it has gone, unless a press has
+put it elsewhere. `showModal()` while it leaves calls it back: it turns
+round where it stands and stays open, no `close` fires and the answer is
+taken back. Taken out of the page as it starts to leave, it has gone:
+`close` fires at once.
 
 With `dirty` (a function), a close request while it returns true
 (Escape, the shading, a `method=dialog` submit with `value="cancel"`)

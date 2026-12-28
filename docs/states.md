@@ -466,15 +466,17 @@ From bottom to top:
   its shading.
 - **What leaves is decided.** A sheet's answer is given as it starts to
   leave. From then on it takes no press, no key and no text, and the
-  page behind it takes presses again: a press there does what it says,
-  and the sheet is gone at once. A press inside the leaving sheet's own
-  box does nothing at all, so a double click on its button never presses
-  what lies behind it. A key does nothing until the focus is
-  back, so an answer pressed too late never counts; Escape only ends the
-  leaving at once. Nothing changes the answer or asks again. This holds
-  on every platform and for every surface that stands over another (a
-  sheet, a side panel, a question, a menu, the palette); one that goes
-  without a motion has it for nothing.
+  page behind it takes presses again: a press beside the sheet does what
+  it says, and the sheet is gone at once. What counts is the box where the
+  sheet stood as it began to leave, however far it has moved since: until
+  it is gone, a press in that box does nothing at all, nor does the click
+  that ends this press, so a double click on its button never presses what
+  lies behind it. A key does nothing until the focus is back, so an answer
+  pressed too late never counts; Escape only ends the leaving at once.
+  Nothing changes the answer or asks again. This holds on every platform
+  and for every surface that stands over another (a sheet, a side panel, a
+  question, a menu, the palette); one that goes without a motion has it
+  for nothing.
 - **"Keep editing" leads back into the field.** When a sheet has asked
   about unsaved input and stays, the focus returns to the field that had
   it, also when a press on the shading took it from there.

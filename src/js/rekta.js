@@ -2069,6 +2069,21 @@ function unheard(change) {
   types.forEach((t) => addEventListener(t, stop, true));
   try { change(); } finally { types.forEach((t) => removeEventListener(t, stop, true)); }
 }
+// Takes the rest of a press from the page after its pointerdown, up to the click that ends it, but not a later press nor a
+// click by key (its detail is 0).
+function swallowPress() {
+  const rest = ['touchstart', 'touchmove', 'touchend', 'pointerup', 'mousedown', 'mouseup', 'click', 'auxclick', 'dblclick'];
+  const end = () => { rest.forEach((t) => removeEventListener(t, stop, true)); removeEventListener('pointerdown', end, true); };
+  const stop = (e) => {
+    if (!e.isTrusted || (e.type.endsWith('click') && e.detail === 0)) return;
+    e.stopImmediatePropagation();
+    if (!e.type.startsWith('touch')) e.preventDefault();      // no focus, no link; a finger may still scroll
+    if (e.type.endsWith('click')) setTimeout(end);      // a dblclick follows it at once
+  };
+  rest.forEach((t) => addEventListener(t, stop, { capture: true, passive: t.startsWith('touch') }));
+  addEventListener('pointerdown', end, true);
+}
+const inBox = (r, e) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
 export function sheet(dialog, opts = {}) {
   const had = sheets.get(dialog);
   if (had) { Object.assign(had.opts, opts); return had.api; }
@@ -2091,9 +2106,7 @@ export function sheet(dialog, opts = {}) {
     unheard(() => {
       dialog.style.display = getComputedStyle(dialog).display;
       dialog.inert = true;                       // else opening focuses its first control and scrolls to it
-      change();
-      dialog.inert = inert;
-      dialog.style.display = display;
+      try { change(); } finally { dialog.inert = inert; dialog.style.display = display; }
       if (dialog.contains(at)) at.focus({ preventScroll: true });
     });
   }
@@ -2103,15 +2116,15 @@ export function sheet(dialog, opts = {}) {
     close.call(dialog);
     opener = document.activeElement;
     opener?.blur();
+    loose = true;
     dialog.popover = 'manual'; dialog.showPopover();
     dialog.setAttribute('open', '');
-    loose = true;
   });
   const blockPage = () => boxed(() => {
+    loose = false;
     dialog.hidePopover(); dialog.removeAttribute('popover'); dialog.removeAttribute('open');
     opener?.focus({ preventScroll: true });      // showModal() notes what has the focus, to give it back
     showModal.call(dialog);
-    loose = false;
   });
   function closeNow(value) {
     const at = document.activeElement, mine = !at || at === document.body || dialog.contains(at);
@@ -2122,12 +2135,15 @@ export function sheet(dialog, opts = {}) {
     if (mine && opener?.isConnected) opener.focus({ preventScroll: true });
   }
   // While it leaves: a key does nothing, wherever the focus is still the sheet's, but Escape ends the leaving at once; so
-  // does a press outside its box, which goes to the page. One in its box does nothing: a double click on its button must
-  // not press what lies behind.
+  // does a press beside the box where it stood as it began to leave, which goes to the page. One in that box does nothing,
+  // however far the sheet has moved: a double click on its button must not press what lies behind.
   const INPUT = ['pointerdown', 'keydown', 'keypress', 'keyup', 'beforeinput', 'click'];
   const unanswered = (e) => {
     if (!leaving || !e.isTrusted) return;
-    if (e.type === 'pointerdown' && (!dialog.contains(e.target) || outside(e))) { leaving.end(); return; }
+    if (e.type === 'pointerdown') {
+      if (dialog.isConnected && inBox(leaving.stood, e)) { e.stopImmediatePropagation(); swallowPress(); } else leaving.end();
+      return;
+    }
     if (!dialog.contains(e.target) && (e.type === 'click' || (e.target !== document.body && e.target !== opener))) return;
     if (!(e.ctrlKey || e.metaKey || e.altKey)) e.preventDefault();
     if (e.type !== 'keyup') e.stopImmediatePropagation();
@@ -2148,13 +2164,17 @@ export function sheet(dialog, opts = {}) {
     // The sheet and its shading leave together, as they came, easing out: duration-quick, and duration-small for the long
     // way of what leaves whole.
     const ease = css('--rk-ease-out'), at = w.whole ? { transform: now.transform } : { opacity: now.opacity, transform: now.transform };
-    if (canPopover && !dialog.hasAttribute('popover') && dialog.matches(':modal')) letPage();
+    const stood = dialog.getBoundingClientRect();
+    if (canPopover && !dialog.hasAttribute('popover') && dialog.matches(':modal')) {
+      // The app took the dialog out of the page as it heard it close: nothing is left that could leave.
+      try { letPage(); } catch { dropDrag(); dialog.removeAttribute('data-rk-phase'); dialog.setAttribute('open', ''); closeNow(value); return; }
+    }
     deafen(true);
     const anims = [dialog.animate([at, w.away], { duration: time, easing: ease, fill: 'forwards' })];
     try { anims.push(dialog.animate([{ opacity: shade }, { opacity: 0 }], { duration: time, easing: ease, fill: 'forwards', pseudoElement: '::backdrop' })); } catch { /* no pseudo-element animation */ }
     dropDrag();
     const run = leaving = {
-      value, anims,
+      value, anims, stood,
       end() {
         if (leaving !== run) return;
         leaving = null; deafen(false); dialog.removeAttribute('data-rk-phase'); closeNow(value); anims.forEach((a) => a.cancel());
@@ -2172,8 +2192,7 @@ export function sheet(dialog, opts = {}) {
   function turnBack(anims) {
     const now = getComputedStyle(dialog), at = { opacity: now.opacity, transform: now.transform }, shade = getComputedStyle(dialog, '::backdrop').opacity, w = way(now);
     const t = { duration: timeFor(ms(w.arrive), w.gone), easing: css('--rk-ease-landing') };
-    if (loose) blockPage();
-    anims.forEach((a) => a.cancel());
+    try { if (loose) blockPage(); } finally { anims.forEach((a) => a.cancel()); }
     endArrival();     // an arrival it was sent away from
     if (!t.duration) return;
     dialog.animate([at, { opacity: 1, transform: 'none' }], t);
@@ -2267,10 +2286,9 @@ export function sheet(dialog, opts = {}) {
     if (ask) { unask(true); return; }
     if (isDirty()) askFirst(value); else leaveThen(value);
   }
-  const outside = (e) => { const r = dialog.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
   const click = (e) => {
     if ('closedBy' in HTMLDialogElement.prototype || e.target !== dialog || dialog.getAttribute('closedby') === 'closerequest') return;
-    if (outside(e)) request('cancel');
+    if (!inBox(dialog.getBoundingClientRect(), e)) request('cancel');
   };
   const submit = (e) => {
     if (e.target.getAttribute('method') !== 'dialog' || e.defaultPrevented) return;
