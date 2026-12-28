@@ -2120,6 +2120,35 @@ static void test_sheet_leaving_press(void) {
   done(w);
 }
 
+/* The box moves up as it leaves: a second click near its bottom edge, where it stood, still presses nothing, neither in the
+   page nor in a sheet that came over it. */
+static void test_sheet_leaving_where_it_stood(void) {
+  rk_window *w = window(700, 460);
+  rk_view *page = rk_view_create();
+  rk_view_set_frame(rk_add(page, rk_button("beneath", press_beneath, NULL)), (rk_rect){ 0, 0, 700, 460 });
+  show(w, page, "beneath");
+  rk_confirm_desc d = { .size = sizeof d, .title = "Delete 3 builds?", .ok = "delete", .cancel_is_safe = true };
+  for (int over = 0; over < 2; over++) {
+    answers = 0; pressed_beneath = 0;
+    rk_confirm(rk_window_root(w), &d, answered, NULL);
+    rk_app_run_for(500);
+    rk_view *yes = rk_view_find(w->sheets, "delete"), *box = w->sheets->kids[1];
+    rk_rect stood = rk__window_rect(box), at = rk__window_rect(yes);
+    rk_point p = over ? (rk_point){ at.x + at.w / 2, at.y + at.h / 2 } : (rk_point){ stood.x + stood.w / 2, stood.y + stood.h - 1 };
+    rk_view_tap(yes);
+    if (over) rk_confirm(rk_window_root(w), &d, answered, NULL);
+    rk_app_run_for(120);
+    rk_rect now = rk__window_rect(box);
+    bool left = box->leaving && now.y + now.h < stood.y + stood.h - 2;
+    click(w, p, 10);
+    CHECK(left && !pressed_beneath && answers == 1, over ? "nor does it answer the sheet that came over it (%d, %d)" : "a second click where a leaving sheet stood presses nothing beneath (%d, %d)", pressed_beneath, answers);
+    rk_app_run_for(600);
+    if (over) { rk_view_tap(rk_view_find(w->sheets, "delete")); rk_app_run_for(600); }
+    CHECK(answers == over + 1 && !w->sheets->nkids, "and all is gone then (%d)", answers);
+  }
+  done(w);
+}
+
 /* The calls say what they do and say when they are misused: a timer once or again, listeners that end, a history per
    window, a date by its parts, a field told only of the user, segments with none yet, a custom view's value moving
    with the motion; a wrong kind, a missing size, an unknown icon or another thread reported. */
@@ -4710,6 +4739,7 @@ static void launch(void *user) {
   test_embed();
   test_confirm_secret();
   test_sheet_leaving_press();
+  test_sheet_leaving_where_it_stood();
   test_setters();
   test_api_rules();
   test_spring();
