@@ -54,6 +54,12 @@ Coming from 0.8: update, and look at your app once. Look closer if you
 - **A control in the app bar that opens a popover of yours shows it**
   (navigation.md): `appbar()` writes `aria-expanded` on a `.rk-ab` with
   `popovertarget`, so it keeps its tint while the popover is open.
+- **A question of the system grows out of the app bar** (shell.md,
+  motion.md): who asks, the matter, the field and the answers, as wide as
+  the question, out of the middle of the bar, whose other words turn pale.
+  It replaces the sheet over every screen. On the web: `question()`, with
+  the words `questionAllow`, `questionDeny`, `questionSecret`,
+  `questionPeople`, `questionOf` and `questionFailed`.
 - **Where the focus goes after a deletion you asked about** (forms.md):
   `focusAfterRemoval(list, item, remove)` takes the entry out and leads the
   focus on, as `removable()` does.

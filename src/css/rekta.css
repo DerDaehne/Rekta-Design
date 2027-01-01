@@ -1009,8 +1009,9 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 10px;
   border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer;
   font: inherit; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold);
-  transition: background-color var(--rk-duration-small) var(--rk-ease-base), transform var(--rk-duration-small) var(--rk-ease-base);
+  transition: background-color var(--rk-duration-small) var(--rk-ease-base), color var(--rk-duration-small) var(--rk-ease-base), opacity var(--rk-duration-small) var(--rk-ease-landing), transform var(--rk-duration-small) var(--rk-ease-base);
 }
+.rk-ab-status, .rk-ab-mid { transition: color var(--rk-duration-small) var(--rk-ease-base), opacity var(--rk-duration-small) var(--rk-ease-landing); }
 /* A control whose surface is open (its menu, a month, a side panel: docs/navigation.md) holds the press tint until
    the surface closes, as a button does. */
 .rk-ab:is(:active, [aria-expanded='true']):not([aria-disabled='true'], :disabled) { background-color: var(--_rk-veil); }
@@ -1329,6 +1330,31 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
 .rk-sheet.rk-session > form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rk-space-s) var(--rk-space-m); padding-right: var(--rk-touch-target); }
 .rk-sheet.rk-session form > * + * { margin-top: 0; }
 .rk-sheet.rk-session .rk-actions { flex: 1 1 calc(2 * var(--rk-tile-unit) + var(--rk-space-s)); margin: 0; }
+/* A question of the system itself (docs/shell.md): a sheet that comes whole from the bottom edge at every width, as wide
+   as its words. Its last row (the field and the answers) stands at the height of the app bar, over the bar's middle; the
+   shading ends at the bar, whose words turn pale. */
+dialog.rk-sheet.rk-question {
+  --_rk-foot: 1; --_rk-in: 1; --_rk-rise: 100%;
+  margin: auto auto var(--_rk-keyboard, 0px); width: fit-content; min-width: min(calc(2 * var(--rk-tile-unit) + var(--rk-space-s) + 2 * var(--rk-space-l)), 100%); max-width: min(32rem, 100%);
+  border-top-width: 0; padding: var(--rk-space-l) var(--rk-space-l) env(safe-area-inset-bottom); overflow: hidden auto;
+}
+:root:has(.rk-appbar) .rk-question::backdrop { bottom: calc(var(--rk-appbar-height) + env(safe-area-inset-bottom)); }
+.rk-question > form { display: flex; flex-direction: column; gap: var(--rk-space-s); }
+.rk-question > form > * { margin: 0; overflow-wrap: anywhere; }
+.rk-question-who { display: flex; align-items: center; gap: var(--rk-space-s); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-quiet); }
+.rk-question-count { flex: none; margin-inline-start: auto; font-weight: var(--rk-font-weight-regular); font-variant-numeric: tabular-nums; }
+.rk-question-text { font-size: var(--rk-font-size-small); color: var(--rk-text-quiet); }
+/* The refusal stands between the label and the field, which stands on the edge. Its line is kept, and it never widens the question. */
+.rk-question .rk-hint { width: 0; min-width: 100%; min-height: calc(var(--rk-font-size-small) * var(--rk-line-height-body)); }
+.rk-question-row { position: sticky; bottom: 0; flex-flow: row wrap; align-items: center; gap: 0 var(--rk-space-s); background: var(--rk-bg); }
+.rk-question-row > * { margin-block: calc((var(--rk-appbar-height) - var(--rk-control-height)) / 2); }
+.rk-question-row > .rk-input { flex: 1 1 var(--rk-tile-unit); width: var(--rk-tile-unit); }
+.rk-question-row > .rk-btn { flex: none; }
+@media (pointer: coarse) { .rk-question-row { --rk-control-height: var(--rk-touch-target); } }
+:root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar[data-rk-away] { translate: none; visibility: visible; transition: translate var(--rk-duration-part) var(--rk-ease-landing), visibility 0s; }
+:root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar > * { color: var(--rk-disabled); background: none; }
+:root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar .rk-pulse { background: var(--rk-disabled); animation: none; }
+:root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar > :is(.rk-ab-run, .rk-ab-mid, [data-rk-align='center']) { opacity: 0; transition: opacity var(--rk-duration-quick) var(--rk-ease-out); }
 /* Every sheet has a visible way out (docs/states.md): its safe answer, or this close button at the top corner,
    <button class="rk-btn rk-btn--icon rk-btn--quiet rk-sheet-close" value="cancel" aria-label="close"> in its form. */
 .rk-sheet-close { position: absolute; top: var(--rk-space-xs); right: var(--rk-space-xs); margin: 0 !important; }

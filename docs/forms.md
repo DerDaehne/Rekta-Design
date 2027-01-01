@@ -293,7 +293,9 @@ shows the same way as a check, and the refused field waves once
 project called 'Release notes' already exists. Choose another name."),
 or in the summary for the whole form ("Could not save: the database is
 read-only until 15:00. Your changes are still here."). Input is never
-thrown away by a refusal.
+thrown away by a refusal. A field that stands on the bottom edge itself,
+in [a question of the system](shell.md#a-question-of-the-system), has its
+sentence above it, under its label.
 
 ## Leaving with unsaved input
 

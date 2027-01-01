@@ -1,4 +1,4 @@
-# The app shell: icons, title bar, installing, offline, the workspace and the session
+# The app shell: icons, title bar, installing, offline, the workspace, the session and the system's questions
 
 ## Icons
 
@@ -368,3 +368,111 @@ middle:
 A second screen shows only the time, as an inactive title
 (`title` × `typography.scale.pivot`, `text-quiet`); the screen the person turns
 to takes the display step. An app decides which status it shows there.
+
+## A question of the system
+
+Whether a program may change something, and the secret that proves who
+allows it (a password, a PIN), is the system's own question. It is no
+window and no sheet over the screen: it **grows out of the middle of the
+app bar**, where the eye goes for the time and the windows anyway, and
+it is as wide as the question.
+
+**What it says**, from top to bottom, on the ground (`bg`):
+
+- **Who asks**, small (`small`, `text-quiet`), with the program's
+  picture icon before the name where there is one.
+- **The matter**, large (`lead`): "Install apps".
+- **What it touches**, when there is more to say, in one small sentence:
+  "Affects 3 packages."
+- **The field's label**: "your password". It names the secret that is
+  asked for, and whose it is.
+- **The last row**, at the height of the bar and in its place: the field,
+  "allow" as the primary button, "deny" beside it.
+
+Who asks and the matter both come from the system, from its own list of
+programs and permissions, never from the window that asks. They are
+plain text: no markup, no link and no picture of the asker's is drawn.
+**The name is a hint, not a proof.** No window can rebuild the bar, take
+its clock away or dim another screen, but a program in full screen can
+paint any picture, this one too. So the question never claims to be
+genuine, with a seal or a word.
+
+**Its size.** As wide as its longest line or its last row, at least two
+tile units with their gap (`2 × size.tile-unit + space-s`) and the
+padding, at most a sheet's width (512px); then the lines break. `space-l`
+inside at the top and the sides, `space-s` between the lines. It stands
+on the bottom edge and grows upwards with its words. It keeps the
+distance from the top edge that every sheet keeps; beyond that its words
+scroll, and the last row stays in place.
+
+**The bar around it** is still the same bar, and it does only this one
+thing:
+
+- the middle gives way: the clock, the running things and the middle line
+  are gone while the question stands;
+- the words left and right stay where they are and turn pale
+  (`disabled`, their marks too). Nothing on the bar can be used.
+
+Behind it lies a sheet's shading, over everything but the bar. A press
+on it does nothing: a question of the system is answered, not clicked
+away.
+
+**The keyboard.** The field has it at once. Enter allows, Escape denies,
+Tab goes on to the buttons and round. While the question stands no window
+gets a key and no shortcut runs. Afterwards the focus is back where it
+was. Where nothing has to be typed there is no field; then the safe
+answer, "deny", is the primary button and has the keyboard, so a key
+meant for a window never allows.
+
+**Several people may answer.** A select above the field's label, named
+"answer as", says who does; the person signed in is chosen where they may
+answer. Another choice empties the field and leads back into it.
+
+**While it is checked** the primary button runs as a pending action
+([states.md](states.md#pending-actions)), and the field keeps what was
+typed and takes nothing more. Escape and "deny" still work.
+
+**A wrong secret** is a refusal ([motion.md](motion.md#refusal)). The
+field stands on the edge, so the sentence has no room under it: it stands
+between the label and the field. Its line is kept from the start, so a
+short sentence moves nothing; a longer one breaks and never widens the
+question. What was typed stays and is selected, so the next key replaces
+it. The question stands until the secret is right or the person denies.
+
+**Several questions** come one after another, never side by side. "1 of 2"
+stands at the end of the first line while more than one is waiting, and
+counts up when another arrives. Allowing or denying answers only the one
+in sight; the next takes its place.
+
+**Full screen.** The bar comes with the question and goes with it, as one.
+
+**Several screens.** The question stands on the screen that has the
+keyboard. The others take the same shading, without words, and no press.
+
+**A narrow window.** Once the window is no wider than the question, it
+takes the whole width and covers the bar. Where the field would be
+narrower than a tile unit, it takes a line of its own above the buttons.
+With the on-screen keyboard up, the question stands above it. A finger
+draws it down as any sheet at that edge, which denies.
+
+**A screen reader** hears an alert that holds the focus, named by who
+asks and the matter, then its place among several, what it touches and
+the field with its label. The refusal is said at once, and again with the
+field. The words of the bar are out of reach, as everything behind it is.
+
+**Settings.** Reduced motion: it stands at once, and the bar changes at
+once. More contrast and less transparency: as every sheet, its shading
+without blur under less transparency; it is opaque anyway.
+
+On the web `question()` draws it
+([behaviour.md](behaviour.md#question-who-what-text-picture-secret-people-allow-deny-check-)),
+as a modal dialog over the page's own `.rk-appbar`; a page without a bar
+gets it at the bottom edge. A page knows one window only, so other screens
+are the shell's to shade.
+
+```js
+const allowed = await Rekta.question({
+  who: 'Software', what: 'Install apps', text: 'Affects 3 packages.',
+  check: async (secret) => ((await isRight(secret)) ? '' : 'That password is not right.'),
+});
+```

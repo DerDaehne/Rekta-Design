@@ -155,6 +155,12 @@ export const strings = {
   stepNext: (word) => `next: ${word}`,
   stepLast: 'the last step',
   stepDone: 'done',
+  questionAllow: 'allow',
+  questionDeny: 'deny',
+  questionSecret: 'your password',
+  questionPeople: 'answer as',
+  questionOf: (at, of) => `${at} of ${of}`,
+  questionFailed: 'That could not be checked. Try again.',
 };
 // rk-strings-end
 const COUNT_ARG = { undoWindow: 0, selected: 0, guardText: 1, updatesWaiting: 0, needAttention: 0 };
@@ -3505,12 +3511,137 @@ export function confirm({ title, text = '', kicker = '', ok = tx('ok'), cancel =
     d.addEventListener('close', () => {
       sh.destroy();
       resolve(d.returnValue === 'ok');
-      setTimeout(() => d.remove(), ms('--rk-duration-small'));
-      const at = document.activeElement;                  // a press on the page while the sheet left keeps the focus it took
-      if ((!at || at === document.body || d.contains(at)) && opener && opener.isConnected && !opener.closest('[hidden]')) opener.focus({ preventScroll: true });
+      takeAway(d, opener);
     }, { once: true });
     d.showModal();
   });
+}
+
+function takeAway(dialog, opener) {
+  setTimeout(() => dialog.remove(), ms('--rk-duration-small'));
+  const at = document.activeElement;                  // a press on the page while the sheet left keeps the focus it took
+  if ((!at || at === document.body || dialog.contains(at)) && opener && opener.isConnected && !opener.closest('[hidden]')) opener.focus({ preventScroll: true });
+}
+
+// question({ who, what, text, picture, secret, people, allow, deny, check }): a question of the system itself (docs/shell.md),
+// grown out of the middle of the app bar. check(secret, person) says what is wrong in a sentence, or nothing when the
+// answer is taken; without it there is nothing to type. Questions asked while one stands wait and follow it in its
+// place. Resolves true when allowed, false when refused.
+const asked = { waiting: [], now: null, answered: 0 };
+export function question(options) {
+  return new Promise((resolve) => {
+    asked.waiting.push({ ...options, resolve });
+    if (asked.now) growBox(asked.now.dialog, countQuestions); else openQuestion();
+  });
+}
+function countQuestions() {
+  const at = asked.answered + 1, of = at + asked.waiting.length;
+  asked.now.dialog.querySelector('.rk-question-count').textContent = of > 1 ? tx('questionOf', at, of) : '';
+}
+function openQuestion() {
+  const dialog = document.createElement('dialog'), opener = document.activeElement;
+  dialog.className = 'rk-sheet rk-question';
+  dialog.setAttribute('role', 'alertdialog');
+  dialog.setAttribute('closedby', 'closerequest');
+  asked.now = { dialog };
+  // Nothing under the question hears a key, a shortcut of the page neither.
+  ['keydown', 'keypress', 'keyup'].forEach((type) => dialog.addEventListener(type, (e) => e.stopPropagation()));
+  // Before sheet() hears it: Escape refuses this question alone, and the next one follows in its place.
+  dialog.addEventListener('cancel', (e) => {
+    if (e.target !== dialog || !e.cancelable || !asked.waiting.length || dialog.hasAttribute('data-rk-phase')) return;
+    e.preventDefault(); e.stopImmediatePropagation(); answerQuestion(false);
+  });
+  const sh = sheet(dialog);
+  dialog.addEventListener('close', () => {
+    const { resolve } = asked.now;
+    sh.destroy();
+    asked.now = null;
+    resolve(dialog.returnValue === 'ok');
+    takeAway(dialog, opener);
+    if (asked.waiting.length) { asked.answered += 1; openQuestion(); } else asked.answered = 0;
+  }, { once: true });
+  (document.querySelector('.rk') || document.body).appendChild(dialog);
+  putQuestion();
+  dialog.showModal();
+  asked.now.first.focus({ preventScroll: true });
+}
+function answerQuestion(allowed) {
+  const { dialog, resolve } = asked.now;
+  if (!asked.waiting.length) { dialog.close(allowed ? 'ok' : 'cancel'); return; }
+  asked.answered += 1;
+  growBox(dialog, putQuestion);
+  stepIn(dialog.firstElementChild, 1);
+  asked.now.first.focus({ preventScroll: true });
+  resolve(allowed);
+}
+// The next one waiting takes the dialog.
+function putQuestion() {
+  const q = asked.waiting.shift(), { dialog } = asked.now, id = uid('rk-question'), form = document.createElement('form');
+  const add = (to, tag, cls, text = '') => { const el = to.appendChild(document.createElement(tag)); el.className = cls; el.textContent = text; return el; };
+  const who = add(form, 'p', 'rk-question-who');
+  if (q.picture) Object.assign(add(who, 'img', 'rk-picture'), { src: q.picture, alt: '' });
+  add(who, 'span', '', q.who).id = `${id}-who`;
+  add(who, 'span', 'rk-question-count').id = `${id}-count`;
+  add(form, 'h2', 'rk-group', q.what).id = `${id}-what`;
+  if (q.text) add(form, 'p', 'rk-question-text', q.text).id = `${id}-text`;
+  dialog.setAttribute('aria-labelledby', `${id}-who ${id}-what`);
+  dialog.setAttribute('aria-describedby', `${id}-count${q.text ? ` ${id}-text` : ''}`);
+  const person = q.check && q.people && q.people.length > 1 ? askWho(form, q.people, id, add) : null;
+  const hint = q.check ? askSecret(form, q.secret, id, add) : null;
+  const row = add(form, 'div', 'rk-question-row rk-field');
+  const field = q.check ? Object.assign(add(row, 'input', 'rk-input'), { type: 'password', id: `${id}-secret`, autocomplete: 'off' }) : null;
+  const allow = Object.assign(add(row, 'button', `rk-btn${q.check ? ' rk-btn--primary' : ''}`, q.allow || tx('questionAllow')), { type: 'submit' });
+  const deny = Object.assign(add(row, 'button', `rk-btn${q.check ? '' : ' rk-btn--primary'}`, q.deny || tx('questionDeny')), { type: 'button' });
+  deny.addEventListener('click', () => answerQuestion(false));
+  const mine = asked.now = { dialog, resolve: q.resolve, first: field || deny };
+  const say = (sentence) => {
+    [row, hint].forEach((el) => { if (sentence) el.dataset.status = 'error'; else delete el.dataset.status; });
+    field.setAttribute('aria-invalid', String(!!sentence));
+    growBox(dialog, () => { hint.textContent = sentence; });
+  };
+  if (field) { field.setAttribute('aria-describedby', hint.id); field.addEventListener('input', () => { if (hint.textContent) say(''); }); }
+  if (person) person.addEventListener('change', () => { field.value = ''; say(''); field.focus(); });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!q.check) { answerQuestion(true); return; }
+    if (field.readOnly) return;
+    field.readOnly = true;
+    if (person) person.disabled = true;
+    let wrong;
+    try { wrong = await pending(allow, () => q.check(field.value, person ? person.value : undefined)); } catch { wrong = tx('questionFailed'); }
+    if (asked.now !== mine || dialog.hasAttribute('data-rk-phase')) return;      // refused while it was checked
+    if (!wrong) { answerQuestion(true); return; }
+    field.readOnly = false;
+    if (person) person.disabled = false;
+    say(wrong); messageIn(hint); refuse(field);
+    field.focus({ preventScroll: true }); field.select();
+  });
+  dialog.replaceChildren(form);
+  countQuestions();
+}
+function askWho(form, people, id, add) {
+  const box = add(form, 'div', 'rk-field');
+  add(box, 'label', 'rk-label', tx('questionPeople')).htmlFor = `${id}-people`;
+  const list = add(box, 'select', 'rk-input');
+  list.id = `${id}-people`;
+  people.forEach(({ value, label }) => { add(list, 'option', '', label).value = value; });
+  return list;
+}
+function askSecret(form, label, id, add) {
+  add(form, 'label', 'rk-label', label || tx('questionSecret')).htmlFor = `${id}-secret`;
+  const hint = add(form, 'p', 'rk-hint');
+  hint.id = `${id}-hint`; hint.setAttribute('role', 'alert');
+  return hint;
+}
+// A box whose words change grows from the edge it stands on, and what it says keeps standing.
+function growBox(el, change) {
+  el.getAnimations().filter((a) => a.id === 'rk-grow').forEach((a) => { a.commitStyles(); a.cancel(); });
+  const size = () => ({ width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, overflow: 'hidden' });
+  const from = size();
+  ['width', 'height', 'overflow'].forEach((p) => el.style.removeProperty(p));
+  change();
+  const to = size(), d = ms('--rk-duration-part');
+  if (d && el.open && (from.width !== to.width || from.height !== to.height)) el.animate([from, to], { duration: d, easing: css('--rk-ease-base'), id: 'rk-grow' });
 }
 
 // form(el, { validators, onSubmit, submit }): checks a form late and corrects it early. validators maps a control's

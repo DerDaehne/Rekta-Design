@@ -63,4 +63,10 @@ export const de = {
   stepNext: (word) => `danach: ${word}`,
   stepLast: 'der letzte Schritt',
   stepDone: 'erledigt',
+  questionAllow: 'erlauben',
+  questionDeny: 'ablehnen',
+  questionSecret: 'dein Passwort',
+  questionPeople: 'antworten als',
+  questionOf: (at, of) => `${at} von ${of}`,
+  questionFailed: 'Das ließ sich nicht prüfen. Bitte noch einmal versuchen.',
 };

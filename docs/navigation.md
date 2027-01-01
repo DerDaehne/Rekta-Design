@@ -498,6 +498,10 @@ controls.
   (up to half the bar) and the controls move into "more" to make room;
   `appbar()` notices the change on its own. Take the attribute off when
   the sequence ends, and the controls come back.
+- **A question of the system takes its place.** While one stands, the
+  middle of the bar is gone, this line, the running things and the clock,
+  and the words beside it are pale
+  ([shell.md](shell.md#a-question-of-the-system)).
 - **Its place** is after the live state and before the running things.
   Next to a control in the middle the bar puts them there itself,
   whatever order the markup writes them ([running
@@ -605,7 +609,8 @@ and back in the same way, `duration-part` · `ease-landing`, when the
 full screen ends; while
 out it takes no focus. The page writes `data-rk-away` on the bar. It
 has stepped aside, not gone: a key or a gesture at that edge may bring
-it back for a moment.
+it back for a moment, and a question of the system brings it along for as
+long as it stands ([shell.md](shell.md#a-question-of-the-system)).
 
 ### Programs in the background
 

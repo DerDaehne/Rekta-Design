@@ -411,7 +411,10 @@ once:
 
 - **the sentence** that says what is wrong and what helps arrives under
   the field like every message in place: 8px from above with a fade,
-  `motion.duration.part` · `motion.easing.landing`;
+  `motion.duration.part` · `motion.easing.landing`. Where the field stands on
+  the edge itself, as in [a question of the
+  system](shell.md#a-question-of-the-system), it arrives above the field, in
+  the same way;
 - **the field waves once**: `motion.transform.nudge-distance` (16px)
   towards the trailing edge over `motion.duration.press` (100ms) ·
   `motion.easing.base`, and back over `motion.duration.small` (250ms) ·
@@ -430,6 +433,15 @@ stands at once.
 | **Sheets (dialogs, command entry)** | `motion.duration.part` (400ms) · `motion.easing.landing`, 16px from the top edge, its shaded + blurred backdrop fading in with it; leaving `motion.duration.quick` (150ms) · `motion.easing.out`, back up 16px, the shading fading out with it. It takes no input while it leaves; a close request or a press beside it ends the leaving at once | "A short question, from above; everything behind it stays exactly where it was." Sheets enter from the top edge (in a compact window from the bottom edge, next row), never scale in from the center, and leave the way they came. |
 | **Sheets in a compact window** | `motion.duration.part` (400ms) · `motion.easing.landing`, whole from the bottom edge, its shading fading in with it; leaving `motion.duration.small` (250ms) · `motion.easing.out`, whole, back down over that edge. No fade: it travels its own height. A finger draws it down as well ([A finger on a surface](#a-finger-on-a-surface)), and the shading goes with it | The same short question, where the thumb is. It is still a part, so it arrives in a sheet's time; its way out is a long one, as a side panel's is. |
 | **Side panel** | `motion.duration.whole` (600ms) · `motion.easing.landing`: the panel slides in whole from the trailing edge, its shading fading in with it; leaving `motion.duration.small` (250ms) · `motion.easing.out`, whole, the way it came. No fade: it travels its own width. Its parts rise in it as the parts of a place called up do: `motion.transform.arrive-distance` (32px) over `motion.duration.whole` · `motion.easing.landing`, whole after `motion.duration.small`, in waves, the title first, or led by the finger that draws the panel in ([A finger on a surface](#a-finger-on-a-surface)); they leave with the panel | "Settings and news for everything, from the side; everything behind it stays where it was." A sheet's meaning, from the side and for longer: something whole takes longer than a part, and a long way out longer than a short one. |
+| **A question of the system** ([shell.md](shell.md#a-question-of-the-system)) | at every width as a sheet in a compact window: `motion.duration.part` (400ms) · `motion.easing.landing`, whole from the bottom edge, its shading fading in with it; leaving `motion.duration.small` (250ms) · `motion.easing.out`, whole, back down. From the same frame on, the middle of the bar fades out where it stands (`motion.duration.quick` · `motion.easing.out`) and the words beside it turn pale as a [state](#state) does. As the question starts to leave, the middle fades back in (`motion.duration.small` · `motion.easing.landing`) and the words turn back. Over a full screen the bar glides in and out with the question, in the same time on the same curve | "The bar itself asks you." |
+
+**A question that follows a question** takes its place as the next item
+does ([Step sideways](#step-sideways)): only its words step in, from the
+trailing edge. The bar, the shading and the question's ground stand. Where
+the next one needs more or less room, the ground grows or shrinks from
+the bottom edge, `motion.duration.part` · `motion.easing.base`, its
+content standing ([Glide](#glide)); so it does for a refusal that needs a
+second line.
 
 A notification from another program enters from the window's edge too
 ([toast](#arrive-and-leave)): it came from outside.
@@ -514,7 +526,7 @@ toolkit.
 | **The windows step back, a place comes forward** | [step back](#step-back) | a verb of its own | A full-screen place over the windows. |
 | From signing in to the first place | [go](#go) | the loading screen fades to the ground over `motion.duration.part` · `motion.easing.landing`; fixed bars glide in from their edges in the same time, on the same curve; the place's parts arrive as in a place change. Windows that come back with the session stand under the loading screen as it fades, with no opening motion of their own | The session is here; the place is the first thing in it. |
 | Locking or leaving the session, and coming back to it | [step back](#step-back) | the windows step back and the lock or sign-in screen comes as a sheet; back, the mirror ([shell.md](shell.md#the-session)) | You leave it as it was, and find it so. |
-| A question of the system itself (a permission, the system's password) | [from the edge](#from-the-edge) | a sheet over every screen: its shading and blur fade in over all of them with it | The system asks, so everything waits for the answer. |
+| A question of the system itself (a permission, the system's password) | [from the edge](#from-the-edge) | it grows out of the middle of the app bar, whole from the bottom edge; the shading fades in with it over every screen, all but the bar ([shell.md](shell.md#a-question-of-the-system)) | The system asks, so everything waits for the answer. |
 | A screen turning off or on, or changing its resolution, scale or rotation | [state](#state) | a whole-look change: the old picture cross-fades into the new over `motion.duration.small` · `motion.easing.base`; turning off fades to black over the same time, waking fades from black. Nothing turns or moves, a rotation neither | The same desktop, shown anew. |
 | A window asking for attention, or a program not answering | [state](#state) | a state change on its running thing (`motion.duration.small` · `motion.easing.base`): the `warning` square and "waiting" or "not answering" ([navigation.md](navigation.md#running-things-in-the-bar)). Nothing blinks or pulses, and the window stays as it is | It needs you; it says so once, and goes on saying it quietly. |
 | An edge or corner that calls a surface | [from the edge](#from-the-edge) | nothing as the pointer or a finger nears it: its answer is the surface it calls, following the finger | A hint never comes on its own ("Gesture hint"). |
