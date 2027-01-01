@@ -51,7 +51,9 @@ An arrival takes a step longer than a change in place and still is
 there sooner: `landing` has 90% of the way behind it after a third of
 its time (83, 133 and 199ms at the three sizes) and spends the rest
 settling. A press meets what arrives where it will stand, from the
-first frame on. Leaving is always shorter than arriving, and nothing
+first frame on; only [a question of the
+system](shell.md#a-question-of-the-system) takes no answer before it is
+wholly here. Leaving is always shorter than arriving, and nothing
 leaves by running its arrival backwards.
 
 Two movements keep a share of a step until their verb is settled anew:
@@ -439,8 +441,9 @@ stands at once.
 does ([Step sideways](#step-sideways)): only its words step in, from the
 trailing edge. The bar, the shading and the question's ground stand. Where
 the next one needs more or less room, the ground grows or shrinks from
-the bottom edge, `motion.duration.part` · `motion.easing.base`, its
-content standing ([Glide](#glide)); so it does for a refusal that needs a
+the bottom edge, `motion.duration.part` · `motion.easing.base`; its
+content has its new lines at once and stands while the ground moves
+([Glide](#glide)); so it does for a refusal that needs a
 second line.
 
 A notification from another program enters from the window's edge too

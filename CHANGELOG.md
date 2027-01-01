@@ -59,7 +59,9 @@ Coming from 0.8: update, and look at your app once. Look closer if you
   the question, out of the middle of the bar, whose other words turn pale.
   It replaces the sheet over every screen. On the web: `question()`, with
   the words `questionAllow`, `questionDeny`, `questionSecret`,
-  `questionPeople`, `questionOf` and `questionFailed`.
+  `questionSecretOf`, `questionPeople`, `questionOf` and `questionFailed`.
+  A press or a key answers only if it began once the question was wholly
+  here, and a key held down answers once.
 - **Where the focus goes after a deletion you asked about** (forms.md):
   `focusAfterRemoval(list, item, remove)` takes the entry out and leads the
   focus on, as `removable()` does.

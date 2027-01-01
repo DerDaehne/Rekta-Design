@@ -1364,7 +1364,7 @@
   // A question of the system: it grows out of this page's own app bar.
   const isRight = async (secret) => { await wait(900); return secret === 'rekta' ? '' : tx`That password is not right.`; };
   const install = { who: 'Software', what: tx`Install apps`, text: tx`Affects 3 packages. The password here is “rekta”.`, check: isRight };
-  const setClock = { who: tx`Date and time`, what: tx`Set the clock for everyone`, text: tx`The password here is “rekta”.`, secret: tx`password`, people: [{ value: 'ada', label: 'Ada' }, { value: 'grace', label: 'Grace' }], check: isRight };
+  const setClock = { who: tx`Date and time`, what: tx`Set the clock for everyone`, text: tx`The password here is “rekta”.`, people: [{ value: 'ada', label: 'Ada' }, { value: 'grace', label: 'Grace' }], check: isRight };
   const sayAnswer = (allowed) => toasts.show(allowed ? tx`Allowed. Nothing was changed here.` : tx`Denied. Nothing was changed.`, { key: 'session' });
   $('#ask-one').addEventListener('click', async () => sayAnswer(await Rekta.question(install)));
   $('#ask-two').addEventListener('click', async () => { const answers = await Promise.all([install, setClock].map(Rekta.question)); sayAnswer(answers.some(Boolean)); });

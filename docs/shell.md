@@ -385,7 +385,8 @@ it is as wide as the question.
 - **What it touches**, when there is more to say, in one small sentence:
   "Affects 3 packages."
 - **The field's label**: "your password". It names the secret that is
-  asked for, and whose it is.
+  asked for, and whose it is: where several people may answer, "Ada's
+  password", and it changes with the choice.
 - **The last row**, at the height of the bar (56px) and in its place: the field,
   "allow" as the primary button, "deny" beside it.
 
@@ -401,7 +402,8 @@ genuine, with a seal or a word.
 tile units with their gap (`2 × size.tile-unit + space-s`) and the
 padding, at most a sheet's width (512px); then the lines break. `space-l`
 inside at the top and the sides (`space-m` at the sides in a compact
-window), `space-s` between the lines. It stands
+window), `space-s` between the lines. Buttons too long for one row stand
+one under the other. It stands
 on the bottom edge and grows upwards with its words. It keeps the
 distance from the top edge that every sheet keeps; beyond that its words
 scroll, and the last row stays in place.
@@ -412,7 +414,8 @@ thing:
 - the middle gives way: the clock, the running things and the middle line
   are gone while the question stands, and so is a word its edge would cut;
 - the words left and right stay where they are and turn pale
-  (`disabled`, their marks too). Nothing on the bar can be used.
+  (`disabled`, their marks too); a coloured [picture icon](#picture-icons)
+  keeps its colours. Nothing on the bar can be used.
 
 Behind it lies a sheet's shading, over everything but the bar. A press
 on it does nothing, and the field keeps the keyboard: a question of the
@@ -425,9 +428,22 @@ was. Where nothing has to be typed there is no field; then the safe
 answer, "deny", is the primary button and has the keyboard, so a key
 meant for a window never allows.
 
+**When an answer counts.** The question appears where people are
+clicking and typing anyway: over the clock and the windows in the bar,
+in the middle of a sentence. So a press or a key answers only if it
+began once the question was wholly here: `timing.second-press` (500ms)
+after it appeared, which outlasts its arrival and the second half of a
+double click. An earlier one does nothing. The same time runs anew for each question
+that follows another, so nobody allows what they have not seen. It is
+wall time: reduced motion, where the question stands at once, leaves it
+alone. A key held down answers once at most, however long it is held:
+one try with a secret, one question denied. Typing into the field is no
+answer: it counts from the first moment, and nothing typed is lost.
+
 **Several people may answer.** A select above the field's label, named
 "answer as", says who does; the person signed in is chosen where they may
-answer. Another choice empties the field and leads back into it.
+answer. Another choice empties the field; the keyboard stays with the
+select, so the arrow keys go through everyone.
 
 **While it is checked** the primary button runs as a pending action
 ([states.md](states.md#pending-actions)), and the field keeps what was
@@ -440,12 +456,18 @@ short sentence moves nothing; a longer one breaks and never widens the
 question. What was typed stays and is selected, so the next key replaces
 it. The question stands until the secret is right or the person denies.
 
+**The secret** leaves the field at every end: allowed, denied, followed
+by the next question or taken away. It goes to the check and nowhere else.
+
 **Several questions** come one after another, never side by side. "1 of 2"
 stands at the end of the first line while more than one is waiting, and
 counts up when another arrives. Allowing or denying answers only the one
 in sight; the next takes its place.
 
 **Full screen.** The bar comes with the question and goes with it, as one.
+
+**Taken away.** A question that disappears without an answer, because what
+shows it ended, is denied, and the next one comes.
 
 **Several screens.** The question stands on the screen that has the
 keyboard. The others take the same shading, without words, and no press.
@@ -458,7 +480,8 @@ draws it down as any sheet at that edge, which denies.
 
 **A screen reader** hears an alert that holds the focus, named by who
 asks and the matter, then its place among several, what it touches and
-the field with its label. The refusal is said at once, and again with the
+the field with its label. A question that follows is said in the same way,
+though the surface stands. The refusal is said at once, and again with the
 field. The words of the bar are out of reach, as everything behind it is.
 
 **Settings.** Reduced motion: it stands at once, and the bar changes at

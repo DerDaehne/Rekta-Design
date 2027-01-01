@@ -66,6 +66,7 @@ export const de = {
   questionAllow: 'erlauben',
   questionDeny: 'ablehnen',
   questionSecret: 'dein Passwort',
+  questionSecretOf: (name) => `Passwort von ${name}`,
   questionPeople: 'antworten als',
   questionOf: (at, of) => `${at} von ${of}`,
   questionFailed: 'Das ließ sich nicht prüfen. Bitte noch einmal versuchen.',

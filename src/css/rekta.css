@@ -1338,8 +1338,8 @@ dialog.rk-sheet.rk-question {
   border-top-width: 0; padding: var(--rk-space-l) var(--rk-space-l) env(safe-area-inset-bottom); overflow: hidden auto;
 }
 :root:has(.rk-appbar) .rk-question::backdrop { bottom: calc(var(--rk-appbar-height) + env(safe-area-inset-bottom)); }
-.rk-question > form { display: flex; flex-direction: column; gap: var(--rk-space-s); }
-.rk-question > form > * { margin: 0; overflow-wrap: anywhere; }
+.rk-question form { display: flex; flex-direction: column; gap: var(--rk-space-s); }
+.rk-question form > * { margin: 0; overflow-wrap: anywhere; }
 .rk-question-who { display: flex; align-items: center; gap: var(--rk-space-s); font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold); color: var(--rk-text-quiet); }
 .rk-question-count { flex: none; margin-inline-start: auto; font-weight: var(--rk-font-weight-regular); font-variant-numeric: tabular-nums; }
 .rk-question-text { font-size: var(--rk-font-size-small); color: var(--rk-text-quiet); }
@@ -1348,7 +1348,7 @@ dialog.rk-sheet.rk-question {
 .rk-question-row { position: sticky; bottom: 0; flex-flow: row wrap; align-items: center; gap: 0 var(--rk-space-s); background: var(--rk-bg); }
 .rk-question-row > * { margin-block: calc((var(--rk-appbar-height) - var(--rk-control-height)) / 2); }
 .rk-question-row > .rk-input { flex: 1 1 var(--rk-tile-unit); width: var(--rk-tile-unit); }
-.rk-question-buttons { display: flex; flex: none; gap: var(--rk-space-s); }
+.rk-question-buttons { display: flex; flex-wrap: wrap; flex: 0 1 auto; gap: var(--rk-space-s); }
 @media (max-width: 759.98px) { dialog.rk-sheet.rk-question { padding-inline: var(--rk-space-m); } }
 @media (pointer: coarse) { .rk-question-row { --rk-control-height: var(--rk-touch-target); } }
 /* Without [open]: as the question starts to leave, sheet() takes that away for a moment. */
@@ -1640,6 +1640,8 @@ button.rk-toast-msg:focus-visible { outline: 2px solid currentColor; outline-off
   .rk-progress { forced-color-adjust: none; color: CanvasText; border: 1px solid CanvasText; }
   .rk-region[aria-busy='true']::before, .rk-btn[data-rk-pending]::after, .rk-busy-large::before, .rk-empty[data-status='error'] > :first-child::before { forced-color-adjust: none; background: CanvasText; }
   .rk-ghost { forced-color-adjust: none; background: GrayText; }
+  :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar * { color: GrayText; }
+  :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar .rk-pulse { background: GrayText; }
   .rk-float { border-color: CanvasText; }
   .rk-sheet { border-color: Canvas; }
   .rk-errors > p::before { forced-color-adjust: none; background: CanvasText; }

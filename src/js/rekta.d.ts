@@ -349,7 +349,7 @@ export declare function question(options: {
   text?: string;
   /** The address of the asking program's picture icon. */
   picture?: string;
-  /** The field's label; "your password" when left out. */
+  /** The field's label; when left out "your password", or whose it is where several may answer. */
   secret?: string;
   /** Who may answer, when there are several. */
   people?: { value: string; label: string }[];

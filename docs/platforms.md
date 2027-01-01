@@ -324,6 +324,8 @@ builds it from views or does without:
 - **A sheet in a compact window:** rekta-core's sheets come from the top
   in every window and no finger draws them away; Rekta's stand at the
   bottom edge there ([states.md](states.md#layers)).
+- **A question of the system:** rekta-core has none, as it has no app bar
+  ([shell.md](shell.md#a-question-of-the-system)).
 - **A side panel and choosing in place:** rekta-core's sheets come from
   the top.
 - **A launch tile:** rekta-core's tiles carry a stat, a message, a

@@ -158,6 +158,7 @@ export const strings = {
   questionAllow: 'allow',
   questionDeny: 'deny',
   questionSecret: 'your password',
+  questionSecretOf: (name) => `${name}’s password`,
   questionPeople: 'answer as',
   questionOf: (at, of) => `${at} of ${of}`,
   questionFailed: 'That could not be checked. Try again.',
@@ -3531,37 +3532,27 @@ const asked = { waiting: [], now: null, answered: 0 };
 export function question(options) {
   return new Promise((resolve) => {
     asked.waiting.push({ ...options, resolve });
-    if (asked.now) growBox(asked.now.dialog, countQuestions); else openQuestion();
+    if (asked.now) changeQuestion(countQuestions); else openQuestion();
   });
 }
 function countQuestions() {
   const at = asked.answered + 1, of = at + asked.waiting.length;
   asked.now.dialog.querySelector('.rk-question-count').textContent = of > 1 ? tx('questionOf', at, of) : '';
 }
+const stands = (dialog) => dialog.open && !dialog.hasAttribute('data-rk-phase');
 function openQuestion() {
-  const dialog = document.createElement('dialog'), opener = document.activeElement;
+  const dialog = document.createElement('dialog'), opener = document.activeElement, ends = new AbortController();
   dialog.className = 'rk-sheet rk-question';
   dialog.setAttribute('role', 'alertdialog');
   dialog.setAttribute('closedby', 'closerequest');
   asked.now = { dialog };
-  // Nothing under the question hears a key, a shortcut of the page neither.
-  const KEYS = ['keydown', 'keypress', 'keyup'];
-  const leaves = () => dialog.hasAttribute('data-rk-phase');
-  const strayKey = (e) => { if (!leaves() && !dialog.contains(e.target)) e.stopImmediatePropagation(); };
-  const strayPress = (e) => { if (!leaves() && !(dialog.contains(e.target) && e.target.closest(CONTROL))) e.preventDefault(); };      // a press beside a control takes the focus from the field
-  KEYS.forEach((type) => { dialog.addEventListener(type, (e) => e.stopPropagation()); addEventListener(type, strayKey, true); });
-  addEventListener('mousedown', strayPress, true);
-  // Before sheet() hears it: Escape refuses this question alone, and the next one follows in its place.
-  dialog.addEventListener('cancel', (e) => {
-    if (e.target !== dialog || !e.cancelable || !asked.waiting.length || leaves()) return;
-    e.preventDefault(); e.stopImmediatePropagation(); answerQuestion(false);
-  });
+  hearAnswers(dialog, ends.signal);
   const sh = sheet(dialog);
+  // The page took the dialog away: that denies.
+  const taken = new MutationObserver(() => { if (stands(dialog) && !dialog.matches(':modal')) HTMLDialogElement.prototype.close.call(dialog, 'cancel'); });
   dialog.addEventListener('close', () => {
     const { resolve } = asked.now;
-    sh.destroy();
-    KEYS.forEach((type) => removeEventListener(type, strayKey, true));
-    removeEventListener('mousedown', strayPress, true);
+    sh.destroy(); ends.abort(); taken.disconnect(); emptySecret(dialog);
     asked.now = null;
     document.querySelectorAll('[data-rk-covered]').forEach((el) => el.removeAttribute('data-rk-covered'));
     resolve(dialog.returnValue === 'ok');
@@ -3571,18 +3562,57 @@ function openQuestion() {
   (document.querySelector('.rk') || document.body).appendChild(dialog);
   putQuestion();
   dialog.showModal();
+  taken.observe(document, { childList: true, subtree: true });
   clearBar();
   asked.now.first.focus({ preventScroll: true });
 }
-function answerQuestion(allowed) {
-  const { dialog, resolve } = asked.now;
+// The question appears where people are pressing and typing anyway, so only a press or a key that began once it is here
+// answers it, each one that follows too (asked.now.here). Pointer and key are kept apart, and a click that neither began, as
+// assistive technology gives one, begins now. Nothing under the question hears a key, a shortcut of the page neither.
+function hearAnswers(dialog, signal) {
+  const onPage = { capture: true, signal };
+  let byPointer = null, byKey = null;
+  const button = (e) => dialog.contains(e.target) && e.target.closest('button');
+  const key = (e) => {
+    if (!stands(dialog)) return;
+    if (!dialog.contains(e.target)) e.stopImmediatePropagation();
+    if (e.type !== 'keydown' || e.isComposing) return;
+    if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) deny(e); }
+    if (e.key !== 'Enter' && !(e.key === ' ' && button(e))) return;
+    if (e.repeat) e.preventDefault(); else byKey = e.timeStamp;
+  };
+  const deny = (e) => { if (e.timeStamp >= asked.now.here) answerQuestion(asked.now, false); };
+  ['keydown', 'keypress', 'keyup'].forEach((type) => addEventListener(type, key, onPage));
+  addEventListener('pointerdown', (e) => { if (button(e)) byPointer = e.timeStamp; }, onPage);
+  addEventListener('mousedown', (e) => { if (stands(dialog) && !(dialog.contains(e.target) && e.target.closest(CONTROL))) e.preventDefault(); }, onPage);      // a press beside a control takes the focus from the field
+  addEventListener('resize', () => changeQuestion(() => {}), { signal });
+  dialog.addEventListener('click', (e) => {
+    if (!button(e)) return;
+    const began = (e.detail ? byPointer : byKey) ?? e.timeStamp;
+    byPointer = byKey = null;
+    if (!(began >= asked.now.here)) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  // Before sheet() hears them: a finger that came down too early draws nothing away, and a close request denies this question alone.
+  dialog.addEventListener('touchstart', (e) => { if (!(e.timeStamp >= asked.now.here)) e.stopImmediatePropagation(); }, { passive: true });
+  dialog.addEventListener('cancel', (e) => {
+    if (e.target !== dialog || !e.cancelable || !stands(dialog)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); deny(e);
+  });
+  // What is pressed and typed stays in the question.
+  ['keydown', 'keypress', 'keyup', 'beforeinput', 'input', 'change', 'paste', 'click', 'submit'].forEach((type) => dialog.addEventListener(type, (e) => e.stopPropagation()));
+}
+function answerQuestion(q, allowed) {
+  const { dialog, resolve } = q;
+  if (asked.now !== q || !stands(dialog)) return;
   if (!asked.waiting.length) { dialog.close(allowed ? 'ok' : 'cancel'); return; }
   asked.answered += 1;
-  growBox(dialog, () => { putQuestion(); clearBar(); });
+  changeQuestion(putQuestion);
   stepIn(dialog.firstElementChild, 1);
   asked.now.first.focus({ preventScroll: true });
   resolve(allowed);
 }
+// A removed field would keep what was typed for as long as anything holds it.
+function emptySecret(dialog) { dialog.querySelectorAll('input').forEach((field) => { field.value = ''; }); }
 // What the question would cover, in part too, gives way with the middle of the bar: no word is cut by its edge.
 function clearBar() {
   const { offsetLeft: left, offsetWidth: width } = asked.now.dialog;
@@ -3590,48 +3620,57 @@ function clearBar() {
 }
 // The next one waiting takes the dialog.
 function putQuestion() {
-  const q = asked.waiting.shift(), { dialog } = asked.now, id = uid('rk-question'), form = document.createElement('form');
+  const q = asked.waiting.shift(), { dialog } = asked.now, id = uid('rk-question'), group = document.createElement('div');
   const add = (to, tag, cls, text = '') => { const el = to.appendChild(document.createElement(tag)); el.className = cls; el.textContent = text; return el; };
+  const form = add(group, 'form', '');
   const who = add(form, 'p', 'rk-question-who');
   if (q.picture) Object.assign(add(who, 'img', 'rk-picture'), { src: q.picture, alt: '' });
   add(who, 'span', '', q.who).id = `${id}-who`;
   add(who, 'span', 'rk-question-count').id = `${id}-count`;
   add(form, 'h2', 'rk-group', q.what).id = `${id}-what`;
   if (q.text) add(form, 'p', 'rk-question-text', q.text).id = `${id}-text`;
-  dialog.setAttribute('aria-labelledby', `${id}-who ${id}-what`);
-  dialog.setAttribute('aria-describedby', `${id}-count${q.text ? ` ${id}-text` : ''}`);
+  // A screen reader says the group the focus comes into, so it says the next question too, in the dialog that stands.
+  dialog.setAttribute('aria-labelledby', `${id}-who`);
+  group.setAttribute('role', 'group');
+  group.setAttribute('aria-labelledby', `${id}-who ${id}-what`);
+  group.setAttribute('aria-describedby', `${id}-count${q.text ? ` ${id}-text` : ''}`);
   const person = q.check && q.people && q.people.length > 1 ? askWho(form, q.people, id, add) : null;
-  const hint = q.check ? askSecret(form, q.secret, id, add) : null;
+  const label = q.check ? add(form, 'label', 'rk-label') : null, hint = q.check ? askSecret(form, label, id, add) : null;
+  const nameSecret = () => { label.textContent = q.secret || (person ? tx('questionSecretOf', person.selectedOptions[0].textContent) : tx('questionSecret')); };
+  if (label) nameSecret();
   const row = add(form, 'div', 'rk-question-row rk-field');
   const field = q.check ? Object.assign(add(row, 'input', 'rk-input'), { type: 'password', id: `${id}-secret`, autocomplete: 'off' }) : null;
   const buttons = add(row, 'span', 'rk-question-buttons');
   const allow = Object.assign(add(buttons, 'button', `rk-btn${q.check ? ' rk-btn--primary' : ''}`, q.allow || tx('questionAllow')), { type: 'submit' });
   const deny = Object.assign(add(buttons, 'button', `rk-btn${q.check ? '' : ' rk-btn--primary'}`, q.deny || tx('questionDeny')), { type: 'button' });
-  deny.addEventListener('click', () => answerQuestion(false));
-  const mine = asked.now = { dialog, resolve: q.resolve, first: field || deny };
+  const mine = asked.now = { dialog, resolve: q.resolve, first: field || deny, here: Infinity };
+  deny.addEventListener('click', () => answerQuestion(mine, false));
+  // A motion of nothing, so the time runs from the first frame that shows the question, and under reduced motion too.
+  dialog.animate(null, { duration: Math.max(ms('--rk-duration-part'), ms('--rk-duration-second-press')), id: 'rk-here' }).finished.then(() => { mine.here = performance.now(); }, () => {});
   const say = (sentence) => {
     [row, hint].forEach((el) => { if (sentence) el.dataset.status = 'error'; else delete el.dataset.status; });
     field.setAttribute('aria-invalid', String(!!sentence));
-    growBox(dialog, () => { hint.textContent = sentence; });
+    changeQuestion(() => { hint.textContent = sentence; });
   };
   if (field) { field.setAttribute('aria-describedby', hint.id); field.addEventListener('input', () => { if (hint.textContent) say(''); }); }
-  if (person) person.addEventListener('change', () => { field.value = ''; say(''); field.focus(); });
+  if (person) person.addEventListener('change', () => { field.value = ''; nameSecret(); say(''); });
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!q.check) { answerQuestion(true); return; }
+    if (!q.check) { answerQuestion(mine, true); return; }
     if (field.readOnly) return;
     field.readOnly = true;
     if (person) person.disabled = true;
     let wrong;
     try { wrong = await pending(allow, () => q.check(field.value, person ? person.value : undefined)); } catch { wrong = tx('questionFailed'); }
-    if (asked.now !== mine || dialog.hasAttribute('data-rk-phase')) return;      // refused while it was checked
-    if (!wrong) { answerQuestion(true); return; }
+    if (!wrong) { answerQuestion(mine, true); return; }
+    if (asked.now !== mine || !stands(dialog)) return;      // denied while it was checked
     field.readOnly = false;
     if (person) person.disabled = false;
     say(wrong); messageIn(hint); refuse(field);
     field.focus({ preventScroll: true }); field.select();
   });
-  dialog.replaceChildren(form);
+  emptySecret(dialog);
+  dialog.replaceChildren(group);
   countQuestions();
 }
 function askWho(form, people, id, add) {
@@ -3643,20 +3682,23 @@ function askWho(form, people, id, add) {
   return list;
 }
 function askSecret(form, label, id, add) {
-  add(form, 'label', 'rk-label', label || tx('questionSecret')).htmlFor = `${id}-secret`;
+  label.htmlFor = `${id}-secret`;
   const hint = add(form, 'p', 'rk-hint');
   hint.id = `${id}-hint`; hint.setAttribute('role', 'alert');
   return hint;
 }
-// A box whose words change grows from the edge it stands on, and what it says keeps standing.
-function growBox(el, change) {
-  el.getAnimations().filter((a) => a.id === 'rk-grow').forEach((a) => { a.commitStyles(); a.cancel(); });
-  const size = () => ({ width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, overflow: 'hidden' });
+// A question whose words change grows from the edge it stands on. What it says has its new lines at once and keeps its place.
+function changeQuestion(change) {
+  const { dialog } = asked.now;
+  const size = () => ({ width: `${dialog.offsetWidth}px`, height: `${dialog.offsetHeight}px`, overflow: 'hidden' });
   const from = size();
-  ['width', 'height', 'overflow'].forEach((p) => el.style.removeProperty(p));
-  change();
-  const to = size(), d = ms('--rk-duration-part');
-  if (d && el.open && (from.width !== to.width || from.height !== to.height)) el.animate([from, to], { duration: d, easing: css('--rk-ease-base'), id: 'rk-grow' });
+  dialog.getAnimations({ subtree: true }).filter((a) => a.id === 'rk-grow').forEach((a) => a.cancel());
+  change(); clearBar();
+  const to = size(), t = { duration: ms('--rk-duration-part'), easing: css('--rk-ease-base'), id: 'rk-grow' };
+  if (!t.duration || !dialog.open || (from.width === to.width && from.height === to.height)) return;
+  const words = dialog.firstElementChild, width = `${words.offsetWidth}px`, held = { width, marginLeft: `calc(50% - ${width} / 2)` };
+  words.animate([held, held], t);
+  dialog.animate([from, to], t);
 }
 
 // form(el, { validators, onSubmit, submit }): checks a form late and corrects it early. validators maps a control's
