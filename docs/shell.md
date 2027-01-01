@@ -386,7 +386,7 @@ it is as wide as the question.
   "Affects 3 packages."
 - **The field's label**: "your password". It names the secret that is
   asked for, and whose it is.
-- **The last row**, at the height of the bar and in its place: the field,
+- **The last row**, at the height of the bar (56px) and in its place: the field,
   "allow" as the primary button, "deny" beside it.
 
 Who asks and the matter both come from the system, from its own list of

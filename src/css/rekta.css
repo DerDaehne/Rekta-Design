@@ -1009,9 +1009,8 @@ select.rk-input option { background: var(--rk-bg); color: var(--rk-text-primary)
   position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; min-width: 48px; min-height: 48px; padding: 0 10px;
   border: 0; border-radius: 0; background: none; color: inherit; cursor: pointer;
   font: inherit; font-size: var(--rk-font-size-small); font-weight: var(--rk-font-weight-semibold);
-  transition: background-color var(--rk-duration-small) var(--rk-ease-base), color var(--rk-duration-small) var(--rk-ease-base), opacity var(--rk-duration-small) var(--rk-ease-landing), transform var(--rk-duration-small) var(--rk-ease-base);
+  transition: background-color var(--rk-duration-small) var(--rk-ease-base), transform var(--rk-duration-small) var(--rk-ease-base);
 }
-.rk-ab-status, .rk-ab-mid { transition: color var(--rk-duration-small) var(--rk-ease-base), opacity var(--rk-duration-small) var(--rk-ease-landing); }
 /* A control whose surface is open (its menu, a month, a side panel: docs/navigation.md) holds the press tint until
    the surface closes, as a button does. */
 .rk-ab:is(:active, [aria-expanded='true']):not([aria-disabled='true'], :disabled) { background-color: var(--_rk-veil); }
@@ -1352,6 +1351,7 @@ dialog.rk-sheet.rk-question {
 .rk-question-buttons { display: flex; flex: none; gap: var(--rk-space-s); }
 @media (max-width: 759.98px) { dialog.rk-sheet.rk-question { padding-inline: var(--rk-space-m); } }
 @media (pointer: coarse) { .rk-question-row { --rk-control-height: var(--rk-touch-target); } }
+:root:has(.rk-question[open]) .rk-appbar > * { transition: color var(--rk-duration-small) var(--rk-ease-base), opacity var(--rk-duration-small) var(--rk-ease-landing); }
 :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar[data-rk-away] { translate: none; visibility: visible; transition: translate var(--rk-duration-part) var(--rk-ease-landing), visibility 0s; }
 :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar > * { color: var(--rk-disabled); background: none; }
 :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar > * * { color: inherit; }
