@@ -4904,6 +4904,83 @@ block('confirm-pressed-elsewhere', 1, async () => {
   await p.close();
 });
 
+// A question of the system: out of the middle of the app bar, with the keyboard, its refusals and the ones that wait.
+block('system-question', 20, async () => {
+  const page = '<button class="rk-btn" id="opener">open</button><div class="rk-appbar" id="bar"><span class="rk-ab-status"><i class="rk-pulse"></i>live</span><button class="rk-ab rk-ab-run" id="run">Notes</button><button class="rk-ab" id="clock" data-rk-align="center">14:32</button><button class="rk-ab" id="tune">settings</button></div>';
+  const ready = async (opts) => {
+    const p = await bare(page, opts);
+    await p.evaluate(() => {
+      window.heard = []; ['keydown', 'keyup'].forEach((t) => document.addEventListener(t, (e) => window.heard.push(e.key)));
+      window.answers = []; window.tried = [];
+      window.put = (more) => Rekta.question({ who: 'Software', what: 'Install apps', text: 'Affects 3 packages.', check: async (secret, person) => { window.tried.push(person ? `${person}:${secret}` : secret); await window.held; return secret === 'right' ? '' : 'That password is not right.'; }, ...more }).then((a) => window.answers.push(a));
+      document.getElementById('opener').focus();
+    });
+    return p;
+  };
+  const see = (p) => p.evaluate(() => {
+    const box = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : {}; }, d = box('.rk-question'), row = box('.rk-question-row'), at = document.activeElement, q = document.querySelector('.rk-question'), look = (s) => getComputedStyle(document.querySelector(s));
+    return { open: !!q && q.open, who: q ? q.querySelector('h2').textContent : '', count: q ? q.querySelector('.rk-question-count').textContent : '', hint: q && q.querySelector('.rk-hint') ? q.querySelector('.rk-hint').textContent : '', focus: at.id.replace(/^rk-question-.*-secret$/, 'field') || at.textContent, selected: at.value && at.selectionEnd - at.selectionStart === at.value.length, left: d.left, width: d.width, height: d.height, foot: innerHeight - d.bottom, row: row.height, rowFoot: innerHeight - row.bottom, clock: look('#clock').opacity, tune: [look('#tune').opacity, look('#tune').color === look('#probe').color].join(), answers: window.answers.join(), tried: window.tried.join(), heard: window.heard.join(), invalid: at.getAttribute('aria-invalid') };
+  });
+  const probe = (p) => p.evaluate(() => { const i = document.createElement('i'); i.id = 'probe'; i.style.color = 'var(--rk-disabled)'; document.body.append(i); });
+  let p = await ready(); await probe(p);
+  await p.evaluate(() => { window.put(); }); await p.waitForTimeout(900);
+  const first = await see(p);
+  ok(first.focus === 'field' && first.count === '' && Math.abs(first.foot) < 1 && first.row === 56 && Math.abs(first.rowFoot) < 1, 'a question of the system stands on the bottom edge, its last row in the bar\'s height, the field with the keyboard', JSON.stringify(first));
+  ok(Math.abs(first.left + first.width / 2 - 640) <= 1 && first.width >= 372 && first.width < 512, 'it is as wide as its words, in the middle', JSON.stringify(first));
+  ok(first.clock === '0' && first.tune === '1,true', 'the middle of the bar gives way and the words beside it turn pale', JSON.stringify(first));
+  ok((await p.evaluate(() => document.elementFromPoint(1200, 780).closest('.rk-appbar') === null)), 'nothing in the bar takes a press');
+  for (const [x, y] of [[100, 100], [1200, 780], [640, 590]]) await p.mouse.click(x, y);
+  await p.waitForTimeout(100); const pressed = await see(p);
+  ok(pressed.open && pressed.focus === 'field', 'a press on the shading, the bar or the words leaves the question standing and the keyboard in the field', JSON.stringify(pressed));
+  await p.keyboard.press('Tab'); const tab1 = (await see(p)).focus; await p.keyboard.press('Tab'); const tab2 = (await see(p)).focus;
+  ok(tab1 === 'allow' && tab2 === 'deny', 'Tab goes from the field to the buttons', `${tab1} ${tab2}`);
+  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab');
+  await p.keyboard.type('wrong'); await p.keyboard.press('Enter');
+  const waved = await p.evaluate(async () => { for (let n = 0; n < 60; n += 1) { if (document.querySelector('.rk-question input').getAnimations().some((a) => a.id === 'rk-refuse')) return true; await new Promise(requestAnimationFrame); } return false; });
+  await p.waitForTimeout(600); const refused = await see(p);
+  ok(waved && refused.open && refused.hint === 'That password is not right.' && refused.focus === 'field' && refused.selected && refused.invalid === 'true' && refused.height === first.height && refused.width === first.width, 'a wrong secret: the field waves, the sentence stands, what was typed is selected, and the box keeps its size', JSON.stringify({ waved, refused }));
+  await p.keyboard.type('r'); const again = await see(p);
+  ok(again.hint === '' && again.invalid === 'false', 'typing again takes the sentence away', JSON.stringify(again));
+  await p.keyboard.type('ight'); await p.keyboard.press('Enter'); await until(p, async () => (await see(p)).answers !== ''); await p.waitForTimeout(600); const allowed = await see(p);
+  ok(allowed.answers === 'true' && allowed.tried === 'wrong,right' && allowed.focus === 'opener' && !allowed.open && allowed.clock === '1' && allowed.tune === '1,false', 'Enter allows: the focus goes back and the bar is as it was', JSON.stringify(allowed));
+  ok(allowed.heard === '', 'the page hears no key while the question stands', allowed.heard);
+
+  await p.evaluate(() => { window.answers = []; window.put(); window.put({ what: 'Set the clock for everyone in the house', people: [{ value: 'ada', label: 'Ada' }, { value: 'grace', label: 'Grace' }] }); }); await p.waitForTimeout(900);
+  const one = await see(p); await p.keyboard.press('Escape'); await p.waitForTimeout(700); const two = await see(p);
+  ok(one.count === '1 of 2' && one.who === 'Install apps' && two.count === '2 of 2' && two.who.startsWith('Set the clock') && two.open && two.answers === 'false' && two.focus === 'field' && two.height > one.height, 'Escape denies the one in sight alone; the next takes its place with the keyboard', JSON.stringify({ one, two }));
+  await p.keyboard.type('x'); await p.selectOption('.rk-question select', 'grace'); const chosen = await see(p);
+  ok(chosen.focus === 'field' && (await p.inputValue('.rk-question input')) === '', 'another person: the field is empty and has the keyboard', JSON.stringify(chosen));
+  await p.evaluate(() => { window.held = new Promise((r) => { window.letGo = r; }); }); await p.keyboard.type('right'); await p.keyboard.press('Enter'); await p.waitForTimeout(100); await p.keyboard.type('zz'); await p.keyboard.press('Enter');
+  const checking = await see(p), kept = await p.inputValue('.rk-question input');
+  ok(checking.tried.endsWith('grace:right') && kept === 'right' && checking.open, 'while it is checked the field takes nothing more, and the answer names the person', JSON.stringify({ kept, checking }));
+  await p.keyboard.press('Escape'); await p.evaluate(() => window.letGo()); await until(p, async () => !(await see(p)).open); await p.waitForTimeout(300); const late = await see(p);
+  ok(late.answers === 'false,false' && late.focus === 'opener', 'denied while it was checked, the late answer counts for nothing', JSON.stringify(late));
+
+  await p.evaluate(() => { window.answers = []; document.getElementById('tune').style.position = 'absolute'; document.getElementById('tune').style.left = '800px'; window.put({ check: () => 'That is not the password of this computer. '.repeat(3) }); }); await p.waitForTimeout(900);
+  const short = await see(p); await p.keyboard.press('Enter'); await p.waitForTimeout(900); const grown = await see(p);
+  ok(grown.width === short.width && grown.height > short.height && Math.abs(grown.foot) < 1, 'a long refusal breaks: the question grows upwards and no wider', JSON.stringify({ short, grown }));
+  ok(short.tune.startsWith('0,'), 'a word of the bar that the question would cut gives way too', short.tune);
+  await p.keyboard.press('Escape'); await until(p, async () => !(await see(p)).open); await p.waitForTimeout(400);
+  await p.evaluate(() => { window.answers = []; window.put({ check: undefined }); }); await p.waitForTimeout(900); const bareAsk = await see(p); await p.keyboard.press('Enter'); await until(p, async () => (await see(p)).answers !== '');
+  ok(bareAsk.focus === 'deny' && (await see(p)).answers === 'false', 'with nothing to type, the safe answer has the keyboard', JSON.stringify(bareAsk));
+  await p.evaluate(() => { document.getElementById('bar').setAttribute('data-rk-away', ''); window.put({ what: 'Let this program change every setting of the system for everyone who uses it, today and later' }); }); await p.waitForTimeout(900);
+  const barAt = () => p.evaluate(() => { const b = document.getElementById('bar'); return Math.round(innerHeight - b.getBoundingClientRect().top) + getComputedStyle(b).visibility; });
+  const long = await see(p), came = await barAt(); await p.keyboard.press('Escape'); await until(p, async () => !(await see(p)).open); await p.waitForTimeout(400); const went = await barAt();
+  ok(long.width === 512 && long.row === 56, 'a long matter breaks at a sheet\'s width', JSON.stringify(long));
+  ok(came === '56visible' && went === '0hidden', 'over a full screen the bar comes with the question and goes with it', `${came} ${went}`);
+  await p.close();
+
+  p = await ready({ viewport: { width: 360, height: 640 } }); await probe(p);
+  await p.evaluate(() => { window.put({ allow: 'erlauben', deny: 'ablehnen' }); }); await p.waitForTimeout(900); const narrow = await see(p);
+  const rows = await p.evaluate(() => { const top = (s) => document.querySelector(s).getBoundingClientRect().top; return { wide: document.querySelector('.rk-question').scrollWidth <= 360, field: document.querySelector('.rk-question input').offsetWidth, buttonsBelow: top('.rk-question-row [type=button]') > top('.rk-question input') }; });
+  ok(narrow.left === 0 && narrow.width === 360 && Math.abs(narrow.foot) < 1 && rows.wide && rows.field >= 150, 'in a narrow window it takes the whole width, and the field stays a tile unit wide at least', JSON.stringify({ narrow, rows }));
+  await p.close();
+  p = await ready({ viewport: { width: 320, height: 300 } }); await probe(p);
+  await p.evaluate(() => { window.put({ text: 'Affects 3 packages. '.repeat(30), allow: 'erlauben', deny: 'ablehnen' }); }); await p.waitForTimeout(900); const tall = await see(p);
+  ok(tall.height < 300 && Math.abs(tall.rowFoot) < 1 && tall.row > 100, 'longer than the window its words scroll, and the field and the buttons stay, one above the other', JSON.stringify(tall));
+  await p.close();
+});
+
 // Tokens: a table in a split; the current token in the address; selection; filters in the address; the divider.
 // (Places in the app bar, as a phone app has them: the router marks the place you are at.)
 block('token-table', 4, async () => {

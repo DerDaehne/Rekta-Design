@@ -1350,11 +1350,13 @@ dialog.rk-sheet.rk-question {
 .rk-question-row > * { margin-block: calc((var(--rk-appbar-height) - var(--rk-control-height)) / 2); }
 .rk-question-row > .rk-input { flex: 1 1 var(--rk-tile-unit); width: var(--rk-tile-unit); }
 .rk-question-row > .rk-btn { flex: none; }
+@media (max-width: 759.98px) { dialog.rk-sheet.rk-question { padding-inline: var(--rk-space-m); } }
 @media (pointer: coarse) { .rk-question-row { --rk-control-height: var(--rk-touch-target); } }
 :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar[data-rk-away] { translate: none; visibility: visible; transition: translate var(--rk-duration-part) var(--rk-ease-landing), visibility 0s; }
 :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar > * { color: var(--rk-disabled); background: none; }
+:root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar > * * { color: inherit; }
 :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar .rk-pulse { background: var(--rk-disabled); animation: none; }
-:root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar > :is(.rk-ab-run, .rk-ab-mid, [data-rk-align='center']) { opacity: 0; transition: opacity var(--rk-duration-quick) var(--rk-ease-out); }
+:root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar > :is(.rk-ab-run, .rk-ab-mid, [data-rk-align='center'], [data-rk-covered]) { opacity: 0; transition: opacity var(--rk-duration-quick) var(--rk-ease-out); }
 /* Every sheet has a visible way out (docs/states.md): its safe answer, or this close button at the top corner,
    <button class="rk-btn rk-btn--icon rk-btn--quiet rk-sheet-close" value="cancel" aria-label="close"> in its form. */
 .rk-sheet-close { position: absolute; top: var(--rk-space-xs); right: var(--rk-space-xs); margin: 0 !important; }

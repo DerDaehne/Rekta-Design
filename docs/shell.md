@@ -400,7 +400,8 @@ genuine, with a seal or a word.
 **Its size.** As wide as its longest line or its last row, at least two
 tile units with their gap (`2 × size.tile-unit + space-s`) and the
 padding, at most a sheet's width (512px); then the lines break. `space-l`
-inside at the top and the sides, `space-s` between the lines. It stands
+inside at the top and the sides (`space-m` at the sides in a compact
+window), `space-s` between the lines. It stands
 on the bottom edge and grows upwards with its words. It keeps the
 distance from the top edge that every sheet keeps; beyond that its words
 scroll, and the last row stays in place.
@@ -409,13 +410,13 @@ scroll, and the last row stays in place.
 thing:
 
 - the middle gives way: the clock, the running things and the middle line
-  are gone while the question stands;
+  are gone while the question stands, and so is a word its edge would cut;
 - the words left and right stay where they are and turn pale
   (`disabled`, their marks too). Nothing on the bar can be used.
 
 Behind it lies a sheet's shading, over everything but the bar. A press
-on it does nothing: a question of the system is answered, not clicked
-away.
+on it does nothing, and the field keeps the keyboard: a question of the
+system is answered, not clicked away.
 
 **The keyboard.** The field has it at once. Enter allows, Escape denies,
 Tab goes on to the buttons and round. While the question stands no window

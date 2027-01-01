@@ -3545,17 +3545,25 @@ function openQuestion() {
   dialog.setAttribute('closedby', 'closerequest');
   asked.now = { dialog };
   // Nothing under the question hears a key, a shortcut of the page neither.
-  ['keydown', 'keypress', 'keyup'].forEach((type) => dialog.addEventListener(type, (e) => e.stopPropagation()));
+  const KEYS = ['keydown', 'keypress', 'keyup'];
+  const leaves = () => dialog.hasAttribute('data-rk-phase');
+  const strayKey = (e) => { if (!leaves() && !dialog.contains(e.target)) e.stopImmediatePropagation(); };
+  const strayPress = (e) => { if (!leaves() && !(dialog.contains(e.target) && e.target.closest(CONTROL))) e.preventDefault(); };      // a press beside a control takes the focus from the field
+  KEYS.forEach((type) => { dialog.addEventListener(type, (e) => e.stopPropagation()); addEventListener(type, strayKey, true); });
+  addEventListener('mousedown', strayPress, true);
   // Before sheet() hears it: Escape refuses this question alone, and the next one follows in its place.
   dialog.addEventListener('cancel', (e) => {
-    if (e.target !== dialog || !e.cancelable || !asked.waiting.length || dialog.hasAttribute('data-rk-phase')) return;
+    if (e.target !== dialog || !e.cancelable || !asked.waiting.length || leaves()) return;
     e.preventDefault(); e.stopImmediatePropagation(); answerQuestion(false);
   });
   const sh = sheet(dialog);
   dialog.addEventListener('close', () => {
     const { resolve } = asked.now;
     sh.destroy();
+    KEYS.forEach((type) => removeEventListener(type, strayKey, true));
+    removeEventListener('mousedown', strayPress, true);
     asked.now = null;
+    document.querySelectorAll('[data-rk-covered]').forEach((el) => el.removeAttribute('data-rk-covered'));
     resolve(dialog.returnValue === 'ok');
     takeAway(dialog, opener);
     if (asked.waiting.length) { asked.answered += 1; openQuestion(); } else asked.answered = 0;
@@ -3563,16 +3571,22 @@ function openQuestion() {
   (document.querySelector('.rk') || document.body).appendChild(dialog);
   putQuestion();
   dialog.showModal();
+  clearBar();
   asked.now.first.focus({ preventScroll: true });
 }
 function answerQuestion(allowed) {
   const { dialog, resolve } = asked.now;
   if (!asked.waiting.length) { dialog.close(allowed ? 'ok' : 'cancel'); return; }
   asked.answered += 1;
-  growBox(dialog, putQuestion);
+  growBox(dialog, () => { putQuestion(); clearBar(); });
   stepIn(dialog.firstElementChild, 1);
   asked.now.first.focus({ preventScroll: true });
   resolve(allowed);
+}
+// What the question would cover, in part too, gives way with the middle of the bar: no word is cut by its edge.
+function clearBar() {
+  const { offsetLeft: left, offsetWidth: width } = asked.now.dialog;
+  document.querySelectorAll('.rk-appbar > *').forEach((el) => { const r = el.getBoundingClientRect(); el.toggleAttribute('data-rk-covered', r.right > left && r.left < left + width); });
 }
 // The next one waiting takes the dialog.
 function putQuestion() {

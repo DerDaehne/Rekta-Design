@@ -223,6 +223,7 @@ them:
 | `data-rk-wide` | a pivot and its facets' parent | The facets show side by side (`pivot()`, from `size.pivot-wide` up). |
 | `data-rk-narrow` | the facets' parent | One facet at a time: `pivot()` has decided (below `size.pivot-wide`). With `data-rk-wide`, it tells the first paint's rules (`.rk-facets`) to step back. |
 | `data-rk-state` | the app bar | `halted` or `paused`, following the banner. |
+| `data-rk-covered` | what stands in the app bar | A question of the system covers it, in part at least: it gives way (`question()`). |
 | `data-rk-pending` | a button | Its action is running (`pending()`). |
 | `data-rk-side` | a floating surface | `below` or `above` its control (`place()`). |
 | `data-rk-called` | a place (written by the page) | It is called up and left again many times an hour (a launcher): it rises in waves, section by section, and leaves at once, downwards; the place on the other side fades where it stands (`turn`). |
