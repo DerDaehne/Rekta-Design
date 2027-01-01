@@ -3604,8 +3604,9 @@ function putQuestion() {
   const hint = q.check ? askSecret(form, q.secret, id, add) : null;
   const row = add(form, 'div', 'rk-question-row rk-field');
   const field = q.check ? Object.assign(add(row, 'input', 'rk-input'), { type: 'password', id: `${id}-secret`, autocomplete: 'off' }) : null;
-  const allow = Object.assign(add(row, 'button', `rk-btn${q.check ? ' rk-btn--primary' : ''}`, q.allow || tx('questionAllow')), { type: 'submit' });
-  const deny = Object.assign(add(row, 'button', `rk-btn${q.check ? '' : ' rk-btn--primary'}`, q.deny || tx('questionDeny')), { type: 'button' });
+  const buttons = add(row, 'span', 'rk-question-buttons');
+  const allow = Object.assign(add(buttons, 'button', `rk-btn${q.check ? ' rk-btn--primary' : ''}`, q.allow || tx('questionAllow')), { type: 'submit' });
+  const deny = Object.assign(add(buttons, 'button', `rk-btn${q.check ? '' : ' rk-btn--primary'}`, q.deny || tx('questionDeny')), { type: 'button' });
   deny.addEventListener('click', () => answerQuestion(false));
   const mine = asked.now = { dialog, resolve: q.resolve, first: field || deny };
   const say = (sentence) => {

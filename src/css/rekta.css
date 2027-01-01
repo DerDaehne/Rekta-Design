@@ -1349,7 +1349,7 @@ dialog.rk-sheet.rk-question {
 .rk-question-row { position: sticky; bottom: 0; flex-flow: row wrap; align-items: center; gap: 0 var(--rk-space-s); background: var(--rk-bg); }
 .rk-question-row > * { margin-block: calc((var(--rk-appbar-height) - var(--rk-control-height)) / 2); }
 .rk-question-row > .rk-input { flex: 1 1 var(--rk-tile-unit); width: var(--rk-tile-unit); }
-.rk-question-row > .rk-btn { flex: none; }
+.rk-question-buttons { display: flex; flex: none; gap: var(--rk-space-s); }
 @media (max-width: 759.98px) { dialog.rk-sheet.rk-question { padding-inline: var(--rk-space-m); } }
 @media (pointer: coarse) { .rk-question-row { --rk-control-height: var(--rk-touch-target); } }
 :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar[data-rk-away] { translate: none; visibility: visible; transition: translate var(--rk-duration-part) var(--rk-ease-landing), visibility 0s; }
