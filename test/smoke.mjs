@@ -4961,7 +4961,10 @@ block('system-question', 20, async () => {
   const short = await see(p); await p.keyboard.press('Enter'); await p.waitForTimeout(900); const grown = await see(p);
   ok(grown.width === short.width && grown.height > short.height && Math.abs(grown.foot) < 1, 'a long refusal breaks: the question grows upwards and no wider', JSON.stringify({ short, grown }));
   ok(short.tune.startsWith('0,'), 'a word of the bar that the question would cut gives way too', short.tune);
-  await p.keyboard.press('Escape'); await until(p, async () => !(await see(p)).open); await p.waitForTimeout(400);
+  const slow = (v) => p.evaluate((ms) => document.documentElement.style.setProperty('--rk-duration-small', ms), v);
+  await slow('30000ms'); await p.keyboard.press('Escape'); await p.waitForTimeout(100); const going = await see(p);
+  ok(going.open && +going.clock < 0.9, 'the middle of the bar fades back in as the question leaves', JSON.stringify(going));
+  await slow(''); await p.keyboard.press('Escape'); await until(p, async () => !(await see(p)).open); await p.waitForTimeout(400);
   await p.evaluate(() => { window.answers = []; window.put({ check: undefined }); }); await p.waitForTimeout(900); const bareAsk = await see(p); await p.keyboard.press('Enter'); await until(p, async () => (await see(p)).answers !== '');
   ok(bareAsk.focus === 'deny' && (await see(p)).answers === 'false', 'with nothing to type, the safe answer has the keyboard', JSON.stringify(bareAsk));
   await p.evaluate(() => { document.getElementById('bar').setAttribute('data-rk-away', ''); window.put({ what: 'Let this program change every setting of the system for everyone who uses it, today and later' }); }); await p.waitForTimeout(900);

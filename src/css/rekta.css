@@ -1351,7 +1351,8 @@ dialog.rk-sheet.rk-question {
 .rk-question-buttons { display: flex; flex: none; gap: var(--rk-space-s); }
 @media (max-width: 759.98px) { dialog.rk-sheet.rk-question { padding-inline: var(--rk-space-m); } }
 @media (pointer: coarse) { .rk-question-row { --rk-control-height: var(--rk-touch-target); } }
-:root:has(.rk-question[open]) .rk-appbar > * { transition: color var(--rk-duration-small) var(--rk-ease-base), opacity var(--rk-duration-small) var(--rk-ease-landing); }
+/* Without [open]: as the question starts to leave, sheet() takes that away for a moment. */
+:root:has(.rk-question) .rk-appbar > * { transition: color var(--rk-duration-small) var(--rk-ease-base), opacity var(--rk-duration-small) var(--rk-ease-landing); }
 :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar[data-rk-away] { translate: none; visibility: visible; transition: translate var(--rk-duration-part) var(--rk-ease-landing), visibility 0s; }
 :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar > * { color: var(--rk-disabled); background: none; }
 :root:has(.rk-question[open]:not([data-rk-phase='leaving'])) .rk-appbar > * * { color: inherit; }
