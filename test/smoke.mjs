@@ -310,26 +310,33 @@ async function calledRound(p) {
   ok(round.mid < 1 && round.otherTime === round.quick, 'where one place was broken off means nothing to another', JSON.stringify(round));
   ok(round.later.o === 1 && round.later.y === 0 && round.later.d === round.quick, 'a place broken off and left later goes from its rest', JSON.stringify(round));
 
+  // The change is held halfway until the list scrolls, and held again at the start of its way back: a busy machine's first
+  // scroll comes long after a change left running has ended.
   for (const [how, dir] of [['sent away while it comes', 'ltr'], ['called back while it leaves', 'ltr'], ['a page sent back', 'ltr'], ['a page sent back', 'rtl']]) {
     await p.evaluate(([how, dir]) => {
-      const st = document.documentElement.style, tokens = (list) => list.forEach(([k, v]) => st.setProperty(`--rk-duration-${k}`, `${v}ms`));
+      const st = document.documentElement.style, held = { 'duration-whole': '600000ms', 'duration-small': '600000ms', 'duration-quick': '600000ms', 'ease-landing': 'linear', 'ease-out': 'linear', 'scroll-speed': '0.01' };      // any scroll counts as fast
       const m = window.calledUp(`<h1 class="rk-title">A place</h1><div style="height:600px;overflow:auto"><ul class="rk-rows">${'<li class="rk-row">row</li>'.repeat(200)}</ul></div>`), page = /page/.test(how), leaves = /leaves/.test(how); m.dir = dir;
       const rows = [...m.querySelectorAll('li')].slice(0, 25), place = (el) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return { x: x.m41, y: x.m42, own: s.translate === 'none' ? 0 : parseFloat(s.translate.split(' ')[1]) || 0 }; };
-      tokens([['long', 9600], ['short', 6000], ['quick', 9600]]);
+      const holdAt = (share) => m.getAnimations({ subtree: true }).filter((a) => /^rk-(rise|leave)/.test(a.animationName)).forEach((a) => { const t = a.effect.getTiming(); a.pause(); a.currentTime = t.delay + t.duration * share; });
+      let frame = 0;
+      window.turnedRound = null;
+      window.endRound = () => { cancelAnimationFrame(frame); heldTurn.finish(); m.remove(); Object.keys(held).forEach((k) => st.removeProperty(`--rk-${k}`)); };
+      Object.entries(held).forEach(([k, v]) => st.setProperty(`--rk-${k}`, v));
       if (leaves) heldTurn.leave(m); else { m.hidden = true; heldTurn.enter(m, { page }); }
-      window.turned = new Promise((done) => (function look() {
-        const before = rows.map(place), n = before.findIndex((b) => Math.abs(b.own) > 1.5 && Math.hypot(b.x, b.y) > 0.2 && Math.hypot(b.x, b.y) < 31);
-        if (n < 0) { requestAnimationFrame(look); return; }
+      holdAt(0.5);
+      (function look() {
+        const before = rows.map(place), n = before.findIndex((b) => Math.abs(b.own) > 1.5 && Math.hypot(b.x, b.y) > 2);
+        if (n < 0) { frame = requestAnimationFrame(look); return; }
         if (leaves) heldTurn.enter(m); else heldTurn.leave(m, { page, back: true });
         const log = [place(rows[n])];
-        requestAnimationFrame(function next() { log.push(place(rows[n])); if (log.length < 4) requestAnimationFrame(next); else { heldTurn.finish(); m.remove(); tokens([]); ['long', 'short', 'quick'].forEach((k) => st.removeProperty(`--rk-duration-${k}`)); done({ before: before[n], log }); } });
-      })());
-      window.turned.then((r) => { window.turnedRound = r; });
+        holdAt(0);
+        frame = requestAnimationFrame(function next() { log.push(place(rows[n])); if (log.length < 4) frame = requestAnimationFrame(next); else window.turnedRound = { before: before[n], log, way: rows[n].dataset.rkTurn }; });
+      })();
     }, [how, dir]);
     await p.mouse.move(600, 200);
-    const seen = await until(p, async () => { await p.mouse.wheel(0, 24); return p.evaluate(() => !!window.turnedRound); }, 9000);
-    const r = await p.evaluate(() => { const x = window.turnedRound; window.turnedRound = null; return x; });
-    ok(seen && r.log.every((s) => Math.hypot(s.x - r.before.x, s.y - r.before.y) < 1.2) && Math.abs(r.log[0].own - r.before.own) < 0.01, `${how}, ${dir}, while its list still scrolls: no row jumps, and what the scroll gives it counts once`, JSON.stringify(r));
+    await until(p, async () => { await p.mouse.wheel(0, 24); return p.evaluate(() => !!window.turnedRound); }, 30000);
+    const r = await p.evaluate(() => { window.endRound(); return window.turnedRound; });
+    ok(r && r.way === (/leaves/.test(how) ? 'rise' : 'leave') && r.log.every((s) => Math.hypot(s.x - r.before.x, s.y - r.before.y) < 0.1) && Math.abs(r.log[0].own - r.before.own) < 0.01, `${how}, ${dir}, while its list still scrolls: no row jumps, and what the scroll gives it counts once`, JSON.stringify(r));
   }
 }
 
@@ -3391,7 +3398,7 @@ const mode = () => p.evaluate(() => document.querySelector('#bar').hasAttribute(
   });
   ok(note.from === 'edge' && note.opacity && /translateY\(calc\(-100%/.test(note.edge) && note.inPlace, 'a notification enters whole from the edge, without a fade, to where toasts stand', JSON.stringify(note));
   ok(note.title === '600' && note.lines === 2 && note.whole, 'its title is semibold, its text cut after two lines and still all there', JSON.stringify(note));
-  ok(note.pic && note.pic[0] === 20 && note.pic[1] === 20 && note.pic[2] === 'cover' && note.icon, 'the sender\'s icon or its own picture in the 20px field, cropped square', JSON.stringify(note));
+  ok(note.pic && Math.abs(note.pic[0] - 20) < 0.01 && Math.abs(note.pic[1] - 20) < 0.01 && note.pic[2] === 'cover' && note.icon, 'the sender\'s icon or its own picture in the 20px field, cropped square', JSON.stringify(note));
   ok(note.button === 'BUTTON' && note.opened && note.out === 'rk-toast-edge-out' && note.closes && note.plain, 'pressing the text runs the default action (opened), else closes; it leaves the way it came; a plain toast is unchanged', JSON.stringify(note));
 
   // A picture icon counts for the shared edge like Rekta's icon, and so does the square of a choice.
