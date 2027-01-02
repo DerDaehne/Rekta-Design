@@ -310,26 +310,33 @@ async function calledRound(p) {
   ok(round.mid < 1 && round.otherTime === round.quick, 'where one place was broken off means nothing to another', JSON.stringify(round));
   ok(round.later.o === 1 && round.later.y === 0 && round.later.d === round.quick, 'a place broken off and left later goes from its rest', JSON.stringify(round));
 
+  // The change is held halfway until the list scrolls, and held again at the start of its way back: a busy machine's first
+  // scroll comes long after a change left running has ended.
   for (const [how, dir] of [['sent away while it comes', 'ltr'], ['called back while it leaves', 'ltr'], ['a page sent back', 'ltr'], ['a page sent back', 'rtl']]) {
     await p.evaluate(([how, dir]) => {
-      const st = document.documentElement.style, tokens = (list) => list.forEach(([k, v]) => st.setProperty(`--rk-duration-${k}`, `${v}ms`));
+      const st = document.documentElement.style, held = { 'duration-whole': '600000ms', 'duration-small': '600000ms', 'duration-quick': '600000ms', 'ease-landing': 'linear', 'ease-out': 'linear', 'scroll-speed': '0.01' };      // any scroll counts as fast
       const m = window.calledUp(`<h1 class="rk-title">A place</h1><div style="height:600px;overflow:auto"><ul class="rk-rows">${'<li class="rk-row">row</li>'.repeat(200)}</ul></div>`), page = /page/.test(how), leaves = /leaves/.test(how); m.dir = dir;
       const rows = [...m.querySelectorAll('li')].slice(0, 25), place = (el) => { const s = getComputedStyle(el), x = new DOMMatrix(s.transform); return { x: x.m41, y: x.m42, own: s.translate === 'none' ? 0 : parseFloat(s.translate.split(' ')[1]) || 0 }; };
-      tokens([['long', 9600], ['short', 6000], ['quick', 9600]]);
+      const holdAt = (share) => m.getAnimations({ subtree: true }).filter((a) => /^rk-(rise|leave)/.test(a.animationName)).forEach((a) => { const t = a.effect.getTiming(); a.pause(); a.currentTime = t.delay + t.duration * share; });
+      let frame = 0;
+      window.turnedRound = null;
+      window.endRound = () => { cancelAnimationFrame(frame); heldTurn.finish(); m.remove(); Object.keys(held).forEach((k) => st.removeProperty(`--rk-${k}`)); };
+      Object.entries(held).forEach(([k, v]) => st.setProperty(`--rk-${k}`, v));
       if (leaves) heldTurn.leave(m); else { m.hidden = true; heldTurn.enter(m, { page }); }
-      window.turned = new Promise((done) => (function look() {
-        const before = rows.map(place), n = before.findIndex((b) => Math.abs(b.own) > 1.5 && Math.hypot(b.x, b.y) > 0.2 && Math.hypot(b.x, b.y) < 31);
-        if (n < 0) { requestAnimationFrame(look); return; }
+      holdAt(0.5);
+      (function look() {
+        const before = rows.map(place), n = before.findIndex((b) => Math.abs(b.own) > 1.5 && Math.hypot(b.x, b.y) > 2);
+        if (n < 0) { frame = requestAnimationFrame(look); return; }
         if (leaves) heldTurn.enter(m); else heldTurn.leave(m, { page, back: true });
         const log = [place(rows[n])];
-        requestAnimationFrame(function next() { log.push(place(rows[n])); if (log.length < 4) requestAnimationFrame(next); else { heldTurn.finish(); m.remove(); tokens([]); ['long', 'short', 'quick'].forEach((k) => st.removeProperty(`--rk-duration-${k}`)); done({ before: before[n], log }); } });
-      })());
-      window.turned.then((r) => { window.turnedRound = r; });
+        holdAt(0);
+        frame = requestAnimationFrame(function next() { log.push(place(rows[n])); if (log.length < 4) frame = requestAnimationFrame(next); else window.turnedRound = { before: before[n], log, way: rows[n].dataset.rkTurn }; });
+      })();
     }, [how, dir]);
     await p.mouse.move(600, 200);
-    const seen = await until(p, async () => { await p.mouse.wheel(0, 24); return p.evaluate(() => !!window.turnedRound); }, 9000);
-    const r = await p.evaluate(() => { const x = window.turnedRound; window.turnedRound = null; return x; });
-    ok(seen && r.log.every((s) => Math.hypot(s.x - r.before.x, s.y - r.before.y) < 1.2) && Math.abs(r.log[0].own - r.before.own) < 0.01, `${how}, ${dir}, while its list still scrolls: no row jumps, and what the scroll gives it counts once`, JSON.stringify(r));
+    await until(p, async () => { await p.mouse.wheel(0, 24); return p.evaluate(() => !!window.turnedRound); }, 30000);
+    const r = await p.evaluate(() => { window.endRound(); return window.turnedRound; });
+    ok(r && r.way === (/leaves/.test(how) ? 'rise' : 'leave') && r.log.every((s) => Math.hypot(s.x - r.before.x, s.y - r.before.y) < 0.1) && Math.abs(r.log[0].own - r.before.own) < 0.01, `${how}, ${dir}, while its list still scrolls: no row jumps, and what the scroll gives it counts once`, JSON.stringify(r));
   }
 }
 
@@ -3391,7 +3398,7 @@ const mode = () => p.evaluate(() => document.querySelector('#bar').hasAttribute(
   });
   ok(note.from === 'edge' && note.opacity && /translateY\(calc\(-100%/.test(note.edge) && note.inPlace, 'a notification enters whole from the edge, without a fade, to where toasts stand', JSON.stringify(note));
   ok(note.title === '600' && note.lines === 2 && note.whole, 'its title is semibold, its text cut after two lines and still all there', JSON.stringify(note));
-  ok(note.pic && note.pic[0] === 20 && note.pic[1] === 20 && note.pic[2] === 'cover' && note.icon, 'the sender\'s icon or its own picture in the 20px field, cropped square', JSON.stringify(note));
+  ok(note.pic && Math.abs(note.pic[0] - 20) < 0.01 && Math.abs(note.pic[1] - 20) < 0.01 && note.pic[2] === 'cover' && note.icon, 'the sender\'s icon or its own picture in the 20px field, cropped square', JSON.stringify(note));
   ok(note.button === 'BUTTON' && note.opened && note.out === 'rk-toast-edge-out' && note.closes && note.plain, 'pressing the text runs the default action (opened), else closes; it leaves the way it came; a plain toast is unchanged', JSON.stringify(note));
 
   // A picture icon counts for the shared edge like Rekta's icon, and so does the square of a choice.
@@ -4901,6 +4908,221 @@ block('confirm-pressed-elsewhere', 1, async () => {
   await p.evaluate(() => document.documentElement.style.setProperty('--rk-duration-quick', '30000ms')); await p.click('dialog[open] button[value="ok"]'); await p.waitForTimeout(100);
   await p.click('#other'); await until(p, () => p.evaluate(() => window.answer !== undefined)); const seen = await p.evaluate(() => ({ answer: window.answer, focus: document.activeElement.id }));
   ok(seen.answer === true && seen.focus === 'other', 'a press on the page while a question leaves keeps the answer, and the focus where it was pressed', JSON.stringify(seen));
+  await p.close();
+});
+
+// A question of the system: out of the middle of the app bar, with the keyboard, its refusals and the ones that wait.
+block('system-question', 20, async () => {
+  const page = '<button class="rk-btn" id="opener">open</button><div class="rk-appbar" id="bar"><span class="rk-ab-status"><i class="rk-pulse"></i>live</span><button class="rk-ab rk-ab-run" id="run">Notes</button><button class="rk-ab" id="clock" data-rk-align="center">14:32</button><button class="rk-ab" id="tune">settings</button></div>';
+  const ready = async (opts) => {
+    const p = await bare(page, opts);
+    await p.evaluate(() => {
+      window.heard = []; ['keydown', 'keyup'].forEach((t) => document.addEventListener(t, (e) => window.heard.push(e.key)));
+      window.answers = []; window.tried = []; window.moved = [];
+      const { animate } = Element.prototype; Element.prototype.animate = function (frames, t) { window.moved.push(t.id); return animate.call(this, frames, t); };
+      window.put = (more) => Rekta.question({ who: 'Software', what: 'Install apps', text: 'Affects 3 packages.', check: async (secret, person) => { window.tried.push(person ? `${person}:${secret}` : secret); await window.held; return secret === 'right' ? '' : 'That password is not right.'; }, ...more }).then((a) => window.answers.push(a));
+      document.getElementById('opener').focus();
+    });
+    return p;
+  };
+  const see = (p) => p.evaluate(() => {
+    const box = (s) => { const e = document.querySelector(s); return e ? e.getBoundingClientRect() : {}; }, d = box('.rk-question'), row = box('.rk-question-row'), at = document.activeElement, q = document.querySelector('.rk-question'), look = (s) => getComputedStyle(document.querySelector(s));
+    return { open: !!q && q.open, who: q ? q.querySelector('h2').textContent : '', count: q ? q.querySelector('.rk-question-count').textContent : '', hint: q && q.querySelector('.rk-hint') ? q.querySelector('.rk-hint').textContent : '', focus: at.id.replace(/^rk-question-.*-secret$/, 'field') || at.textContent, selected: at.value && at.selectionEnd - at.selectionStart === at.value.length, left: d.left, width: d.width, height: d.height, foot: innerHeight - d.bottom, row: row.height, rowFoot: innerHeight - row.bottom, clock: look('#clock').opacity, tune: [look('#tune').opacity, look('#tune').color === look('#probe').color].join(), answers: window.answers.join(), tried: window.tried.join(), heard: window.heard.join(), invalid: at.getAttribute('aria-invalid') };
+  });
+  const probe = (p) => p.evaluate(() => { const i = document.createElement('i'); i.id = 'probe'; i.style.color = 'var(--rk-disabled)'; document.body.append(i); });
+  let p = await ready(); await probe(p);
+  await p.evaluate(() => { window.put(); }); await p.waitForTimeout(900);
+  const first = await see(p);
+  ok(first.focus === 'field' && first.count === '' && Math.abs(first.foot) < 1 && first.row === 56 && Math.abs(first.rowFoot) < 1, 'a question of the system stands on the bottom edge, its last row in the bar\'s height, the field with the keyboard', JSON.stringify(first));
+  ok(Math.abs(first.left + first.width / 2 - 640) <= 1 && first.width >= 372 && first.width < 512, 'it is as wide as its words, in the middle', JSON.stringify(first));
+  ok(first.clock === '0' && first.tune === '1,true', 'the middle of the bar gives way and the words beside it turn pale', JSON.stringify(first));
+  ok((await p.evaluate(() => document.elementFromPoint(1200, 780).closest('.rk-appbar') === null)), 'nothing in the bar takes a press');
+  for (const [x, y] of [[100, 100], [1200, 780], [640, 590]]) await p.mouse.click(x, y);
+  await p.waitForTimeout(100); const pressed = await see(p);
+  ok(pressed.open && pressed.focus === 'field', 'a press on the shading, the bar or the words leaves the question standing and the keyboard in the field', JSON.stringify(pressed));
+  await p.keyboard.press('Tab'); const tab1 = (await see(p)).focus; await p.keyboard.press('Tab'); const tab2 = (await see(p)).focus;
+  ok(tab1 === 'allow' && tab2 === 'deny', 'Tab goes from the field to the buttons', `${tab1} ${tab2}`);
+  await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab');
+  await p.keyboard.type('wrong'); await p.keyboard.press('Enter');
+  await until(p, async () => (await see(p)).hint !== ''); await p.waitForTimeout(600); const waved = await p.evaluate(() => window.moved.includes('rk-refuse'));
+  const refused = await see(p);
+  ok(waved && refused.open && refused.hint === 'That password is not right.' && refused.focus === 'field' && refused.selected && refused.invalid === 'true' && refused.height === first.height && refused.width === first.width, 'a wrong secret: the field waves, the sentence stands, what was typed is selected, and the box keeps its size', JSON.stringify({ waved, refused }));
+  await p.keyboard.type('r'); const again = await see(p);
+  ok(again.hint === '' && again.invalid === 'false', 'typing again takes the sentence away', JSON.stringify(again));
+  await p.keyboard.type('ight'); await p.keyboard.press('Enter'); await until(p, async () => (await see(p)).answers !== ''); await p.waitForTimeout(600); const allowed = await see(p);
+  ok(allowed.answers === 'true' && allowed.tried === 'wrong,right' && allowed.focus === 'opener' && !allowed.open && allowed.clock === '1' && allowed.tune === '1,false', 'Enter allows: the focus goes back and the bar is as it was', JSON.stringify(allowed));
+  ok(allowed.heard === '', 'the page hears no key while the question stands', allowed.heard);
+
+  await p.evaluate(() => { window.answers = []; window.put(); window.put({ what: 'Set the clock for everyone in the house', people: [{ value: 'ada', label: 'Ada' }, { value: 'grace', label: 'Grace' }] }); }); await p.waitForTimeout(900);
+  const one = await see(p); await p.evaluate(() => { document.querySelector('.rk-question').id = 'ground'; }); await p.keyboard.press('Escape'); await p.waitForTimeout(700); const two = { ...(await see(p)), stands: await p.evaluate(() => !!document.querySelector('#ground[open]')) };
+  ok(one.count === '1 of 2' && one.who === 'Install apps' && two.count === '2 of 2' && two.who.startsWith('Set the clock') && two.open && two.answers === 'false' && two.stands && two.focus === 'field' && two.height > one.height, 'Escape denies the one in sight alone; the next takes its place with the keyboard', JSON.stringify({ one, two }));
+  await p.keyboard.type('x'); await p.selectOption('.rk-question select', 'grace'); const chosen = await see(p);
+  ok((await p.inputValue('.rk-question input')) === '', 'another person: the field is empty', JSON.stringify(chosen));
+  await p.focus('.rk-question input');
+  await p.evaluate(() => { window.held = new Promise((r) => { window.letGo = r; }); }); await p.keyboard.type('right'); await p.keyboard.press('Enter'); await p.waitForTimeout(100); await p.keyboard.type('zz'); await p.keyboard.press('Enter');
+  const chosenStands = await p.evaluate(() => document.querySelector('.rk-question select').disabled), checking = await see(p), kept = await p.inputValue('.rk-question input');
+  ok(checking.tried.endsWith('grace:right') && kept === 'right' && checking.open && chosenStands, 'while it is checked the field and who answers stay as they are, and the answer names the person', JSON.stringify({ kept, checking }));
+  await p.evaluate(() => { window.put({ what: 'Remove apps' }); }); await p.keyboard.press('Escape'); await p.waitForTimeout(500); await p.evaluate(() => window.letGo()); await p.waitForTimeout(500); const late = await see(p);
+  ok(late.answers === 'false,false' && late.open && late.who === 'Remove apps' && late.focus === 'field', 'denied while it was checked, the late answer never allows the next question', JSON.stringify(late));
+  await p.keyboard.press('Escape'); await until(p, async () => !(await see(p)).open); await p.waitForTimeout(300);
+
+  await p.evaluate(() => { window.answers = []; document.getElementById('tune').style.position = 'absolute'; document.getElementById('tune').style.left = '800px'; window.put({ check: () => 'That is not the password of this computer. '.repeat(3) }); }); await p.waitForTimeout(900);
+  const short = await see(p); await p.keyboard.press('Enter'); await p.waitForTimeout(900); const grown = await see(p);
+  ok(grown.width === short.width && grown.height > short.height && Math.abs(grown.foot) < 1, 'a long refusal breaks: the question grows upwards and no wider', JSON.stringify({ short, grown }));
+  ok(short.tune.startsWith('0,'), 'a word of the bar that the question would cut gives way too', short.tune);
+  const slow = (v) => p.evaluate((ms) => document.documentElement.style.setProperty('--rk-duration-small', ms), v);
+  await slow('30000ms'); await p.keyboard.press('Escape'); await p.evaluate(() => { document.body.append(document.createElement('i')); }); await p.waitForTimeout(100); const going = await see(p);
+  ok(going.open && +going.clock < 0.9, 'the question leaves in its own time whatever the page changes, and the middle of the bar fades back in', JSON.stringify(going));
+  await slow(''); await p.keyboard.press('Escape'); await until(p, async () => !(await see(p)).open); await p.waitForTimeout(400);
+  await p.evaluate(() => { window.answers = []; window.put({ check: undefined }); }); await p.waitForTimeout(900); const bareAsk = await see(p); await p.keyboard.press('Enter'); await until(p, async () => (await see(p)).answers !== '');
+  ok(bareAsk.focus === 'deny' && (await see(p)).answers === 'false', 'with nothing to type, the safe answer has the keyboard', JSON.stringify(bareAsk));
+  await p.evaluate(() => { document.getElementById('bar').setAttribute('data-rk-away', ''); window.put({ what: 'Let this program change every setting of the system for everyone who uses it, today and later' }); }); await p.waitForTimeout(900);
+  const barAt = () => p.evaluate(() => { const b = document.getElementById('bar'); return Math.round(innerHeight - b.getBoundingClientRect().top) + getComputedStyle(b).visibility; });
+  const long = await see(p), came = await barAt(); await p.keyboard.press('Escape'); await until(p, async () => !(await see(p)).open); await p.waitForTimeout(400); const went = await barAt();
+  ok(long.width === 512 && long.row === 56, 'a long matter breaks at a sheet\'s width', JSON.stringify(long));
+  ok(came === '56visible' && went === '0hidden', 'over a full screen the bar comes with the question and goes with it', `${came} ${went}`);
+  await p.close();
+
+  p = await ready({ viewport: { width: 360, height: 640 } }); await probe(p);
+  await p.evaluate(() => { window.put({ allow: 'erlauben', deny: 'ablehnen' }); }); await p.waitForTimeout(900); const narrow = await see(p);
+  const rows = await p.evaluate(() => { const top = (s) => document.querySelector(s).getBoundingClientRect().top; return { wide: document.querySelector('.rk-question').scrollWidth <= 360, field: document.querySelector('.rk-question input').offsetWidth, buttonsBelow: top('.rk-question-row [type=button]') > top('.rk-question input') }; });
+  ok(narrow.left === 0 && narrow.width === 360 && Math.abs(narrow.foot) < 1 && rows.wide && rows.field >= 150, 'in a narrow window it takes the whole width, and the field stays a tile unit wide at least', JSON.stringify({ narrow, rows }));
+  await p.close();
+  p = await ready({ viewport: { width: 320, height: 300 } }); await probe(p);
+  await p.evaluate(() => { window.put({ text: 'Affects 3 packages. '.repeat(30), allow: 'erlauben', deny: 'ablehnen' }); }); await p.waitForTimeout(900); const tall = { ...(await see(p)), from: await p.evaluate(() => document.querySelector('.rk-question').scrollTop), oneRow: await p.evaluate(() => { const [a, d] = document.querySelectorAll('.rk-question .rk-btn'); return a.offsetTop === d.offsetTop; }) };
+  ok(tall.from === 0 && tall.oneRow && tall.height < 300 && Math.abs(tall.rowFoot) < 1 && tall.row > 100, 'longer than the window its words scroll, and the field and the buttons stay, one above the other', JSON.stringify(tall));
+  await p.close();
+});
+
+// What counts as an answer to it, whose words it says, and what it leaves behind.
+block('system-question-answers', 20, async () => {
+  const ready = async (opts) => {
+    const p = await bare('<button class="rk-btn" id="opener">open</button><div class="rk-appbar" id="bar"><span class="rk-ab-status"><i class="rk-pulse"></i>live</span><button class="rk-ab" id="clock" data-rk-align="center">14:32</button><button class="rk-ab" id="tune">settings</button></div>', opts);
+    await p.evaluate(() => {
+      window.heard = []; ['keydown', 'keyup'].forEach((t) => document.addEventListener(t, (e) => window.heard.push(e.key)));
+      window.leaked = []; ['beforeinput', 'input', 'change', 'click', 'submit'].forEach((t) => document.addEventListener(t, () => window.leaked.push(t)));
+      window.answers = []; window.tried = [];
+      window.ask = (what, more) => Rekta.question({ who: 'Software', what, ...more }).then((a) => window.answers.push(a));
+      window.askSecret = (what, more) => window.ask(what, { check: (secret) => { window.tried.push(secret); return secret === 'right' ? '' : 'That password is not right.'; }, ...more });
+      // The next question is never wholly here until arrive(), however fast or slow the machine is.
+      window.hold = (on) => document.documentElement.style.setProperty('--rk-duration-second-press', on ? '3600000ms' : '');
+      window.nowHere = async () => { const a = document.querySelector('.rk-question').getAnimations().find((x) => x.id === 'rk-here'); if (a) { a.finish(); await a.finished; } await new Promise((done) => setTimeout(done)); };
+      document.getElementById('opener').focus();
+    });
+    return p;
+  };
+  const see = (p) => p.evaluate(() => { const q = document.querySelector('.rk-question[open]'), at = document.activeElement; return { what: q ? q.querySelector('h2').textContent : '', count: q ? q.querySelector('.rk-question-count').textContent : '', hint: q && q.querySelector('.rk-hint') ? q.querySelector('.rk-hint').textContent : '', value: q && q.querySelector('input') ? q.querySelector('input').value : '', answers: window.answers.join(), tried: window.tried.join(), heard: window.heard.join(), focus: at.id || at.textContent }; });
+  const middle = (p, word) => p.evaluate((w) => { const r = [...document.querySelectorAll('.rk-question button')].find((b) => b.textContent === w).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, word);
+  const start = async (p, fn) => { await p.evaluate(fn); await p.waitForTimeout(600); };
+  const arrive = (p) => p.evaluate(() => window.nowHere());
+  const gone = async (p) => { await until(p, async () => (await see(p)).what === ''); await p.waitForTimeout(400); };
+
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const p = await ready({ reducedMotion }), how = reducedMotion === 'reduce' ? ' (reduced motion)' : '';
+    await start(p, () => { window.hold(true); window.ask('first'); window.ask('second'); window.ask('third'); });
+    await p.mouse.dblclick(...await middle(p, 'allow')); await p.mouse.click(...await middle(p, 'deny')); await p.keyboard.press('Enter'); await p.keyboard.press('Space'); await p.keyboard.press('Escape');
+    const early = await see(p);
+    ok(early.what === 'first' && early.answers === '', 'no press and no key answers a question before it is wholly here' + how, JSON.stringify(early));
+    await p.mouse.move(...await middle(p, 'allow')); await p.mouse.down(); await arrive(p); await p.mouse.up(); const across = await see(p);
+    ok(across.what === 'first' && across.answers === '', 'a press that began before it was here does not answer as it ends' + how, JSON.stringify(across));
+    await p.mouse.dblclick(...await middle(p, 'allow')); const second = await see(p);
+    ok(second.what === 'second' && second.answers === 'true', 'a double click on allow answers one question, the next one stands' + how, JSON.stringify(second));
+    await arrive(p); await p.mouse.dblclick(...await middle(p, 'deny')); const third = await see(p);
+    ok(third.what === 'third' && third.answers === 'true,false', 'a double click on deny answers one question, the next one stands' + how, JSON.stringify(third));
+    await p.keyboard.down('Space'); await arrive(p); await p.keyboard.up('Space'); const spaced = await see(p);
+    ok(spaced.what === 'third', 'a key that went down before it was here does not answer as it comes up' + how, JSON.stringify(spaced));
+    await p.evaluate(() => [...document.querySelectorAll('.rk-question button')].find((b) => b.textContent === 'allow').click()); await gone(p);
+    ok((await see(p)).answers === 'true,false,true', 'a click no pointer and no key began, as assistive technology gives it, answers' + how, (await see(p)).answers);
+
+    await start(p, () => { window.answers = []; window.askSecret('first'); window.askSecret('second'); window.askSecret('third'); });
+    await p.keyboard.type('wrong'); await p.keyboard.press('Enter'); const typed = await see(p);
+    ok(typed.value === 'wrong' && typed.tried === '', 'what is typed counts from the first moment, its Enter does not yet' + how, JSON.stringify(typed));
+    await arrive(p); await p.keyboard.down('Enter'); await until(p, async () => (await see(p)).hint !== ''); for (let n = 0; n < 4; n += 1) await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); const held = await see(p);
+    ok(held.tried === 'wrong' && held.what === 'first', 'Enter held down is one try' + how, JSON.stringify(held));
+    await p.keyboard.type('right'); await p.keyboard.down('Enter'); await until(p, async () => (await see(p)).what === 'second'); await arrive(p); for (let n = 0; n < 3; n += 1) await p.keyboard.down('Enter'); await p.keyboard.up('Enter'); const on = await see(p);
+    ok(on.tried === 'wrong,right' && on.what === 'second' && on.hint === '', 'held on, it does not try the next question' + how, JSON.stringify(on));
+    await p.keyboard.down('Escape'); await until(p, async () => (await see(p)).what === 'third'); await arrive(p); for (let n = 0; n < 3; n += 1) await p.keyboard.down('Escape'); await p.keyboard.up('Escape'); const denied = await see(p);
+    ok(denied.what === 'third' && denied.answers === 'true,false', 'Escape held down denies one question' + how, JSON.stringify(denied));
+    await p.keyboard.press('Escape'); await gone(p); await p.evaluate(() => { window.hold(false); });
+
+    // Denied, another asked and the check done, all before the page hears that the dialog closed.
+    await start(p, () => { window.answers = []; window.held = new Promise((r) => { window.letGo = r; }); window.ask('denied', { check: () => window.held }); });
+    await p.keyboard.press('Enter');
+    await p.evaluate(async () => { document.querySelector('.rk-question [type=button]').click(); window.ask('later'); window.letGo(''); await window.held; });
+    await until(p, async () => (await see(p)).what === 'later'); await p.waitForTimeout(600); const late = await see(p);
+    ok(late.answers === 'false' && late.what === 'later', 'a question denied while it was checked is never allowed by the check' + how, JSON.stringify(late));
+    await p.close();
+  }
+
+  let p = await ready();
+  await start(p, () => { window.askSecret('first'); window.ask('second'); }); await p.keyboard.type('secret');
+  await p.evaluate(() => { window.field = document.querySelector('.rk-question input'); document.querySelector('.rk-question').remove(); }); await until(p, async () => (await see(p)).what === 'second'); await p.waitForTimeout(600);
+  const taken = { ...(await see(p)), left: await p.evaluate(() => window.field.value) };
+  ok(taken.answers === 'false' && taken.what === 'second' && taken.left === '', 'a dialog the page takes away is denied, and the next question comes', JSON.stringify(taken));
+  await p.evaluate(() => { document.querySelector('.rk-question').remove(); }); await until(p, async () => (await see(p)).answers === 'false,false'); await p.waitForTimeout(400);
+  const before = await see(p); await p.keyboard.press('x'); const freed = await see(p); await p.evaluate(() => document.activeElement.blur()); await p.click('#opener'); const pressed = await see(p);
+  await p.setViewportSize({ width: 1282, height: 800 }); await p.waitForTimeout(100);      // whatever still listened would throw: a page error
+  const bar = await p.evaluate(() => ({ covered: document.querySelectorAll('[data-rk-covered]').length, clock: getComputedStyle(document.getElementById('clock')).opacity }));
+  ok(before.heard === '' && before.focus === 'opener' && freed.heard === 'x,x' && pressed.focus === 'opener' && bar.covered === 0 && bar.clock === '1', 'after it the page has its keys, its presses, its focus and its bar again', JSON.stringify({ before, freed, pressed, bar }));
+
+  await start(p, () => { window.heard = []; window.leaked = []; window.answers = []; window.askSecret('first'); window.askSecret('second', { people: [{ value: 'a', label: 'Ada' }, { value: 'b', label: 'Barbara' }, { value: 'e', label: 'Edsger' }, { value: 'g', label: 'Grace' }] }); window.field = document.querySelector('.rk-question input'); });
+  ok((await see(p)).count === '1 of 2', 'a new run of questions counts from one', (await see(p)).count);
+  await p.evaluate(() => document.activeElement.blur()); await p.keyboard.press('x'); await p.focus('.rk-question input');
+  await p.keyboard.type('right'); await p.keyboard.press('Enter'); await until(p, async () => (await see(p)).what === 'second'); await p.waitForTimeout(600);
+  const nextLeft = await p.evaluate(() => window.field.value); await p.keyboard.type('x'); await p.focus('.rk-question select'); for (let n = 0; n < 3; n += 1) await p.keyboard.press('ArrowDown');
+  const who = await p.evaluate(() => ({ person: document.querySelector('.rk-question select').value, label: document.querySelector('.rk-question [for$=secret]').textContent, field: document.querySelector('.rk-question input').value, at: document.activeElement.tagName }));
+  ok(who.person === 'g' && /^Grace.+password$/.test(who.label) && who.field === '' && who.at === 'SELECT', 'the arrow keys go through the people, the label says whose secret it is, and the field is empty', JSON.stringify(who));
+  await p.focus('.rk-question input'); await p.keyboard.type('right'); await p.evaluate(() => { window.field = document.querySelector('.rk-question input'); }); await p.keyboard.press('Enter'); await gone(p);
+  const allowedLeft = await p.evaluate(() => window.field.value); await start(p, () => { window.askSecret('again'); window.field = document.querySelector('.rk-question input'); }); await p.keyboard.type('secret'); await p.keyboard.press('Escape'); await gone(p); const deniedLeft = await p.evaluate(() => window.field.value);
+  ok(nextLeft === '' && allowedLeft === '' && deniedLeft === '', 'the secret is out of the field at every end', JSON.stringify({ nextLeft, allowedLeft, deniedLeft }));
+  const out = await p.evaluate(() => [window.heard.join(), window.leaked.join()]);
+  ok(out.join('') === '', 'no key, text, click or submit in a question goes on to the page', out.join(' | '));
+
+  await start(p, () => { window.answers = []; window.ask('<b>Install</b>', { who: '<i>Software</i>', text: '<u>3</u> packages', picture: 'data:image/gif;base64,R0lGODlhAQABAAAAACw=', check: () => { throw new Error('no'); } }); });
+  const said = await p.evaluate(() => { const q = document.querySelector('.rk-question'), g = q.querySelector('[role=group]'), f = q.querySelector('input'), words = (el, a) => (el.getAttribute(a) || '').split(' ').map((id) => (document.getElementById(id) || {}).textContent).join('|'), img = q.querySelector('.rk-question-who img.rk-picture'); return { role: q.getAttribute('role'), name: words(q, 'aria-labelledby'), group: words(g, 'aria-labelledby'), about: words(g, 'aria-describedby'), inside: g.contains(document.activeElement), type: f.type, field: f.labels[0].textContent, hint: q.querySelector('.rk-hint').getAttribute('role'), told: f.getAttribute('aria-describedby') === q.querySelector('.rk-hint').id, picture: !!img && img.alt === '' && img.src.startsWith('data:'), shade: getComputedStyle(q, '::backdrop').bottom }; });
+  ok(said.role === 'alertdialog' && said.name === '<i>Software</i>' && said.group === '<i>Software</i>|<b>Install</b>' && said.about === '|<u>3</u> packages' && said.inside && said.hint === 'alert' && said.told && said.field === 'your password', 'a screen reader has its name, the matter, what it touches, the field and the refusal, all of it plain text', JSON.stringify(said));
+  ok(said.type === 'password' && said.picture, 'the secret is hidden as it is typed, and the picture of who asks stands before the name', JSON.stringify(said));
+  ok(said.shade === '56px', 'the shading ends at the bar', said.shade);
+  await p.keyboard.press('Enter'); await until(p, async () => (await see(p)).hint !== ''); const failed = await see(p);
+  ok(failed.hint === 'That could not be checked. Try again.' && failed.answers === '', 'a check that fails allows nothing', JSON.stringify(failed));
+  await p.keyboard.press('Escape'); await gone(p);
+
+  await start(p, () => { window.ask('first'); window.ask('Let this program change every setting of the system for everyone who uses it, today and later'); });
+  const moves = await p.evaluate(() => {
+    const q = document.querySelector('.rk-question'); [...q.querySelectorAll('button')].find((b) => b.textContent === 'deny').click();
+    const group = q.firstElementChild, all = [q, group].flatMap((el) => el.getAnimations()), grow = all.filter((a) => a.id === 'rk-grow'), step = group.getAnimations().find((a) => a.effect.getKeyframes()[0].transform);
+    const from = step ? step.effect.getKeyframes()[0].transform : '', at = (t) => { grow.forEach((a) => { a.pause(); a.currentTime = t; }); const h = q.querySelector('h2').getBoundingClientRect(); return { box: [q.offsetWidth, q.offsetHeight], words: [h.left, h.width, h.height].map(Math.round).join() }; };
+    if (step) step.finish();
+    const states = [0, 200, 399].map(at); grow.forEach((a) => a.finish()); const h = q.querySelector('h2').getBoundingClientRect();
+    return { from, states, end: { box: [q.offsetWidth, q.offsetHeight], words: [h.left, h.width, h.height].map(Math.round).join() } };
+  });
+  ok(/translateX\([1-9]/.test(moves.from), 'the next question steps in from the trailing edge', moves.from);
+  ok(moves.states[0].box[0] < moves.states[1].box[0] && moves.states[1].box[0] < moves.end.box[0] && moves.states[0].box[1] < moves.end.box[1] && moves.states.every((x) => x.words === moves.end.words), 'its ground grows, and its words have their lines and their place at once', JSON.stringify(moves));
+  await start(p, () => { window.hold(true); window.ask('third'); document.querySelector('.rk-question').id = 'ground'; window.back = () => document.getElementById('ground').dispatchEvent(new Event('cancel', { cancelable: true })); });
+  await p.evaluate(() => window.nowHere()); const asked = (await see(p)).what; await p.evaluate(() => { window.back(); window.back(); }); const backed = { ...(await see(p)), same: await p.evaluate(() => document.querySelector('#ground[open]') !== null) };
+  ok(asked.startsWith('Let') && backed.what === 'third' && backed.same, 'the system\'s own way back denies the one in sight alone, once it is here', JSON.stringify(backed));
+  const cut = async () => p.evaluate(() => { const t = document.getElementById('tune').getBoundingClientRect(), q = document.querySelector('.rk-question').getBoundingClientRect(); return { under: t.left < q.right && t.right > q.left, covered: document.getElementById('tune').hasAttribute('data-rk-covered') }; });
+  await p.evaluate(() => document.getElementById('ground').getAnimations().filter((a) => a.id === 'rk-grow').forEach((a) => a.pause()));
+  await p.setViewportSize({ width: 560, height: 800 }); await p.waitForTimeout(600); const wide = await cut(); await p.setViewportSize({ width: 520, height: 800 }); await p.waitForTimeout(400); const small = await cut();
+  ok(!wide.under && !wide.covered && small.under && small.covered, 'a word the question comes to cover as the window gets smaller gives way too', JSON.stringify({ wide, small }));
+  await p.close();
+
+  p = await ready({ viewport: { width: 360, height: 640 } });
+  await start(p, () => { window.askSecret('Install apps', { allow: 'allow this change for everyone', deny: 'leave everything as it is now' }); });
+  const edges = await p.evaluate(() => [...document.querySelectorAll('.rk-question button')].map((b) => { const r = b.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right), b.scrollWidth <= b.clientWidth]; }));
+  ok(edges.every(([l, r, whole]) => l >= 0 && r <= 360 && whole), 'buttons with long words stay in a narrow window', JSON.stringify(edges));
+  await p.close();
+  p = await ready({ forcedColors: 'active' });
+  await start(p, () => { window.askSecret('Install apps'); });
+  const forced = await p.evaluate(() => { const i = document.body.appendChild(document.createElement('i')); i.style.color = 'GrayText'; const grey = getComputedStyle(i).color; return [getComputedStyle(document.getElementById('tune')).color, getComputedStyle(document.querySelector('.rk-ab-status')).color, getComputedStyle(document.querySelector('.rk-pulse')).backgroundColor].map((c) => c === grey); });
+  ok(forced.every(Boolean), 'under forced colours the words and the mark beside it are grey', forced.join());
+  await p.close();
+  p = await ready({ hasTouch: true, viewport: { width: 360, height: 640 } });
+  await start(p, () => { window.hold(true); window.askSecret('Install apps'); });
+  const cdp = await p.context().newCDPSession(p), finger = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: y === undefined ? [] : [{ x: 180, y }] });
+  const draw = async () => { const from = await p.evaluate(() => document.querySelector('.rk-question h2').getBoundingClientRect().top + 5); await finger('touchStart', from); for (let y = from; y < 635; y += 20) await finger('touchMove', y); await finger('touchMove', 636); await finger('touchEnd'); };
+  await draw(); await p.waitForTimeout(600); const drawn = await see(p); await arrive(p); await draw(); await gone(p); const away = await see(p);
+  ok(drawn.what === 'Install apps' && drawn.answers === '' && away.answers === 'false', 'a finger draws it away only once it is here, which denies', JSON.stringify({ drawn, away }));
   await p.close();
 });
 

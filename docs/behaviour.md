@@ -158,6 +158,13 @@ state's `word`) are the caller's, in its own language.
 | `stepNext` | `steps()` | ("Release") → “next: Release” |
 | `stepLast` | `steps()` | “the last step” |
 | `stepDone` | `steps()` | “done” |
+| `questionAllow` | `question()` | “allow” |
+| `questionDeny` | `question()` | “deny” |
+| `questionSecret` | `question()` | “your password” |
+| `questionSecretOf` | `question()` | (“Ada”) → “Ada’s password” |
+| `questionPeople` | `question()` | “answer as” |
+| `questionOf` | `question()` | “1 of 2” |
+| `questionFailed` | `question()` | “That could not be checked. Try again.” |
 
 ## The contract
 
@@ -217,6 +224,7 @@ them:
 | `data-rk-wide` | a pivot and its facets' parent | The facets show side by side (`pivot()`, from `size.pivot-wide` up). |
 | `data-rk-narrow` | the facets' parent | One facet at a time: `pivot()` has decided (below `size.pivot-wide`). With `data-rk-wide`, it tells the first paint's rules (`.rk-facets`) to step back. |
 | `data-rk-state` | the app bar | `halted` or `paused`, following the banner. |
+| `data-rk-covered` | what stands in the app bar | A question of the system covers it, in part at least: it gives way (`question()`). |
 | `data-rk-pending` | a button | Its action is running (`pending()`). |
 | `data-rk-side` | a floating surface | `below` or `above` its control (`place()`). |
 | `data-rk-called` | a place (written by the page) | It is called up and left again many times an hour (a launcher): it rises in waves, section by section, and leaves at once, downwards; the place on the other side fades where it stands (`turn`). |
@@ -1232,6 +1240,34 @@ button and takes focus. With `safe: 'cancel'`, `ok` is the destructive
 button (`data-status="error"`: the error square before its word,
 [forms.md](forms.md#dialog-levels)), as the button that opened the sheet
 should be. Escape and the shading answer cancel.
+
+### `question({ who, what, text, picture, secret, people, allow, deny, check })`
+
+A question of the system itself, grown out of the middle of the page's
+app bar ([shell.md](shell.md#a-question-of-the-system)); resolves `true`
+when allowed, `false` when denied. `who`, `what` and `text` are set as
+plain text; `picture` is the address of the asking program's picture
+icon. `secret` is the field's label (when left out "your password", or
+whose it is where several may answer), `people` (`{ value, label }`) who may
+answer when there are several, the first one chosen; `allow` and `deny`
+are the buttons' words.
+
+`check(secret, person)` gets what was typed and says what is wrong in a
+sentence, or nothing when the answer is taken; it may be async, and the
+button runs until it answers. One that throws shows `questionFailed`. An
+answer that comes after the person denied counts for nothing. Without
+`check` there is no field, and "deny" has the focus.
+
+A press or a key answers only if it began once the question was wholly
+here ([shell.md](shell.md#a-question-of-the-system)), and a key held down
+answers once. A dialog the page takes out of the document counts as
+denied.
+
+Questions asked while one stands wait and follow it in its place. Keys,
+text, clicks and the submit inside one stop at the dialog, so a listener
+further up does not hear them, and the field is emptied at every end.
+That keeps the page's shortcuts quiet; it is no wall: a script of the
+page that listens in the capture phase or reads the field still can.
 
 ### `disable(control, reason)`
 

@@ -340,6 +340,24 @@ export declare function confirm(options: {
   safe?: 'ok' | 'cancel';
   root?: Element;
 }): Promise<boolean>;
+/** A question of the system itself, grown out of the middle of the app bar. Questions asked while one stands follow it. */
+export declare function question(options: {
+  /** Who asks, as the system knows it. */
+  who: string;
+  /** The matter, as the system names it. */
+  what: string;
+  text?: string;
+  /** The address of the asking program's picture icon. */
+  picture?: string;
+  /** The field's label; when left out "your password", or whose it is where several may answer. */
+  secret?: string;
+  /** Who may answer, when there are several. */
+  people?: { value: string; label: string }[];
+  allow?: string;
+  deny?: string;
+  /** Says what is wrong in a sentence, or nothing when the answer is taken. Without it there is nothing to type. */
+  check?: (secret: string, person?: string) => string | void | null | undefined | Promise<string | void | null | undefined>;
+}): Promise<boolean>;
 export declare function form(el: HTMLFormElement, options?: {
   validators?: Record<string, (value: string, control: HTMLElement) => string | void | null | undefined>;
   onSubmit?: ((values: Record<string, string>) => void | Promise<unknown>) | null;

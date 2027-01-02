@@ -624,7 +624,7 @@
       "px": 512,
       "rule": "A sheet is at most this wide.",
       "see": "docs/forms.md#a-form-in-a-sheet",
-      "css": [[".rk-sheet", "width"]]
+      "css": [[".rk-sheet", "width"], ["dialog.rk-sheet.rk-question", "max-width"]]
     },
     "toast-max-width": {
       "px": 512,

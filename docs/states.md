@@ -439,7 +439,10 @@ From bottom to top:
 | Modal layer | Sheets (modal dialogs) and side panels, in the order they opened, with the floating surfaces the platform puts there (on the web the top layer, with popovers where the browser has them) |
 
 - One modal at a time. A floating surface may open from inside a sheet;
-  it sits above it.
+  it sits above it. Only [a question of the
+  system](shell.md#a-question-of-the-system) comes over a sheet that is
+  open: the sheet waits under the shading and has the focus again
+  afterwards.
 - Escape closes the topmost thing first (see the key layers in
   [navigation.md](navigation.md#who-gets-a-key)).
 - **Where a sheet stands.** At the top edge. In a compact window
@@ -449,7 +452,8 @@ From bottom to top:
   the system's own bar and of the on-screen keyboard. A window that
   turns compact while a sheet is open moves it there without a motion.
   The side panel and the session's actions
-  ([shell.md](shell.md#the-session)) keep their edges.
+  ([shell.md](shell.md#the-session)) keep their edges, and a question of
+  the system stands at the bottom edge at every width, out of the app bar.
 - **A finger draws a compact sheet away**, down over the edge it came
   from ([motion.md](motion.md#a-finger-on-a-surface)). It starts on
   words or free ground, never on a control (a button, a field or text
